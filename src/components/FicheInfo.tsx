@@ -1,0 +1,225 @@
+/**
+ * Fiche d'explication — « tout chiffre doit pouvoir être interrogé ».
+ *
+ * Un appui sur une valeur ouvre cette fiche : ce qu'elle mesure, son évolution,
+ * et les actions possibles. Aucune valeur affichée ne doit rester muette.
+ */
+import React from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Svg, { Line, Path } from 'react-native-svg';
+
+import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
+import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
+
+export type PointCourbe = { iso: string; valeur: number };
+export type ActionFiche = { label: string; onPress: () => void; principale?: boolean };
+
+export default function FicheInfo({
+  visible,
+  onClose,
+  titre,
+  valeur,
+  unite = 'FCFA',
+  explication,
+  courbe,
+  courbeTitre,
+  details,
+  actions,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  titre: string;
+  valeur: string;
+  unite?: string;
+  explication: string;
+  courbe?: PointCourbe[];
+  courbeTitre?: string;
+  details?: { label: string; valeur: string; couleur?: string }[];
+  actions?: ActionFiche[];
+}) {
+  const grand = estGrandEcran(useBreakpoint());
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.fond} onPress={onClose} />
+      <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
+      <View style={[s.feuille, grand && s.feuilleCentre]}>
+        <View style={s.poignee} />
+        <View style={s.entete}>
+          <Text style={s.titre}>{titre}</Text>
+          <TouchableOpacity onPress={onClose} style={s.fermer}>
+            <Text style={s.fermerTexte}>✕</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Text style={s.valeur}>{valeur}</Text>
+            <Text style={s.unite}>{unite}</Text>
+          </View>
+
+          <Text style={s.explication}>{explication}</Text>
+
+          {courbe && courbe.length > 1 ? (
+            <View style={s.carte}>
+              <Text style={s.carteTitre}>{courbeTitre || 'Évolution'}</Text>
+              <MiniCourbe points={courbe} />
+            </View>
+          ) : null}
+
+          {details && details.length > 0 ? (
+            <View style={s.carte}>
+              {details.map((detail, index) => (
+                <View key={index} style={s.ligne}>
+                  <Text style={s.ligneLabel}>{detail.label}</Text>
+                  <Text style={[s.ligneValeur, detail.couleur ? { color: detail.couleur } : null]}>
+                    {detail.valeur}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {actions && actions.length > 0 ? (
+            <View style={{ gap: 8 }}>
+              {actions.map((action, index) => (
+                <TouchableOpacity
+                  key={index}
+                  onPress={() => {
+                    onClose();
+                    action.onPress();
+                  }}
+                  style={action.principale ? s.bouton : s.boutonSecondaire}
+                >
+                  <Text style={action.principale ? s.boutonTexte : s.boutonSecondaireTexte}>
+                    {action.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : null}
+        </ScrollView>
+      </View>
+      </View>
+    </Modal>
+  );
+}
+
+function MiniCourbe({ points }: { points: PointCourbe[] }) {
+  const largeur = 280;
+  const hauteur = 80;
+  const valeurs = points.map((point) => point.valeur);
+  const min = Math.min(...valeurs, 0);
+  const max = Math.max(...valeurs, 1);
+  const etendue = max - min || 1;
+
+  const coordonnees = points.map((point, index) => {
+    const x = (index / (points.length - 1)) * largeur;
+    const y = hauteur - ((point.valeur - min) / etendue) * hauteur;
+    return { x, y };
+  });
+
+  const trace = coordonnees
+    .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`)
+    .join(' ');
+  const zero = hauteur - ((0 - min) / etendue) * hauteur;
+
+  return (
+    <View style={{ alignItems: 'center' }}>
+      <Svg width={largeur} height={hauteur + 4}>
+        {zero >= 0 && zero <= hauteur ? (
+          <Line x1={0} y1={zero} x2={largeur} y2={zero} stroke={Colors.hairline} strokeWidth={1} strokeDasharray="4 4" />
+        ) : null}
+        <Path d={trace} stroke={Colors.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
+      </Svg>
+      <View style={s.courbeLegende}>
+        <Text style={s.courbeLegendeTexte}>{points[0].iso}</Text>
+        <Text style={s.courbeLegendeTexte}>{points[points.length - 1].iso}</Text>
+      </View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  fond: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,18,32,0.45)' },
+  ancrageBas: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  centreur: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
+  feuilleCentre: {
+    position: 'relative',
+    left: undefined,
+    right: undefined,
+    bottom: undefined,
+    width: 560,
+    maxWidth: '100%',
+    borderRadius: Radius.xl,
+    paddingBottom: Spacing.lg,
+  },
+  feuille: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: '85%',
+    backgroundColor: Colors.white,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    padding: Spacing.lg,
+    paddingBottom: 28,
+    gap: 8,
+    ...Shadow.card,
+  },
+  poignee: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.gray200,
+    marginBottom: 8,
+  },
+  entete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titre: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink, flex: 1 },
+  fermer: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.gray100,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
+  valeur: { fontSize: 30, fontWeight: '900', color: Colors.ink, letterSpacing: -1 },
+  unite: { fontSize: Typography.sm, color: Colors.inkMuted, fontWeight: Weight.strong },
+  explication: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 19 },
+
+  carte: {
+    backgroundColor: Colors.canvas,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    padding: Spacing.md,
+    gap: 6,
+  },
+  carteTitre: { fontSize: 10, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  ligne: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+  ligneLabel: { fontSize: Typography.sm, color: Colors.inkSoft },
+  ligneValeur: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink },
+
+  courbeLegende: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 2 },
+  courbeLegendeTexte: { fontSize: 9, color: Colors.inkMuted },
+
+  bouton: {
+    backgroundColor: Colors.accent,
+    borderRadius: Radius.lg,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  boutonTexte: { color: Colors.white, fontSize: Typography.sm, fontWeight: Weight.strong },
+  boutonSecondaire: {
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    paddingVertical: 13,
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+  },
+  boutonSecondaireTexte: { color: Colors.inkSoft, fontSize: Typography.sm, fontWeight: Weight.strong },
+});

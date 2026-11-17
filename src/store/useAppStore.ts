@@ -1,0 +1,872 @@
+import { create } from 'zustand';
+import { chargeEstApplicableLeJour, getMontantChargePourDate } from '../domain/charges';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { addMonths } from 'date-fns';
+
+export type Periode = 'Lun-Ven' | 'Sam-Dim' | 'Tous les jours' | 'Mensuel' | 'Ponctuel' | 'Variable';
+
+// ─── Paiement échelonné ──────────────────────────────────────
+export interface Echeance {
+  id: string;
+  date: string;
+  montant: number;
+  payee?: boolean;
+}
+
+// ─── Dépense périodique variable ────────────────────────────
+export interface TrancheHebdo {
+  id: string;
+  jours: 'Lun-Ven' | 'Sam-Dim' | 'Tous les jours' | 'Lundi' | 'Mardi' | 'Mercredi' | 'Jeudi' | 'Vendredi' | 'Samedi' | 'Dimanche';
+  montant: number;
+}
+
+export interface PeriodeException {
+  id: string;
+  dateDebut: string;
+  dateFin: string;
+  recurrentAnnuel: boolean;
+  tranches: TrancheHebdo[];
+}
+
+export interface PeriodeExclusion {
+  id: string;
+  dateDebut: string;
+  dateFin: string;
+  recurrentAnnuel: boolean;
+}
+
+export interface Charge {
+  id: string;
+  libelle: string;
+  categorie?: string;
+  montant: number;
+  type: 'Fixe' | 'Variable';
+  periode: Periode | string;
+  jourDuMois?: number;
+  dateSpecifique?: string;
+  dateDebut?: string;
+  // Non-rétroactivité : date à partir de laquelle la config actuelle s'applique
+  dateEffet?: string;
+  /**
+   * Sommes payées d'avance, imputées sur les prochaines occurrences.
+   * Une avance réduit (ou annule) l'échéance visée dans la projection.
+   */
+  avances?: { date: string; montant: number }[];
+  /** Moment de la journée (optionnel) : sert uniquement à ordonner le planning. */
+  moment?: 'matin' | 'midi' | 'soir';
+  echeances?: Echeance[];
+  echelonne?: boolean;
+  tranchesHebdo?: TrancheHebdo[];
+  periodesException?: PeriodeException[];
+  periodesExclusion?: PeriodeExclusion[];
+}
+
+export interface Engagement {
+  id: string;
+  libelle: string;
+  montant: number;
+  datePrevueRemb?: string;
+  echeances?: Echeance[];
+  echelonne?: boolean;
+}
+
+export interface Besoin {
+  id: string;
+  libelle: string;
+  montant: number;
+  datePrevue?: string;
+  /** true quand le besoin a été effectivement couvert. */
+  realise?: boolean;
+}
+
+export interface EntreeFinanciere {
+  id: string;
+  libelle: string;
+  montant: number;
+  periode: 'N/A' | 'Mensuel' | 'Ponctuel' | string;
+  jourDuMois?: number;
+  dateSpecifique?: string;
+  amount?: number;
+  /** false = entrée non confirmée : exclue de la projection. */
+  certain?: boolean;
+}
+
+/**
+ * Règle d'épargne régulière (ex. 20 000 FCFA par mois), distincte d'une charge :
+ * elle alimente la réserve d'épargne et réduit le solde disponible, sans être
+ * comptée comme une dépense de consommation.
+ */
+export interface EpargneReguliere {
+  id: string;
+  libelle: string;
+  montant: number;
+  frequence: 'Hebdomadaire' | 'Mensuel' | 'Trimestriel' | 'Annuel';
+  jourDuMois?: number;
+  dateDebut?: string;
+  dateFin?: string;
+}
+
+// ─── ÉPARGNE ────────────────────────────────────────────────
+export interface TransfertEpargne {
+  id: string;
+  date: string;
+  montant: number;
+  sens: 'vers_epargne' | 'vers_solde';
+  type: 'epargne_pure' | 'investissement';
+  commentaire?: string;
+}
+
+export interface Epargne {
+  solde: number;
+  transferts: TransfertEpargne[];
+}
+
+// ─── INVESTISSEMENT ─────────────────────────────────────────
+export type TypeInvestissement = 'cotisation' | 'epargne_programmee';
+
+export interface Investissement {
+  id: string;
+  libelle: string;
+  type: TypeInvestissement;
+  montantPeriodique: number;
+  frequence: string; // 'Mensuel', 'Hebdomadaire', etc.
+  dateDebut: string;
+  dateFin?: string;
+  // Pour cotisation à retour fixe
+  retourMontant?: number;
+  retourDate?: string;
+  retourRecu?: boolean;
+  // Calculé
+  totalSorties?: number;
+  plusValue?: number;
+  statut: 'actif' | 'termine' | 'en_attente';
+  commentaire?: string;
+  /** false = retour non garanti : exclu de la projection. */
+  retourSur?: boolean;
+}
+
+// ─── IMPRÉVUS ───────────────────────────────────────────────
+export interface Imprevu {
+  id: string;
+  date: string;
+  libelle: string;
+  montant: number;
+  categorie?: string;
+  converti?: boolean; // converti en dépense récurrente
+}
+
+// ─── JOURNAL DES MODIFICATIONS ──────────────────────────────
+export interface JournalEntry {
+  id: string;
+  dateHeure: string;
+  typeObjet: 'charge' | 'entree' | 'engagement' | 'besoin' | 'solde' | 'epargne' |
+    'investissement' | 'imprevu' | 'validation';
+  libelle: string;
+  ancienneValeur?: any;
+  nouvelleValeur?: any;
+  periodeDebut?: string;
+  periodeFin?: string;
+  commentaire?: string;
+  differenceEstimee?: number;
+}
+
+// ─── AJUSTEMENT SOLDE ───────────────────────────────────────
+export interface AjustementSolde {
+  id: string;
+  date: string;
+  ancienSolde: number;
+  nouveauSolde: number;
+  difference: number;
+  sens: 'depense_non_justifiee' | 'entree_a_justifier';
+  justification?: string;
+}
+
+export interface ValidationSuivi {
+  id: string;
+  date: string;
+  chargeId: string;
+  libelle: string;
+  montantPrevu: number;
+  montantReel: number;
+  imprévu: boolean;
+}
+
+export interface PeriodeAnalyse {
+  valeur: number;
+  unite: 'mois' | 'jours' | 'ans';
+}
+
+export interface UserProfile {
+  nom: string;
+  telephone: string;
+}
+
+export type PeriodeDessinType = 'Fixe' | 'Mobile';
+
+export interface OnboardingData {
+  soldeInitial: number;
+  periodeType: PeriodeDessinType;
+  dateDebutISO: string;
+  nbMois: number;
+  dateFinISO: string;
+}
+
+interface AppStore {
+  profile: UserProfile;
+  onboardingDone: boolean;
+  onboardingData: OnboardingData;
+
+  charges: Charge[];
+  engagements: Engagement[];
+  besoins: Besoin[];
+  entrees: EntreeFinanciere[];
+  soldeActuel: number;
+
+  // Nouveaux modules
+  epargne: Epargne;
+  epargnesRegulieres: EpargneReguliere[];
+  investissements: Investissement[];
+  imprevus: Imprevu[];
+  journal: JournalEntry[];
+  ajustementsSolde: AjustementSolde[];
+
+  periodeAnalyse: PeriodeAnalyse;
+  analyseEffectuee: boolean;
+
+  /** Granularité du suivi budgétaire : au jour le jour, par semaine ou par mois. */
+  suiviPeriode: 'jour' | 'semaine' | 'mois';
+  setSuiviPeriode: (periode: 'jour' | 'semaine' | 'mois') => void;
+
+  validations: ValidationSuivi[];
+  phaseActuelle: 'consultation' | 'analyse' | 'ajustement' | 'suivi';
+
+  setProfile: (p: UserProfile) => void;
+  setOnboardingDone: (v: boolean) => void;
+  saveOnboardingData: (data: {
+    solde: number;
+    periodeType: PeriodeDessinType;
+    dateDebut: Date;
+    nbMois: number;
+  }) => void;
+
+  setSoldeActuel: (montant: number) => void;
+  ajusterSolde: (nouveauSolde: number, justification?: string) => void;
+
+  addCharge: (charge: Omit<Charge, 'id'>) => void;
+  updateCharge: (id: string, charge: Partial<Charge>) => void;
+  /** Impute un paiement d'avance sur les prochaines occurrences d'une charge. */
+  payerParAvance: (chargeId: string, montant: number) => void;
+  /**
+   * Solde une échéance précise (paiement partiel ou sélection explicite).
+   * Le montant est crédité sur cette date uniquement : la projection ne compte
+   * plus que le reste dû, sans créer de dette en double.
+   */
+  crediterEcheance: (chargeId: string, dateISO: string, montant: number) => void;
+
+  /** Politique par défaut pour les échéances passées sans règlement. */
+  politiqueImpayes: 'auto_echeance' | 'confirmation' | 'ignorer';
+  setPolitiqueImpayes: (politique: 'auto_echeance' | 'confirmation' | 'ignorer') => void;
+  /** Clés « chargeId|date » des échéances volontairement ignorées. */
+  impayesIgnores: string[];
+  ignorerImpaye: (cle: string) => void;
+
+  /** Échéances effectivement réglées (section « Réglé » du plan). */
+  reglements: {
+    id: string;
+    chargeId: string;
+    libelle: string;
+    dateISO: string;
+    montant: number;
+    regleLe: string;
+  }[];
+  annulerReglement: (id: string) => void;
+  /** Enregistre un paiement libre (sans charge associée) dans la section « Réglé ». */
+  enregistrerReglementLibre: (libelle: string, montant: number, dateISO: string) => void;
+
+  /** Écarts de solde validés sans justification complète (à traiter plus tard). */
+  ecartsNonJustifies: { id: string; dateHeure: string; montant: number; sens: 'entree' | 'sortie' }[];
+  ajouterEcartNonJustifie: (montant: number, sens: 'entree' | 'sortie') => void;
+
+  /** Autorise plusieurs règlements par jour pour les dépenses variables. */
+  variablesRepetables: boolean;
+  setVariablesRepetables: (valeur: boolean) => void;
+  deleteCharge: (id: string) => void;
+
+  // Paiement échelonné (charges & engagements)
+  addEcheanceCharge: (chargeId: string, e: Omit<Echeance, 'id'>) => void;
+  removeEcheanceCharge: (chargeId: string, echeanceId: string) => void;
+  addEcheanceEngagement: (engagementId: string, e: Omit<Echeance, 'id'>) => void;
+  removeEcheanceEngagement: (engagementId: string, echeanceId: string) => void;
+
+  // Tranches / exceptions / exclusions
+  setTranchesHebdo: (chargeId: string, tranches: TrancheHebdo[]) => void;
+  addPeriodeException: (chargeId: string, pe: Omit<PeriodeException, 'id'>) => void;
+  removePeriodeException: (chargeId: string, peId: string) => void;
+  addPeriodeExclusion: (chargeId: string, pe: Omit<PeriodeExclusion, 'id'>) => void;
+  removePeriodeExclusion: (chargeId: string, peId: string) => void;
+
+  addEngagement: (eng: Omit<Engagement, 'id'>) => void;
+  updateEngagement: (id: string, eng: Partial<Engagement>) => void;
+  deleteEngagement: (id: string) => void;
+
+  addBesoin: (besoin: Omit<Besoin, 'id'>) => void;
+  /** Marque un besoin comme réalisé : il cesse de peser sur la projection. */
+  marquerBesoinRealise: (id: string) => void;
+  updateBesoin: (id: string, besoin: Partial<Besoin>) => void;
+  deleteBesoin: (id: string) => void;
+
+  addEntree: (entree: Omit<EntreeFinanciere, 'id'>) => void;
+  updateEntree: (id: string, entree: Partial<EntreeFinanciere>) => void;
+  deleteEntree: (id: string) => void;
+
+  // Épargne
+  transfererVersEpargne: (montant: number, type: 'epargne_pure' | 'investissement', commentaire?: string) => void;
+  transfererVersDisponible: (montant: number, commentaire?: string) => void;
+
+  // Règles d'épargne régulière
+  addEpargneReguliere: (regle: Omit<EpargneReguliere, 'id'>) => void;
+  updateEpargneReguliere: (id: string, regle: Partial<EpargneReguliere>) => void;
+  deleteEpargneReguliere: (id: string) => void;
+
+  // Investissements
+  addInvestissement: (inv: Omit<Investissement, 'id'>) => void;
+  updateInvestissement: (id: string, inv: Partial<Investissement>) => void;
+  deleteInvestissement: (id: string) => void;
+  encaisserRetourInvestissement: (id: string, versEpargne: boolean) => void;
+
+  // Imprévus
+  addImprevu: (imp: Omit<Imprevu, 'id'>) => void;
+  updateImprevu: (id: string, imp: Partial<Imprevu>) => void;
+  deleteImprevu: (id: string) => void;
+  convertirImprevuEnCharge: (id: string) => void;
+
+  // Journal
+  addJournalEntry: (entry: Omit<JournalEntry, 'id' | 'dateHeure'>) => void;
+
+  setPeriodeAnalyse: (p: PeriodeAnalyse) => void;
+  setAnalyseEffectuee: (v: boolean) => void;
+
+  addValidation: (v: Omit<ValidationSuivi, 'id'>) => void;
+  updateValidation: (id: string, v: Partial<ValidationSuivi>) => void;
+
+  setPhase: (phase: AppStore['phaseActuelle']) => void;
+}
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+const defaultOnboardingData: OnboardingData = {
+  soldeInitial: 0,
+  periodeType: 'Fixe',
+  dateDebutISO: new Date().toISOString(),
+  nbMois: 5,
+  dateFinISO: addMonths(new Date(), 5).toISOString(),
+};
+
+/** Trace uniforme : toute mutation métier laisse une entrée de journal. */
+function tracer(
+  typeObjet: JournalEntry['typeObjet'],
+  libelle: string,
+  ancienneValeur?: unknown,
+  nouvelleValeur?: unknown,
+): JournalEntry {
+  return {
+    id: uid(),
+    dateHeure: new Date().toISOString(),
+    typeObjet,
+    libelle,
+    ancienneValeur,
+    nouvelleValeur,
+    periodeDebut: new Date().toISOString(),
+  };
+}
+
+export const useAppStore = create<AppStore>()(
+  persist(
+    (set, get) => ({
+      profile: { nom: '', telephone: '' },
+      onboardingDone: false,
+      onboardingData: defaultOnboardingData,
+
+      charges: [],
+      engagements: [],
+      besoins: [],
+      entrees: [],
+      soldeActuel: 0,
+
+      epargne: { solde: 0, transferts: [] },
+      epargnesRegulieres: [],
+      investissements: [],
+      imprevus: [],
+      journal: [],
+      ajustementsSolde: [],
+
+      periodeAnalyse: { valeur: 1, unite: 'mois' },
+      analyseEffectuee: false,
+
+      suiviPeriode: 'jour',
+      setSuiviPeriode: (periode) => set({ suiviPeriode: periode }),
+
+      validations: [],
+      phaseActuelle: 'consultation',
+
+      setProfile: (p) => set({ profile: p }),
+      setOnboardingDone: (v) => set({ onboardingDone: v }),
+
+      saveOnboardingData: ({ solde, periodeType, dateDebut, nbMois }) => {
+        const dateFin = addMonths(dateDebut, nbMois);
+        set({
+          onboardingData: {
+            soldeInitial: solde,
+            periodeType,
+            dateDebutISO: dateDebut.toISOString(),
+            nbMois,
+            dateFinISO: dateFin.toISOString(),
+          },
+          soldeActuel: solde,
+          periodeAnalyse: { valeur: nbMois, unite: 'mois' },
+          onboardingDone: true,
+        });
+      },
+
+      setSoldeActuel: (montant) => set({ soldeActuel: montant }),
+
+      // ── Ajustement manuel du solde (section 2 du cahier des charges) ──
+      ajusterSolde: (nouveauSolde, justification) => {
+        const { soldeActuel, ajustementsSolde, journal } = get();
+        const difference = nouveauSolde - soldeActuel;
+        const sens = difference < 0 ? 'depense_non_justifiee' : 'entree_a_justifier';
+        const entry: AjustementSolde = {
+          id: uid(),
+          date: new Date().toISOString(),
+          ancienSolde: soldeActuel,
+          nouveauSolde,
+          difference,
+          sens,
+          justification,
+        };
+        const journalEntry: JournalEntry = {
+          id: uid(),
+          dateHeure: new Date().toISOString(),
+          typeObjet: 'solde',
+          libelle: 'Ajustement manuel du solde',
+          ancienneValeur: soldeActuel,
+          nouvelleValeur: nouveauSolde,
+          differenceEstimee: difference,
+          commentaire: justification,
+        };
+        set({
+          soldeActuel: nouveauSolde,
+          ajustementsSolde: [...ajustementsSolde, entry],
+          journal: [...journal, journalEntry],
+        });
+      },
+
+      addCharge: (c) => {
+        const charge: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || new Date().toISOString() };
+        set((s) => ({
+          charges: [...s.charges, charge],
+          journal: [...s.journal, tracer('charge', charge.libelle, undefined, charge)],
+        }));
+      },
+      updateCharge: (id, c) => {
+        const { charges, journal } = get();
+        const old = charges.find(x => x.id === id);
+        set((s) => ({
+          // Non-rétroactivité : on ne touche jamais aux échéances déjà passées/payées,
+          // on ne fait que remplacer la config à partir de la date d'effet fournie (ou maintenant).
+          charges: s.charges.map((x) => x.id === id ? { ...x, ...c, dateEffet: c.dateEffet || new Date().toISOString() } : x),
+          journal: [...journal, {
+            id: uid(), dateHeure: new Date().toISOString(),
+            typeObjet: 'charge', libelle: old?.libelle || id,
+            ancienneValeur: old, nouvelleValeur: { ...old, ...c },
+            periodeDebut: c.dateEffet || new Date().toISOString(),
+          }],
+        }));
+      },
+
+      /**
+       * Paiement par avance : la somme payée en plus est imputée sur les
+       * prochaines échéances de la charge, qui deviennent alors soldées
+       * (réduites ou annulées) dans la projection.
+       */
+      payerParAvance: (chargeId, montant) => {
+        if (montant <= 0) return;
+        set((s) => ({
+          charges: s.charges.map((charge) => {
+            if (charge.id !== chargeId) return charge;
+
+            const avances = [...(charge.avances || [])];
+            const sansAvance: Charge = { ...charge, avances: [] };
+            let reste = montant;
+
+            const curseur = new Date();
+            curseur.setHours(0, 0, 0, 0);
+
+            for (let decalage = 0; decalage < 420 && reste > 0; decalage += 1) {
+              const jourDate = new Date(curseur);
+              jourDate.setDate(curseur.getDate() + decalage);
+              if (!chargeEstApplicableLeJour(sansAvance, jourDate)) continue;
+
+              const du = getMontantChargePourDate(sansAvance, jourDate);
+              if (du <= 0) continue;
+
+              const jour = `${jourDate.getFullYear()}-${String(jourDate.getMonth() + 1).padStart(2, '0')}-${String(jourDate.getDate()).padStart(2, '0')}`;
+              const credit = Math.min(du, reste);
+              const existante = avances.find((avance) => avance.date === jour);
+
+              if (existante) existante.montant += credit;
+              else avances.push({ date: jour, montant: credit });
+
+              reste -= credit;
+            }
+
+            return { ...charge, avances };
+          }),
+        }));
+      },
+
+      crediterEcheance: (chargeId, dateISO, montant) => {
+        if (montant <= 0) return;
+        set((s) => {
+          const charge = s.charges.find((item) => item.id === chargeId);
+          const reglement = {
+            id: uid(),
+            chargeId,
+            libelle: charge?.libelle || chargeId,
+            dateISO,
+            montant,
+            regleLe: new Date().toISOString(),
+          };
+          return {
+            reglements: [...s.reglements, reglement],
+            charges: s.charges.map((item) => {
+              if (item.id !== chargeId) return item;
+              const avances = [...(item.avances || [])];
+              const existante = avances.find((avance) => avance.date === dateISO);
+              if (existante) existante.montant += montant;
+              else avances.push({ date: dateISO, montant });
+              return { ...item, avances };
+            }),
+          };
+        });
+      },
+
+      deleteCharge: (id) => {
+        const ancienne = get().charges.find((x) => x.id === id);
+        set((s) => ({
+          charges: s.charges.filter((x) => x.id !== id),
+          journal: [...s.journal, tracer('charge', ancienne?.libelle || id, ancienne, undefined)],
+        }));
+      },
+
+      politiqueImpayes: 'confirmation',
+      setPolitiqueImpayes: (politique) => set({ politiqueImpayes: politique }),
+      impayesIgnores: [],
+      ignorerImpaye: (cle) =>
+        set((s) => ({ impayesIgnores: s.impayesIgnores.includes(cle) ? s.impayesIgnores : [...s.impayesIgnores, cle] })),
+
+      variablesRepetables: true,
+      setVariablesRepetables: (valeur) => set({ variablesRepetables: valeur }),
+
+      reglements: [],
+      ecartsNonJustifies: [],
+      ajouterEcartNonJustifie: (montant, sens) => {
+        if (montant <= 0) return;
+        set((s) => ({
+          ecartsNonJustifies: [
+            ...s.ecartsNonJustifies,
+            { id: uid(), dateHeure: new Date().toISOString(), montant, sens },
+          ],
+        }));
+      },
+      enregistrerReglementLibre: (libelle, montant, dateISO) => {
+        if (montant <= 0) return;
+        set((s) => ({
+          reglements: [
+            ...s.reglements,
+            {
+              id: uid(),
+              chargeId: '',
+              libelle,
+              dateISO,
+              montant,
+              regleLe: new Date().toISOString(),
+            },
+          ],
+        }));
+      },
+      annulerReglement: (id) => {
+        const reglement = get().reglements.find((item) => item.id === id);
+        if (!reglement) return;
+        set((s) => ({
+          reglements: s.reglements.filter((item) => item.id !== id),
+          // On retire le crédit correspondant : l'échéance revient dans le plan.
+          charges: reglement.chargeId
+            ? s.charges.map((charge) => {
+                if (charge.id !== reglement.chargeId) return charge;
+                const avances = (charge.avances || [])
+                  .map((avance) =>
+                    avance.date === reglement.dateISO
+                      ? { ...avance, montant: avance.montant - reglement.montant }
+                      : avance,
+                  )
+                  .filter((avance) => avance.montant > 0);
+                return { ...charge, avances };
+              })
+            : s.charges,
+          journal: [
+            ...s.journal,
+            tracer('charge', `Annulation règlement — ${reglement.libelle}`, reglement, undefined),
+          ],
+        }));
+      },
+
+      // ── Paiement échelonné ──
+      addEcheanceCharge: (chargeId, e) => set((s) => ({
+        charges: s.charges.map(c => c.id === chargeId
+          ? { ...c, echeances: [...(c.echeances || []), { ...e, id: uid() }] }
+          : c),
+      })),
+      removeEcheanceCharge: (chargeId, echeanceId) => set((s) => ({
+        charges: s.charges.map(c => c.id === chargeId
+          ? { ...c, echeances: (c.echeances || []).filter(e => e.id !== echeanceId) }
+          : c),
+      })),
+      addEcheanceEngagement: (engagementId, e) => set((s) => ({
+        engagements: s.engagements.map(en => en.id === engagementId
+          ? { ...en, echeances: [...(en.echeances || []), { ...e, id: uid() }] }
+          : en),
+      })),
+      removeEcheanceEngagement: (engagementId, echeanceId) => set((s) => ({
+        engagements: s.engagements.map(en => en.id === engagementId
+          ? { ...en, echeances: (en.echeances || []).filter(e => e.id !== echeanceId) }
+          : en),
+      })),
+
+      // ── Tranches par défaut / exceptions / exclusions ──
+      setTranchesHebdo: (chargeId, tranches) => set((s) => ({
+        charges: s.charges.map(c => c.id === chargeId ? { ...c, tranchesHebdo: tranches } : c),
+      })),
+      addPeriodeException: (chargeId, pe) => set((s) => ({
+        charges: s.charges.map(c => c.id === chargeId
+          ? { ...c, periodesException: [...(c.periodesException || []), { ...pe, id: uid() }] }
+          : c),
+      })),
+      removePeriodeException: (chargeId, peId) => set((s) => ({
+        charges: s.charges.map(c => c.id === chargeId
+          ? { ...c, periodesException: (c.periodesException || []).filter(p => p.id !== peId) }
+          : c),
+      })),
+      addPeriodeExclusion: (chargeId, pe) => set((s) => ({
+        charges: s.charges.map(c => c.id === chargeId
+          ? { ...c, periodesExclusion: [...(c.periodesExclusion || []), { ...pe, id: uid() }] }
+          : c),
+      })),
+      removePeriodeExclusion: (chargeId, peId) => set((s) => ({
+        charges: s.charges.map(c => c.id === chargeId
+          ? { ...c, periodesExclusion: (c.periodesExclusion || []).filter(p => p.id !== peId) }
+          : c),
+      })),
+
+      addEngagement: (e) => {
+        const engagement: Engagement = { ...e, id: uid() };
+        set((s) => ({
+          engagements: [...s.engagements, engagement],
+          journal: [...s.journal, tracer('engagement', engagement.libelle, undefined, engagement)],
+        }));
+      },
+      updateEngagement: (id, e) => set((s) => ({ engagements: s.engagements.map((x) => x.id === id ? { ...x, ...e } : x) })),
+      deleteEngagement: (id) => {
+        const ancien = get().engagements.find((x) => x.id === id);
+        set((s) => ({
+          engagements: s.engagements.filter((x) => x.id !== id),
+          journal: [...s.journal, tracer('engagement', ancien?.libelle || id, ancien, undefined)],
+        }));
+      },
+
+      addBesoin: (b) => {
+        const besoin: Besoin = { ...b, id: uid() };
+        set((s) => ({
+          besoins: [...s.besoins, besoin],
+          journal: [...s.journal, tracer('besoin', besoin.libelle, undefined, besoin)],
+        }));
+      },
+      updateBesoin: (id, b) => set((s) => ({ besoins: s.besoins.map((x) => x.id === id ? { ...x, ...b } : x) })),
+      marquerBesoinRealise: (id) => {
+        const ancien = get().besoins.find((x) => x.id === id);
+        set((s) => ({
+          besoins: s.besoins.map((x) => (x.id === id ? { ...x, realise: true } : x)),
+          journal: [...s.journal, tracer('besoin', ancien?.libelle || id, ancien, { ...ancien, realise: true })],
+        }));
+      },
+
+      deleteBesoin: (id) => {
+        const ancien = get().besoins.find((x) => x.id === id);
+        set((s) => ({
+          besoins: s.besoins.filter((x) => x.id !== id),
+          journal: [...s.journal, tracer('besoin', ancien?.libelle || id, ancien, undefined)],
+        }));
+      },
+
+      addEntree: (e) => {
+        const entree: EntreeFinanciere = { ...e, id: uid() };
+        set((s) => ({
+          entrees: [...s.entrees, entree],
+          journal: [...s.journal, tracer('entree', entree.libelle, undefined, entree)],
+        }));
+      },
+      updateEntree: (id, e) => set((s) => ({ entrees: s.entrees.map((x) => x.id === id ? { ...x, ...e } : x) })),
+      deleteEntree: (id) => {
+        const ancienne = get().entrees.find((x) => x.id === id);
+        set((s) => ({
+          entrees: s.entrees.filter((x) => x.id !== id),
+          journal: [...s.journal, tracer('entree', ancienne?.libelle || id, ancienne, undefined)],
+        }));
+      },
+
+      // ── Épargne (section 3) ──
+      transfererVersEpargne: (montant, type, commentaire) => {
+        const { soldeActuel, epargne, journal } = get();
+        if (montant <= 0 || montant > soldeActuel) return;
+        const transfert: TransfertEpargne = {
+          id: uid(), date: new Date().toISOString(),
+          montant, sens: 'vers_epargne', type, commentaire,
+        };
+        set({
+          soldeActuel: soldeActuel - montant,
+          epargne: { solde: epargne.solde + montant, transferts: [...epargne.transferts, transfert] },
+          journal: [...journal, {
+            id: uid(), dateHeure: new Date().toISOString(),
+            typeObjet: 'epargne', libelle: `Transfert vers épargne (${type === 'investissement' ? 'investissement' : 'épargne pure'})`,
+            nouvelleValeur: montant, differenceEstimee: -montant, commentaire,
+          }],
+        });
+      },
+
+      transfererVersDisponible: (montant, commentaire) => {
+        const { soldeActuel, epargne, journal } = get();
+        if (montant <= 0 || montant > epargne.solde) return;
+        const transfert: TransfertEpargne = {
+          id: uid(), date: new Date().toISOString(),
+          montant, sens: 'vers_solde', type: 'epargne_pure', commentaire,
+        };
+        set({
+          soldeActuel: soldeActuel + montant,
+          epargne: { solde: epargne.solde - montant, transferts: [...epargne.transferts, transfert] },
+          journal: [...journal, {
+            id: uid(), dateHeure: new Date().toISOString(),
+            typeObjet: 'epargne', libelle: 'Retrait vers disponible',
+            nouvelleValeur: montant, differenceEstimee: montant, commentaire,
+          }],
+        });
+      },
+
+      // ── Règles d'épargne régulière ──
+      addEpargneReguliere: (regle) => set((s) => ({
+        epargnesRegulieres: [...s.epargnesRegulieres, { ...regle, id: uid() }],
+      })),
+      updateEpargneReguliere: (id, regle) => set((s) => ({
+        epargnesRegulieres: s.epargnesRegulieres.map((r) => (r.id === id ? { ...r, ...regle } : r)),
+      })),
+      deleteEpargneReguliere: (id) => set((s) => ({
+        epargnesRegulieres: s.epargnesRegulieres.filter((r) => r.id !== id),
+      })),
+
+      // ── Investissements (section 4) ──
+      addInvestissement: (inv) => set((s) => ({ investissements: [...s.investissements, { ...inv, id: uid() }] })),
+      updateInvestissement: (id, inv) => set((s) => ({ investissements: s.investissements.map((x) => x.id === id ? { ...x, ...inv } : x) })),
+      deleteInvestissement: (id) => set((s) => ({ investissements: s.investissements.filter((x) => x.id !== id) })),
+
+      encaisserRetourInvestissement: (id, versEpargne) => {
+        const { investissements, soldeActuel, epargne, journal } = get();
+        const inv = investissements.find(i => i.id === id);
+        if (!inv || !inv.retourMontant) return;
+        const plusValue = inv.retourMontant - (inv.totalSorties || 0);
+        const updated = investissements.map(i => i.id === id ? { ...i, statut: 'termine' as const, retourRecu: true, plusValue } : i);
+        if (versEpargne) {
+          set({
+            investissements: updated,
+            epargne: { ...epargne, solde: epargne.solde + inv.retourMontant },
+          });
+        } else {
+          set({
+            investissements: updated,
+            soldeActuel: soldeActuel + inv.retourMontant,
+          });
+        }
+        set((s) => ({
+          journal: [...s.journal, {
+            id: uid(), dateHeure: new Date().toISOString(),
+            typeObjet: 'investissement', libelle: `Retour reçu : ${inv.libelle}`,
+            nouvelleValeur: inv.retourMontant, differenceEstimee: plusValue,
+          }],
+        }));
+      },
+
+      // ── Imprévus ──
+      addImprevu: (imp) => {
+        const imprevu: Imprevu = { ...imp, id: uid() };
+        set((s) => ({
+          imprevus: [...s.imprevus, imprevu],
+          journal: [...s.journal, tracer('imprevu', imprevu.libelle, undefined, imprevu)],
+        }));
+      },
+      updateImprevu: (id, imp) => set((s) => ({ imprevus: s.imprevus.map((x) => x.id === id ? { ...x, ...imp } : x) })),
+      deleteImprevu: (id) => set((s) => ({ imprevus: s.imprevus.filter((x) => x.id !== id) })),
+      convertirImprevuEnCharge: (id) => {
+        const { imprevus } = get();
+        const imp = imprevus.find(x => x.id === id);
+        if (!imp) return;
+        const charge: Charge = {
+          id: uid(), libelle: imp.libelle,
+          montant: imp.montant, type: 'Variable',
+          periode: 'Ponctuel', dateSpecifique: imp.date,
+          categorie: imp.categorie,
+        };
+        set((s) => ({
+          charges: [...s.charges, charge],
+          imprevus: s.imprevus.map(x => x.id === id ? { ...x, converti: true } : x),
+        }));
+      },
+
+      addJournalEntry: (entry) => set((s) => ({
+        journal: [...s.journal, { ...entry, id: uid(), dateHeure: new Date().toISOString() }],
+      })),
+
+      setPeriodeAnalyse: (p) => set({ periodeAnalyse: p }),
+      setAnalyseEffectuee: (v) => set({ analyseEffectuee: v }),
+
+      addValidation: (v) => set((s) => ({
+        validations: [...s.validations, { ...v, id: uid() }],
+        journal: [...s.journal, tracer('validation', v.libelle, undefined, v)],
+        // §5 : une dépense validée comme imprévue alimente aussi le suivi des imprévus,
+        // pour que le tableau de bord et la liste ne divergent pas.
+        imprevus: v.imprévu
+          ? [
+              ...s.imprevus,
+              {
+                id: uid(),
+                date: v.date,
+                libelle: v.libelle,
+                montant: v.montantReel,
+              },
+            ]
+          : s.imprevus,
+      })),
+      updateValidation: (id, v) => set((s) => ({ validations: s.validations.map((x) => x.id === id ? { ...x, ...v } : x) })),
+
+      setPhase: (phase) => set({ phaseActuelle: phase }),
+    }),
+    {
+      name: 'miniF4-storage-v2',
+      storage: createJSONStorage(() => AsyncStorage),
+    }
+  )
+);
+
+export {
+  chargeEstApplicableLeJour,
+  getMontantChargePourDate,
+  calculerTotalMensuelCharge,
+} from '../domain/charges';

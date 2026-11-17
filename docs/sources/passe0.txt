@@ -1,0 +1,1743 @@
+=== PAGE 1 ===
+F4
+PROJET · MINI-F4
+PASSE 0
+Navigation intelligente & UX Focus
+Réorganiser sans perdre l’existant. Transformer chaque chiffre en
+information compréhensible, puis en action.
+SPÉCIFICATIONS DE RÉALISATION
+SITUATION ACTUELLE
+Tableau de bord
+SOLDE DISPONIBLE
+60 000
+FCFA
+Vous pouvez tenir
+Solde min. : 52 710 FCFA
+PLAN DU JOUR
+34 000 FCFA
++ Ajout direct
+IMPRÉVUS
+3 000 FCFA
+Impact projeté  →
+À l’attention de DeepSeek Harness
+Architecture · parcours · écrans · modales · règles · recette · publication
+01
+
+=== PAGE 2 ===
+SOMMAIRE
+Comment utiliser ce cahier
+Maquettes : propositions UX à implémenter. Référence visuelle : capture fournie. Règles et tests : exigences de
+validation.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+02
+01
+Mission et critères de conservation
+03–04
+02
+Audit du code actuel et fragilités
+05–06
+03
+Architecture de la navigation et pyramide
+07–09
+04–06
+Maquettes : Focus, Accueil, Plan, saisie, fiches
+10–17
+07–11
+Maquettes : besoins, dettes, Suivi, rapports, solde
+18–26
+12
+Référence visuelle validée
+27
+13–14
+Règles métier, rapprochement, journal, architecture
+28–31
+15
+Design system et formats d’écran
+32–33
+16
+Recette détaillée : 30 scénarios
+34–36
+17–20
+Exécution, publication, limites et mandat
+37–42
+Ordre : vérifier l’existant → construire les parcours → tester les écritures → publier et attendre la validation.
+
+=== PAGE 3 ===
+01 · MISSION
+Le mandat de la passe 0
+Une réorganisation d’usage, pas une réécriture de Mini-F4.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+03
+CONSERVER
+Le projet existant reste la base
+Le tableau de bord Focus validé, le moteur de projection, le parcours guidé, le suivi, la saisie rapide, les échéances, les
+rapports, l’épargne et les investissements restent opérationnels.
+AMÉLIORER
+Du résumé vers la décision
+Toute valeur affichée doit pouvoir être explorée : total → composition → élément → échéance → payer, ajuster, reporter
+ou justifier.
+OUVRIR
+Mon plan de ce jour, immédiatement
+Depuis Focus, toucher « Prévu aujourd’hui » doit ouvrir la fiche Plan en mode Jour, où l’on peut ajouter une ligne sans
+changer d’écran.
+SÉCURISER
+L’intelligence financière reste fiable
+Aucune duplication des écritures, aucun changement silencieux des formules existantes, aucun historique effacé par une
+révision.
+
+=== PAGE 4 ===
+01 · MISSION
+Les 5 engagements non négociables
+Les critères de conception qui priment sur la décoration des écrans.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+04
+01
+Focus : d’abord l’essentiel
+Solde, « vais-je pouvoir gérer ? », horizon, ISF, portée et premier risque avant les informations secondaires.
+02
+Le plan est vivant
+Ajouter, payer, modifier, détailler, reporter ou supprimer avec justification depuis la liste affichée.
+03
+L’imprévu reste un événement historique
+Un imprévu planifié après coup ne devient pas rétroactivement une opération initialement prévue.
+04
+Chaque donnée est interrogeable
+Aucun total financier présenté comme un cul-de-sac ; chaque total ouvre sa composition et les actions autorisées.
+05
+Publier puis arrêter
+Publier la passe 0 dans un environnement de test ; remettre le rapport ; attendre la revue avant la passe 1.
+
+=== PAGE 5 ===
+02 · AUDIT
+Ce qui est déjà développé
+Constats établis sur le ZIP mini-f4-projet-complet.zip ; ne pas redévelopper les composants existants.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+05
+EXISTANT
+Focus + ObjectifPermanent + PrevuPeriode
+Solde interrogeable, capacité à tenir, ISF, projection, dépenses groupées, filtres Jour/Semaine/Mois/Période et accès
+payer/ajuster.
+EXISTANT
+Consultation, parcours guidé et saisie rapide
+ComposerRapide, ConsultationScreen, ParcoursScreen, diagnostic, réajustement, rapport et feuille de route. Conserver leur
+comportement fonctionnel.
+EXISTANT
+Suivi, écarts, impayés et historique
+SuiviScreen, ImpayesSheet, RapprochementSolde, RapportPeriode, PilotageScreen. Leurs fonctionnalités deviennent plus
+accessibles, pas duplicables.
+CONTRÔLE
+38 scénarios métier existants réussis
+La suite node scripts/recette.cjs retourne 38/38. Ce succès ne garantit ni le rendu mobile, ni la fiabilité complète des
+paiements et mutations du store.
+
+=== PAGE 6 ===
+02 · AUDIT
+Fragilités identifiées à traiter
+Les corrections nécessaires pour rendre les nouvelles interactions sûres.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+06
+RISQUE 01
+Le paiement groupé n’est pas une simple somme
+PrevuPeriode.payerGroupe règle aujourd’hui un total groupé ; il peut imputer un surplus en avance sans choisir les
+échéances. Exiger une sélection explicite.
+RISQUE 02
+Les groupes perdent leur identité
+PrevuPeriode regroupe par libellé en minuscules. Deux charges distinctes de même nom ne doivent jamais fusionner leurs
+identifiants.
+RISQUE 03
+Rapprochement prévu / réalisé incomplet
+Une échéance partiellement réglée ne doit pas disparaître du suivi des restes ; un besoin réalisé ne doit pas continuer à
+peser sur la projection.
+RISQUE 04
+Journalisation non uniforme
+Les créations et validations ne produisent pas toutes une trace de même qualité. Toute mutation métier doit être auditée
+avec avant/après.
+RISQUE 05
+Des vues calculent des indicateurs distincts
+Maintenir les définitions du diagnostic et différencier l’ISF projeté des écarts prévu/réalisé ; éviter des indicateurs
+homonymes contradictoires.
+
+=== PAGE 7 ===
+03 · NAVIGATION
+Une navigation à deux niveaux
+Menu quotidien compact ; accueil général accessible par le logo F4.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+07
+MENU QUOTIDIEN · 5 ACCÈS
+FOCUS
+Situation
+PLAN
+Préparer
++
+Enregistrer
+SUIVI
+Réalité
+RAPPORTS
+Décider
+LOGO F4  →  ACCUEIL GÉNÉRAL
+Mon parcours
+Consultation → Diagnostic → Réajustement → Feuille de route
+Mes besoins
+Financement, priorité, échéances, réalisation et détails
+Mes engagements
+Dettes, impayés, remboursements, reste et reports
+Épargne & investissements
+Soldes, programmations, transferts et retours
+Mes programmes
+Entrée réservée à la passe 1 ; ne pas inventer Mini-F4 en passe 0
+Paramètres & journal
+Règles, profil et traçabilité complète des actions
+
+=== PAGE 8 ===
+03 · ARCHITECTURE DE L’INFORMATION
+La pyramide Focus
+Du sommet à la base : voir, comprendre, agir ; jamais une avalanche de données.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+08
+1 · L’ESSENTIEL
+Vais-je pouvoir gérer ?
+Solde, ISF, portée, prochain risque et action urgente.
+2 · COMPRENDRE
+D’où vient le total ? Quelles charges, besoins, échéances et imprévus
+composent ce résultat ?
+3 · AGIR
+Sélectionner une ligne ou plusieurs échéances, payer, modifier, reporter, justifier le solde,
+décomposer un montant ou préparer une transformation en programme.
+PRINCIPE DE NAVIGATION
+L’utilisateur peut toujours agir directement sur l’information ouverte : pas besoin de retourner au menu
+principal pour traiter une dépense.
+
+=== PAGE 9 ===
+03 · NAVIGATION
+Transfert des fonctions existantes
+L’application change de classement, pas de logique métier.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+09
+Fichier / module
+Place cible
+Règle de conservation
+HomeScreen / ObjectifPermanent
+Focus
+Conserver la carte noire et l’objectif ; limiter les
+répétitions.
+PrevuPeriode / periode.ts
+Plan + aperçu Focus
+Une seule liste source, versions compacte et complète.
+ConsultationScreen /
+ComposerRapide
+Plan → Déclarer
+Saisie rapide et options avancées préservées.
+SuiviScreen
+Bouton +
+Réutiliser la saisie, étendre aux entrées et liens de plan.
+PrevoirScreen / Projection
+Suivi → Prévision
+Courbes et horizons accessibles sans doublon de
+moteur.
+PilotageScreen / Historique
+Suivi + Rapports
+Réalisé / imprévus dans Suivi ; économies et rapports
+dans Rapports.
+RapportPeriode
+Rapports
+Périodes et analyse prévu/réel maintenues.
+RapprochementSolde / FicheInfo
+Modale universelle
+Solde, détails, justification, exploration.
+ImpayesSheet / StudioAjustement
+Plan / Suivi / fiches
+Traitement des impayés et simulations contextuelles.
+ParcoursScreen + resultats
+Accueil général
+Consultation, diagnostic, réajustement et feuille de
+route.
+FinancementSection / Reglages
+Plan + accueil général
+Épargne, investissements et réglages toujours
+accessibles.
+
+=== PAGE 10 ===
+04 · ÉCRANS
+Focus : préserver la référence validée
+Grande carte sombre, chiffres essentiels, verdict immédiatement lisible.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+10
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+SITUATION ACTUELLE
+F4   
+Tableau de bord
+SOLDE DISPONIBLE
+60 000
+FCFA
+VAIS-JE POUVOIR GÉRER ?
+Vous pouvez tenir
+Solde minimum : 52 710 FCFA
+Horizon : prochain revenu sûr
+ISF
+39,2 %
+Projection
++47 040
+Aujourd’hui · Plan prévu
+34 000  ›
+C
+Courses
+Aujourd’hui
+20 000
+T
+Transport
+Aujourd’hui
+4 000
+Voir les imprévus et les risques  ›
+1
+Référence
+Reprendre le tableau de bord apprécié, sans le
+surcharger de nouvelles cartes.
+2
+Interroger
+Le solde et chacun des deux indicateurs
+ouvrent leur composition.
+3
+Action directe
+« Prévu aujourd’hui » ouvre la fiche Plan déjà
+filtrée sur ce jour.
+4
+Imprévus
+Afficher une alerte concise si des événements
+modifient la capacité à tenir.
+5
+Graphique
+Supprimer les barres fixes : utiliser
+uniquement de vraies séries calculées.
+
+=== PAGE 11 ===
+04 · ÉCRANS
+Le logo F4 : l’accueil général
+Le parcours guidé et les fonctions spécialisées restent indépendants des 5 onglets.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+11
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+MES ESPACES
+F4   
+Accueil F4
+MON F4 PERSONNEL
+Reprendre ma gestion  →
+P
+Mon parcours
+Consultation · Diagnostic · Feuille de route
+›
+B
+Mes besoins
+Financement · Priorité · Réalisation
+›
+D
+Mes engagements
+Dettes · Échéances · Règlements
+›
+M
+Mes programmes
+À venir : passe 1 · Mini-F4
+›
+1
+Logo F4
+Un appui ouvre l’accueil général ; un accès
+Mon F4 reste toujours explicite.
+2
+Parcours
+Conserver consultation, diagnostic,
+réajustement et feuille de route.
+3
+Besoins et dettes
+Deux suivis permanents, hors parcours guidé,
+avec accès direct aux fiches.
+4
+Financement
+Maintenir l’épargne et les investissements
+accessibles depuis cet accueil et le Plan.
+5
+Plus tard
+Mini-F4 et F4 Connect restent explicitement
+hors de cette passe.
+
+=== PAGE 12 ===
+05 · PLAN
+Mon plan de cette journée
+Par défaut Jour : je vois immédiatement ce que je compte dépenser et ce qui reste couvert.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+12
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+PLAN · AUJOURD’HUI
+F4   
+Ma journée
+Jour
+Semaine
+Mois
+Période
+DÉPENSES PRÉVUES
+34 000
+FCFA
+À couvrir aujourd’hui · 3 dépenses
+C
+Courses
+Prévu · À régler
+20 000
+T
+Transport
+Prévu · À régler
+4 000
+E
+Électricité
+Prévu · À régler
+10 000
++  Ajouter à cette journée
+Visite Yannick 3000 ce soir
+Solde minimum après plan : 27 500 FCFA
+Imprévus du jour : 0  ›
+1
+Ouverture
+Depuis Focus, arriver sur le jour consulté, pas
+sur une période réinitialisée.
+2
+Saisie locale
+Ajouter une dépense depuis la liste elle-même
+; ne pas ouvrir un formulaire complet.
+3
+Calcul
+Le total est instantanément réévalué avec le
+solde minimum et la portée.
+4
+Action
+Chaque ligne ouvre une fiche : payer, détailler,
+ajuster, reporter, annuler.
+5
+Clarté
+L’état prévu / payé / partiel / en attente doit
+être visible sans densité excessive.
+
+=== PAGE 13 ===
+05 · PLAN
+Jour, semaine, mois ou période
+Une fiche unique, avec regroupement progressif : période → date → obligation.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+13
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+SUIVI DE LA PLANIFICATION
+F4   
+Mon plan
+PRÉVU SUR LA SEMAINE
+86 000 FCFA
+Jour
+Semaine
+Mois
+Période
+›
+Lundi 16
+3 lignes
+25 000
+›
+Mardi 17
+4 lignes
+19 000
+›
+Mercredi 18
+2 lignes
+12 000
+›
+Jeudi 19
+3 lignes
+30 000
+Filtrer : prévu · payé · imprévu
+Modifier la période  ·  Voir plus  →
+1
+Filtres
+Jour, semaine, mois et période libre. Conserver
+date fixe / fenêtre mobile.
+2
+Dégroupage
+Toucher un jour pour voir les opérations, puis
+chaque opération pour agir.
+3
+Voir plus
+Ne montrer qu’un résumé court ; développer
+les lignes à la demande.
+4
+Même source
+Les vues groupées et détaillées consultent les
+mêmes identifiants métiers.
+5
+Paiement
+Jamais de débit groupé sans sélection des
+occurrences concernées.
+
+=== PAGE 14 ===
+05 · PLAN
+Ajouter un imprévu sur place
+Exemple : « Visite Yannick 3000 ce soir » depuis le plan du matin.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+14
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+AJOUT DIRECT DANS LE PLAN
+F4   
+Ma journée
+DÉPENSES DÉJÀ PLANIFIÉES
+34 000 FCFA
+Visite Yannick 3000 ce soir
+Imprévu  ·  Aujourd’hui  ·  Soir
+APRÈS AJOUT
+NOUVEAU TOTAL PLANIFIÉ
+37 000 FCFA
+Ajouté au plan · Pas encore payé
+À venir
+!
+Visite Yannick
+Ce soir · Imprévu
+3 000
+F4 recalcule la portée en direct  →
+1
+Interpréter
+Libellé, montant, date et moment proposés en
+une seule saisie.
+2
+Prévoir
+Le plan passe de 34 000 à 37 000 ; aucun
+paiement n’est créé.
+3
+Historique
+Marquer la création comme imprévue
+d’origine, même si elle est ensuite planifiée.
+4
+Conséquences
+Actualiser solde minimum, ISF et jour difficile
+si le périmètre évolue.
+5
+Geste unique
+Entrée = enregistrer et remettre le champ en
+état de nouvelle saisie.
+
+=== PAGE 15 ===
+05 · PLAN
+Un montant peut rester à préciser
+« Paiement Gaz samedi » crée une intention datée, sans somme fictive.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+15
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+SAISIE INTELLIGENTE
+F4   
+Ajouter au plan
+Paiement Gaz samedi
+Libellé identifié : Gaz
+Date : samedi prochain
+UN MONTANT EST-IL CONNU ?
+Montant (FCFA)  ·  facultatif
+À préciser
+Élément du plan
+G
+Gaz
+Samedi · Montant non confirmé
+—
+Protection : aucun montant inventé dans la projection.
+1
+Reconnaître
+Si Gaz existe, proposer le rapprochement ;
+sinon permettre une nouvelle fiche.
+2
+Ne pas inventer
+Si le montant est absent, l’élément est
+incomplet et ne crée pas de sortie chiffrée.
+3
+Préciser après
+Montant, fréquence, catégorie et réglages
+avancés sans empêcher la saisie initiale.
+4
+Actualiser
+Une fois validé, le montant alimente la
+projection du jour concerné.
+Règle Focus : un écran court, une décision
+claire, détails accessibles au toucher.
+
+=== PAGE 16 ===
+06 · FICHES
+Tout montant devient interrogeable
+Anniversaire 40 000 : du montant global à sa composition puis à ses règlements.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+16
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+FICHE FINANCIÈRE
+F4   
+Anniversaire
+MONTANT PRÉVU
+40 000 FCFA
+0 réglé  ·  40 000 à couvrir
+Composition du montant
+1
+Gâteau
+À régler
+15 000
+2
+Boissons
+À régler
+10 000
+3
+Décoration
+À régler
+15 000
+Total détaillé : 40 000 FCFA
+Aucun doublon dans la projection
+Payer
+Ajuster
++ Détail  ·  Historique  ·  Mini-F4 (passe 1)
+1
+Composition
+Gâteau, boissons et décoration détaillent les
+40 000 sans les additionner une seconde fois.
+2
+Deux niveaux
+Détail du plan d’abord ; opérations réellement
+payées ensuite.
+3
+Actions
+Payer, ajuster, détailler et ouvrir les
+modifications depuis la même fiche.
+4
+Transition
+« Suivre en Mini-F4 » est préparé comme
+action future pour la passe 1.
+5
+Écart
+Si le détail excède 40 000, proposer un
+ajustement explicite.
+
+=== PAGE 17 ===
+06 · FICHES
+Payer en détail ou en groupe
+Toujours sélectionner les échéances et afficher le récapitulatif avant débit.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+17
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+PAIEMENT DÉTAILLÉ OU GROUPÉ
+F4   
+Payer des échéances
+Transport · Semaine
+Total prévu : 10 000 FCFA
+ 
+Lundi 16
+Échéance distincte
+2 000
+ 
+Mardi 17
+Échéance distincte
+2 000
+○
+Mercredi 18
+Échéance distincte
+2 000
+○
+Jeudi 19
+Échéance distincte
+2 000
+○
+Vendredi 20
+Échéance distincte
+2 000
+Sélection : 4 000 FCFA
+Confirmer les 2 échéances
+1
+Identifiants
+Une échéance possède son propre ID ;
+regrouper ne signifie pas fusionner.
+2
+Sélection
+L’utilisateur choisit une, plusieurs ou toutes les
+échéances.
+3
+Écart
+Avance, surplus ou partiel uniquement selon
+les règles applicables et le choix explicite.
+4
+Confirmation
+Afficher source, date, total, reste et
+répercussions sur les échéances futures.
+5
+Atomicité
+Une validation ne doit jamais dupliquer une
+sortie.
+
+=== PAGE 18 ===
+07 · ESPACES SPÉCIALISÉS
+Mes besoins : progrès réel
+Distinguer le financement du besoin et sa réalisation effective.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+18
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+SUIVI DES RÉALISATIONS
+F4   
+Mes besoins
+BESOINS RESTANT À FINANCER
+118 000 FCFA
+1 urgent · 3 en cours
+Anniversaire
+40 000
+75 % financé · 0 % réalisé
+Ouvrir · Détail · Priorité · Financer
+Réfrigérateur
+180 000
+40 % financé · À acheter
+Ouvrir · Détail · Priorité · Financer
+Ordinateur
+250 000
+100 % financé · À acheter
+Ouvrir · Détail · Priorité · Financer
+Financé ≠ Réalisé : deux états distincts
+1
+Synthèse
+Afficher d’abord le montant à financer et les
+besoins urgents.
+2
+Deux états
+Financé et réalisé sont des statuts différents,
+toujours interprétables.
+3
+Priorités
+Date cible, urgence, date favorable et reste à
+financer depuis la fiche.
+4
+Détail
+Fractionner le besoin en postes sans doubler le
+total global.
+5
+Passage Mini-F4
+Préparer l’accroche UX ; gestion autonome à
+livrer en passe 1.
+
+=== PAGE 19 ===
+07 · ESPACES SPÉCIALISÉS
+Mes dettes : suivre la diminution
+Reste à payer, échéances, origine de l’engagement et capacité de remboursement.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+19
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+SUIVI DES DETTES
+F4   
+Mes engagements
+RESTE À RÉGLER
+125 000 FCFA
+75 000 réglés / 200 000 initiaux
+Crédit équipement
+80 000 FCFA
+Échéance le 25 nov.
+›
+Dette familiale
+45 000 FCFA
+Échéance à préciser
+›
+Payer  ·  Rééchelonner  ·  Justifier
+Origine de la dette conservée
+1
+Vue d’ensemble
+Mettre en avant le reste dû, la progression et
+la prochaine échéance.
+2
+Actions
+Payer, échelonner, justifier, reporter et
+consulter la dette originale.
+3
+Types
+Distinguer dette initiale et arriéré issu d’une
+dépense fixe échue.
+4
+Prudence
+Ne jamais compter l’échéance d’origine et son
+reste reporté deux fois.
+5
+En attente
+Signaler les montants dus sans date au lieu de
+leur inventer une échéance.
+
+=== PAGE 20 ===
+08 · SUIVI
+Suivi : imprévus et couverture
+Toujours comparer le plan, l’exécution et le risque de manquer d’argent.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+20
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+EXÉCUTION · IMPREVUS
+F4   
+Suivi de mon plan
+VAS-TU POUVOIR GÉRER ?
+Vous pouvez tenir
+Solde min. après imprévus : 22 000 FCFA
+Portée : prochain revenu sûr
+Imprévus du jour
++3 000 FCFA ajoutés au plan
+À venir / En attente / Payé
+•
+Visite Yannick
+Imprévu · Ce soir
+3 000
+•
+Courses
+Prévu · En attente
+20 000
+•
+Électricité
+Prévu · Réglé
+10 000
+Explorer les écarts et agir   ›
+1
+Priorité
+La première réponse est « vais-je pouvoir gérer
+après ces opérations ? ».
+2
+Réalité
+Distinguer dépenses déjà réglées, en attente
+et restant à payer.
+3
+Imprévu
+Toujours visible comme clé de suivi, avec son
+impact sur le plan.
+4
+Période
+Filtres dépliables et chronologie, sans répéter
+le tableau de bord Focus.
+5
+Action
+Chaque ligne ouvre ses échéances, justificatifs
+et ajustements.
+
+=== PAGE 21 ===
+08 · SUIVI
+Imprévus : une histoire fidèle
+Un imprévu reste imprévu dans le journal, même s’il est planifié après coup.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+21
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+RÉALITÉ ET IMPACT
+F4   
+Imprévus
+IMPRÉVUS CONSTATES
+3 000 FCFA
+Conséquence : solde min. -3 000
+Visite Yannick
+Planifié après apparition
+Origine : imprévu
+Qu’en faire ?
+Garder ponctuel
+Sans récurrence future
+Planifier à l’avenir
+Créer une règle après validation
+Réajuster une charge
+Tester l’impact avant validation
+1
+Deux événements
+Détecté à un instant, puis planifié à un autre :
+historique inchangé.
+2
+Projection
+La décision de planifier modifie la prévision
+future, pas l’origine de l’événement.
+3
+Impact
+Afficher avant / après sur le solde minimum,
+l’ISF et les jours difficiles.
+4
+Réajuster
+Proposer de compenser la dépense, reporter
+ou améliorer un autre élément.
+Règle Focus : un écran court, une décision
+claire, détails accessibles au toucher.
+
+=== PAGE 22 ===
+09 · ENREGISTREMENT
+Le + reste l’entrée universelle
+Un seul point pour déclarer une opération, quel que soit l’écran de départ.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+22
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+SAISIE CENTRALE +
+F4   
+Nouvelle opération
+Entrée     ·     Sortie
+3000 visite Yannick
+Aujourd’hui  ·  Imprévu  ·  Soir
+Correspondances proposées
+V
+Visite Yannick
+Plan personnel · Ce soir
+3 000
++
+Autre dépense
+Créer un nouvel élément
+—
+Source de financement
+Solde personnel   
+Enregistrer la sortie
+1
+Saisie naturelle
+Libellé montant ou montant libellé, avec date
+et moment reconnus.
+2
+Rapprocher
+Proposer les dépenses planifiées proches
+avant de créer un doublon.
+3
+Source
+Indiquer d’où vient l’argent ; par défaut
+l’espace personnel en passe 0.
+4
+Éviter l’erreur
+Distinguer effectivement entrée et sortie dans
+la mutation du solde.
+5
+Retour
+À la fermeture, retrouver l’écran, la date et le
+filtre d’origine.
+
+=== PAGE 23 ===
+09 · ENREGISTREMENT
+Le solde est modifiable et justifiable
+Depuis le montant de Focus, accéder directement à son rapprochement.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+23
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+MONTANT INTERROGEABLE
+F4   
+Solde disponible
+SOLDE ACTUEL
+60 000 FCFA
+Mettre à jour ou expliquer cet écart
+Justifier mon solde
+Nouveau solde : 54 000 FCFA
+Écart à expliquer : 6 000 FCFA
+Détails saisis successivement
+T
+Taxi
+Aujourd’hui · Sortie
+1 000
+A
+Achat dépannage
+Aujourd’hui · Sortie
+2 000
+Reste à justifier : 3 000 FCFA
+1
+Deux modes
+Saisir le nouveau solde ou le montant à
+justifier, comme l’existant.
+2
+Une seule saisie
+« Taxi 1000 », puis « Achat dépannage 2000 » ;
+Entrée pour avancer.
+3
+Reste vivant
+Afficher en permanence le montant encore à
+justifier.
+4
+Traçabilité
+Relier les lignes aux opérations et dates ;
+éviter double débit.
+5
+Contrôle
+Interdire qu’une justification incomplète soit
+présentée comme définitive.
+
+=== PAGE 24 ===
+10 · RAPPORTS
+Rapports : comprendre et décider
+Indicateurs de période, écarts, imprévus, rythme et recommandations.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+24
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+RESULTATS & DECISIONS
+F4   
+Mes rapports
+Jour
+Semaine
+Mois
+Période
+SITUATION
+Dans le rythme
+À surveiller : imprévus 3 000
+•
+Entrées réelles
+Appuyer pour expliquer
+150 000
+•
+Sorties réelles
+Appuyer pour expliquer
+32 000
+•
+Imprévus
+Appuyer pour expliquer
+3 000
+•
+Variation ISF
+Appuyer pour expliquer
+- 1,3 pt
+Recommandation : revoir le plan du soir  ›
+1
+État
+Résumé en premier : bon, fragile ou risque,
+avec justification.
+2
+Rythme
+Comparer l’exécution au calendrier prévu, pas
+seulement aux jours écoulés.
+3
+Imprévus
+Détailler les sorties imprévues dans le
+reporting existant.
+4
+Drill-down
+Toucher toute valeur pour explorer, puis
+traiter les lignes sous-jacentes.
+5
+Limite
+Prévision statistique avancée et workflows
+collaboratifs restent passes 2 et 3.
+
+=== PAGE 25 ===
+10 · RAPPORTS
+Parcours guidé : toujours visible
+Ne pas supprimer les phases historiques en déplaçant les commandes du menu.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+25
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+ESPACE D’ACCOMPAGNEMENT
+F4   
+Mon parcours F4
+MON PARCOURS
+Dessinons votre futur
+1. Consultation
+Décrire vos finances
+›
+2. Diagnostic
+Comprendre les indicateurs
+›
+3. Réajustement
+Tester et valider un plan
+›
+4. Feuille de route
+Relire, utiliser, imprimer
+›
+1
+Consultation
+Saisie des habitudes financières et de leurs
+paramètres.
+2
+Diagnostic
+Train de vie, ISF, jours difficiles et conclusions
+conservés.
+3
+Réajustement
+Simulations et contrôle avant application
+conservés.
+4
+Feuille de route
+Consultation, rapport et impression toujours
+accessibles.
+5
+Accès
+Depuis l’accueil général et les fiches
+pertinentes du Plan.
+
+=== PAGE 26 ===
+11 · MODALES
+Une fiche, des actions cohérentes
+Éviter l’empilement de modales ; du montant au détail avec retour clair.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+26
+9:41
+●  ▪   
+ 
+Focus
+ 
+Plan
++
+ 
+Suivi
+ 
+Rapports
+FICHE ACTION CONTEXTUELLE
+F4   
+Mon plan
+•
+Courses
+20 000
+•
+Transport
+4 000
+•
+Anniversaire
+40 000
+•
+Gaz
+8 000
+Anniversaire
+ ×
+40 000 FCFA
+Planifié : 40 000  ·  Réglé : 0
+Payer
+Ajuster
+Détailler le montant   ›
+Historique et modifications   ›
+Suivre en Mini-F4 : passe 1
+1
+Réutiliser FicheInfo
+Étendre la fiche existante au lieu de créer
+plusieurs détails divergents.
+2
+Actions visibles
+Deux gestes dominants ; les autres options sur
+demande.
+3
+Navigation
+Retour au niveau précédent, conservation des
+filtres et de la sélection.
+4
+Aucun cul-de-sac
+Chaque détail peut mener à une opération
+concrète.
+5
+Responsive
+Bottom sheet mobile ; fenêtre centrée tablette
+et ordinateur.
+
+=== PAGE 27 ===
+12 · DIRECTION ARTISTIQUE
+Référence visuelle approuvée
+Conserver l’esprit graphique du tableau de bord fourni par le demandeur ; améliorer, ne pas dénaturer.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+27
+CE QUI DOIT RESTER RECONNAISSABLE
+Carte noire pour le solde et la capacité à tenir ; vert signifiant une situation favorable ; indicateurs
+secondaires dans des cartes blanches ; grands chiffres lisibles ; sobriété et respiration.
+La petite série graphique doit provenir de données réelles ; pas de valeurs fixes destinées seulement à décorer.
+
+=== PAGE 28 ===
+13 · RÈGLES FONCTIONNELLES
+Contrat de la fiche Plan
+Ce qui se passe lors d’un ajout, d’un paiement ou d’un ajustement.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+28
+Événement
+Plan et projection
+Réalité / journal
+Nouvelle dépense prévue
+Ajouter à la bonne date et recalculer les
+échéances.
+Journaliser création, origine et auteur.
+Nouvel imprévu prévu
+Impact futur ; statut non payé.
+Conserver l’origine imprévue, même si
+planifié ensuite.
+Dépense payée
+Retirer la partie effectivement couverte des
+échéances futures.
+Enregistrer une sortie réelle unique et ses
+justificatifs.
+Paiement partiel
+Conserver le reliquat ; date à préciser ou
+échéancier.
+Lier paiement et engagement initial, pas
+deux dépenses.
+Avance ou surplus
+Réduire les prochaines échéances seulement si
+avance explicitée.
+Conserver la décision et le montant
+réparti.
+Report de date
+Réaffecter dans la projection à la nouvelle date.
+Conserver date d’origine et changement
+daté.
+Détail d’un besoin
+Sous-lignes ne s’ajoutent pas au total parent.
+Les paiements individuels restent
+traçables.
+Ajustement de solde
+Recalculer à partir de la correction et des
+opérations reconnues.
+Justifier avant/après et reliquat explicable.
+Annulation
+Retirer uniquement les prévisions futures
+concernées.
+Historiser l’annulation et la raison.
+
+=== PAGE 29 ===
+13 · RÈGLES FONCTIONNELLES
+Échéances fixes et variables
+Pas d’alerte inutile sur une dépense dont montant ou date sont indicatifs.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+29
+FIXE + FIXE
+Échéance exigible
+Prévu 2 000, payé 3 000 : demander avance ou surplus. Prévu 2 000, payé 1 000 : suivre le reliquat. Échéance fixe dépassée
+: engagement selon la politique de la charge.
+FIXE + VARIABLE
+Dépense à réaliser
+Au dépassement de la date indicative, rester en attente et reproposer l’action ; conversion en engagement seulement si
+choisie.
+VARIABLE + FIXE
+Montant à confirmer
+Date dépassée : laisser à traiter tant que l’obligation exacte n’est pas connue. Ne pas créer une dette d’un montant estimé.
+VARIABLE + VARIABLE
+Intention souple
+Conserver l’élément en attente avec des rappels discrets. Permettre report, paiement, annulation ou engagement
+volontaire.
+PARAMÉTRAGE
+Mode de traitement par charge
+Automatique sur prochaine échéance ; automatique à date choisie ; me demander ; garder en attente. Défaut recommandé :
+me demander.
+
+=== PAGE 30 ===
+14 · TRAÇABILITÉ
+Journaliser chaque changement significatif
+La journalisation n’est pas un écran supplémentaire ; c’est un service transversal.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+30
+ENTRÉE DE JOURNAL — STRUCTURE LOGIQUE
+Qui ?  Quand ?  Quoi ?  Avant → Après ?  Pourquoi ?
+CREATE_PLAN
+Visite Yannick créée : 3 000 FCFA, ce soir ; origine imprévue.
+UPDATE_PLAN
+Montant ou date modifié : conserver les deux versions.
+PAYMENT
+Paiement de 2 000 confirmé sur échéance 1/2 ; solde débité une fois.
+PAYMENT_SPLIT
+Surplus 1 000 réparti : avance sur échéance suivante.
+REPLAN
+Échéance du 19 déplacée au 22 ; raison conservée.
+BALANCE
+Solde 60 000 → 54 000 ; justification 6 000, lignes identifiées.
+CANCEL / UNDO
+Annulation ou correction avec lien à l’événement original.
+Important : une modification de plan, un transfert réel et un recalcul de projection ne sont pas trois décaissements. Les
+événements doivent garder leur nature.
+
+=== PAGE 31 ===
+14 · TRAÇABILITÉ
+Structure technique à réutiliser
+Adapter progressivement les fonctions existantes, sans déplacement massif du code.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+31
+Fichier existant
+Action passe 0
+Contrôle attendu
+App.tsx
+Refondre TabBar et routage ; maintenir écran et
+filtre précédent.
+Aucune sortie du parcours
+perdue.
+HomeScreen.tsx
+Conserver Focus et liens vers la fiche Plan et
+solde.
+UI référence inchangée.
+PrevuPeriode.tsx
+Extraction liste / fiche ; création inline ; IDs
+uniques.
+Groupement sans ambiguïté.
+FicheInfo.tsx
+Fiche de montant à profondeur variable et actions.
+Navigation réversible.
+SuiviScreen.tsx
+Réutiliser pour + ; unifier rapprochement
+échéances.
+Débit et crédit corrects.
+RapprochementSolde.tsx
+Conserver modes ; lier justification au journal.
+Avant/après cohérents.
+ImpayesSheet.tsx
+Lier restes, échéances fixes et politiques.
+Pas de double engagement.
+PilotageScreen.tsx
+Redistribuer journal, imprévus, économies,
+historique.
+Tout reste accessible.
+src/domain/*
+Consolider données, calculs et projections hors UI.
+Aucune formule dupliquée.
+useAppStore.ts
+Tracer et identifier toute mutation métier.
+Historique complet et stable.
+
+=== PAGE 32 ===
+15 · DESIGN PREMIUM
+Le système visuel à appliquer
+Sobriété, contrastes hiérarchiques et gestes rapides ; inspiré de la fenêtre Focus validée.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+32
+Carte Focus
+Navigation
+Action
+Positif
+Attention
+Risque
+Surface
+Séparation
+TYPOGRAPHIE ET GRILLE
+Titres courts, grands montants, labels sobres. Grille de 4 ou 8 px, rayons cohérents, boutons principaux 44 px
+minimum en cible tactile, zones de respiration, couleurs d’état uniquement quand elles signifient quelque
+chose.
+MÉCANIQUE VISUELLE
+Une information dominante par écran ; détails repliés, jamais partout visibles.
+Une feuille de détail pilotée par l’élément sélectionné, pas cinq modales imbriquées.
+Champs réutilisables : saisie libre + pastilles Date, Fréquence, Catégorie.
+Animations courtes (150 à 250 ms) et discrètes, respect du mode réduit.
+
+=== PAGE 33 ===
+15 · DESIGN PREMIUM
+Mobile, tablette et ordinateur
+Respecter les tailles déjà distinguées dans useBreakpoint.ts sans reproduire mécaniquement la même
+composition.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+33
+390 px · Téléphone
+Navigation inférieure, fiche en bottom sheet, saisie rapide ancrée.
+Test : pas de coupe, scroll conservé, clavier non bloquant.
+820 px · Tablette
+Rail latéral et panneaux adaptés ; fiche centrée ou latérale.
+Test : pas de coupe, scroll conservé, clavier non bloquant.
+1440 px · Ordinateur
+Sidebar, contenu max. 1 180 px, composition en colonnes.
+Test : pas de coupe, scroll conservé, clavier non bloquant.
+
+=== PAGE 34 ===
+16 · RECETTE
+Tests obligatoires — navigation & Plan
+Exécuter sur version publiée et en local avec données dédiées ; noter chaque résultat.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+34
+ID
+Action de test
+Résultat attendu
+P0-01
+Ouvrir l’application / Focus.
+Carte solde, objectif et indicateurs corrects.
+P0-02
+Toucher le logo F4.
+Accueil général et parcours visibles.
+P0-03
+Ouvrir le Plan depuis Focus.
+Jour en cours, état des filtres conservé.
+P0-04
+Choisir semaine, mois, période.
+Totaux et lignes concordants ; dégroupage possible.
+P0-05
+Ajouter « Visite Yannick 3000 soir ».
+Plan +3 000 ; imprévu d’origine ; aucun paiement créé.
+P0-06
+Ajouter « Gaz samedi » sans montant.
+Ligne à préciser ; aucune valeur inventée.
+P0-07
+Créer 2 charges du même libellé.
+IDs préservés ; pas de fusion des règlements.
+P0-08
+Détailler anniversaire 40 000.
+Sous-lignes = 40 000, pas 80 000 projetés.
+P0-09
+Cliquer montant global puis ligne.
+Fiche → détails → actions ; retour contextualisé.
+P0-10
+Fermer le + depuis Plan semaine.
+Retour à Plan semaine, même sélection.
+
+=== PAGE 35 ===
+16 · RECETTE
+Tests obligatoires — paiements & soldes
+Vérifier aussi les résultats de projection et les écritures persistées.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+35
+ID
+Scénario
+Résultat attendu
+P0-11
+Payer deux occurrences sur cinq.
+Seulement ces 2 échéances réglées, 1 débit.
+P0-12
+Prévu fixe 2 000, payer 3 000 en avance.
+Échéance future réduite de 1 000.
+P0-13
+Même cas, choisir surplus.
+Prochaine échéance inchangée.
+P0-14
+Prévu fixe 2 000, payer 1 000.
+Reste 1 000 identifié et replanifiable.
+P0-15
+Échéance fixe dépassée sans paiement.
+Engagement selon politique configurée.
+P0-16
+Dépense variable non effectuée.
+En attente ; pas de dette fictive.
+P0-17
+Marquer besoin comme réalisé.
+Besoin non reprojeté si déjà couvert.
+P0-18
+Corriger solde de 60 000 à 54 000.
+Reste à justifier 6 000, pas 2 sorties.
+P0-19
+Saisir 1 000 de revenu par +.
+Crédit réel +1 000, pas sortie négative.
+P0-20
+Annuler / corriger un paiement.
+Échéance et solde réconciliés, trace conservée.
+
+=== PAGE 36 ===
+16 · RECETTE
+Tests obligatoires — couverture & conservation
+Ces tests démontrent qu’un beau menu ne masque pas les erreurs financières.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+36
+ID
+Scénario
+Résultat attendu
+P0-21
+Ajout imprévu au plan non payé.
+Projection modifiée ; solde actuel inchangé.
+P0-22
+Planifier après coup cet imprévu.
+Historique conserve origine imprévue.
+P0-23
+Risque après nouveau plan.
+Alerte « peut tenir » / « risque » actualisée.
+P0-24
+Ouvrir ISF puis composantes.
+Accès aux éléments, sans formule concurrente.
+P0-25
+Voir besoins et leurs priorités.
+Financement et réalisation séparés.
+P0-26
+Voir dettes et règlement partiel.
+Solde dû, origine, échéances à jour.
+P0-27
+Ouvrir Consultation → Diagnostic.
+Ancien parcours complet fonctionnel.
+P0-28
+Ouvrir Feuille de route / imprimer.
+Parcours existant conservé.
+P0-29
+Ouvrir épargne / investissements.
+Solde, programmations et retours accessibles.
+P0-30
+Journal après création / modification.
+Événement unique avec avant/après.
+
+=== PAGE 37 ===
+17 · EXÉCUTION
+Ordre de travail pour DeepSeek Harness
+Aucune suppression préventive ; intégration progressive et vérifiable.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+37
+ÉTAPE 1
+Établir la référence
+Sur le dossier Windows en cours : sauvegarde, état Git, liste des écrans et captures, recette du moteur, typecheck et
+lancement mobile/web. Décrire tout échec existant.
+ÉTAPE 2
+Inventorier les interactions
+Construire la matrice fonction → écran actuel → nouvelle destination. Ne pas déplacer avant d’avoir identifié tous les accès
+et paramètres associés.
+ÉTAPE 3
+Créer les fiches et flux communs
+Sécuriser les IDs d’échéances, le rapprochement et les mutations du journal. Puis implémenter fiches interrogeables et plan
+modifiable.
+ÉTAPE 4
+Réorganiser navigation et design
+Conserver les calculs, remplacer seulement les chemins d’accès ; appliquer l’UX visuelle sans casser la charte appréciée.
+ÉTAPE 5
+Recette, publication, arrêt
+Lancer tous les tests, publier une version de démonstration, fournir URL et rapport. Ne pas entamer passe 1 sans accord
+explicite.
+
+=== PAGE 38 ===
+17 · EXÉCUTION
+Livrables de la passe 0
+La publication n’est pas facultative : le demandeur testera la version réelle.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+38
+LIVRABLE 1
+Version de test publiée
+URL, date, commit ou identifiant du build, environnement, lien vers captures 390 / 820 / 1440 px. Ne pas remplacer
+silencieusement la version stable.
+LIVRABLE 2
+Rapport de ce qui a changé
+Pour chaque module : conservé, déplacé, étendu, corrigé, non terminé ; fichier concerné et preuve vérifiable.
+LIVRABLE 3
+Preuves de tests
+Typecheck, recette existante, nouveaux tests d’écriture et tests manuels P0-01 à P0-30 ; noter échecs et limites
+honnêtement.
+LIVRABLE 4
+Données et retour arrière
+Sauvegarde, migration documentée s’il y en a, procédure de rollback, absence de perte de données locales.
+ARRÊT OBLIGATOIRE
+Revenir avec un rapport pour notre revue
+L’utilisateur apportera les résultats et retours de test. Les passes 1 Mini-F4, 2 Connect et 3 Intelligence ne commencent pas
+automatiquement.
+
+=== PAGE 39 ===
+18 · PÉRIMÈTRE
+Passe 0 vs passes suivantes
+Ne pas confondre préparation du terrain et développement des futures fonctionnalités.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+39
+PASSE 0 · MAINTENANT
+Menu, plan interactif, détail/action depuis montants, besoins/dettes, imprévus, solde justifiable, journal
+cohérent, UX premium et publication.
+PASSE 1 · APRÈS VALIDATION
+Mini-F4 : créer un programme à partir d’un besoin ou montant/durée, financer, piloter, clôturer et rendre
+compte.
+PASSE 2 · APRÈS VALIDATION
+F4 Connect : comptes indépendants, fonds commun ménage, contributions, permissions, délégation,
+validations et rapports collaboratifs.
+PASSE 3 · APRÈS VALIDATION
+Analyses statistiques d’imprévus entrées/sorties, reporting avancé, projections probabilistes prudentes et
+raffinement supplémentaire.
+
+=== PAGE 40 ===
+19 · CAS DE RECETTE
+Une journée vécue de bout en bout
+Ce scénario doit marcher réellement après la passe 0 ; ce n’est pas seulement une maquette.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+40
+06:30
+J’ouvre Focus.
+Solde 60 000 ; verdict « Vous pouvez tenir », horizon et ISF visibles.
+06:31
+Je touche Prévu aujourd’hui.
+Plan du jour 34 000, trois échéances, aucune nouvelle fenêtre à chercher.
+06:32
+J’écris « Visite Yannick 3000 soir ».
+Plan 37 000 ; imprévu d’origine ; solde actuel non débité.
+06:33
+Je touche « Anniversaire 40000 ».
+Je consulte la composition et ajoute gâteau, boissons, décoration.
+09:00
+Je paie une partie des courses.
+Une seule écriture réelle ; reste à payer et projection cohérents.
+12:00
+Je touche mon solde.
+Je constate l’écart, saisis des lignes de justification et vois le reliquat.
+18:00
+Je relis Suivi puis Rapports.
+Imprévus, écarts, capacité à tenir et actions proposées restent cohérents.
+
+=== PAGE 41 ===
+20 · INSTRUCTIONS DEEPSEEK
+Mandat opérationnel impératif
+Ces instructions prévalent sur toute tentation de refaire l’application.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+41
+PRINCIPE ABSOLU
+AMÉLIORER SANS DÉTRUIRE.
+Réutiliser les composants et règles existants. Modifier progressivement.
+Préserver les comportements métiers, les données et la charte Focus validée.
+1
+ÉTUDIER d’abord le code actuel et documenter la situation avant modification.
+2
+NE PAS DUPLIQUER les écrans, les écritures ou les moteurs de calcul.
+3
+RÉUTILISER HomeScreen, PrevuPeriode, FicheInfo, SuiviScreen, RapprochementSolde, RapportPeriode et
+ParcoursScreen.
+4
+CONSERVER les calculs existants, sauf corrections justifiées par tests et validées.
+5
+APPLIQUER les maquettes UX : la sobriété est une exigence, pas une suggestion décorative.
+6
+ASSURER une action depuis chaque montant, des groupes aux échéances individuelles.
+7
+TRACER créations, changements, paiements, annulations et corrections avec contexte.
+8
+TESTER sur des données cohérentes et PUBLIER une version testable en fin de passe.
+9
+STOPPER avant toute passe suivante ; demander la revue des résultats.
+
+=== PAGE 42 ===
+20 · INSTRUCTIONS DEEPSEEK
+Checklist finale avant publication
+La passe 0 est acceptée uniquement si les parcours et calculs sont utilisables.
+F4  /  PASSE 0  ·  SPÉCIFICATION UX & IMPLÉMENTATION
+42
+Focus conservé visuellement ; aucun indicateur
+décoratif inventé.
+Le logo F4 ouvre l’accueil général avec le
+parcours complet.
+Plan ouvre le jour courant et permet la saisie sur
+place.
+Jour, semaine, mois, période : filtres corrects et
+réversibles.
+L’imprévu ajouté au plan garde son origine et ne
+devient pas payé.
+Tous les montants pertinents possèdent une
+fiche et un retour.
+Groupes et échéances individuels correctement
+identifiés.
+Paiements / reports / ajustements recalculent les
+bonnes prévisions.
+Besoins : financement et réalisation séparés.
+Dettes : reste, échéance, origine et progression
+compréhensibles.
+Solde modifiable avec justification et reliquat
+visible.
+Épargne, investissements, feuille de route et
+journal conservés.
+Aucun décompte double, aucun impayé perdu.
+Test en local + publication + preuve de
+non-régression.
+Rapport livré et suite bloquée jusqu’à validation
+du demandeur.
+LIVRER → PUBLIER → TESTER → RAPPORTER → ATTENDRE

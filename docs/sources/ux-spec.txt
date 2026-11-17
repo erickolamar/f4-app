@@ -1,0 +1,2642 @@
+=== PAGE 1 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+CAHIER DE SPÉCIFICATIONS
+PRODUIT · UX/UI · PARCOURS
+Refonte premium de l’application F4. Contrat de réalisation et de validation destiné à
+DeepSeek Harness, fondé sur l’examen de la base de code et des exigences métier.
+UN MÊME CŒUR FINANCIER
+FOCUS
+Agir vite. Savoir si le plan tient.
+GUIDÉ
+Comprendre. Simuler. Réajuster.
+MOTEUR UNIQUE  ·  PRÉVISIONS  ·  IMPACTS  ·  HISTORIQUE
+VERSION 1.0  /  SPÉCIFICATION CIBLE  /  14 NOVEMBRE 2026
+MAQUETTES VECTORIELLES — EXEMPLES DE MONTANTS FICTIFS
+
+=== PAGE 2 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+00 / MODE D’EMPLOI
+Portée, fiabilité et mode de lecture
+Le document distingue les observations du code actuel, les décisions UX proposées et les exigences à réaliser dans la
+refonte.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  02
+SOURCE RÉELLE
+Base vérifiée : source-projet.zip (Expo SDK 54 / React Native 0.81 / React 19 / TypeScript / Zustand) et
+BRIEF-IA.md. Aucun écran du document ne prétend être une capture fidèle de la version en production.
+SENS DES VISUELS
+Les téléphones présentés sont des maquettes de spécification : structure, hiérarchie, interactions et libellés. Les
+montants, dates et comptes sont des exemples non réels.
+CE QUI EST EXIGÉ
+Les règles nommées DOIT ou INTERDIT sont des critères de recette. Les propositions d’implémentation restent
+adaptables si le comportement demandé est intégralement préservé.
+ORDRE DE LECTURE POUR DEEPSEEK HARNESS
+1
+Préserver les règles et données existantes.
+2
+Comprendre la navigation et les parcours.
+3
+Appliquer le système de design puis les écrans.
+4
+Implémenter l’objectif permanent, les imprévus et la justification.
+5
+Migrer, tester et livrer avec preuves de non-régression.
+
+=== PAGE 3 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+00 / SOMMAIRE
+Sommaire visuel et fonctionnel
+Repères pour la réalisation : chaque écran possède un identifiant stable ; les règles métier et la recette viennent
+ensuite.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  03
+REPÈRE
+PARTIE
+CONTENU
+01 – 03
+Vision, audit, navigation et langage visuel
+Principes, inventaire, parcours, tokens et composants.
+A01 – A04
+Identité, connexion, inscription et profil
+Sécurité, reprise et mode local.
+G01 – G05
+Parcours Guidé : déclarer ses finances
+Revenus, charges, dettes, besoins, réserve et placements.
+D01 – D04
+Diagnostic, réajustement et plan
+Résultats expliqués, studio de simulation, feuille de route.
+F01 – F05
+Focus : agir et savoir si le plan tient
+Accueil, saisie, alerte, capacité à tenir, objectif permanent.
+I01 – I04
+Imprévus et histoire des opérations
+Historique immuable, analyses, fiche et planification
+future.
+S01 – S03
+Justification simplifiée du solde
+Deux modes, ligne + Entrée, reste, brouillon et validation.
+P01 – P04
+Prévisions, budget et journal
+Prévu/réel, épargne, investissements, dates critiques.
+Q01 – Q03
+États vides, hors ligne et synchronisation
+Cas qualité et décisions délicates.
+12 – 15
+Règles, modèle, tests et ordre de mission
+Contrats techniques, 34 tests et instructions Harness.
+NAVIGATION DANS LE DOCUMENT
+Dans les maquettes, les montants sont fictifs. Les sections métier sont contractuelles ; les écrans illustrent la
+hiérarchie et les interactions attendues. Les signets du PDF permettent de parcourir les grandes parties.
+
+=== PAGE 4 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+01 / VISION PRODUIT
+L’exigence fondatrice : l’intelligence sans effort
+Le raffinement recherché s’inspire de la fluidité d’un lecteur premium : calme visuel, continuité, priorité au contenu
+et gestes évidents.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  04
+01
+Je fais une action
+Une saisie courte : libellé, montant, éventuellement date ou rubrique. Des valeurs suggérées et des
+options avancées discrètes.
+02
+F4 reconstruit la réalité
+Chaque action alimente le solde, le prévu/réel, les échéances, les projections et l’historique sans
+ressaisie.
+03
+F4 rend un jugement utile
+L’utilisateur sait s’il pourra tenir jusqu’à la prochaine entrée certaine, ce qui menace son plan et quelle
+décision peut améliorer la situation.
+04
+F4 conserve la mémoire
+Ce qui était imprévu reste imprévu dans le passé ; une justification partielle reste partielle ; un plan
+modifié ne réécrit pas les résultats passés.
+Promesse F4 : « Je ne saisis pas mes finances pour remplir des tableaux, mais pour
+savoir si je pourrai les gérer et comment les améliorer. »
+
+=== PAGE 5 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+01 / ANALYSE EXISTANTE
+Inventaire fonctionnel à conserver
+Aucune suppression silencieuse. Les modules présents sont rattachés aux nouvelles destinations, avec une migration
+contrôlée.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  05
+SOURCE ACTUELLE
+CIBLE
+À PRÉSERVER
+Consultation / Onboarding
+Finances + Guidé
+Revenus, charges, échéances, périodes, solde initial.
+Analyse / diagnostic
+Prévisions + Guidé
+Projection quotidienne, ISF, train de vie, difficultés.
+Ajustement
+Mon plan
+Réajustements, scénarios, prévu/réel.
+Suivi / Saisie rapide
+Focus
+Dépenses, alertes, paiement partiel, économies.
+Pilotage
+Activité + Finances
+Journal, imprévus, économies, historique.
+Epargne et investissements
+Mon plan
+Réserve, transferts, versements, retours.
+Besoins et engagements
+Finances + Mon plan
+Échéanciers, projets, simulation d’achat.
+Feuille de route
+Mon plan
+Calendrier, synthèse, export et partage.
+AUDIT TECHNIQUE CONFIRMÉ
+Deux définitions de l’ISF coexistent entre le diagnostic et le suivi ; des écrans dépassent 2 000 lignes ; les écritures
+d’imprévu et les ajustements de solde méritent une unification dans un seul registre financier.
+
+=== PAGE 6 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+02 / ARCHITECTURE UX
+Une navigation courte, lisible et stable
+La barre inférieure ne doit pas refléter les anciens noms de composants : elle représente les intentions utilisateur.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  06
+1
+FOCUS
+Mes actions, ma situation et ma capacité à tenir.
+2
+FINANCES
+Revenus, dépenses, engagements, besoins, rapprochements.
+3
+PRÉVOIR
+Diagnostic, trajectoire, imprévus et risques.
+4
+MON PLAN
+Scénarios, épargne, investissements, feuille de route.
+ACCÈS HORS BARRE
+Profil / connexion, paramètres, synchronisation, journal, exports et aide sont accessibles depuis le menu du
+compte. Le parcours Guidé est une expérience dédiée et réouvrable depuis Focus ou Mon plan.
+
+=== PAGE 7 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+02 / PARCOURS ET NAVIGATION
+Carte des parcours utilisateur
+Les parcours Focus et Guidé partagent le même compte, les mêmes opérations et le même moteur de calcul.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  07
+ACCUEIL / IDENTITÉ
+Connexion · création de compte · mode local
+GUIDÉ
+Déclarer → Diagnostic → Réajuster
+FOCUS
+Saisir → Prévoir → Décider
+FEUILLE DE ROUTE
+Version du plan et objectifs suivis
+ACTIVITÉ
+Opérations, imprévus, justificatifs
+DOMAINE FINANCIER UNIQUE
+Registre des opérations + moteur de projection + historique versionné
+Cas de reprise : une personne qui a commencé Guidé peut continuer à saisir en Focus ; à son retour,
+Guidé reprend les informations déjà fournies, sans doublon.
+
+=== PAGE 8 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+03 / DESIGN SYSTEM
+Palette, typographie, densité
+Direction artistique : indigo sobre, surfaces aérées, messages déterminés par la situation, et non par la décoration.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  08
+Encre
+Titres, valeurs
+Indigo
+Action principale
+Fond
+Canevas
+Surface
+Cartes
+Réussite
+Tenue compatible
+Vigilance
+Fragilité
+Risque
+Rupture
+TYPOGRAPHIE : LATO / RÉFÉRENCE VISUELLE
+245 000 FCFA
+Votre situation financière
+Une analyse claire, expliquée sans jargon.
+RÈGLES D’ESPACEMENT ET DE COMPOSANTS
+Base 4 pt ; espacements 8 / 12 / 16 / 24 / 32 ; cartes à rayon 12–16 ; boutons de hauteur ≥ 44 ; marges téléphone
+16–20 ; aucune ombre forte ; contours fins ; pictogrammes vectoriels d’une seule famille.
+
+=== PAGE 9 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+03 / DESIGN SYSTEM
+Contrats visuels et états UX
+Des composants déterministes ; les couleurs n’ont jamais le droit de remplacer l’explication textuelle.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  09
+Carte de situation
+Titre bref + état (positif / fragile / à risque) + valeur
++ date + CTA contextualisé.
+Carte de valeur
+Montant principal en FCFA, contexte temporel,
+détail accessible au toucher.
+Fiche de saisie
+Deux champs fondamentaux visibles ; autres
+paramètres ouverts à la demande.
+Alerte décisionnelle
+Fait → impact chiffré → action principale →
+retour/annulation.
+Bannière non bloquante
+Hors ligne, brouillon, synchronisation ou donnée
+incomplète.
+Progression et reprise
+Une progression de contenu réel, pas une suite
+artificielle de cinq clics.
+États vides et chargement
+Message contextualisé, un CTA ; skeletons brefs ;
+aucune valeur inventée.
+Accessibilité
+Contrastes testés, libellés parlants, cibles ≥ 44 px,
+taille texte adaptative.
+
+=== PAGE 10 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 04 / IDENTITÉ & ACCÈS
+Une entrée fluide et sécurisée
+Compte utilisateur, mode local, récupération et synchronisation. La connexion ne doit jamais casser la simplicité.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  10
+04
+ACCUEILLIR
+Choix clair entre démarrer et revenir.
+PROTÉGER
+Données financières et session sécurisées.
+REPRENDRE
+Conserver un parcours local déjà commencé.
+
+=== PAGE 11 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+ACCÈS & IDENTITÉ / ÉCRAN A01
+Bienvenue
+Une première impression premium, sans surcharge ni engagement de saisie prématuré.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  11
+9:41
+   ●   
+F4
+Bienvenue dans F4
+Focus
+Finances
+Prévoir
+Mon plan
+F4
+Dessinons le futur
+de vos finances
+Simple dans vos gestes.
+Intelligent dans ses résultats.
+Commencer
+J’ai déjà un compte
+Continuer sans compte (local)
+A01
+CONTRAT D’INTERACTION
+•
+Entrée
+Ouverture de l’application, installation ou
+réinitialisation.
+•
+Actions
+Commencer, se connecter ou poursuivre en mode
+local.
+•
+Règle
+Ne jamais forcer la connexion pour consulter
+l’introduction ; annoncer les limites du mode local.
+•
+États
+Nouveau visiteur, session conservée, mode local
+existant.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 12 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+ACCÈS & IDENTITÉ / ÉCRAN A02
+Se connecter
+Accès fluide au dossier financier sans faire disparaître les données locales.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  12
+9:41
+   ●   
+F4 COMPTE
+Connexion
+Focus
+Finances
+Prévoir
+Mon plan
+Adresse e-mail
+nom@exemple.com
+Mot de passe
+••••••••
+Mot de passe oublié ?
+Se connecter
+OU CONTINUER
+Mode local
+Pas de compte ? Créer un compte
+A02
+CONTRAT D’INTERACTION
+•
+Champs
+E-mail, mot de passe ; affichage/masquage du mot
+de passe.
+•
+Interactions
+Connexion, mot de passe oublié, création de
+compte, mode local.
+•
+Sécurité
+Réponse d’erreur non révélatrice ; temporisation
+en cas d’échecs ; chiffrement du transport.
+•
+Résultat
+Récupérer la session et décider si des données
+locales doivent être fusionnées.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 13 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+ACCÈS & IDENTITÉ / ÉCRAN A03
+Créer son compte
+Compte personnel destiné à la récupération, à la sécurité et à la synchronisation.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  13
+9:41
+   ●   
+F4 COMPTE
+Créer mon compte
+Focus
+Finances
+Prévoir
+Mon plan
+Nom
+Amina
+Adresse e-mail
+amina@exemple.com
+Mot de passe
+••••••••
+Confidentialité et données protégées
+Créer mon compte
+A03
+CONTRAT D’INTERACTION
+•
+Champs
+Nom ou pseudonyme, e-mail, mot de passe ;
+consentements utiles.
+•
+Validation
+Vérification e-mail ; robustesse du secret ; refus
+des entrées invalides.
+•
+Navigation
+Retour connexion, correction sans perdre la saisie,
+indication de progression.
+•
+Politique
+Authentification sociale et biométrie éventuelles
+seulement si elles sont réellement implémentées.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 14 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+ACCÈS & IDENTITÉ / ÉCRAN A04
+Espace compte & sécurité
+Une configuration discrète mais complète, intégrée au design premium.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  14
+9:41
+   ●   
+PROFIL & SÉCURITÉ
+Mon espace
+Focus
+Finances
+Prévoir
+Mon plan
+A
+Amina N.
+Compte vérifié
+Sécurité
+Mot de passe, verrouillage
+›
+Mes données
+Exporter, sauvegarder, supprimer
+›
+Synchronisation
+Dernier sync : aujourd’hui
+›
+Préférences
+Monnaie, rappels, affichage
+›
+A04
+CONTRAT D’INTERACTION
+•
+Compte
+Profil, e-mail vérifié, mot de passe, fermeture de
+session.
+•
+Protection
+Authentification, verrouillage optionnel, gestion
+des données sensibles.
+•
+Données
+Exporter, sauvegarder, restaurer, supprimer avec
+confirmation explicite.
+•
+Confiance
+Affichage clair du statut de synchronisation et de
+la conservation locale.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 15 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 05 / PARCOURS GUIDÉ
+Construire son plan, sans se perdre
+La saisie est une conversation structurée, non une suite de formulaires administratifs.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  15
+05
+DÉCLARER
+Habitudes et projets, comme ils sont vécus.
+COMPLÉTER
+Des options avancées au moment utile.
+REPRENDRE
+Une progression fiable, même après interruption.
+
+=== PAGE 16 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARCOURS GUIDÉ / ÉCRAN G01
+Introduction guidée
+Trois phases lisibles ; la progression réelle se fait à l’intérieur des sections sans écrans inutiles.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  16
+9:41
+   ●   
+F4 GUIDÉ
+Votre parcours
+Focus
+Finances
+Prévoir
+Mon plan
+01 / 03
+Parlez-nous de vos finances
+Vos habitudes, telles que vous les vivez.
+02  Découvrez votre situation
+Indicateurs et risques
+›
+03  Réajustez votre plan
+Scénarios et feuille de route
+›
+Démarrer mon parcours
+G01
+CONTRAT D’INTERACTION
+•
+Phase 1
+Déclarer revenus, dépenses, dettes, besoins,
+épargne et placements.
+•
+Phase 2
+Décrire situation, marge, jours difficiles et risques.
+•
+Phase 3
+Comparer des solutions et valider la feuille de
+route.
+•
+Reprise
+Enregistrement automatique et reprise au dernier
+groupe de données incomplet.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 17 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARCOURS GUIDÉ / ÉCRAN G02
+Déclarer ses revenus
+Un formulaire court avec fréquence et certitude, sans perdre les particularités métier.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  17
+9:41
+   ●   
+ÉTAPE 1 / 3
+Vos revenus
+Focus
+Finances
+Prévoir
+Mon plan
+1 / 6  Revenus
+Libellé
+Salaire
+Montant
+450 000 FCFA
+Fréquence
+Mensuel  ·  le 25
+Revenu certain
+Inclure dans les prévisions
+Oui
+Ajouter ce revenu
++ Ajouter un autre revenu
+G02
+CONTRAT D’INTERACTION
+•
+Valeurs
+Libellé, montant, fréquence, date et statut de
+certitude.
+•
+Options
+Ponctuel, mensuel, jour de perception, date de
+début/fin si nécessaire.
+•
+Calcul
+Revenu non certain exclu de la projection
+prudente, conservé pour les scénarios.
+•
+UX
+Créer maintenant, compléter après ; avertir si date
+indispensable à la projection.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 18 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARCOURS GUIDÉ / ÉCRAN G03
+Déclarer les charges
+Paramètres progressifs : fréquence d’abord, exceptions seulement si pertinentes.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  18
+9:41
+   ●   
+ÉTAPE 1 / 3
+Vos dépenses
+Focus
+Finances
+Prévoir
+Mon plan
+2 / 6  Dépenses
+Libellé
+Jardinier
+Montant
+5 000 FCFA
+Rythme
+Chaque semaine
+Options avancées
+Jour précis, exceptions, exclusions
+›
+Enregistrer la dépense
+G03
+CONTRAT D’INTERACTION
+•
+Valeurs
+Libellé, montant, type fixe/variable, fréquence et
+échéance.
+•
+Avancé
+Tranches hebdomadaires, exclusions, exceptions,
+échelonnement, date d’effet.
+•
+Règle
+Une exclusion doit pouvoir viser une rubrique, sur
+une période définie.
+•
+UX
+Aucun formulaire de 12 champs visible par défaut.
+Validation conditionnelle.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 19 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARCOURS GUIDÉ / ÉCRAN G04
+Engagements & besoins
+Séparer ce qui est dû de ce qui est souhaité ; ne pas confondre obligation et projet.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  19
+9:41
+   ●   
+ÉTAPE 1 / 3
+Vos engagements
+Focus
+Finances
+Prévoir
+Mon plan
+3 / 6  Engagements
+Crédit
+À payer le 28 novembre
+25 000 FCFA
+Dette famille
+Échéancier : 3 versements
+15 000 FCFA
++ Ajouter un engagement
+BESOINS À FINANCER
+Téléphone
+Date à rechercher
+85 000 FCFA
+Ordinateur
+Non planifié : hors projection
+200 000 FCFA
+G04
+CONTRAT D’INTERACTION
+•
+Engagement
+Dette, échéances, reste dû, paiement partiel,
+report contrôlé.
+•
+Besoin
+Achat souhaité, priorité, date facultative, statut
+réalisé/non réalisé.
+•
+Calcul
+Besoin sans date : hors projection ; besoin réalisé :
+non projeté à nouveau.
+•
+UX
+Fiches compactes et détails à l’ouverture ; appels à
+l’action uniques.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 20 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARCOURS GUIDÉ / ÉCRAN G05
+Épargne & investissements
+Distinguer consommation, réserve de sécurité et investissement.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  20
+9:41
+   ●   
+ÉTAPE 1 / 3
+Épargne & placements
+Focus
+Finances
+Prévoir
+Mon plan
+Épargne actuelle
+80 000 FCFA
+Réserve disponible
+Épargne régulière
+Le 5 de chaque mois
+20 000
+Investissement prévu
+Chaque trimestre
+30 000
+Retour attendu
+Non garanti : exclu
+180 000
+Terminer ma déclaration
+G05
+CONTRAT D’INTERACTION
+•
+Épargne
+Solde de réserve, mouvements, versements
+programmés.
+•
+Placement
+Cotisations, échéances, retours prévus et niveau
+de certitude.
+•
+Calcul
+Les virements et placements diminuent le
+disponible mais ne sont pas des dépenses de
+consommation.
+•
+Sécurité
+Ne jamais projeter un retour non garanti comme
+liquidité sûre.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 21 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 06 / DIAGNOSTIC & PLAN
+Rendre les chiffres intelligibles
+La valeur premium se joue dans la compréhension et la qualité des décisions.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  21
+06
+COMPRENDRE
+Un indicateur expliqué, une cause observée.
+SIMULER
+Tester un changement sans modifier le réel.
+VALIDER
+Adopter un plan et suivre sa trajectoire.
+
+=== PAGE 22 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+DIAGNOSTIC & PLAN / ÉCRAN D01
+Synthèse du diagnostic
+Premier résultat intelligible en quelques secondes, puis accès au détail.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  22
+9:41
+   ●   
+ÉTAPE 2 / 3
+Votre diagnostic
+Focus
+Finances
+Prévoir
+Mon plan
+VOTRE SITUATION
+À ajuster
+Risque avant la prochaine rentrée.
+Train de vie
+72 %
+ISF F4
+18 %
+Périodes difficiles
+1 période
+Prochaine : 23 au 25 novembre
+Épargne
+Réserve déclarée
+80 000
+Comprendre mes résultats
+D01
+CONTRAT D’INTERACTION
+•
+Hiérarchie
+Conclusion d’ensemble, capacité à tenir, train de
+vie, ISF, périodes difficiles.
+•
+Contexte
+Épargne actuelle, placements à venir,
+engagements et limites des informations.
+•
+Prudence
+Dire « à confirmer » si dates ou montants
+importants sont manquants.
+•
+Décision
+CTA vers l’explication du premier risque ou le
+studio de réajustement.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 23 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+DIAGNOSTIC & PLAN / ÉCRAN D02
+Détail d’une difficulté
+Le risque est présenté avec une date, une cause et une solution possible.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  23
+9:41
+   ●   
+ÉTAPE 2 / 3
+Comprendre le risque
+Focus
+Finances
+Prévoir
+Mon plan
+RISQUE PRÉVU
+23 NOV.
+Solde projeté : -12 000 FCFA
+POURQUOI ?
+Loyer
+Échéance du 22
+-120 000
+Crédit
+Échéance du 23
+-25 000
+Salaire
+Prévu le 25
++450 000
+Trouver un ajustement
+D02
+CONTRAT D’INTERACTION
+•
+Faits
+Date à risque, solde le plus bas, besoin de
+trésorerie, durée de la période.
+•
+Origines
+Échéances responsables et revenus attendus à
+proximité.
+•
+Actions
+Reporter, réduire, rééchelonner ou couvrir le
+manque selon la réalité.
+•
+Règle
+Ne pas appeler « jour difficile » la simple date
+d’épuisement selon une moyenne.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 24 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+DIAGNOSTIC & PLAN / ÉCRAN D03
+Studio de réajustement
+L’utilisateur voit l’effet de ses décisions avant de toucher à sa configuration réelle.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  24
+9:41
+   ●   
+ÉTAPE 3 / 3
+Réajuster mon plan
+Focus
+Finances
+Prévoir
+Mon plan
+AVANT / AVEC VOTRE PLAN
+ISF actuel
+12 %
+ISF simulé
+24 %
+Reporter un besoin
+Impact positif sur le solde
++ 7 jours
+Réduire une charge
+Économie prévue / mois
+- 10 000
+Programmer une épargne
+À compter du mois suivant
++ 5 000
+Scénario non appliqué
+Comparer puis valider
+D03
+CONTRAT D’INTERACTION
+•
+Simulation
+Modifier charges, besoins, dates, épargne,
+investissements, engagements.
+•
+Comparaison
+Avant/après : solde minimum, jours négatifs, ISF,
+échéances tenues.
+•
+Sécurité
+Le scénario ne modifie pas le réel tant qu’il n’est
+pas explicitement validé.
+•
+Version
+Comparer, enregistrer, revenir à l’état initial,
+appliquer avec date d’effet.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 25 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+DIAGNOSTIC & PLAN / ÉCRAN D04
+Feuille de route
+Un plan validé qui devient le point de référence du suivi quotidien.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  25
+9:41
+   ●   
+ÉTAPE 3 / 3
+Ma feuille de route
+Focus
+Finances
+Prévoir
+Mon plan
+VOTRE PLAN EST PRÊT
+Prochain point : 25 nov.
+Aujourd’hui
+Saisir le réel
+Dépenses à suivre
+25 nov.
+Revenu attendu
+Salaire
+28 nov.
+Échéance à honorer
+Crédit
+Utiliser mon plan
+Exporter la feuille de route  ↓
+D04
+CONTRAT D’INTERACTION
+•
+Contenu
+Échéancier, habitudes retenues, objectifs, dates
+clés, hypothèses.
+•
+Sorties
+Visualisation mobile, export PDF réel, impression
+web, partage autorisé.
+•
+Lien
+Focus utilise la même version du plan : aucun
+doublon fonctionnel.
+•
+Historique
+Une nouvelle version ne réécrit jamais les
+évaluations passées.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 26 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 07 / FOCUS
+Savoir si l’on pourra gérer
+Le solde d’aujourd’hui ne répond pas, à lui seul, à la question du lendemain.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  26
+07
+VOIR
+Est-ce que le plan tient jusqu’au revenu ?
+AGIR
+Saisir en quelques secondes.
+ANTICIPER
+Détecter le prochain manque et l’éviter.
+
+=== PAGE 27 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+FOCUS / QUOTIDIEN / ÉCRAN F01
+Accueil Focus
+Sur une seule vue, le solde, la capacité à tenir, les alertes et les actions.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  27
+9:41
+   ●   
+F4 FOCUS
+Bonjour, bienvenue
+Focus
+Finances
+Prévoir
+Mon plan
+SOLDE DISPONIBLE
+245 000 FCFA
+ Plan sous surveillance
+VAI-JE POUVOIR GÉRER ?
+Risque le 23 novembre
+Manque prévu : 12 000 FCFA
+Épargne
+80 000
+Placements
+30 000
++ Dépense
++ Revenu
+Voir mon plan et les actions  →
+F01
+CONTRAT D’INTERACTION
+•
+Promesse
+Question prioritaire : « Vais-je pouvoir gérer
+jusqu’à mon prochain revenu ? »
+•
+Panneau
+État prudent + date du risque + manque minimal,
+pas seulement un solde bancaire.
+•
+Actions
+Dépense, revenu, prévision et réajustement ;
+maximum 4 actions visibles.
+•
+Persistance
+L’objectif et son statut restent accessibles dans
+toute la zone de suivi.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 28 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+FOCUS / QUOTIDIEN / ÉCRAN F02
+Saisie rapide
+Une opération en quelques gestes, avec suggestion mais sans qualification trompeuse.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  28
+9:41
+   ●   
+ACTION RAPIDE
+Nouvelle dépense
+Focus
+Finances
+Prévoir
+Mon plan
+Objectif : tenir jusqu’au 25 nov.
+Montant
+12 000 FCFA
+Libellé
+Réparation moto
+Rubrique
+Transport    
+Effet sur votre plan : à vérifier
+Pas de saisie supplémentaire inutile.
+Enregistrer
+F02
+CONTRAT D’INTERACTION
+•
+Minimum
+Montant, libellé, date par défaut et catégorie
+suggérée.
+•
+Système
+Reconnaître charge prévue, dépassement,
+paiement partiel ou imprévu.
+•
+Retour
+Un seul message contextuel, confirmé ou non ;
+annulation avant écriture.
+•
+Invariant
+Une seule opération comptabilisée : pas de double
+débit entre transaction et imprévu.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 29 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+FOCUS / QUOTIDIEN / ÉCRAN F03
+Alerte d’imprévu
+Alerte concrète sur les conséquences plutôt qu’un simple pictogramme rouge.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  29
+9:41
+   ●   
+ALERTE CONTEXTUELLE
+Dépense imprévue
+Focus
+Finances
+Prévoir
+Mon plan
+NON PRÉVU À CETTE DATE
+12 000 FCFA
+Si vous confirmez
+Risque le 23 nov.
+Manque minimum : 24 000 FCFA
+Que souhaitez-vous faire ?
+Confirmer cette dépense
+Tester un ajustement
+Annuler et revenir à la saisie
+F03
+CONTRAT D’INTERACTION
+•
+Avant/après
+Projeter la capacité à tenir avant et après
+l’opération.
+•
+Réponse
+Informer de la date critique, du manque et des
+engagements menacés.
+•
+Choix
+Confirmer, annuler ou simuler un réajustement
+avant décision.
+•
+Traçabilité
+Si confirmé, figer le caractère imprévu à l’origine.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 30 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+FOCUS / QUOTIDIEN / ÉCRAN F04
+Capacité à tenir
+Toujours distinguer solde positif aujourd’hui et solvabilité de la période à venir.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  30
+9:41
+   ●   
+CAPACITÉ À TENIR
+Vais-je pouvoir gérer ?
+Focus
+Finances
+Prévoir
+Mon plan
+OBJECTIF DE TENUE
+Tenir jusqu’au 25 nov.
+Solde min. : -12 000 FCFA
+Revenus sûrs
+Prochaine entrée : 25 novembre
+450 000
+Charges prioritaires
+À couvrir avant cette date
+178 000
+Marge de sécurité
+À corriger avant le 23 novembre
+-12 000
+Simuler une solution
+F04
+CONTRAT D’INTERACTION
+•
+Horizon
+Jusqu’à la prochaine entrée certaine, ou horizon
+choisi si aucune entrée.
+•
+Indicateurs
+Solde minimum, date de première rupture, manque
+minimal, échéances non couvertes.
+•
+Couleurs
+Vert si compatible ; ambre si marge fragile ; rouge
+si rupture projetée.
+•
+Action
+Rechercher un scénario réaliste permettant de
+gérer la période.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 31 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+FOCUS / QUOTIDIEN / ÉCRAN F05
+Objectif permanent
+Chaque dépense met à jour l’objectif ; l’utilisateur sait si son plan résiste.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  31
+9:41
+   ●   
+F4 SUIVI
+Mon objectif
+Focus
+Finances
+Prévoir
+Mon plan
+OBJECTIF ACTIF
+Tenir jusqu’au salaire
+25 novembre  ·  11 jours
+Risque prévu
+Solde minimum
+Objectif : ≥ 0 FCFA
+-12 000
+Imprévus du mois
+4 opérations
+37 000
+Action recommandée
+Un achat non prioritaire
+Reporter
+Tester cette décision
+F05
+CONTRAT D’INTERACTION
+•
+Objectif
+Par défaut : maintenir le solde projeté ≥ 0 jusqu’au
+prochain revenu sûr.
+•
+Statut
+Dans le rythme / fragile / impossible sans
+changement, avec justification.
+•
+Avancement
+Réexécuter projection sur le même plan versionné
+après chaque écriture réelle.
+•
+Action
+L’indicateur est visible en Focus et accessible
+depuis les autres zones.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 32 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 08 / IMPRÉVUS
+Comprendre ce qui échappe au plan
+Prévoir demain ne doit jamais réécrire ce qui n’était pas prévu hier.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  32
+08
+ÉTIQUETER
+Origine imprévue figée à l’événement.
+ANALYSER
+Fréquence, poids, causes et conséquences.
+ANTICIPER
+Transformer l’apprentissage en prévision future.
+
+=== PAGE 33 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+HISTORIQUE & IMPRÉVUS / ÉCRAN I01
+Historique des opérations
+Un événement imprévu reste identifiable à la date réelle de sa création.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  33
+9:41
+   ●   
+HISTORIQUE
+Mes opérations
+Focus
+Finances
+Prévoir
+Mon plan
+OPÉRATIONS / NOVEMBRE
+Réparation moto
+14 nov.   ·   Imprévu à l’origine
+-12 000
+Loyer
+12 nov.   ·   Prévu
+-120 000
+Salaire
+10 nov.   ·   Confirmé
++450 000
+Ajustement justifié
+08 nov.   ·   3 lignes
+-30 000
+Imprévu historique conservé
+I01
+CONTRAT D’INTERACTION
+•
+Historique
+Chaque ligne conserve date, montant, origine,
+catégorie et correction éventuelle.
+•
+Badge
+« Imprévu à l’origine » est un statut historique, non
+un état courant calculé.
+•
+Recherche
+Filtres période, rubrique, origine et type de flux.
+•
+Interdit
+Convertir en prévision future ne remplace jamais
+le badge de l’opération passée.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 34 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+HISTORIQUE & IMPRÉVUS / ÉCRAN I02
+Tableau d’analyse imprévus
+Expliquer le poids et la répétition des sorties non planifiées.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  34
+9:41
+   ●   
+ANALYSE F4
+Mes imprévus
+Focus
+Finances
+Prévoir
+Mon plan
+IMPRÉVUS / NOVEMBRE
+37 000 FCFA
+4 opérations  ·  8,2 % des sorties
+En hausse
++ 12 %
+Récurrents
+2 / 4
+Réparation moto
+Origine : imprévue
+12 000
+Santé
+Origine : imprévue
+15 000
+Analyser les conséquences
+I02
+CONTRAT D’INTERACTION
+•
+Mesures
+Total, nombre, poids des dépenses, évolution,
+principaux postes, fréquence.
+•
+Analyse
+Causes, récurrence, part absorbée par marge,
+impact sur solde minimum.
+•
+Lecture
+Comptabiliser les événements dont
+origine=imprévu, même devenus planifiés à
+l’avenir.
+•
+Action
+Repérer les imprévus fréquents et proposer une
+provision future.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 35 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+HISTORIQUE & IMPRÉVUS / ÉCRAN I03
+Détail analytique d’un imprévu
+Une fiche qui conserve l’origine tout en permettant d’apprendre de l’événement.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  35
+9:41
+   ●   
+IMPRÉVU / HISTORIQUE
+Un imprévu en détail
+Focus
+Finances
+Prévoir
+Mon plan
+Imprévu le 14 novembre
+RÉPARATION MOTO
+12 000 FCFA
+Qualification initiale
+Marquage historique permanent
+Imprévu
+Impact sur solde minimum
+Comparaison avant / après
+-12 000
+Risque de répétition
+Deux occurrences similaires
+À examiner
+Prévoir à l’avenir
+I03
+CONTRAT D’INTERACTION
+•
+Événement
+Date et montant d’origine, paiement, catégorie,
+motif, éventuelle pièce jointe.
+•
+Impact
+Situation avant/après : marge, premier jour
+négatif, engagement compromis.
+•
+Lecture
+Risques de répétition à partir d’éléments
+observables ; pas de prédiction gratuite.
+•
+Choix
+Créer une réserve ou prévoir une charge future
+sans requalifier le passé.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 36 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+HISTORIQUE & IMPRÉVUS / ÉCRAN I04
+Planifier après l’imprévu
+Un passage de l’apprentissage à l’anticipation, sans falsifier l’historique.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  36
+9:41
+   ●   
+PLANIFICATION FUTURE
+Anticiper les suivantes
+Focus
+Finances
+Prévoir
+Mon plan
+DÉPENSE INITIALE
+14 nov. · 12 000 FCFA
+Reste classée « imprévue ».
+Planifier pour le futur
+Entretien moto
+À partir du
+01 décembre 2026
+Montant prévisionnel
+12 000 FCFA
+Créer une prévision future
+I04
+CONTRAT D’INTERACTION
+•
+Source
+Opération passée = imprévue à l’origine,
+immuable.
+•
+Création
+Créer une nouvelle charge ou règle effective
+uniquement à partir d’une date future.
+•
+Association
+Lier prévision future à l’imprévu source par
+référence, sans duplication du débit.
+•
+Statistiques
+L’ancienne opération reste comptée dans les
+imprévus de son mois.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 37 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 09 / JUSTIFICATION
+Rapprocher un solde naturellement
+Reprendre le principe de la liste intelligente de JYO Todo : écrire, Entrée, écrire, Entrée.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  37
+09
+CHOISIR
+Nouveau solde ou écart à justifier.
+SAISIR
+« 8 000 transport » → Entrée → suivant.
+SUIVRE
+Le reste à expliquer diminue immédiatement.
+
+=== PAGE 38 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+AJUSTEMENT DE SOLDE / ÉCRAN S01
+Choisir son mode
+La réconciliation commence avec l’information dont dispose réellement l’utilisateur.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  38
+9:41
+   ●   
+RAPPROCHEMENT
+Ajuster mon solde
+Focus
+Finances
+Prévoir
+Mon plan
+Solde enregistré
+150 000 FCFA
+CHOISIR LE MODE
+Je connais mon nouveau solde
+Saisie du solde vérifié
+●
+Je connais l’écart à expliquer
+Saisie directe du montant
+○
+Nouveau solde constaté
+120 000 FCFA
+À JUSTIFIER
+30 000 FCFA
+Commencer la justification
+S01
+CONTRAT D’INTERACTION
+•
+Mode A
+Je saisis mon nouveau solde : écart = solde vérifié
+− solde enregistré.
+•
+Mode B
+Je saisis le montant à justifier : déterminer le sens
+(manquant / excédent).
+•
+Prévisualiser
+Aucune modification du solde tant que la séance
+n’est pas finalisée.
+•
+UX
+Ne demander ni catégorie ni justification longue
+avant d’entrer les lignes.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 39 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+AJUSTEMENT DE SOLDE / ÉCRAN S02
+Saisie naturelle ligne à ligne
+Inspiré de JYO Todo : créer des lignes aussi naturellement qu’une liste de tâches.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  39
+9:41
+   ●   
+RAPPROCHEMENT
+Justifier l’écart
+Focus
+Finances
+Prévoir
+Mon plan
+OBJECTIF À JUSTIFIER
+30 000 FCFA
+Transport
+Dépense retrouvée
+8 000
+Courses
+Dépense retrouvée
+12 000
+SAISIE LIBRE  ·  ENTRÉE = LIGNE
+10 000 internet
+Entrée pour ajouter cette ligne
+RESTE À JUSTIFIER
+10 000 FCFA
+S02
+CONTRAT D’INTERACTION
+•
+Entrées
+« Transport 8 000 » ou « 8 000 Transport » ;
+touche Entrée pour ajouter.
+•
+Compteur
+Affichage permanent du montant initial, du
+montant expliqué et du reste.
+•
+Saisie
+Le champ se vide et garde le focus après chaque
+ajout ; édition possible au toucher.
+•
+Validation
+Une ligne incorrecte n’est pas enregistrée ;
+expliquer l’erreur sans supprimer le texte.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 40 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+AJUSTEMENT DE SOLDE / ÉCRAN S03
+Justification partielle
+La séance peut être interrompue sans prétendre que le solde est rapproché.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  40
+9:41
+   ●   
+RAPPROCHEMENT
+Écart restant
+Focus
+Finances
+Prévoir
+Mon plan
+Montant à justifier
+30 000 FCFA
+Transport
+Validé dans la séance
+8 000
+Courses
+Validé dans la séance
+12 000
+RESTE NON EXPLIQUÉ
+10 000 FCFA
+Continuer à justifier
+Enregistrer en brouillon
+Appliquer avec reliquat : confirmation requise
+S03
+CONTRAT D’INTERACTION
+•
+Brouillon
+Conserver les lignes et l’écart restant, sans
+modifier le solde réel.
+•
+Appliquer
+Si le solde cible doit être fixé immédiatement,
+demander confirmation du reliquat non expliqué.
+•
+Audit
+Différencier lignes justifiées, reliquat et écriture
+technique éventuelle.
+•
+Cohérence
+Ne jamais déduire deux fois le même montant
+(ligne + ajustement du solde).
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 41 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 10 / PILOTAGE
+Un seul système financier
+L’écran peut être simple uniquement si le modèle de données est robuste.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  41
+10
+PRÉVOIR
+Projection par jour et dates critiques.
+COMPARER
+Budget prévu vs opérations réelles.
+CONSERVER
+Versions et traçabilité des actions.
+
+=== PAGE 42 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PILOTAGE & DONNÉES / ÉCRAN P01
+Prévision temporelle
+Une trajectoire calculée par jour, qui explique quand et pourquoi une rupture arrive.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  42
+9:41
+   ●   
+F4 ANALYSE
+Prévisions
+Focus
+Finances
+Prévoir
+Mon plan
+14 nov. → 25 nov.
+MINIMUM PROJETÉ
+-12 000 FCFA
+14
+17
+20
+23
+25
+23 novembre
+Solde négatif prévu
+Risque
+Trouver une solution
+P01
+CONTRAT D’INTERACTION
+•
+Période
+Jour/semaine/mois et plages fixes ou mobiles.
+•
+Décomposition
+Distinguer revenus, dépenses, engagements,
+épargne et investissements.
+•
+Lecture
+Échelle claire, seuil zéro, dates significatives et
+liste causes/actions.
+•
+Données
+Une série calculée, jamais un graphique décoratif
+ou codé en dur.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 43 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PILOTAGE & DONNÉES / ÉCRAN P02
+Budget & rubriques
+Une vision stable du prévu, du réalisé, du restant dû et des écarts.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  43
+9:41
+   ●   
+MON BUDGET
+Mes finances
+Focus
+Finances
+Prévoir
+Mon plan
+Dépenses / mois
+278 000 FCFA
+Prévu : 300 000 FCFA
+Logement
+Récurrent
+120 000
+Transport
+Dont 12 000 imprévus
+55 000
+Alimentation
+Sous le budget prévu
+48 000
+Engagements
+À honorer
+25 000
+Voir toutes mes rubriques
+P02
+CONTRAT D’INTERACTION
+•
+Rubriques
+Revenus, charges, engagements, besoins et vues
+d’ensemble.
+•
+Prévu/réel
+Référence versionnée et période identique pour
+une comparaison honnête.
+•
+Économies
+Ne comptabiliser une économie que si la dépense
+est définitivement moindre, pas seulement non
+payée.
+•
+Mobile
+Fiches compactes, sections repliables, recherche,
+filtres.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 44 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PILOTAGE & DONNÉES / ÉCRAN P03
+Épargne & placements
+Mettre les projets de croissance au bon endroit, sans les confondre avec le disponible.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  44
+9:41
+   ●   
+MON PLAN
+Mon épargne
+Focus
+Finances
+Prévoir
+Mon plan
+ÉPARGNE ACTUELLE
+80 000 FCFA
+Versement programmé
+Chaque mois · le 5
+20 000
+Investissement
+Trimestriel
+30 000
+Retour incertain
+Non inclus dans le solde sûr
+180 000
+Ajuster mon objectif
+P03
+CONTRAT D’INTERACTION
+•
+Réserve
+Solde réel, versements, retraits, objectifs et
+calendrier.
+•
+Placements
+Cotisations et retours datés, distinction certain /
+incertain.
+•
+Périmètre
+Les mouvements internes ne sont pas des
+dépenses de consommation.
+•
+Affichage
+Épargne actuelle + investissement prévu
+commentés dans les résultats.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 45 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PILOTAGE & DONNÉES / ÉCRAN P04
+Journal des opérations
+Une trace vérifiable des changements de règles et des écritures réelles.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  45
+9:41
+   ●   
+MON HISTORIQUE
+Traçabilité
+Focus
+Finances
+Prévoir
+Mon plan
+14 nov. · Dépense imprévue
+Origine conservée
+-12 000
+12 nov. · Configuration
+Charge Transport
+Modifiée
+8 nov. · Rapprochement
+Justification : 3 dépenses
+-30 000
+5 nov. · Épargne
+Transfert vers réserve
++20 000
+Exporter le journal
+P04
+CONTRAT D’INTERACTION
+•
+Journal
+Qui, quoi, quand, ancienne valeur, nouvelle valeur,
+lien vers l’objet.
+•
+Export
+CSV et PDF disponibles sur mobile et web si
+autorisés.
+•
+Navigation
+Ouvrir l’opération source et les changements qui
+lui sont associés.
+•
+Conservation
+Préserver les états passés plutôt que les recalculer
+avec les paramètres actuels.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 46 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 11 / FIABILITÉ
+Soigner les cas qui échappent aux maquettes
+La qualité premium se vérifie quand une information manque, que le réseau coupe ou qu’un calcul diverge.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  46
+11
+ÊTRE CLAIR
+Un état vide n’est pas une erreur.
+ÊTRE SÛR
+Pas de double opération en synchronisation.
+ÊTRE SOBRE
+Un message pertinent plutôt que trois alertes.
+
+=== PAGE 47 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+ÉTATS ET QUALITÉ / ÉCRAN Q01
+Premier dossier vide
+Une expérience utile dès le premier lancement, sans graphiques vides.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  47
+9:41
+   ●   
+F4 FOCUS
+Premiers pas
+Focus
+Finances
+Prévoir
+Mon plan
+F
+Votre situation commence ici
+Ajoutez votre premier revenu et une dépense pour voir
+vos prévisions.
+Déclarer mes finances
+Commencer simplement, compléter ensuite.
+Q01
+CONTRAT D’INTERACTION
+•
+Condition
+Aucun revenu ou dépense saisi.
+•
+Message
+Une seule prochaine action, avec explication brève
+et rassurante.
+•
+Navigation
+Proposer Guidé ou une première ligne Focus ;
+conserver le choix.
+•
+Interdit
+Aucune fausse prévision ni statut « tout va bien »
+quand il manque des données.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 48 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+ÉTATS ET QUALITÉ / ÉCRAN Q02
+Sans réseau
+L’app doit rester utilisable pour enregistrer et consulter les finances personnelles.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  48
+9:41
+   ●   
+CONNEXION
+Mode hors connexion
+Focus
+Finances
+Prévoir
+Mon plan
+HORS CONNEXION
+Vous pouvez continuer
+Vos opérations restent sur cet appareil. La synchronisation
+reprendra ensuite.
+Continuer en local
+Vérifier la synchronisation plus tard
+Q02
+CONTRAT D’INTERACTION
+•
+Local
+Saisie et projection locale disponibles sous réserve
+des données déjà présentes.
+•
+Synchronisation
+File d’opérations idempotente, reprise à la
+reconnexion.
+•
+Message
+État hors ligne visible, sans fenêtre modale
+bloquante à chaque action.
+•
+Confidentialité
+Pas de stockage de secrets en clair ; choix de
+session locale maîtrisé.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 49 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+ÉTATS ET QUALITÉ / ÉCRAN Q03
+Conflit de synchronisation
+Rapprocher les données sans enregistrements doublons ni pertes silencieuses.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  49
+9:41
+   ●   
+SYNCHRONISATION
+Vérifier les données
+Focus
+Finances
+Prévoir
+Mon plan
+CONFLIT DE DONNÉES
+Une opération existe sur cet appareil et sur votre compte.
+Opération locale
+14 nov. 11:05
+15 000
+Opération distante
+14 nov. 11:05
+15 000
+Conserver sans doublon
+Q03
+CONTRAT D’INTERACTION
+•
+Conflit
+Même opération créée sur deux appareils,
+versions concurrentes de configuration.
+•
+Traitement
+Identifiants stables et contrôle de version ;
+déduplication déterministe.
+•
+UX
+Expliquer ce qui diverge, proposer une fusion sûre
+ou décision explicite.
+•
+Résultat
+Garantir invariant solde et journal d’audit des
+résolutions.
+RÈGLE DE QUALITÉ
+1 action principale par écran ; données explicables
+et contrôles contextualisés.
+
+=== PAGE 50 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 12 / RÈGLES MÉTIER
+La vérité derrière les écrans
+Le design et le moteur doivent parler exactement le même langage. Les contrats ci-après sont normatifs.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  50
+12
+ORIGINE
+Conserver la vérité à la date de saisie.
+TRAJECTOIRE
+Évaluer la capacité future, pas seulement le présent.
+JUSTIFICATION
+Réconcilier sans double écriture.
+
+=== PAGE 51 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+12 / MOTEUR FINANCIER
+Calculs réglementaires du produit F4
+Les définitions existantes sont conservées ; les nouveaux indicateurs portent de nouveaux noms pour éviter toute
+ambiguïté.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  51
+INDICATEUR
+RÈGLE
+GARDE-FOU
+Train de vie
+Dépenses récurrentes mensuelles / revenus récurrents
+mensuels.
+Périodicités normalisées et traitement cohérent des
+revenus nuls.
+ISF F4
+(entrées − sorties − placements − épargne) / entrées,
+borné à [−100 ; +100].
+Préciser période et hypothèses ; ne pas confondre
+avec le score prévu/réel du suivi.
+Jour difficile
+Toute date à solde projeté négatif.
+Regrouper les dates contiguës en périodes ; exposer
+premier jour, minimum et manque.
+Tenue financière
+Minimum du solde projeté de maintenant jusqu’au
+prochain revenu certain.
+Si pas de revenu certain : horizon choisi explicite,
+état « à confirmer » si données manquantes.
+Simulateur de besoin
+Première date avec aucun solde négatif et ISF ≥ 20 %.
+Ne pas suggérer de financement si la condition
+échoue.
+Épargne & placements
+Débits sur disponible, mouvements distincts de la
+consommation.
+Revenus de placements incertains exclus de la
+projection prudente.
+CRITÈRE BLOQUANT
+Supprimer les définitions concurrentes issues de suiviEngine.ts : le suivi doit consommer le même moteur de
+diagnostic avec des mesures séparées, documentées et vérifiables.
+
+=== PAGE 52 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+12 / OBJECTIF CONTINU
+Mesurer « pourrai-je gérer ? » en permanence
+Le fonctionnement de Focus et du suivi est piloté par un objectif temporel, recalculé après chaque action, et non par
+un indicateur statique.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  52
+HORIZON
+Par défaut, du jour courant jusqu’à la prochaine rentrée certaine. Si aucune entrée connue, proposer 7 / 30 jours ou
+une date explicite ; ne pas inventer de salaire.
+ÉTAT VERT
+Toutes les échéances prioritaires prévues sont couvertes et le minimum du solde est au-dessus du seuil de sécurité
+paramétré.
+ÉTAT AMBRE
+Le solde ne passe pas nécessairement en négatif, mais la marge est faible ou dépend d’une information incertaine ;
+afficher le motif.
+ÉTAT ROUGE
+Une date prévoit un solde négatif ou une obligation ne peut pas être couverte ; afficher première date, manque
+maximal et causes.
+MISE À JOUR
+Toute entrée/dépense, paiement partiel, changement de solde, transfert ou simulation déclenche une projection
+fraîche sur le même périmètre.
+EXPLICATION
+Le statut affiche le solde minimum, les obligations, la part des imprévus et les décisions possibles ; aucune promesse
+de solvabilité absolue.
+
+=== PAGE 53 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+12 / IMPRÉVUS
+Contrat de non-rétroactivité des imprévus
+Exigence de référence : une dépense imprévue lors de sa réalisation doit rester classée comme telle dans son
+historique, même si elle est ensuite planifiée.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  53
+DATE
+ÉVÉNEMENT
+CONSÉQUENCE ATTENDUE
+14 nov.
+Réparation moto, 12 000. Aucune prévision applicable.
+Opération confirmée : origine_imprevue = true.
+16 nov.
+L’utilisateur reconnaît une répétition possible.
+L’événement du 14 nov. ne change pas.
+18 nov.
+Il crée une charge « entretien moto » future.
+Nouvelle règle active à compter du 1er déc.
+Décembre
+Une dépense conforme à la nouvelle règle est réglée.
+Cette opération peut être « prévue ».
+Rapport
+novembre
+Analyse des imprévus du mois.
+Les 12 000 du 14 nov. restent inclus.
+INTERDIT : RECLASSIFICATION SILENCIEUSE
+Le champ d’origine d’une opération passée est immuable. Une catégorisation ultérieure, une prévision future ou la
+création d’une rubrique ne doivent pas retirer le badge « imprévu à l’origine » ni supprimer l’opération du reporting
+historique.
+NE PAS DOUBLER LES MONTANTS
+L’imprévu doit être une qualification de l’opération financière canonique (ou un enregistrement lié en 1:1), non un
+second débit autonome dans le solde.
+
+=== PAGE 54 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+12 / IMPRÉVUS
+Analyse précise : mesures et comparaison
+Chaque imprévu doit être une information financière explicable, pas un simple cumul de montants en rouge.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  54
+MESURE
+SPÉCIFICATION
+Volume
+Nombre, total, moyenne, maximum, nombre de jours concernés.
+Part
+Montant imprévu / dépenses de consommation réelles sur même période.
+Concentration
+Répartition par rubrique et top des événements significatifs.
+Répétition
+Occurrences similaires dans une fenêtre définie ; distinguer répétition de certitude.
+Conséquence
+Différence de solde minimum et de périodes difficiles en simulant « avec » / « sans » événement.
+Absorption
+Part de l’imprévu couverte sans dépasser le seuil de sécurité cible.
+Tendance
+Comparaison à période précédente comparable ; écart en FCFA et %.
+Anticipation
+Proposition éventuelle de réserve ou de ligne prévue à partir d’une date future.
+VISUALISATION CONSEILLÉE
+Un grand montant, 2 à 3 indicateurs de contexte, puis liste des causes ; graphiques secondaires uniquement si
+plusieurs périodes utiles sont présentes. Toujours afficher le dénominateur des pourcentages.
+
+=== PAGE 55 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+12 / RAPPROCHEMENT
+Logique exacte des deux modes de saisie
+Le rapprochement est une séance transactionnelle composée de lignes de justification, avec un compteur de reste
+toujours visible.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  55
+ÉTAPE
+ACTION
+RÉSULTAT
+Mode 1 : nouveau solde
+Ancien solde 150 000 ; nouveau solde 120 000.
+Écart à expliquer : −30 000.
+Mode 2 : montant à justifier
+Ancien solde 150 000 ; écart manquant 30 000.
+Solde cible calculé : 120 000.
+Ligne 1
+« Transport 8 000 » + Entrée.
+Justifié 8 000 ; reste 22 000.
+Ligne 2
+« 12 000 Courses » + Entrée.
+Justifié 20 000 ; reste 10 000.
+Ligne 3
+« internet 10 000 » + Entrée.
+Justifié 30 000 ; reste 0.
+Validation
+Confirmer la liste des 3 mouvements.
+Solde final : 120 000. Une seule écriture par
+ligne.
+INVARIANT LEDGER
+Solde cible = solde initial + somme des mouvements justifiés signés + éventuel reliquat technique explicitement
+accepté. Le rapprochement ne doit jamais appliquer à la fois chaque dépense et l’écart total, car cela débiterait deux
+fois.
+REPRISE ET CORRECTION
+Ajout, modification, suppression de ligne et retour arrière modifient le reste en direct, sans transaction comptable
+définitive avant confirmation. Possibilité d’enregistrer un brouillon intact.
+
+=== PAGE 56 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+12 / RAPPROCHEMENT
+Parser la saisie comme une liste naturelle
+Objectif : le confort de saisie de JYO Todo, tout en conservant la rigueur d’un rapprochement comptable.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  56
+ENTRÉE / CAS
+COMPORTEMENT REQUIS
+« Transport 8 000 »
+libellé = Transport ; montant = 8 000.
+« 8 000 Transport »
+libellé = Transport ; montant = 8 000.
+« Internet 10 000 »
+libellé = Internet ; montant = 10 000.
+« 2500 repas midi »
+libellé = repas midi ; montant = 2 500.
+« école »
+Montant absent : garder le texte et demander le montant, sans enregistrer.
+« 1 000 500 transport »
+Ambigu : proposer un champ de correction, ne pas interpréter à l’aveugle.
+Montant supérieur au reste
+Bloquer ou expliquer les scénarios autorisés ; jamais de reliquat négatif caché.
+Justification positive
+Autoriser une ligne de type revenu / correction entrante si l’écart est positif.
+COMPORTEMENT DE LA TOUCHE ENTRÉE
+Sur entrée valide : ajouter la ligne, vider le champ, conserver le focus et garder le clavier ouvert. Sur erreur : maintenir
+la saisie et mettre en évidence une seule correction. La validation globale reste une action séparée.
+
+=== PAGE 57 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+12 / RAPPROCHEMENT
+Brouillon, reliquat et justification probante
+Une séance ne doit pas se prétendre terminée si l’écart demeure inexpliqué. Les options avancées sont disponibles
+sans gêner la saisie rapide.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  57
+STATUT / CAS
+RÈGLE DE TRAITEMENT
+Brouillon
+Les lignes saisies persistent ; aucun impact final sur le solde, reprise ultérieure.
+Rapproché
+Reste = 0 ; confirmation : lignes créées comme opérations liées à la séance.
+Reliquat accepté
+Si nécessaire, application du solde cible avec une écriture non expliquée clairement identifiable,
+signée et datée.
+Montant excédentaire
+Proposer l’origine entrée non saisie, remboursement ou erreur de solde ; ne pas générer une
+dépense négative.
+Correction après clôture
+Écriture de contrepassation / correction traçable, pas suppression silencieuse.
+Options avancées
+Date, rubrique, mode de paiement, pièce justificative facultative, lien à une opération existante.
+Élément déjà enregistré
+Lier l’opération à la séance sans créer un nouveau débit.
+CONTRÔLE FINAL AVANT CONFIRMATION
+Afficher « Solde initial → opérations justifiées → reliquat éventuel → solde final ». Exiger une confirmation spécifique
+si le reliquat n’est pas nul ; présenter les montants avec leur signe et une trace horodatée.
+
+=== PAGE 58 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 13 / DONNÉES & ARCHITECTURE
+Implémentation exploitable par Harness
+La refonte doit restructurer le code, mais la migration des données et la stabilité des calculs sont prioritaires.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  58
+13
+MODÉLISER
+Opération canonique et qualifications historiques.
+DÉCOUPER
+Composants, services, calculs et états indépendants.
+TESTER
+Cas métier avant scénarios esthétiques.
+
+=== PAGE 59 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+13 / DOMAINE FINANCIER
+Entités et invariants à construire
+Proposition de schéma cible : conserver les données héritées en migration et déduire les vues depuis une source
+canonique.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  59
+ENTITÉ
+CHAMPS ESSENTIELS / CONTRATS
+User / Session
+id, e-mail vérifié, mode local/compte, préférences, version de schéma.
+FinancialAccount
+id, propriétaire, devise FCFA, solde référencé, état de synchronisation.
+Transaction
+id, type, montant signé, date réalisée, rubrique, libellé, source, originIsUnexpected immuable.
+PlannedRule
+id, fréquence, montant, exceptions, exclusions, date effet, version, statut.
+Obligation / Need
+id, échéances, montant dû/à couvrir, état réel, lien aux opérations.
+Saving / Investment
+id, contributions, transferts, retour attendu, certitude, source de liquidité.
+ForecastSnapshot
+id, planVersion, horizon, calculAt, indicateurs, causes détaillées.
+Reconciliation
+id, ancienSolde, cible, écart, état, reliquat, date, lignes et auteur.
+ReconciliationLine
+id, séance, libellé, montant signé, linkedTransactionId ?, preuve ?.
+AuditEvent
+id, objet, action, avant, après, date, référence, device/version.
+
+=== PAGE 60 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+13 / MODÈLE IMPREVU
+Deux axes à ne jamais confondre
+Le statut d’origine, la planification future et le statut de paiement sont des dimensions séparées.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  60
+CHAMP
+RÈGLE
+originIsUnexpected
+booléen immuable après validation ; qualifie la réalisation historique.
+createdAt / occurredAt
+Horodatage d’enregistrement et date de réalisation ; distinguer correction rétroactive.
+relatedFuturePlanId
+Lien optionnel vers une nouvelle prévision future ; ne requalifie pas l’opération.
+settlementStatus
+Réglé / partiel / annulé avec écriture de correction traçable.
+analysisSnapshot
+Impact calculé avant/après la validation, ou recalcul reproductible sur version du plan.
+sourceTransactionId
+Dans le tableau imprévus, identifiant de l’opération unique pour interdire le double
+débit.
+EXEMPLE DE REQUÊTE DE REPORTING
+Total imprévus de novembre = somme des transactions de consommation confirmées dont originIsUnexpected = true
+et la date réalisée est en novembre. Lien futur ou conversion en charge : aucun effet rétroactif.
+
+=== PAGE 61 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+13 / ARCHITECTURE CIBLE
+Organisation proposée du code React Native
+Un seul domaine financier et des features UI par intention. Le code TypeScript strict doit rester compatible Expo.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  61
+src/
+  app/               # routes, auth, bootstrap, session
+  features/
+    focus/           # accueil, saisie rapide, objectifs
+    guided/          # déclaration, diagnostic, plan
+    finance/         # revenus, charges, dettes, besoins
+    forecast/        # capacité à tenir, périodes difficiles
+    unexpected/      # analyse, origine, planification future
+    reconciliation/  # séance, parser, liste, validation
+    savings/         # épargne et placements
+    activity/        # journal, exports, historique
+  domain/
+    ledger/          # opérations canoniques
+    rules/           # récurrences, dates, exceptions
+    projection/      # moteur unique et pure functions
+    scenarios/       # simulation non destructive
+    indicators/      # ISF, train de vie, jours difficiles
+  data/              # store, persistance, migrations, sync
+  design-system/     # tokens, composants, icônes, états
+  tests/             # unitaires, intégration, e2e
+
+=== PAGE 62 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+13 / LOGIN ET CONFIDENTIALITÉ
+Contrat de connexion et de conservation
+L’actuel projet ne comporte pas de système d’authentification complet. Le login est donc un nouveau chantier avec
+stratégie de données explicite.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  62
+DOMAINE
+COMPORTEMENT REQUIS
+Compte
+Inscription e-mail/mot de passe, vérification, connexion, récupération, déconnexion.
+Local
+Mode local utilisable sans compte, avec bannière sur absence de récupération distante.
+Migration
+Import unique du stockage actuel miniF4-storage-v2 vers le schéma cible, avec sauvegarde et
+rollback.
+Fusion
+À la connexion, associer le dossier local à l’utilisateur sans écraser silencieusement des données
+existantes.
+Sécurité
+Secrets dans stockage sécurisé prévu pour les identifiants ; transport chiffré ; politique de
+sessions.
+Export / suppression
+Export individuel, demande de suppression, confirmation renforcée, transparence sur le
+traitement.
+Offline
+File de synchronisation idempotente, statut de synchronisation, conflits explicites.
+Fournisseur
+Choix backend à documenter et approuver ; aucune dépendance imposée ici sans décision de
+projet.
+PROTECTION DES DONNÉES FINANCIÈRES
+En mode compte, la confidentialité, la récupération, le verrouillage de session et les journaux d’accès sont des
+exigences de conception, pas un habillage UX. Décrire les limites du mode local en termes simples.
+
+=== PAGE 63 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+13 / MIGRATION
+Stratégie de transformation sans perte
+Aucun « grand remplacement » non vérifié. Les modèles existants sont importés, contrôlés, puis migrés par étapes
+traçables.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  63
+LOT
+CONTRAT DE LIVRAISON
+P0 / Sauvegarder
+Snapshot du store local ; test de restauration ; jeu de données de référence.
+P1 / Centraliser
+Unifier ledger et diagnostic ; séparer l’indicateur ISF du score de suivi.
+P2 / Authentifier
+Ajouter session, identité et mode local sans casser l’onboarding.
+P3 / Refondre Focus
+Accueil, objectif, quick action, alerte et historique non rétroactif.
+P4 / Refondre Guidé
+Déclaration modulaire, résultats, studio, feuille de route.
+P5 / Justifier
+Créer réconciliation, parser liste et reliquat durable.
+P6 / Restituer
+Analyses d’imprévus, exports PDF/CSV mobile, journal complet.
+P7 / Recetter
+Tests, accessibilité, performance, parité Android/iOS/web.
+CONDITION POUR SUPPRIMER UN ANCIEN ÉCRAN
+Une ancienne vue ne peut être retirée qu’après traçabilité du comportement migré, tests sur données issues de
+l’archive et validation des états particuliers : exclusions, échéances, solde, épargne, retours, imprévus.
+
+=== PAGE 64 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+PARTIE 14 / RECETTE
+Le produit est validé par les faits
+Une maquette réussie ne vaut rien si la projection, les écritures ou l’historique mentent.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  64
+14
+TESTER
+La vraie règle, y compris ses extrêmes.
+COMPARER
+Avant/après, avec jeux de données fixes.
+PROUVER
+Capture, scénario, résultat attendu et test exécuté.
+
+=== PAGE 65 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+14 / TESTS PRIORITAIRES
+Critères d’acceptation — Parcours et suivi
+Chaque ligne doit devenir au minimum un scénario de recette et, si possible, un test automatisé.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  65
+ID
+SCÉNARIO ET RÉSULTAT ATTENDU
+T01
+Utilisateur neuf voit 3 options : commencer, connexion, mode local. Aucun blocage.
+T02
+Compte validé : reconnexion restaure dossier et parcours sans créer de doublon.
+T03
+En local, les données restent accessibles hors connexion et après redémarrage.
+T04
+Déclaration d’un revenu incertain : écart prévisionnel prudent et scénario alternatif séparés.
+T05
+Dépense confirmée : le solde et l’objectif « tenir jusqu’au revenu » sont recalculés.
+T06
+Dépense prévue > montant : proposer dépassement / avance / exceptionnel selon cas.
+T07
+Paiement partiel : solde débité du payé seul, reste dû unique, échéance conservée.
+T08
+Économie réelle : non confondue avec paiement incomplet ou échéance non réglée.
+T09
+Solde actuel positif mais projection négative : afficher risque, date et manque.
+T10
+Sans revenus futurs certains : état « horizon choisi » ; aucune date de salaire inventée.
+
+=== PAGE 66 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+14 / TESTS PRIORITAIRES
+Critères d’acceptation — Imprévus et solde
+Cas bloquants à réaliser avant de qualifier la refonte de premium et fiable.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  66
+ID
+SCÉNARIO ET RÉSULTAT ATTENDU
+T11
+Imprévu confirmé : une seule transaction financière et une seule trace liée.
+T12
+Imprévu converti en charge future : historique passé et agrégat du mois inchangés.
+T13
+Imprévu détaillé : avant/après calculé sur même version et même horizon.
+T14
+Liste des imprévus : somme = somme des transactions qualifiées, pas somme de deux tables.
+T15
+Mode nouveau solde 150 000 → 120 000 : écart négatif 30 000 correct.
+T16
+Mode montant à justifier 30 000 : nouveau solde déterminé selon sens choisi.
+T17
+« 8 000 Transport » + Entrée : ligne insérée, reste 22 000, champ disponible.
+T18
+Ligne mal formée : pas d’écriture, texte conservé, suggestion de correction.
+T19
+Brouillon de 20 000 / 30 000 : solde réel inchangé, reste 10 000 à reprendre.
+T20
+Clôture 30 000 justifiés : solde final 120 000, aucun second débit d’ajustement.
+T21
+Reliquat non justifié appliqué : consentement explicite et écriture spécifique dans le journal.
+T22
+Modification d’une ligne pendant la séance : reste recalculé immédiatement.
+
+=== PAGE 67 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+14 / TESTS COMPLÉMENTAIRES
+Fiabilité du moteur, du temps et des données
+Ne pas réduire la recette aux parcours nominaux les plus faciles.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  67
+ID
+SCÉNARIO ET RÉSULTAT ATTENDU
+T23
+Changement d’une charge daté : résultats anciens non modifiés.
+T24
+Exclusion de rubrique : seule la période et les rubriques visées sont exclues.
+T25
+Besoin réalisé ne ressort pas dans la prochaine projection.
+T26
+Investissement à retour incertain : retour exclu de la trésorerie sûre.
+T27
+Transfert vers épargne : disponible baisse et épargne augmente ; pas de consommation fictive.
+T28
+Simulateur d’achat : date uniquement si solde ≥ 0 chaque jour et ISF ≥ 20 %.
+T29
+Comparaison prévu/réel : même période, même version, économies réelles seulement.
+T30
+Dates limites : 28/29 février, fin de mois et changement de fuseau maîtrisés.
+T31
+Conflit mobile/web : déduplication et solde cohérent après synchronisation.
+T32
+Mode grande police : informations et CTA sans chevauchement ni coupure.
+T33
+Export PDF du plan : fonctionne réellement sur mobile ; export CSV accessible.
+T34
+Migration des anciennes données : totaux inchangés ou écarts documentés.
+
+=== PAGE 68 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+14 / QUALITÉ PREMIUM
+Checklist de validation des interfaces
+Recette à effectuer pour chaque écran avant fusion dans la branche principale.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  68
+AXE
+VÉRIFICATION
+VISUEL
+Marges régulières, alignements, 1 CTA principal, couleurs sémantiques.
+MOBILE
+390 × 844 et petit écran, clavier visible, safe areas, scroll contrôlé.
+TYPO
+Montants en FCFA, aucune troncature dangereuse, textes français soignés.
+ACCESSIBILITÉ
+Contraste AA, lecteurs d’écran, taille de police adaptée, commandes identifiables.
+ÉTATS
+Vide, chargement, erreur, confirmé, incomplet, offline, conflit, brouillon.
+GESTE
+Entrée ajoute une ligne ; retour annule sans perte ; haptique modérée si disponible.
+PERFORMANCE
+Pas de projection lourde recalculée à chaque frappe ; mémorisation et opérations atomiques.
+CONFIANCE
+Indication de la date du calcul, des hypothèses et du caractère fictif des démos.
+INDICATEUR DE FIN DE CHANTIER
+Une fonctionnalité est complète uniquement si l’écran, les transitions, les états, le moteur, les écritures, la migration
+et les tests sont tous compatibles avec ce cahier.
+
+=== PAGE 69 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+15 / INSTRUCTIONS HARNESS
+Ordre de mission — à utiliser avec les sources
+Texte synthétique de pilotage à donner à DeepSeek Harness avec le ZIP et le brief. Le PDF reste la référence
+détaillée.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  69
+01
+Analyser le ZIP et produire une cartographie du code et de toutes les fonctions déjà présentes. Ne rien
+supprimer avant d’avoir attribué un équivalent et un test.
+02
+Créer les fondations : modèle canonique, moteur unique, versions, migration sauvegardée, transactions
+atomiques, tests unitaires.
+03
+Déployer le design system puis les nouveaux parcours Focus et Guidé. Respecter la hiérarchie et les
+micro-interactions des maquettes.
+04
+Ajouter compte utilisateur et mode local, récupération/synchronisation si backend disponible. Signaler
+explicitement ce qui n’est pas implémenté.
+05
+Implémenter le suivi de capacité à tenir, la qualification historique immuable des imprévus et leur diagnostic
+avant/après.
+06
+Implémenter le rapprochement de solde en deux modes, la saisie libre par Entrée, les brouillons et le reliquat
+non justifié.
+07
+Valider 34 scénarios de recette, produire les captures des principaux écrans et documenter les résultats sur
+Android, iOS et web.
+
+=== PAGE 70 ===
+F4
+DESSINONS LE FUTUR DE VOS FINANCES
+15 / NOTES DE CONCEPTION
+Décisions ouvertes à trancher sans retarder le cœur
+Les éléments ci-dessous nécessitent une décision d’implémentation ; aucune fonctionnalité inexistante ne doit être
+annoncée comme déjà opérationnelle.
+SPÉCIFICATION PRODUIT  /  UX-UI  /  TECHNIQUE
+F4  ·  70
+DÉCISION
+ATTENDU DANS LE RAPPORT HARNESS
+Service d’authentification
+Choix du backend, politique des sessions, récupération et suppression.
+Synchronisation multi-appareil
+Priorités, résolution des conflits et restauration depuis le mode local.
+Chiffrement & stockage
+Exigences locales de secrets, sauvegardes et éventuels documents associés.
+Exports mobile
+Pipeline PDF / CSV compatible Expo, partage et impression selon plateforme.
+Pièces justificatives
+Option avancée du rapprochement : local et/ou cloud, conservation.
+Couverture sans compte
+Décider de la disponibilité du mode local sur web public.
+Seuil de sécurité
+Valeur utilisateur ou règle métier à valider : le seuil « zéro » est le minimum de référence.
+PRIORITÉ ABSOLUE
+La perfection visuelle ne remplace pas la justesse financière. Les trois fondements à ne jamais sacrifier : capacité à
+tenir, origine immuable des imprévus, ajustement de solde justifié sans double débit.
+
+=== PAGE 71 ===
+F4
+UNE APPLICATION SIMPLE
+DANS SES GESTES.
+PRÉCISE DANS SES CALCULS.
+UTILE DANS SES DÉCISIONS.
+01
+FOCUS : je sais où j’en suis.
+02
+GUIDÉ : je construis mon plan.
+03
+IMPRÉVUS : j’apprends sans effacer le passé.
+04
+SOLDE : je justifie sans complication.
+F4  /  SPÉCIFICATION DE RÉFÉRENCE POUR DEEPSEEK HARNESS

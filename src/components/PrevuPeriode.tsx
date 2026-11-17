@@ -1,0 +1,775 @@
+/**
+ * Planning des dépenses prévues : filtre jour / semaine / mois / période libre,
+ * lignes groupées par libellé, paramétrage en filigrane, et fenêtre d'action
+ * (payer ou ajuster) au clic.
+ */
+import React, { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
+import { depensesPrevues, bornesPeriode, type PeriodeVue } from '../domain/periode';
+import { descriptionParametrage } from '../domain/charges';
+import { formaterDate } from '../domain/diagnostic';
+import { formatMontant } from '../utils/finance';
+import { useAppStore } from '../store/useAppStore';
+import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
+import FicheInfo from './FicheInfo';
+import StudioAjustement from './StudioAjustement';
+
+const VUES: { cle: PeriodeVue; label: string }[] = [
+  { cle: 'jour', label: "Aujourd'hui" },
+  { cle: 'semaine', label: 'Semaine' },
+  { cle: 'mois', label: 'Mois' },
+];
+
+export default function PrevuPeriode({
+  vue: vueControlee,
+  onVueChange,
+}: {
+  vue?: PeriodeVue;
+  onVueChange?: (vue: PeriodeVue) => void;
+} = {}) {
+  const store = useAppStore();
+  const grand = estGrandEcran(useBreakpoint());
+  const [vueInterne, setVueInterne] = useState<PeriodeVue>('jour');
+  const vue = vueControlee ?? vueInterne;
+  const setVue = (valeur: PeriodeVue) => {
+    setVueInterne(valeur);
+    onVueChange?.(valeur);
+  };
+  const [tout, setTout] = useState(false);
+  const [rapportOuvert, setRapportOuvert] = useState(false);
+  const [groupeActif, setGroupeActif] = useState<{
+    libelle: string;
+    total: number;
+    chargeId?: string;
+    items: { dateISO: string; montant: number }[];
+  } | null>(null);
+  const [studioCharge, setStudioCharge] = useState<string | undefined>(undefined);
+  const [selectionDates, setSelectionDates] = useState<string[]>([]);
+  const [echeanceActive, setEcheanceActive] = useState<{ dateISO: string; montant: number } | null>(null);
+  const [regleOuvert, setRegleOuvert] = useState(false);
+  const [decalageOuvert, setDecalageOuvert] = useState(false);
+
+  // Échéances réglées sur la période affichée (section repliée par défaut).
+  const regles = useMemo(() => {
+    const bornes = bornesPeriode(vue, new Date());
+    const debutISO = `${bornes.debut.getFullYear()}-${String(bornes.debut.getMonth() + 1).padStart(2, '0')}-${String(bornes.debut.getDate()).padStart(2, '0')}`;
+    const finISO = `${bornes.fin.getFullYear()}-${String(bornes.fin.getMonth() + 1).padStart(2, '0')}-${String(bornes.fin.getDate()).padStart(2, '0')}`;
+    return store.reglements.filter((reglement) => reglement.dateISO >= debutISO && reglement.dateISO <= finISO);
+  }, [store.reglements, vue]);
+  const [rapportAjustement, setRapportAjustement] = useState<{
+    libelle: string;
+    montantAvant: number;
+    montantApres: number;
+    soldeMinAvant: number;
+    soldeMinApres: number;
+    manqueAvant: number;
+    manqueApres: number;
+  } | null>(null);
+  const [liberte, setLiberte] = useState(false);
+  const [du, setDu] = useState('');
+  const [au, setAu] = useState('');
+
+  const prevu = useMemo(() => {
+    if (liberte && du && au) {
+      const debut = new Date(du);
+      const fin = new Date(au);
+      if (!Number.isNaN(debut.getTime()) && !Number.isNaN(fin.getTime()) && fin >= debut) {
+        const jours = Math.round((fin.getTime() - debut.getTime()) / 86400000) + 1;
+        // On s'appuie sur la vue « jour » jour par jour pour une période libre.
+        const items: { dateISO: string; libelle: string; montant: number; chargeId?: string }[] = [];
+        for (let index = 0; index < jours; index += 1) {
+          const jour = new Date(debut);
+          jour.setDate(debut.getDate() + index);
+          const jourPrevu = depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', jour);
+          items.push(...jourPrevu.items);
+        }
+        return { total: items.reduce((somme, item) => somme + item.montant, 0), items };
+      }
+    }
+    return depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date());
+  }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins]);
+
+  const groupes = useMemo(() => {
+    const table = new Map<
+      string,
+      {
+        libelle: string;
+        total: number;
+        chargeId?: string;
+        occurrences: number;
+        dateISO: string;
+        items: { dateISO: string; montant: number }[];
+      }
+    >();
+    for (const item of prevu.items) {
+      // Identité du groupe : la charge, jamais le libellé. Deux dépenses de même
+      // nom restent deux lignes distinctes.
+      const cle = item.chargeId ?? `libre:${item.libelle.toLowerCase()}`;
+      const groupe = table.get(cle) ?? {
+        libelle: item.libelle,
+        total: 0,
+        chargeId: item.chargeId,
+        occurrences: 0,
+        dateISO: item.dateISO,
+        items: [],
+      };
+      groupe.total += item.montant;
+      groupe.occurrences += 1;
+      groupe.items.push({ dateISO: item.dateISO, montant: item.montant });
+      if (!groupe.chargeId) groupe.chargeId = item.chargeId;
+      table.set(cle, groupe);
+    }
+    return [...table.values()].sort((a, b) => b.total - a.total);
+  }, [prevu]);
+
+  const affiches = tout ? groupes : groupes.slice(0, 5);
+
+  const parametrage = (chargeId?: string) => {
+    if (!chargeId) return null;
+    const charge = store.charges.find((item) => item.id === chargeId);
+    return charge ? descriptionParametrage(charge) : null;
+  };
+
+  const payerGroupe = () => {
+    if (!groupeActif) return;
+    const aujourdhui = new Date();
+    const dateISO = `${aujourdhui.getFullYear()}-${String(aujourdhui.getMonth() + 1).padStart(2, '0')}-${String(aujourdhui.getDate()).padStart(2, '0')}`;
+
+    const retenues = groupeActif.items.filter((item) => selectionDates.includes(item.dateISO));
+    const aPayer = retenues.length > 0 ? retenues : groupeActif.items;
+    const total = aPayer.reduce((somme, item) => somme + item.montant, 0);
+
+    store.addValidation({
+      date: dateISO,
+      chargeId: groupeActif.chargeId ?? `plan-${Date.now()}`,
+      libelle: groupeActif.libelle,
+      montantPrevu: total,
+      montantReel: total,
+      imprévu: false,
+    });
+    store.setSoldeActuel(store.soldeActuel - total);
+
+    // Chaque échéance sélectionnée est soldée individuellement : aucune avance
+    // n'est imputée à l'aveugle sur une échéance non choisie.
+    if (groupeActif.chargeId) {
+      for (const item of aPayer) {
+        store.crediterEcheance(groupeActif.chargeId, item.dateISO, item.montant);
+      }
+    }
+
+    setSelectionDates([]);
+    setGroupeActif(null);
+  };
+
+  return (
+    <View style={s.zone}>
+      <View style={s.bloc}>
+      <View style={s.entete}>
+        <Text style={s.titre}>Prévu</Text>
+        <Text style={[s.total, { color: prevu.total > 0 ? Colors.ink : Colors.inkMuted }]}>
+          {formatMontant(prevu.total)}
+        </Text>
+      </View>
+
+      <View style={s.pastilles}>
+        {VUES.map((option) => (
+          <TouchableOpacity
+            key={option.cle}
+            onPress={() => {
+              setVue(option.cle);
+              setLiberte(false);
+              setTout(false);
+            }}
+            style={[s.pastille, !liberte && vue === option.cle && s.pastilleActive]}
+          >
+            <Text style={[s.pastilleTexte, !liberte && vue === option.cle && s.pastilleTexteActif]}>
+              {option.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+        <TouchableOpacity
+          onPress={() => setLiberte(!liberte)}
+          style={[s.pastille, liberte && s.pastilleActive]}
+        >
+          <Text style={[s.pastilleTexte, liberte && s.pastilleTexteActif]}>Période</Text>
+        </TouchableOpacity>
+      </View>
+
+      {liberte ? (
+        <View style={s.liberte}>
+          <TextInput
+            value={du}
+            onChangeText={setDu}
+            placeholder="du 2026-03-01"
+            placeholderTextColor={Colors.inkMuted}
+            style={s.champDate}
+          />
+          <TextInput
+            value={au}
+            onChangeText={setAu}
+            placeholder="au 2026-03-31"
+            placeholderTextColor={Colors.inkMuted}
+            style={s.champDate}
+          />
+        </View>
+      ) : null}
+      </View>
+
+      {affiches.length === 0 ? (
+        <View style={s.videBloc}>
+          <View style={s.videCercle}>
+            <Text style={s.videGlyphe}>—</Text>
+          </View>
+          <Text style={s.videTitre}>Aucune autre dépense</Text>
+          <Text style={s.videSous}>Ajoutez une dépense avec la saisie ci-dessous.</Text>
+        </View>
+      ) : (
+        <View style={{ gap: 4 }}>
+          {affiches.map((groupe) => {
+            const filigrane = parametrage(groupe.chargeId);
+            return (
+              <TouchableOpacity
+                key={groupe.libelle}
+                style={s.ligne}
+                activeOpacity={0.8}                onPress={() =>
+                  setGroupeActif({
+                    libelle: groupe.libelle,
+                    total: groupe.total,
+                    chargeId: groupe.chargeId,
+                    items: groupe.items,
+                  })
+                }
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <View style={s.libelleRow}>
+                    <Text style={s.libelle} numberOfLines={1}>
+                      {groupe.libelle}
+                    </Text>
+                    {groupe.occurrences > 1 ? (
+                      <View style={s.badge}>
+                        <Text style={s.badgeTexte}>×{groupe.occurrences}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {filigrane ? (
+                    <Text style={s.filigrane} numberOfLines={2}>
+                      {filigrane}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <View style={s.montantColonne}>
+                  <Text style={s.montant}>{formatMontant(groupe.total)}</Text>
+                  <Text style={s.dateApercu}>{formaterDate(groupe.dateISO)}</Text>
+                </View>
+                <Text style={s.chevron}>›</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
+
+      {groupes.length > 5 ? (
+        <TouchableOpacity onPress={() => setTout(!tout)}>
+          <Text style={s.lien}>{tout ? 'Réduire' : `Voir les ${groupes.length} lignes`}</Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {store.ecartsNonJustifies.length > 0 ? (
+        <View style={s.ecartsZone}>
+          <Text style={s.regleTitre}>
+            Écarts non justifiés ({store.ecartsNonJustifies.length}) ·{' '}
+            {formatMontant(store.ecartsNonJustifies.reduce((somme, item) => somme + item.montant, 0))}
+          </Text>
+          {store.ecartsNonJustifies.slice(-4).reverse().map((ecart) => (
+            <View key={ecart.id} style={s.ligneRegle}>
+              <Text style={s.regleSous}>
+                {formaterDate(ecart.dateHeure.slice(0, 10))} · {ecart.sens === 'entree' ? 'entrée' : 'sortie'}
+              </Text>
+              <Text style={[s.regleMontant, { color: Colors.caution }]}>
+                {formatMontant(ecart.montant)}
+              </Text>
+            </View>
+          ))}
+          <Text style={s.regleSous}>À justifier lors d'un prochain rapprochement.</Text>
+        </View>
+      ) : null}
+
+      <TouchableOpacity style={s.rapportBtn} onPress={() => setRapportOuvert(true)}>
+        <Text style={s.rapportBtnTexte}>Voir le rapport de la période</Text>
+      </TouchableOpacity>
+
+      {regles.length > 0 ? (
+        <View style={{ gap: 4 }}>
+          <TouchableOpacity style={s.regleEntete} onPress={() => setRegleOuvert(!regleOuvert)}>
+            <Text style={s.regleTitre}>
+              Réglé ({regles.length}) · {formatMontant(regles.reduce((somme, item) => somme + item.montant, 0))}
+            </Text>
+            <Text style={s.regleChevron}>{regleOuvert ? '▾' : '▸'}</Text>
+          </TouchableOpacity>
+
+          {regleOuvert
+            ? regles.map((reglement) => (
+                <View key={reglement.id} style={s.ligneRegle}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.regleLibelle} numberOfLines={1}>
+                      {reglement.libelle}
+                    </Text>
+                    <Text style={s.regleSous}>
+                      échéance {formaterDate(reglement.dateISO)} · payé le{' '}
+                      {formaterDate(reglement.regleLe.slice(0, 10))}
+                    </Text>
+                  </View>
+                  <Text style={s.regleMontant}>{formatMontant(reglement.montant)}</Text>
+                  <TouchableOpacity onPress={() => store.annulerReglement(reglement.id)}>
+                    <Text style={s.regleAnnuler}>Annuler</Text>
+                  </TouchableOpacity>
+                </View>
+              ))
+            : null}
+        </View>
+      ) : null}
+
+      <FicheInfo
+        visible={rapportOuvert}
+        onClose={() => setRapportOuvert(false)}
+        titre="Rapport de la période"
+        valeur={formatMontant(prevu.total)}
+        explication="Total prévu sur la période sélectionnée, calculé avec vos périodicités, exceptions et exclusions."
+        details={[
+          { label: 'Lignes groupées', valeur: String(groupes.length) },
+          { label: 'Occurrences', valeur: String(prevu.items.length) },
+        ]}
+      />
+
+      <Modal visible={groupeActif !== null} transparent animationType="slide" onRequestClose={() => setGroupeActif(null)}>
+        <Pressable style={s.fond} onPress={() => setGroupeActif(null)} />
+        <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
+          <View style={[s.feuille, grand && s.feuilleCentre]}>
+            <View style={s.entete}>
+              <Text style={s.feuilleTitre}>{groupeActif?.libelle}</Text>
+              <TouchableOpacity onPress={() => setGroupeActif(null)} style={s.fermer}>
+                <Text style={s.fermerTexte}>✕</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={s.feuilleMontant}>{formatMontant(groupeActif?.total || 0)}</Text>
+            {parametrage(groupeActif?.chargeId) ? (
+              <Text style={s.filigrane}>{parametrage(groupeActif?.chargeId)}</Text>
+            ) : null}
+
+            {groupeActif && groupeActif.items.length > 1 ? (
+              <>
+                <Text style={s.filigrane}>
+                  Choisissez les échéances à solder ({selectionDates.length || 'toutes'} sélectionnée
+                  {selectionDates.length > 1 ? 's' : ''})
+                </Text>
+                <ScrollView style={{ maxHeight: 180 }} showsVerticalScrollIndicator={false}>
+                  {groupeActif.items.slice(0, 12).map((item, index) => {
+                    const choisi = selectionDates.includes(item.dateISO);
+                    return (
+                      <TouchableOpacity
+                        key={`${item.dateISO}-${index}`}
+                        style={s.ligneDetail}
+                        onPress={() =>
+                          setSelectionDates((liste) =>
+                            liste.includes(item.dateISO)
+                              ? liste.filter((date) => date !== item.dateISO)
+                              : [...liste, item.dateISO],
+                          )
+                        }
+                      >
+                        <View style={[s.case, choisi && s.caseActive]}>
+                          {choisi ? <Text style={s.caseCoche}>✓</Text> : null}
+                        </View>
+                        <Text style={s.ligneDetailDate}>{formaterDate(item.dateISO)}</Text>
+                        <Text style={s.ligneDetailMontant}>{formatMontant(item.montant)}</Text>
+                        <TouchableOpacity
+                          onPress={() => setEcheanceActive({ dateISO: item.dateISO, montant: item.montant })}
+                          style={s.infoBouton}
+                          accessibilityLabel="Expliquer cette échéance"
+                        >
+                          <Text style={s.infoTexte}>i</Text>
+                        </TouchableOpacity>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : null}
+
+            <TouchableOpacity style={s.principal} onPress={payerGroupe}>
+              <Text style={s.principalTexte}>Payer maintenant</Text>
+            </TouchableOpacity>
+            <Text style={s.note}>
+              Payer aujourd'hui crée un règlement. Si le montant dépasse l'échéance du jour, le surplus
+              est porté en avance sur les prochaines échéances.
+            </Text>
+
+            <TouchableOpacity
+              style={s.secondaire}
+              onPress={() => {
+                const chargeId = groupeActif?.chargeId;
+                setGroupeActif(null);
+                setStudioCharge(chargeId);
+              }}
+            >
+              <Text style={s.secondaireTexte}>Ajuster cette dépense</Text>
+            </TouchableOpacity>
+
+            {groupeActif?.chargeId &&
+            store.charges.find((charge) => charge.id === groupeActif.chargeId)?.periode === 'Ponctuel' ? (
+              <>
+                <TouchableOpacity style={s.lienDiscret} onPress={() => setDecalageOuvert(!decalageOuvert)}>
+                  <Text style={s.lienDiscretTexte}>Décaler</Text>
+                </TouchableOpacity>
+
+                {decalageOuvert ? (
+                  <View style={s.decalageRow}>
+                    {[
+                      { label: "Aujourd'hui", jours: 0 },
+                      { label: 'Demain', jours: 1 },
+                      { label: 'Dans 7 jours', jours: 7 },
+                    ].map((option) => (
+                      <TouchableOpacity
+                        key={option.jours}
+                        style={s.decalageChip}
+                        onPress={() => {
+                          const date = new Date();
+                          date.setDate(date.getDate() + option.jours);
+                          const valeur = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                          const aujourdhui = new Date();
+                          const effet = `${aujourdhui.getFullYear()}-${String(aujourdhui.getMonth() + 1).padStart(2, '0')}-${String(aujourdhui.getDate()).padStart(2, '0')}`;
+                          if (groupeActif?.chargeId) {
+                            store.updateCharge(groupeActif.chargeId, {
+                              dateSpecifique: valeur,
+                              dateEffet: effet,
+                            });
+                          }
+                          setDecalageOuvert(false);
+                          setGroupeActif(null);
+                        }}
+                      >
+                        <Text style={s.decalageChipTexte}>{option.label}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                ) : null}
+
+                <TouchableOpacity
+                  style={s.lienDiscret}
+                  onPress={() => {
+                    if (groupeActif?.chargeId) {
+                      store.updateCharge(groupeActif.chargeId, {
+                        periode: 'Mensuel',
+                        jourDuMois: new Date().getDate(),
+                      });
+                    }
+                    setGroupeActif(null);
+                  }}
+                >
+                  <Text style={s.lienDiscretTexte}>Rendre récurrente (chaque mois)</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={s.lienDiscret}
+                  onPress={() => {
+                    const chargeId = groupeActif?.chargeId;
+                    if (chargeId) store.deleteCharge(chargeId);
+                    setGroupeActif(null);
+                  }}
+                >
+                  <Text style={s.lienDiscretTexte}>Retirer du plan</Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+
+      <FicheInfo
+        visible={echeanceActive !== null}
+        onClose={() => setEcheanceActive(null)}
+        titre={groupeActif?.libelle || 'Échéance'}
+        valeur={formatMontant(echeanceActive?.montant || 0)}
+        explication="Montant prévu pour cette date, calculé depuis la périodicité, les tranches, exceptions et exclusions de la dépense."
+        details={[
+          { label: 'Date', valeur: echeanceActive ? formaterDate(echeanceActive.dateISO) : '—' },
+          { label: 'Paramétrage', valeur: parametrage(groupeActif?.chargeId) || '—' },
+          {
+            label: 'Déjà réglé sur cette date',
+            valeur: formatMontant(
+              store.charges
+                .find((charge) => charge.id === groupeActif?.chargeId)
+                ?.avances?.find((avance) => avance.date === echeanceActive?.dateISO)?.montant || 0,
+            ),
+          },
+        ]}
+      />
+
+      <StudioAjustement
+        visible={studioCharge !== undefined}
+        onClose={() => setStudioCharge(undefined)}
+        chargeId={studioCharge}
+        onTermine={setRapportAjustement}
+      />
+
+      <Modal
+        visible={rapportAjustement !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRapportAjustement(null)}
+      >
+        <Pressable style={s.fond} onPress={() => setRapportAjustement(null)} />
+        <View style={s.centreur} pointerEvents="box-none">
+          <View style={[s.feuille, s.feuilleCentre]}>
+            <Text style={s.feuilleTitre}>Rapport d'ajustement</Text>
+            {rapportAjustement ? (
+              <>
+                <Text style={s.filigrane}>{rapportAjustement.libelle}</Text>
+                <View style={s.ligneDetail}>
+                  <Text style={s.ligneDetailDate}>Montant</Text>
+                  <Text style={s.ligneDetailMontant}>
+                    {formatMontant(rapportAjustement.montantAvant)} →{' '}
+                    {formatMontant(rapportAjustement.montantApres)}
+                  </Text>
+                </View>
+                <View style={s.ligneDetail}>
+                  <Text style={s.ligneDetailDate}>Solde minimum projeté</Text>
+                  <Text style={s.ligneDetailMontant}>
+                    {formatMontant(rapportAjustement.soldeMinAvant)} →{' '}
+                    {formatMontant(rapportAjustement.soldeMinApres)}
+                  </Text>
+                </View>
+                <View style={s.ligneDetail}>
+                  <Text style={s.ligneDetailDate}>Manque prévu</Text>
+                  <Text style={s.ligneDetailMontant}>
+                    {formatMontant(rapportAjustement.manqueAvant)} →{' '}
+                    {formatMontant(rapportAjustement.manqueApres)}
+                  </Text>
+                </View>
+              </>
+            ) : null}
+            <TouchableOpacity style={s.principal} onPress={() => setRapportAjustement(null)}>
+              <Text style={s.principalTexte}>Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  zone: { marginHorizontal: Spacing.md, marginTop: Spacing.sm, gap: 8 },
+  bloc: {
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
+    gap: 10,
+  },
+  carte: {
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.md,
+    gap: 10,
+  },
+  entete: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.hairline,
+  },
+  titre: { fontSize: 9, letterSpacing: 1.6, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  total: { fontSize: 22, fontWeight: '900', letterSpacing: -0.8 },
+
+  pastilles: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  pastille: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.canvas,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+  },
+  pastilleActive: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  pastilleTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
+  pastilleTexteActif: { color: Colors.white },
+
+  liberte: { flexDirection: 'row', gap: 6 },
+  champDate: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    borderRadius: Radius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 11,
+    color: Colors.ink,
+    backgroundColor: Colors.canvas,
+  },
+
+  vide: { fontSize: Typography.xs, color: Colors.inkMuted },
+  videBloc: { alignItems: 'center', paddingVertical: 22, gap: 4 },
+  videCercle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: Colors.gray200,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  videGlyphe: { fontSize: 16, color: Colors.gray300 },
+  videTitre: { fontSize: 12.5, fontWeight: Weight.strong, color: Colors.inkSoft },
+  videSous: { fontSize: 10, color: Colors.inkMuted },
+  ligne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 12,
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+  },
+  libelleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  badge: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 5,
+    backgroundColor: Colors.accentSoft,
+  },
+  badgeTexte: { fontSize: 9, fontWeight: Weight.heavy, color: Colors.accent },
+  montantColonne: { alignItems: 'flex-end', gap: 1 },
+  dateApercu: { fontSize: 9, color: Colors.inkMuted },
+  libelle: { fontSize: Typography.sm, color: Colors.ink, fontWeight: Weight.strong },
+  filigrane: { fontSize: 9.5, color: Colors.inkMuted, marginTop: 1, fontStyle: 'italic' },
+  montant: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink },
+  chevron: { fontSize: 14, color: Colors.inkMuted },
+  lien: { fontSize: 11, fontWeight: Weight.strong, color: Colors.accent },
+  ligneDetail: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 5,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray100,
+  },
+  ligneDetailDate: { fontSize: 11, color: Colors.inkSoft, flex: 1 },
+  ligneDetailMontant: { fontSize: 11, fontWeight: Weight.heavy, color: Colors.ink },
+  case: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: Colors.gray300,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  caseActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  caseCoche: { color: Colors.white, fontSize: 11, fontWeight: '800' },
+  infoBouton: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 6,
+  },
+  infoTexte: { fontSize: 10, fontWeight: '800', color: Colors.inkMuted },
+
+  rapportBtn: {
+    marginTop: 2,
+    paddingVertical: 9,
+    borderRadius: Radius.md,
+    backgroundColor: Colors.accentSoft,
+    alignItems: 'center',
+  },
+  rapportBtnTexte: { fontSize: 11.5, fontWeight: Weight.heavy, color: Colors.accent },
+  regleEntete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.hairline,
+  },
+  regleTitre: { fontSize: 10.5, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  regleChevron: { fontSize: 11, color: Colors.inkMuted },
+  ligneRegle: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 },
+  regleLibelle: { fontSize: 11.5, color: Colors.ink },
+  regleSous: { fontSize: 9.5, color: Colors.inkMuted },
+  regleMontant: { fontSize: 11.5, fontWeight: Weight.heavy, color: Colors.positive },
+  regleAnnuler: { fontSize: 10, fontWeight: Weight.strong, color: Colors.negative },
+  ecartsZone: {
+    gap: 4,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.hairline,
+  },
+
+  fond: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,18,32,0.45)' },
+  ancrageBas: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  centreur: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
+  feuille: {
+    backgroundColor: Colors.white,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    padding: Spacing.lg,
+    paddingBottom: 26,
+    gap: 8,
+    ...Shadow.card,
+  },
+  feuilleCentre: { width: 520, maxWidth: '100%', borderRadius: Radius.xl },
+  feuilleTitre: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink, flex: 1 },
+  feuilleMontant: { fontSize: 26, fontWeight: '900', color: Colors.ink, letterSpacing: -0.8 },
+  fermer: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.gray100,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
+  principal: {
+    marginTop: 4,
+    backgroundColor: Colors.accent,
+    borderRadius: Radius.lg,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  principalTexte: { color: Colors.white, fontSize: Typography.sm, fontWeight: Weight.heavy },
+  note: { fontSize: 10, color: Colors.inkMuted, lineHeight: 14 },
+  secondaire: { paddingVertical: 12, alignItems: 'center' },
+  secondaireTexte: { color: Colors.inkSoft, fontSize: Typography.sm, fontWeight: Weight.strong },
+  lienDiscret: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 2 },
+  lienDiscretTexte: { fontSize: 10, color: Colors.inkMuted },
+  decalageRow: { flexDirection: 'row', gap: 5, marginBottom: 4 },
+  decalageChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    backgroundColor: Colors.canvas,
+  },
+  decalageChipTexte: { fontSize: 10, fontWeight: Weight.strong, color: Colors.inkSoft },
+});

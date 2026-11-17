@@ -1,0 +1,822 @@
+import React, { useState } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal, Pressable, TextInput, Alert,
+} from 'react-native';
+import { useAppStore } from '../store/useAppStore';
+import { Colors, Spacing, Typography, Radius } from '../constants/theme';
+import { formatMontant } from '../utils/finance';
+import { construireDiagnostic, evaluerCapaciteATenir, formaterDate } from '../domain/diagnostic';
+import RapprochementSolde from './RapprochementSolde';
+import FicheInfo from './FicheInfo';
+import PrevuPeriode from './PrevuPeriode';
+import ImpayesSheet from './ImpayesSheet';
+import { echeancesEchues } from '../domain/impayes';
+import { depensesPrevues } from '../domain/periode';
+import { useBreakpoint } from '../hooks/useBreakpoint';
+import { Icone } from './Icone';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+
+const WHITE = '#FFFFFF';
+const BLACK = '#000000';
+const DARK = '#1A1A1A';
+const GRAY_100 = '#F5F5F5';
+const GRAY_200 = '#E5E5E5';
+const GRAY_300 = '#D4D4D4';
+const GRAY_400 = '#A3A3A3';
+const GRAY_500 = '#737373';
+const GRAY_600 = '#525252';
+const GRAY_700 = '#404040';
+const GRAY_800 = '#262626';
+const GRAY_900 = '#171717';
+
+const GREEN = '#22C55E';
+const GREEN_DIM = '#16A34A';
+const ORANGE = '#F97316';
+const RED = '#EF4444';
+
+interface Props {
+  onGoConsultation: () => void;
+  onGoAnalyse: () => void;
+  onGoSuivi: () => void;
+  onRefaireParcours?: () => void;
+  onGoReglages?: () => void;
+}
+
+// ── Ajustement manuel du solde ────────────────────────────
+function AjustementSoldeModal({
+  visible, soldeActuel, onClose, onConfirm,
+}: {
+  visible: boolean;
+  soldeActuel: number;
+  onClose: () => void;
+  onConfirm: (nouveauSolde: number, motif: string) => void;
+}) {
+  const [valeur, setValeur] = useState('');
+  const [motif, setMotif] = useState('');
+
+  const diff = parseFloat(valeur) - soldeActuel;
+  const isPositif = diff > 0;
+
+  const confirmer = () => {
+    const n = parseFloat(valeur);
+    if (isNaN(n) || n < 0) return Alert.alert('Valeur invalide', 'Entrez un montant positif.');
+    onConfirm(n, motif.trim() || (isPositif ? 'Entrée à justifier' : 'Dépense non justifiée'));
+    setValeur('');
+    setMotif('');
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={m.overlay} onPress={onClose} />
+      <View style={m.sheet}>
+        <View style={m.handle} />
+        <Text style={m.title}>Ajuster le solde</Text>
+        <Text style={m.sub}>Solde actuel : {formatMontant(soldeActuel)}</Text>
+
+        <Text style={m.label}>Nouveau solde réel (FCFA)</Text>
+        <TextInput
+          value={valeur}
+          onChangeText={setValeur}
+          keyboardType="numeric"
+          placeholder="Ex: 150000"
+          placeholderTextColor={GRAY_400}
+          style={m.input}
+          autoFocus
+        />
+
+        {valeur !== '' && !isNaN(parseFloat(valeur)) && (
+          <View style={[m.diffBox, { backgroundColor: isPositif ? '#F0FDF4' : '#FEF2F2' }]}>
+            <Text style={[m.diffText, { color: isPositif ? GREEN : RED }]}>
+              {isPositif ? '↑ Entrée à justifier' : '↓ Dépense non justifiée'} :{' '}
+              {formatMontant(Math.abs(diff))}
+            </Text>
+          </View>
+        )}
+
+        <Text style={m.label}>Motif (optionnel)</Text>
+        <TextInput
+          value={motif}
+          onChangeText={setMotif}
+          placeholder="Ex: Virement reçu, oubli de dépense…"
+          placeholderTextColor={GRAY_400}
+          style={m.input}
+        />
+
+        <TouchableOpacity onPress={confirmer} style={m.btn}>
+          <Text style={m.btnText}>Valider l'ajustement</Text>
+        </TouchableOpacity>
+      </View>
+    </Modal>
+  );
+}
+
+// ── Mini bar chart d'évolution (sparkline) ────────────────
+function SparkBars({ values }: { values: number[] }) {
+  const max = Math.max(...values, 1);
+  return (
+    <View style={spark.row}>
+      {values.map((v, i) => (
+        <View key={i} style={spark.barWrap}>
+          <View style={[spark.bar, { height: Math.max(4, (v / max) * 32), opacity: i === values.length - 1 ? 1 : 0.55 }]} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// ── Flux bar (entrées vs sorties) ─────────────────────────
+function FluxBar({ entrees, sorties }: { entrees: number; sorties: number }) {
+  const total = entrees + sorties;
+  if (total === 0) return null;
+  const pctEntrees = entrees / total;
+  return (
+    <View style={flux.barWrap}>
+      <View style={[flux.segGreen, { flex: pctEntrees }]} />
+      <View style={[flux.segRed, { flex: 1 - pctEntrees }]} />
+    </View>
+  );
+}
+
+export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, onRefaireParcours, onGoReglages }: Props) {
+  const store = useAppStore();
+  const [showAjustement, setShowAjustement] = useState(false);
+  const [ficheSolde, setFicheSolde] = useState(false);
+  const [ficheISF, setFicheISF] = useState(false);
+  const [ficheProjection, setFicheProjection] = useState(false);
+  const bp = useBreakpoint();
+  const ordi = bp === 'ordi';
+  const [impayesOuvert, setImpayesOuvert] = useState(false);
+
+  // Calculs principaux — délégués au moteur unique
+  const maintenant = new Date();
+  const debutMois = new Date(maintenant.getFullYear(), maintenant.getMonth(), 1);
+  const finMois = new Date(maintenant.getFullYear(), maintenant.getMonth() + 1, 0);
+  const diagnosticMois = construireDiagnostic(
+    {
+      charges: store.charges,
+      entrees: store.entrees,
+      engagements: store.engagements,
+      besoins: store.besoins,
+      investissements: store.investissements,
+      epargnesRegulieres: store.epargnesRegulieres,
+      soldeInitial: store.soldeActuel,
+    },
+    debutMois,
+    finMois,
+  );
+
+  const totalEntrees = diagnosticMois.totalEntrees;
+  const totalCharges = diagnosticMois.totalSorties;
+  const totalSorties =
+    diagnosticMois.totalSorties + diagnosticMois.totalPlacements + diagnosticMois.totalEpargne;
+
+  // Capacité à tenir : horizon = prochain revenu sûr (spec F04/F05)
+  const capacite = evaluerCapaciteATenir({
+    charges: store.charges,
+    entrees: store.entrees,
+    engagements: store.engagements,
+    besoins: store.besoins,
+    investissements: store.investissements,
+    epargnesRegulieres: store.epargnesRegulieres,
+    soldeInitial: store.soldeActuel,
+  });
+
+  // Échéances passées sans règlement
+  const impayes = echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date());
+
+  // Aperçu compact : total prévu aujourd'hui (la liste complète est dans Plan).
+  const totalJour = depensesPrevues(
+    store.charges,
+    store.engagements,
+    store.besoins,
+    'jour',
+    new Date(),
+  ).total;
+
+  // Projection à 60 jours pour la fiche du solde (courbe du futur)
+  const courbeSolde = (() => {
+    const debut = new Date();
+    debut.setHours(0, 0, 0, 0);
+    const fin = new Date(debut);
+    fin.setDate(fin.getDate() + 60);
+    const projection = construireDiagnostic(
+      {
+        charges: store.charges,
+        entrees: store.entrees,
+        engagements: store.engagements,
+        besoins: store.besoins,
+        investissements: store.investissements,
+        epargnesRegulieres: store.epargnesRegulieres,
+        soldeInitial: store.soldeActuel,
+      },
+      debut,
+      fin,
+    );
+    return projection.serie
+      .filter((_, index) => index % 3 === 0)
+      .map((jourProjete) => ({ iso: jourProjete.iso.slice(5), valeur: jourProjete.solde }));
+  })();
+
+  // ISF = marge conservée sur le mois en cours
+  const isf = diagnosticMois.isf;
+  const isfColor = isf >= 20 ? GREEN : isf >= 5 ? ORANGE : RED;
+  const isfLabel = isf >= 20 ? 'Bon' : isf >= 5 ? 'Attention' : 'Critique';
+
+  // Projection : jours de solde restants au rythme du mois
+  const depenseJournaliere = diagnosticMois.nbJours > 0 ? totalSorties / diagnosticMois.nbJours : 0;
+  const joursRestants = depenseJournaliere > 0
+    ? Math.floor(store.soldeActuel / depenseJournaliere)
+    : 999;
+  const dateRupture = new Date();
+  dateRupture.setDate(dateRupture.getDate() + joursRestants);
+
+  const projectionMois = totalEntrees - totalSorties;
+
+  const sparkValues = [0, 2.1, 5.8, 6.0, 0, 3.2, 0];
+
+  const handleAjustement = (nouveauSolde: number, motif: string) => {
+    // §2 de la spec : la différence devient une dépense non justifiée
+    // ou une entrée à justifier, tracée dans le journal et les ajustements.
+    store.ajusterSolde(nouveauSolde, motif);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: WHITE }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+
+        {/* ── En-tête ── */}
+        <View style={s.headerTop}>
+          <View>
+            <Text style={s.headerSub}>SITUATION ACTUELLE</Text>
+            <Text style={s.headerTitle}>Tableau de bord</Text>
+          </View>
+          <TouchableOpacity style={s.avatarBtn} onPress={() => onGoReglages?.()} accessibilityLabel="Réglages">
+            <Icone nom="reglage" taille={18} couleur={Colors.inkSoft} />
+          </TouchableOpacity>
+        </View>
+
+        {/* ── Carte Solde (interrogeable) ── */}
+        <TouchableOpacity activeOpacity={0.92} onPress={() => setFicheSolde(true)}>
+        <View style={s.soldeCard}>
+          <View style={s.soldeCardTop}>
+            <Text style={s.soldeLabel}>SOLDE DISPONIBLE</Text>
+            <View style={[s.gainBadge, { backgroundColor: projectionMois >= 0 ? GREEN : RED }]}>
+              {/* <Text style={s.gainText}>{projectionMois >= 0 ? 'GAIN' : 'PERTE'}</Text> */}
+            </View>
+          </View>
+
+          <Text style={s.solde}>
+            {store.soldeActuel.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+            <Text style={s.soldeCur}> FCFA</Text>
+          </Text>
+
+          <View style={s.porteeRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.porteeLabel}>VAIS-JE POUVOIR GÉRER ?</Text>
+              <Text
+                style={[
+                  s.capaciteStatut,
+                  {
+                    color:
+                      capacite.statut === 'rupture'
+                        ? '#F87171'
+                        : capacite.statut === 'fragile'
+                          ? '#FBBF24'
+                          : '#4ADE80',
+                  },
+                ]}
+              >
+                {capacite.statut === 'rupture'
+                  ? `Risque le ${formaterDate(capacite.dateRisqueISO || '')}`
+                  : capacite.statut === 'fragile'
+                    ? 'Marge fragile'
+                    : 'Vous pouvez tenir'}
+              </Text>
+              <Text style={s.capaciteDetail}>
+                {capacite.statut === 'rupture'
+                  ? `Manque prévu : ${formatMontant(capacite.manque)}`
+                  : `Solde minimum : ${formatMontant(capacite.soldeMin)}`}
+              </Text>
+              <Text style={s.porteeAlert}>
+                Horizon : {capacite.horizonSource === 'revenu' ? 'prochain revenu sûr' : '90 jours'} ·
+                jusqu'au {formaterDate(capacite.horizonISO)}
+              </Text>
+            </View>
+            <SparkBars values={sparkValues} />
+          </View>
+        </View>
+        </TouchableOpacity>
+
+        {/* ── Grille : prévu à gauche, indicateurs à droite sur grand écran ── */}
+        <View style={ordi ? s.grille : undefined}>
+        <View style={ordi ? s.colonne : undefined}>
+        {/* ── Aperçu du plan (la liste complète vit dans l'onglet Plan) ── */}
+        <TouchableOpacity style={s.prevuCompact} onPress={onGoConsultation} activeOpacity={0.85}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.prevuCompactTitre}>PRÉVU AUJOURD'HUI</Text>
+            <Text style={s.prevuCompactValeur}>{formatMontant(totalJour)}</Text>
+          </View>
+          <Text style={s.prevuCompactLien}>Ouvrir le plan ›</Text>
+        </TouchableOpacity>
+
+        {impayes.length > 0 ? (
+          <TouchableOpacity style={s.impayesCarte} onPress={() => setImpayesOuvert(true)}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.impayesTitre}>
+                {impayes.length} échéance{impayes.length > 1 ? 's' : ''} non réglée
+                {impayes.length > 1 ? 's' : ''}
+              </Text>
+              <Text style={s.impayesSous}>
+                {formatMontant(impayes.reduce((somme, item) => somme + item.montant, 0))} · choisir
+                quoi en faire
+              </Text>
+            </View>
+            <Text style={s.impayesAction}>Traiter ›</Text>
+          </TouchableOpacity>
+        ) : null}
+        </View>
+
+        <View style={ordi ? s.colonne : undefined}>
+        {/* ── ISF + Projection (interrogeables) ── */}
+        <View style={s.kpiRow}>
+          <TouchableOpacity style={[s.kpiCard, { flex: 1 }]} activeOpacity={0.85} onPress={() => setFicheISF(true)}>
+            <View style={s.kpiDot}>
+              <View style={[s.dot, { backgroundColor: isfColor }]} />
+              <Text style={s.kpiCardSub}>ISF</Text>
+            </View>
+            <Text style={[s.kpiCardVal, { color: isfColor }]}>
+              {isf.toFixed(1)} %
+            </Text>
+            <Text style={s.kpiCardLabel}>ISF · {isfLabel}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={[s.kpiCard, { flex: 1 }]} activeOpacity={0.85} onPress={() => setFicheProjection(true)}>
+            <View style={s.kpiDot}>
+              <View style={[s.dot, { backgroundColor: ORANGE }]} />
+              <Text style={s.kpiCardSub}>Projection</Text>
+            </View>
+            <Text style={[s.kpiCardVal, { color: projectionMois >= 0 ? GREEN : RED }]}>
+              {projectionMois >= 0 ? '+' : ''}{projectionMois.toLocaleString('fr-FR')}
+            </Text>
+            <Text style={s.kpiCardLabel}>Flux prévu ce mois</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* ── Flux du mois ── */}
+        {/* <View style={s.section}>
+          <View style={s.sectionHeader}>
+            <Text style={s.sectionTitle}>FLUX DU MOIS</Text>
+            <TouchableOpacity onPress={onGoAnalyse}>
+              <Text style={s.sectionLink}>Voir tout →</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={s.fluxCard}>
+            <View style={s.fluxRow}>
+              <View style={s.fluxItem}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                  <View style={[s.fluxDot, { backgroundColor: GREEN }]} />
+                  <Text style={s.fluxItemLabel}>Entrées</Text>
+                </View>
+                <Text style={[s.fluxItemVal, { color: GREEN }]}>
+                  {totalEntrees.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} FCFA
+                </Text>
+              </View>
+              <View style={s.fluxSep} />
+              <View style={s.fluxItem}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                  <View style={[s.fluxDot, { backgroundColor: RED }]} />
+                  <Text style={s.fluxItemLabel}>Sorties</Text>
+                </View>
+                <Text style={[s.fluxItemVal, { color: RED }]}>
+                  {totalSorties.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} FCFA
+                </Text>
+              </View>
+            </View>
+            <FluxBar entrees={totalEntrees} sorties={totalSorties} />
+          </View>
+        </View> */}
+
+        {/* ── Bouton ajuster solde ── */}
+        <TouchableOpacity style={s.ajustBtn} onPress={() => setShowAjustement(true)}>
+          <Icone nom="valider" taille={15} couleur={GRAY_500} />
+          <Text style={s.ajustBtnText}>Ajuster le solde manuellement</Text>
+        </TouchableOpacity>
+
+        {onRefaireParcours ? (
+          <TouchableOpacity style={s.parcoursBtn} onPress={onRefaireParcours}>
+          <Icone nom="historique" taille={14} couleur={Colors.blue} />
+            <Text style={s.parcoursBtnText}>Refaire le diagnostic (consultation → ajustement)</Text>
+          </TouchableOpacity>
+        ) : null}
+        </View>
+        </View>
+
+      </ScrollView>
+
+      <FicheInfo
+        visible={ficheISF}
+        onClose={() => setFicheISF(false)}
+        titre="Indice de sécurité financière"
+        valeur={isf.toFixed(1)}
+        unite="%"
+        explication="Part de vos revenus qui reste après toutes vos sorties (dépenses, épargne, placements). Sous 20 %, un imprévu passe mal."
+        details={[
+          { label: 'Entrées de la période', valeur: formatMontant(totalEntrees) },
+          { label: 'Sorties de la période', valeur: formatMontant(totalSorties), couleur: '#C2334D' },
+          { label: 'Épargne constituée', valeur: formatMontant(diagnosticMois.totalEpargne) },
+          { label: 'Placements', valeur: formatMontant(diagnosticMois.totalPlacements) },
+          { label: 'Appréciation', valeur: isfLabel, couleur: isfColor },
+        ]}
+      />
+
+      <FicheInfo
+        visible={ficheProjection}
+        onClose={() => setFicheProjection(false)}
+        titre="Flux prévu ce mois"
+        valeur={projectionMois.toLocaleString('fr-FR')}
+        explication="Différence entre ce que vous encaisserez et ce que vous dépenserez sur le mois en cours, selon votre plan actuel."
+        details={[
+          { label: 'Entrées prévues', valeur: formatMontant(totalEntrees), couleur: '#12805C' },
+          { label: 'Sorties prévues', valeur: formatMontant(totalSorties), couleur: '#C2334D' },
+          { label: 'Solde projeté au terme de l’horizon', valeur: formatMontant(capacite.soldeMin) },
+        ]}
+      />
+
+      <FicheInfo
+        visible={ficheSolde}
+        onClose={() => setFicheSolde(false)}
+        titre="Solde disponible"
+        valeur={store.soldeActuel.toLocaleString('fr-FR')}
+        explication="C'est l'argent réellement disponible aujourd'hui. Il ne dit pas si vous tiendrez : c'est la projection qui répond à cette question."
+        courbe={courbeSolde}
+        courbeTitre="Projection du solde sur 60 jours"
+        details={[
+          {
+            label: 'Solde minimum projeté',
+            valeur: formatMontant(capacite.soldeMin),
+            couleur: capacite.soldeMin < 0 ? '#C2334D' : '#12805C',
+          },
+          { label: 'Horizon de tenue', valeur: formaterDate(capacite.horizonISO) },
+          { label: 'Indice de sécurité', valeur: `${isf.toFixed(1)} %` },
+        ]}
+        actions={[
+          { label: 'Mettre à jour mon solde', onPress: () => setShowAjustement(true), principale: true },
+        ]}
+      />
+
+      <ImpayesSheet visible={impayesOuvert} onClose={() => setImpayesOuvert(false)} />
+
+      <RapprochementSolde visible={showAjustement} onClose={() => setShowAjustement(false)} />
+    </View>
+  );
+}
+
+// ─── Styles ───────────────────────────────────────────────
+const s = StyleSheet.create({
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.md,
+    paddingTop: 16,
+    paddingBottom: 12,
+  },
+  headerSub: {
+    fontSize: 10,
+    color: GRAY_500,
+    letterSpacing: 1.5,
+    fontWeight: '700',
+  },
+  headerTitle: {
+    fontSize: Typography['2xl'],
+    fontWeight: '800',
+    color: BLACK,
+    marginTop: 2,
+  },
+  avatarBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: GRAY_100,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: GRAY_700,
+    fontSize: Typography.sm,
+    fontWeight: '800',
+  },
+
+  // Carte Solde
+  soldeCard: {
+    backgroundColor: GRAY_900,
+    marginHorizontal: Spacing.md,
+    borderRadius: 20,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
+  },
+  soldeCardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  soldeLabel: {
+    fontSize: 10,
+    color: GRAY_400,
+    letterSpacing: 1.5,
+    fontWeight: '700',
+  },
+  gainBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  gainText: {
+    color: WHITE,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  solde: {
+    fontSize: 36,
+    fontWeight: '900',
+    color: WHITE,
+    letterSpacing: -1,
+    marginBottom: 16,
+  },
+  soldeCur: {
+    fontSize: Typography.sm,
+    fontWeight: '600',
+    color: GRAY_400,
+  },
+  porteeRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  porteeLabel: {
+    fontSize: 10,
+    color: GRAY_400,
+    letterSpacing: 1.5,
+    fontWeight: '700',
+  },
+  porteeJours: {
+    fontSize: Typography.xl,
+    fontWeight: '800',
+    color: GREEN,
+    marginTop: 2,
+  },
+  capaciteStatut: { fontSize: Typography.lg, fontWeight: '800', marginTop: 2 },
+  capaciteDetail: { fontSize: Typography.xs, color: GRAY_300, marginTop: 1 },
+  porteeDate: {
+    fontSize: Typography.xs,
+    color: GRAY_400,
+    marginBottom: 2,
+  },
+  porteeAlert: {
+    fontSize: 10,
+    color: GRAY_400,
+    marginTop: 6,
+    lineHeight: 14,
+  },
+
+  // KPI Row
+  kpiRow: {
+    flexDirection: 'row',
+    paddingHorizontal: Spacing.md,
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  kpiCard: {
+    backgroundColor: WHITE,
+    borderRadius: 16,
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: GRAY_200,
+  },
+  kpiDot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  kpiCardSub: {
+    fontSize: 10,
+    color: GRAY_500,
+    fontWeight: '600',
+  },
+  kpiCardVal: {
+    fontSize: Typography.xl,
+    fontWeight: '900',
+    letterSpacing: -0.5,
+  },
+  kpiCardLabel: {
+    fontSize: 10,
+    color: GRAY_500,
+    marginTop: 2,
+  },
+
+  // Section
+  section: {
+    paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.sm,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: GRAY_500,
+    letterSpacing: 1.2,
+  },
+  sectionLink: {
+    fontSize: Typography.xs,
+    color: BLACK,
+    fontWeight: '700',
+  },
+
+  // Flux
+  fluxCard: {
+    backgroundColor: WHITE,
+    borderRadius: 16,
+    padding: Spacing.md,
+    borderWidth: 1,
+    borderColor: GRAY_200,
+  },
+  fluxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  fluxItem: {
+    flex: 1,
+  },
+  fluxSep: {
+    width: 1,
+    height: 40,
+    backgroundColor: GRAY_200,
+    marginHorizontal: Spacing.md,
+  },
+  fluxDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  fluxItemLabel: {
+    fontSize: Typography.xs,
+    color: GRAY_500,
+    fontWeight: '600',
+  },
+  fluxItemVal: {
+    fontSize: Typography.base,
+    fontWeight: '800',
+    color: BLACK,
+  },
+
+  // Ajuster btn
+  grille: { flexDirection: 'row', gap: 14, alignItems: 'flex-start', paddingHorizontal: 2 },
+  colonne: { flex: 1, minWidth: 0 },
+  prevuCompact: {
+    marginHorizontal: Spacing.md,
+    marginTop: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: Colors.white,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
+  },
+  prevuCompactTitre: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: Colors.inkMuted },
+  prevuCompactValeur: { fontSize: Typography.lg, fontWeight: '900', color: Colors.ink, marginTop: 1 },
+  prevuCompactLien: { fontSize: 11, fontWeight: '800', color: Colors.accent },
+  impayesCarte: {
+    marginHorizontal: Spacing.md,
+    marginTop: Spacing.sm,
+    backgroundColor: '#FEF6EC',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#F3DFC0',
+    padding: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  impayesTitre: { fontSize: Typography.sm, fontWeight: '800', color: '#8A5A12' },
+  impayesSous: { fontSize: 10, color: '#9A6414', marginTop: 1 },
+  impayesAction: { fontSize: 11.5, fontWeight: '800', color: '#B4690E' },
+
+  ajustBtn: {    marginHorizontal: Spacing.md,
+    marginTop: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: GRAY_200,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: WHITE,
+  },
+  ajustBtnText: {
+    fontSize: Typography.sm,
+    color: GRAY_500,
+    fontWeight: '600',
+  },
+
+  parcoursBtn: {
+    marginHorizontal: Spacing.md,
+    marginTop: 8,
+    marginBottom: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+  },
+  parcoursBtnText: {
+    fontSize: Typography.sm,
+    color: Colors.blue,
+    fontWeight: '700',
+  },
+});
+
+const spark = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 3,
+    height: 36,
+  },
+  barWrap: {
+    justifyContent: 'flex-end',
+    height: 36,
+  },
+  bar: {
+    width: 5,
+    backgroundColor: GREEN,
+    borderRadius: 3,
+  },
+});
+
+const flux = StyleSheet.create({
+  barWrap: {
+    flexDirection: 'row',
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+    gap: 2,
+  },
+  segGreen: {
+    backgroundColor: GREEN,
+    borderRadius: 3,
+  },
+  segRed: {
+    backgroundColor: RED,
+    borderRadius: 3,
+  },
+});
+
+const m = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
+  sheet: {
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    backgroundColor: WHITE, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    padding: Spacing.lg, paddingBottom: 40,
+  },
+  handle: { width: 40, height: 4, backgroundColor: GRAY_300, borderRadius: 2, alignSelf: 'center', marginBottom: Spacing.md },
+  title: { fontSize: Typography.xl, fontWeight: '800', color: BLACK, marginBottom: 4 },
+  sub: { fontSize: Typography.sm, color: GRAY_500, marginBottom: Spacing.md },
+  label: { fontSize: Typography.sm, fontWeight: '600', color: BLACK, marginBottom: 6, marginTop: Spacing.sm },
+  input: {
+    backgroundColor: GRAY_100, borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md, paddingVertical: 12,
+    fontSize: Typography.base, color: BLACK,
+  },
+  diffBox: { borderRadius: Radius.md, padding: 10, marginTop: 8 },
+  diffText: { fontSize: Typography.sm, fontWeight: '700' },
+  btn: {
+    backgroundColor: BLACK, borderRadius: Radius.md,
+    paddingVertical: 16, alignItems: 'center', marginTop: Spacing.lg,
+  },
+  btnText: { color: WHITE, fontSize: Typography.base, fontWeight: '700' },
+});

@@ -1,0 +1,2384 @@
+/**
+ * Parcours guidé F4 : de la consultation au plan d'ajustement.
+ *
+ * Le parcours est linéaire et n'affiche pas la barre d'onglets :
+ *   0. Bienvenue
+ *   1.1 Habitudes de dépense
+ *   1.2 Entrées financières (solde d'abord)
+ *   2.   Synthèse (semaine / mois / année)
+ *   2.1  Horizon du diagnostic (fixe ou mobile)
+ *   2.2  Diagnostic en cours (animation)
+ *   3.   Résultats (train de vie, ISF, jours difficiles)
+ *   4.   Récapitulatif
+ *   5.   Dessiner (ajustement par scénario, impact en direct)
+ *   6.   Rapport d'amélioration
+ */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Alert,
+  Animated,
+  Easing,
+  Modal,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { addMonths, format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+
+import { Colors, Leading, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
+import { useAppStore } from '../store/useAppStore';
+import type { Charge, EntreeFinanciere, EpargneReguliere, Besoin } from '../store/useAppStore';
+import {
+  BesoinForm,
+  ChargeForm,
+  EngagementForm,
+  EntreeForm,
+  EpargneTransfertForm,
+  InvestissementForm,
+} from '../components/ConsultationScreen';
+import { chargeEstApplicableLeJour, getMontantChargePourDate } from '../store/useAppStore';
+import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
+import {
+  EcranISF,
+  EcranJours,
+  EcranRecap,
+  EcranTrainDeVie,
+} from './resultats/EcransResultat';
+import ConsultationScreen from '../components/ConsultationScreen';
+import {
+  construireDiagnostic,
+  formaterDate,
+  formatMontant,
+  grouperDepenses,
+  montantEntreeNormalise,
+  montantNormalise,
+  totalDepensesNormalise,
+  totalEntreesNormalise,
+  type Diagnostic,
+  type Unite,
+} from '../domain/diagnostic';
+
+type Etape =
+  | 'bienvenue'
+  | 'intro'
+  | 'consultation'
+  | 'synthese'
+  | 'periode'
+  | 'diagnostic'
+  | 'train'
+  | 'isf'
+  | 'jours'
+  | 'recap'
+  | 'ajustement'
+  | 'rapport'
+  | 'route';
+
+const DARK = Colors.dark;
+const BLUE = Colors.accent;
+const GREEN = Colors.positive;
+const RED = Colors.negative;
+const ORANGE = Colors.caution;
+
+const SURTITRE: Record<Etape, string> = {
+  bienvenue: '',
+  intro: 'ÉTAPE 1 SUR 3 · CONSULTATION',
+  consultation: 'ÉTAPE 1 SUR 3 · CONSULTATION',
+  synthese: 'ÉTAPE 2 SUR 3 · DIAGNOSTIC',
+  periode: 'ÉTAPE 2 SUR 3 · DIAGNOSTIC',
+  diagnostic: 'ÉTAPE 2 SUR 3 · DIAGNOSTIC',
+  train: 'ÉTAPE 3 SUR 3 · RÉSULTATS',
+  isf: 'ÉTAPE 3 SUR 3 · RÉSULTATS',
+  jours: 'ÉTAPE 3 SUR 3 · RÉSULTATS',
+  recap: 'ÉTAPE 3 SUR 3 · RÉSULTATS',
+  ajustement: 'AJUSTEMENT · DESSINER LE FUTUR',
+  rapport: 'AJUSTEMENT · RAPPORT',
+  route: 'VOTRE FEUILLE DE ROUTE',
+};
+
+// ────────────────────────────────────────────────────────────
+// Composants partagés
+// ────────────────────────────────────────────────────────────
+
+function Bouton({
+  label,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled}
+      activeOpacity={0.85}
+      style={[c.bouton, disabled && { opacity: 0.4 }]}
+    >
+      <Text style={c.boutonTexte}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function Entete({ surtitre, titre, sousTitre }: { surtitre: string; titre: string; sousTitre?: string }) {
+  return (
+    <View style={c.entete}>
+      <Text style={c.enteteSurtitre}>{surtitre}</Text>
+      <Text style={c.enteteTitre}>{titre}</Text>
+      {sousTitre ? <Text style={c.enteteSousTitre}>{sousTitre}</Text> : null}
+    </View>
+  );
+}
+
+function Ligne({
+  titre,
+  sousTitre,
+  montant,
+  onPress,
+  onSupprimer,
+}: {
+  titre: string;
+  sousTitre?: string;
+  montant: string;
+  onPress?: () => void;
+  onSupprimer?: () => void;
+}) {
+  const contenu = (
+    <>
+      <View style={c.ligneGauche}>
+        <Text style={c.ligneTitre}>{titre}</Text>
+        {sousTitre ? <Text style={c.ligneSousTitre}>{sousTitre}</Text> : null}
+      </View>
+      <Text style={c.ligneMontant}>{montant}</Text>
+      {onPress ? <Text style={c.chevron}>›</Text> : null}
+      {onSupprimer ? (
+        <TouchableOpacity onPress={onSupprimer} style={c.supprimer} accessibilityLabel={`Supprimer ${titre}`}>
+          <Text style={c.supprimerTexte}>✕</Text>
+        </TouchableOpacity>
+      ) : null}
+    </>
+  );
+
+  return onPress ? (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={c.ligne}>
+      {contenu}
+    </TouchableOpacity>
+  ) : (
+    <View style={c.ligne}>{contenu}</View>
+  );
+}
+
+function Carte({ children }: { children: React.ReactNode }) {
+  return <View style={c.carte}>{children}</View>;
+}
+
+/** Transition d'entrée : fondu + glissement, rejouée à chaque changement d'étape. */
+function Scene({ keyId, children }: { keyId: string; children: React.ReactNode }) {
+  const valeur = useRef(new Animated.Value(1)).current;
+  const premierRendu = useRef(true);
+
+  useEffect(() => {
+    // Le premier écran s'affiche sans animation pour rester visible immédiatement.
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    valeur.setValue(0);
+    Animated.timing(valeur, {
+      toValue: 1,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [keyId, valeur]);
+
+  return (
+    <Animated.View
+      style={{
+        flex: 1,
+        opacity: valeur,
+        transform: [
+          {
+            translateX: valeur.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }),
+          },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+function Apercu({ solde, entrees, sorties }: { solde: number; entrees: number; sorties: number }) {
+  return (
+    <View style={c.apercu}>
+      <View style={c.apercuItem}>
+        <Text style={c.apercuLabel}>SOLDE</Text>
+        <Text style={c.apercuValeur}>{Math.round(solde).toLocaleString('fr-FR')}</Text>
+      </View>
+      <View style={c.apercuSep} />
+      <View style={c.apercuItem}>
+        <Text style={c.apercuLabel}>ENTRÉES / MOIS</Text>
+        <Text style={[c.apercuValeur, { color: GREEN }]}>{Math.round(entrees).toLocaleString('fr-FR')}</Text>
+      </View>
+      <View style={c.apercuSep} />
+      <View style={c.apercuItem}>
+        <Text style={c.apercuLabel}>DÉPENSES / MOIS</Text>
+        <Text style={[c.apercuValeur, { color: RED }]}>{Math.round(sorties).toLocaleString('fr-FR')}</Text>
+      </View>
+    </View>
+  );
+}
+
+function EpargneRegleForm({
+  onSave,
+  onClose,
+}: {
+  onSave: (regle: Omit<EpargneReguliere, 'id'>) => void;
+  onClose: () => void;
+}) {
+  const [libelle, setLibelle] = useState('Épargne régulière');
+  const [montant, setMontant] = useState('');
+  const [frequence, setFrequence] = useState<EpargneReguliere['frequence']>('Mensuel');
+  const [jour, setJour] = useState('5');
+
+  const valider = () => {
+    const valeur = parseFloat(montant.replace(/\s/g, '').replace(',', '.'));
+    if (!valeur || valeur <= 0) return;
+    onSave({
+      libelle: libelle.trim() || 'Épargne régulière',
+      montant: valeur,
+      frequence,
+      jourDuMois: parseInt(jour, 10) || 5,
+    });
+  };
+
+  return (
+    <ScrollView contentContainerStyle={c.contenu}>
+      <Entete
+        surtitre="ÉPARGNE"
+        titre="Nouvelle règle d'épargne"
+        sousTitre="Un montant mis de côté régulièrement, dans la réserve d'épargne."
+      />
+      <Carte>
+        <Text style={c.champLabel}>Libellé</Text>
+        <TextInput value={libelle} onChangeText={setLibelle} style={c.champ} placeholderTextColor={Colors.gray400} />
+        <Text style={c.champLabel}>Montant (FCFA)</Text>
+        <TextInput
+          value={montant}
+          onChangeText={setMontant}
+          keyboardType="numeric"
+          style={c.champ}
+          placeholder="20000"
+          placeholderTextColor={Colors.gray400}
+        />
+        <Text style={c.champLabel}>Fréquence</Text>
+        <View style={c.filtres}>
+          {(['Hebdomadaire', 'Mensuel', 'Trimestriel', 'Annuel'] as const).map((option) => (
+            <TouchableOpacity
+              key={option}
+              onPress={() => setFrequence(option)}
+              style={[c.filtre, frequence === option && c.filtreActif]}
+            >
+              <Text style={[c.filtreTexte, frequence === option && c.filtreTexteActif]}>{option}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        {frequence !== 'Hebdomadaire' ? (
+          <>
+            <Text style={c.champLabel}>Jour du mois</Text>
+            <TextInput
+              value={jour}
+              onChangeText={setJour}
+              keyboardType="numeric"
+              style={c.champ}
+              placeholder="5"
+              placeholderTextColor={Colors.gray400}
+            />
+          </>
+        ) : null}
+      </Carte>
+      <Bouton label="Enregistrer la règle" onPress={valider} />
+      <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', paddingVertical: 12 }}>
+        <Text style={c.retourTexte}>Annuler</Text>
+      </TouchableOpacity>
+    </ScrollView>
+  );
+}
+
+function BesoinPlanifierForm({
+  besoin,
+  onSave,
+  onClose,
+}: {
+  besoin: Besoin;
+  onSave: (donnees: Partial<Besoin>) => void;
+  onClose: () => void;
+}) {
+  const [dateTexte, setDateTexte] = useState(besoin.datePrevue ? besoin.datePrevue.slice(0, 10) : '');
+  const [realise, setRealise] = useState(!!besoin.realise);
+
+  const valider = () => {
+    const valide = /^\d{4}-\d{2}-\d{2}$/.test(dateTexte);
+    onSave({ datePrevue: valide ? dateTexte : undefined, realise });
+  };
+
+  return (
+    <ScrollView contentContainerStyle={c.contenu}>
+      <Entete surtitre="BESOIN" titre={besoin.libelle} sousTitre={`Montant : ${formatMontant(besoin.montant)}`} />
+      <Carte>
+        <Text style={c.champLabel}>Date planifiée (AAAA-MM-JJ)</Text>
+        <TextInput
+          value={dateTexte}
+          onChangeText={setDateTexte}
+          style={c.champ}
+          placeholder="2027-01-15"
+          placeholderTextColor={Colors.gray400}
+        />
+        <TouchableOpacity
+          onPress={() => setRealise(!realise)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}
+        >
+          <View style={[c.case, realise && c.caseActive]}>{realise ? <Text style={c.caseCoche}>✓</Text> : null}</View>
+          <Text style={c.champLabel}>Besoin déjà couvert</Text>
+        </TouchableOpacity>
+        <Text style={c.aide}>
+          Sans date, le besoin reste « non planifié » : il n'entre pas dans la projection.
+        </Text>
+      </Carte>
+      <Bouton label="Enregistrer" onPress={valider} />
+      <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', paddingVertical: 12 }}>
+        <Text style={c.retourTexte}>Annuler</Text>
+      </TouchableOpacity>
+    </ScrollView>
+  );
+}
+
+function couleurISF(isf: number): string {  if (isf >= 20) return GREEN;
+  if (isf >= 5) return ORANGE;
+  return RED;
+}
+
+function couleurTrain(ratio: number | null): string {
+  if (ratio === null) return Colors.gray500;
+  if (ratio < 0.6) return GREEN;
+  if (ratio < 0.8) return '#0F766E';
+  if (ratio < 1) return ORANGE;
+  return RED;
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 0 — Bienvenue
+// ────────────────────────────────────────────────────────────
+
+function EtapeBienvenue({ onCommencer, onPasser }: { onCommencer: () => void; onPasser: () => void }) {
+  return (
+    <View style={c.bienvenue}>
+      <View style={{ flex: 1 }} />
+      <View style={c.bienvenueLogo}>
+        <Text style={c.bienvenueLogoNum}>4</Text>
+      </View>
+      <Text style={c.bienvenueTitre}>Bienvenue dans F4</Text>
+      <Text style={c.bienvenueTexte}>
+        Nous allons redessiner ensemble le futur de vos finances. Trois étapes : ce que vous
+        dépensez, ce que vous gagnez, et ce que cela implique.
+      </Text>
+      <View style={{ flex: 1 }} />
+      <View style={{ alignSelf: 'stretch' }}>
+        <Bouton label="Commencer" onPress={onCommencer} />
+      </View>
+      <TouchableOpacity onPress={onPasser} style={{ alignSelf: 'center', paddingTop: 14 }}>
+        <Text style={c.bienvenueNote}>Passer et accéder directement à l'application</Text>
+      </TouchableOpacity>
+      <Text style={c.bienvenueNote}>Environ 3 minutes · vos données restent sur cet appareil</Text>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 1.1 — Habitudes de dépense
+// ────────────────────────────────────────────────────────────
+
+function EtapeIntro({ onSuite }: { onSuite: () => void }) {
+  const store = useAppStore();
+  const totalMois = totalDepensesNormalise(store.charges, 'mois');
+  const dejaRempli =
+    store.charges.length + store.entrees.length + store.engagements.length + store.besoins.length;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
+        <Entete
+          surtitre="ÉTAPE 1 SUR 3 · CONSULTATION"
+          titre="Parlons de vos finances"
+          sousTitre="Deux choses à recenser : ce que vous dépensez régulièrement, et ce que vous gagnez. On commence par les sorties, puis les entrées."
+        />
+
+        <View style={c.carte}>
+          <Text style={c.sectionTitre}>Ce qui vous sera demandé</Text>
+          <View style={c.introLigne}>
+            <Text style={c.introNum}>1</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={c.ligneTitre}>Vos sorties</Text>
+              <Text style={c.ligneSousTitre}>
+                Charges, engagements, besoins, épargne et investissements.
+              </Text>
+            </View>
+          </View>
+          <View style={c.introLigne}>
+            <Text style={c.introNum}>2</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={c.ligneTitre}>Vos entrées</Text>
+              <Text style={c.ligneSousTitre}>
+                Votre solde disponible aujourd'hui, puis vos revenus habituels.
+              </Text>
+            </View>
+          </View>
+          <Text style={c.aide}>
+            Rien n'est obligatoire : vous pourrez compléter ou corriger à tout moment en touchant une
+            ligne.
+          </Text>
+        </View>
+
+        {dejaRempli > 0 ? (
+          <Apercu
+            solde={store.soldeActuel}
+            entrees={totalEntreesNormalise(store.entrees, 'mois')}
+            sorties={totalMois}
+          />
+        ) : null}
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton label={dejaRempli > 0 ? 'Reprendre la saisie' : 'Commencer la saisie'} onPress={onSuite} />
+      </View>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 2 — Synthèse
+// ────────────────────────────────────────────────────────────
+
+function EtapeSynthese({ onSuite, onRetour }: { onSuite: () => void; onRetour: () => void }) {
+  const store = useAppStore();
+  const [unite, setUnite] = useState<Unite>('mois');
+
+  const depenses = totalDepensesNormalise(store.charges, unite);
+  const entrees = totalEntreesNormalise(store.entrees, unite);
+  const groupes = grouperDepenses(store.charges, unite);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
+        <Entete
+          surtitre={SURTITRE.synthese}
+          titre="Votre situation"
+          sousTitre="Voici ce que vos habitudes représentent."
+        />
+
+        <View style={c.triplet}>
+          <View style={c.tripletItem}>
+            <Text style={c.tripletLabel}>SOLDE</Text>
+            <Text style={c.tripletValeur}>{Math.round(store.soldeActuel).toLocaleString('fr-FR')}</Text>
+          </View>
+          <View style={c.tripletItem}>
+            <Text style={c.tripletLabel}>ENTRÉES</Text>
+            <Text style={[c.tripletValeur, { color: GREEN }]}>{Math.round(entrees).toLocaleString('fr-FR')}</Text>
+          </View>
+          <View style={c.tripletItem}>
+            <Text style={c.tripletLabel}>SORTIES</Text>
+            <Text style={[c.tripletValeur, { color: RED }]}>{Math.round(depenses).toLocaleString('fr-FR')}</Text>
+          </View>
+        </View>
+
+        <View style={c.filtres}>
+          {(['semaine', 'mois', 'annee'] as Unite[]).map((valeur) => (
+            <TouchableOpacity
+              key={valeur}
+              onPress={() => setUnite(valeur)}
+              style={[c.filtre, unite === valeur && c.filtreActif]}
+            >
+              <Text style={[c.filtreTexte, unite === valeur && c.filtreTexteActif]}>
+                {valeur === 'semaine' ? 'Semaine' : valeur === 'mois' ? 'Mois' : 'Année'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Text style={c.sectionTitre}>Vos dépenses par catégorie</Text>
+
+        {groupes.length === 0 ? (
+          <View style={c.vide}>
+            <Text style={c.videTexte}>Aucune dépense récurrente enregistrée.</Text>
+          </View>
+        ) : (
+          groupes.map((groupe) => (
+            <Carte key={groupe.categorie}>
+              <View style={c.groupeEntete}>
+                <Text style={c.groupeNom}>{groupe.categorie}</Text>
+                <Text style={c.groupeMontant}>{formatMontant(groupe.montant)}</Text>
+              </View>
+              {groupe.lignes.map((ligne, index) => (
+                <View key={`${ligne.libelle}-${index}`} style={c.sousLigne}>
+                  <Text style={c.sousLigneTexte}>{ligne.libelle}</Text>
+                  <Text style={c.sousLigneMontant}>{Math.round(ligne.montant).toLocaleString('fr-FR')}</Text>
+                </View>
+              ))}
+            </Carte>
+          ))
+        )}
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton label="Lancer le diagnostic" onPress={onSuite} />
+      </View>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 2.1 — Horizon
+// ────────────────────────────────────────────────────────────
+
+function EtapePeriode({
+  onLancer,
+  onRetour,
+}: {
+  onLancer: (debut: Date, fin: Date) => void;
+  onRetour: () => void;
+}) {
+  const [mode, setMode] = useState<'mobile' | 'fixe'>('mobile');
+  const [nbMois, setNbMois] = useState(3);
+  const aujourdHui = new Date();
+  const [debutTexte, setDebutTexte] = useState(format(aujourdHui, 'yyyy-MM-dd'));
+  const [finTexte, setFinTexte] = useState(format(addMonths(aujourdHui, 3), 'yyyy-MM-dd'));
+
+  const parser = (texte: string, defaut: Date): Date => {
+    const [y, m, d] = texte.split('-').map(Number);
+    if (!y || !m || !d) return defaut;
+    return new Date(y, m - 1, d);
+  };
+
+  const lancer = () => {
+    if (mode === 'mobile') {
+      const debut = new Date(aujourdHui.getFullYear(), aujourdHui.getMonth(), aujourdHui.getDate());
+      onLancer(debut, addMonths(debut, nbMois));
+    } else {
+      onLancer(parser(debutTexte, aujourdHui), parser(finTexte, addMonths(aujourdHui, 3)));
+    }
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
+        <Entete
+          surtitre={SURTITRE.periode}
+          titre="Jusqu'à quand voulez-vous voir clair ?"
+          sousTitre="Choisissez la fenêtre sur laquelle vous voulez projeter vos habitudes."
+        />
+
+        <View style={c.segmented}>
+          <TouchableOpacity
+            onPress={() => setMode('mobile')}
+            style={[c.segment, mode === 'mobile' && c.segmentActif]}
+          >
+            <Text style={[c.segmentTexte, mode === 'mobile' && c.segmentTexteActif]}>Mobile</Text>
+            <Text style={[c.segmentNote, mode === 'mobile' && { color: '#fff' }]}>
+              Toujours à partir d'aujourd'hui
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setMode('fixe')}
+            style={[c.segment, mode === 'fixe' && c.segmentActif]}
+          >
+            <Text style={[c.segmentTexte, mode === 'fixe' && c.segmentTexteActif]}>Fixe</Text>
+            <Text style={[c.segmentNote, mode === 'fixe' && { color: '#fff' }]}>Dates précises</Text>
+          </TouchableOpacity>
+        </View>
+
+        {mode === 'mobile' ? (
+          <Carte>
+            <Text style={c.champLabel}>Période à dessiner</Text>
+            <View style={c.puces}>
+              {[1, 3, 6].map((valeur) => (
+                <TouchableOpacity
+                  key={valeur}
+                  onPress={() => setNbMois(valeur)}
+                  style={[c.puce, nbMois === valeur && c.puceActive]}
+                >
+                  <Text style={[c.puceTexte, nbMois === valeur && c.puceTexteActif]}>{valeur} mois</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={c.aide}>
+              Du {format(aujourdHui, 'd MMMM yyyy', { locale: fr })} au{' '}
+              {format(addMonths(aujourdHui, nbMois), 'd MMMM yyyy', { locale: fr })}
+            </Text>
+          </Carte>
+        ) : (
+          <Carte>
+            <Text style={c.champLabel}>Début (AAAA-MM-JJ)</Text>
+            <TextInput
+              value={debutTexte}
+              onChangeText={setDebutTexte}
+              style={c.champ}
+              placeholder="2026-11-14"
+              placeholderTextColor={Colors.gray400}
+            />
+            <Text style={c.champLabel}>Fin (AAAA-MM-JJ)</Text>
+            <TextInput
+              value={finTexte}
+              onChangeText={setFinTexte}
+              style={c.champ}
+              placeholder="2027-02-14"
+              placeholderTextColor={Colors.gray400}
+            />
+          </Carte>
+        )}
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton label="Lancer le diagnostic" onPress={lancer} />
+      </View>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 2.2 — Animation
+// ────────────────────────────────────────────────────────────
+
+function EtapeDiagnostic({ onFini }: { onFini: () => void }) {
+  const rotation = useRef(new Animated.Value(0)).current;
+  const barres = useRef([
+    new Animated.Value(0.35),
+    new Animated.Value(0.35),
+    new Animated.Value(0.35),
+    new Animated.Value(0.35),
+  ]).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.timing(rotation, { toValue: 1, duration: 1600, easing: Easing.linear, useNativeDriver: false }),
+    ).start();
+
+    barres.forEach((barre, index) => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(barre, { toValue: 1, duration: 420, delay: index * 110, useNativeDriver: false }),
+          Animated.timing(barre, { toValue: 0.35, duration: 420, useNativeDriver: false }),
+        ]),
+      ).start();
+    });
+
+    const minuteur = setTimeout(onFini, 2600);
+    return () => clearTimeout(minuteur);
+  }, [onFini, rotation, barres]);
+
+  const spin = rotation.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+
+  return (
+    <View style={c.diagnostic}>
+      <Animated.View style={[c.diagnosticAnneau, { transform: [{ rotate: spin }] }]} />
+      <Text style={c.diagnosticTitre}>Diagnostic en cours…</Text>
+      <Text style={c.diagnosticTexte}>Nous comparons vos habitudes de dépense à vos revenus.</Text>
+      <View style={c.diagnosticBarres}>
+        {barres.map((barre, index) => (
+          <Animated.View key={index} style={[c.diagnosticBarre, { transform: [{ scaleY: barre }] }]} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 3 — Résultats
+// ────────────────────────────────────────────────────────────
+
+function EtapeResultats({
+  diagnostic,
+  onSuite,
+  onRetour,
+}: {
+  diagnostic: Diagnostic;
+  onSuite: () => void;
+  onRetour: () => void;
+}) {
+  const [ouvert, setOuvert] = useState<null | 'train' | 'isf' | 'jours'>(null);
+  const premier = diagnostic.serie[0]?.iso || '';
+  const dernier = diagnostic.serie[diagnostic.serie.length - 1]?.iso || '';
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
+        <Entete
+          surtitre="ÉTAPE 3 SUR 3 · RÉSULTATS"
+          titre="Votre diagnostic"
+          sousTitre={`Du ${formaterDate(premier)} au ${formaterDate(dernier)} · ${diagnostic.nbJours} jours`}
+        />
+
+        <TouchableOpacity activeOpacity={0.9} onPress={() => setOuvert(ouvert === 'train' ? null : 'train')}>
+          <Carte>
+            <View style={c.resumeEntete}>
+              <Text style={c.resumeLabel}>TRAIN DE VIE / REVENUS</Text>
+              <Text style={[c.resumeBadge, { color: couleurTrain(diagnostic.trainDeVie) }]}>
+                {diagnostic.trainDeVieAppreciation}
+              </Text>
+            </View>
+            <Text style={[c.resumeValeur, { color: couleurTrain(diagnostic.trainDeVie) }]}>
+              {diagnostic.trainDeVie === null ? '—' : `${Math.round(diagnostic.trainDeVie * 100)} %`}
+            </Text>
+            <Text style={c.resumeLegende}>
+              Part de vos revenus réguliers déjà engagée dans vos dépenses habituelles.
+            </Text>
+            {ouvert === 'train' ? <Text style={c.resumeDetail}>{diagnostic.trainDeVieExplication}</Text> : null}
+          </Carte>
+        </TouchableOpacity>
+
+        <TouchableOpacity activeOpacity={0.9} onPress={() => setOuvert(ouvert === 'isf' ? null : 'isf')}>
+          <Carte>
+            <View style={c.resumeEntete}>
+              <Text style={c.resumeLabel}>INDICE DE SÉCURITÉ FINANCIÈRE</Text>
+              <Text style={[c.resumeBadge, { color: couleurISF(diagnostic.isf) }]}>
+                {diagnostic.isfAppreciation}
+              </Text>
+            </View>
+            <Text style={[c.resumeValeur, { color: couleurISF(diagnostic.isf) }]}>
+              {Math.round(diagnostic.isf)} %
+            </Text>
+            <Text style={c.resumeLegende}>
+              Marge conservée entre ce que vous encaissez et ce que vous dépensez.
+            </Text>
+            {ouvert === 'isf' ? <Text style={c.resumeDetail}>{diagnostic.isfExplication}</Text> : null}
+          </Carte>
+        </TouchableOpacity>
+
+        <TouchableOpacity activeOpacity={0.9} onPress={() => setOuvert(ouvert === 'jours' ? null : 'jours')}>
+          <Carte>
+            <View style={c.resumeEntete}>
+              <Text style={c.resumeLabel}>PROCHAIN JOUR DIFFICILE</Text>
+              <Text style={[c.resumeBadge, { color: diagnostic.prochainJourDifficile ? RED : GREEN }]}>
+                {diagnostic.prochainJourDifficile ? 'À anticiper' : 'Aucun'}
+              </Text>
+            </View>
+            <Text
+              style={[
+                c.resumeValeur,
+                { fontSize: 22, color: diagnostic.prochainJourDifficile ? RED : GREEN },
+              ]}
+            >
+              {diagnostic.prochainJourDifficile
+                ? formaterDate(diagnostic.prochainJourDifficile.debutISO)
+                : 'Aucun jour dans le rouge'}
+            </Text>
+            <Text style={c.resumeLegende}>
+              {diagnostic.prochainJourDifficile
+                ? `Il vous manquerait ${formatMontant(diagnostic.prochainJourDifficile.montantNecessaire)}.`
+                : 'Votre solde projeté reste positif sur toute la période.'}
+            </Text>
+            {ouvert === 'jours' ? (
+              <View style={{ marginTop: Spacing.sm }}>
+                {diagnostic.joursDifficiles.length === 0 ? (
+                  <Text style={c.resumeDetail}>Aucune période déficitaire détectée.</Text>
+                ) : (
+                  diagnostic.joursDifficiles.map((periode, index) => (
+                    <View key={index} style={c.sousLigne}>
+                      <Text style={c.sousLigneTexte}>
+                        {formaterDate(periode.debutISO)} → {formaterDate(periode.finISO)} · {periode.jours} j
+                      </Text>
+                      <Text style={[c.sousLigneMontant, { color: RED }]}>
+                        {Math.round(periode.montantNecessaire).toLocaleString('fr-FR')}
+                      </Text>
+                    </View>
+                  ))
+                )}
+              </View>
+            ) : null}
+          </Carte>
+        </TouchableOpacity>
+
+        {diagnostic.besoinsPlanifies.length > 0 ? (
+          <Carte>
+            <View style={c.resumeEntete}>
+              <Text style={c.resumeLabel}>BESOINS — QUAND SE LES PERMETTRE</Text>
+              <Text style={[c.resumeBadge, { color: BLUE }]}>Sans difficulté</Text>
+            </View>
+            {diagnostic.besoinsPlanifies.map((besoin) => (
+              <View key={besoin.id} style={c.sousLigne}>
+                <Text style={c.sousLigneTexte}>{besoin.libelle}</Text>
+                <Text style={c.sousLigneMontant}>
+                  {besoin.dateAuPlusTotISO ? formaterDate(besoin.dateAuPlusTotISO) : 'aucune date sûre'}
+                </Text>
+              </View>
+            ))}
+            <Text style={c.resumeLegende}>
+              Date la plus proche où le besoin peut être couvert sans que votre solde passe sous zéro.
+            </Text>
+          </Carte>
+        ) : null}
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton label="Voir le récapitulatif" onPress={onSuite} />
+      </View>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 4 — Récapitulatif
+// ────────────────────────────────────────────────────────────
+
+function EtapeRecap({
+  diagnostic,
+  onAjuster,
+  onTerminer,
+  onRetour,
+}: {
+  diagnostic: Diagnostic;
+  onAjuster: () => void;
+  onTerminer: () => void;
+  onRetour: () => void;
+}) {
+  const store = useAppStore();
+  const [ouvert, setOuvert] = useState<string | null>('isf');
+  const groupes = grouperDepenses(store.charges, 'mois');
+
+  const basculer = (cle: string) => setOuvert(ouvert === cle ? null : cle);
+
+  const ligne = (
+    cle: string,
+    label: string,
+    valeur: string,
+    couleur: string | undefined,
+    details?: React.ReactNode,
+  ) => (
+    <TouchableOpacity key={cle} activeOpacity={0.9} onPress={() => basculer(cle)}>
+      <Carte>
+        <View style={c.recapEntete}>
+          <Text style={c.recapLabel}>{label}</Text>
+          <Text style={c.chevron}>{ouvert === cle ? '⌃' : '›'}</Text>
+        </View>
+        <Text style={[c.recapValeur, couleur ? { color: couleur } : null]}>{valeur}</Text>
+        {ouvert === cle ? <View style={{ marginTop: 6 }}>{details}</View> : null}
+      </Carte>
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
+        <Entete
+          surtitre={SURTITRE.recap}
+          titre="Récapitulatif"
+          sousTitre="Touchez une ligne pour revoir le détail et revenir."
+        />
+
+        {ligne(
+          'solde',
+          'Solde de départ',
+          formatMontant(diagnostic.soldeInitial),
+          undefined,
+          <Text style={c.recapDetail}>
+            C'est l'argent disponible au premier jour de la période analysée. Il sert de point de
+            départ à toute la projection.
+          </Text>,
+        )}
+
+        {ligne(
+          'entrees',
+          'Entrées sur la période',
+          `+ ${formatMontant(diagnostic.totalEntrees)}`,
+          GREEN,
+          <View>
+            {store.entrees.length === 0 ? (
+              <Text style={c.recapDetail}>Aucun revenu renseigné.</Text>
+            ) : (
+              store.entrees.map((entree) => (
+                <View key={entree.id} style={c.sousLigne}>
+                  <Text style={c.sousLigneTexte}>
+                    {entree.libelle}
+                    {entree.certain === false ? ' (exclue)' : ''}
+                  </Text>
+                  <Text style={c.sousLigneMontant}>
+                    {Math.round(montantEntreeNormalise(entree, 'mois')).toLocaleString('fr-FR')} /mois
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>,
+        )}
+
+        {ligne(
+          'sorties',
+          'Sorties sur la période',
+          `− ${formatMontant(diagnostic.totalSorties)}`,
+          RED,
+          <View>
+            {groupes.length === 0 ? (
+              <Text style={c.recapDetail}>Aucune dépense récurrente enregistrée.</Text>
+            ) : (
+              groupes.map((groupe) => (
+                <View key={groupe.categorie} style={c.sousLigne}>
+                  <Text style={c.sousLigneTexte}>{groupe.categorie}</Text>
+                  <Text style={c.sousLigneMontant}>{formatMontant(groupe.montant)}</Text>
+                </View>
+              ))
+            )}
+            {diagnostic.totalPlacements > 0 ? (
+              <Text style={c.recapDetail}>
+                Dont {formatMontant(diagnostic.totalPlacements)} d'investissements (sortie financière,
+                hors train de vie).
+              </Text>
+            ) : null}
+            {diagnostic.totalEpargne > 0 ? (
+              <Text style={c.recapDetail}>
+                Dont {formatMontant(diagnostic.totalEpargne)} mis de côté (épargne régulière).
+              </Text>
+            ) : null}
+          </View>,
+        )}
+
+        {ligne(
+          'final',
+          'Solde projeté à la fin',
+          formatMontant(diagnostic.soldeFinal),
+          diagnostic.soldeFinal >= 0 ? GREEN : RED,
+          <Text style={c.recapDetail}>
+            Solde de départ + entrées − sorties − investissements − épargne.
+            {diagnostic.soldeMin < 0
+              ? ` Point le plus bas : ${formatMontant(diagnostic.soldeMin)}.`
+              : ' Le solde reste positif sur toute la période.'}
+          </Text>,
+        )}
+
+        {ligne(
+          'isf',
+          'Indice de sécurité financière',
+          `${Math.round(diagnostic.isf)} %`,
+          couleurISF(diagnostic.isf),
+          <Text style={c.recapDetail}>
+            {diagnostic.isfAppreciation}. {diagnostic.isfExplication}
+          </Text>,
+        )}
+
+        {ligne(
+          'train',
+          'Train de vie',
+          diagnostic.trainDeVie === null ? '—' : `${Math.round(diagnostic.trainDeVie * 100)} %`,
+          couleurTrain(diagnostic.trainDeVie),
+          <Text style={c.recapDetail}>
+            {diagnostic.trainDeVieAppreciation}. {diagnostic.trainDeVieExplication}
+          </Text>,
+        )}
+
+        {ligne(
+          'jours',
+          'Jours difficiles',
+          diagnostic.joursDifficiles.length === 0
+            ? 'Aucun'
+            : `${diagnostic.joursDifficiles.length} période(s)`,
+          diagnostic.joursDifficiles.length ? RED : GREEN,
+          diagnostic.joursDifficiles.length === 0 ? (
+            <Text style={c.recapDetail}>Votre solde reste positif sur toute la période.</Text>
+          ) : (
+            <View>
+              {diagnostic.joursDifficiles.map((periode, index) => (
+                <View key={index} style={c.sousLigne}>
+                  <Text style={c.sousLigneTexte}>
+                    {formaterDate(periode.debutISO)} → {formaterDate(periode.finISO)} · {periode.jours} j
+                  </Text>
+                  <Text style={[c.sousLigneMontant, { color: RED }]}>
+                    manque {Math.round(periode.montantNecessaire).toLocaleString('fr-FR')}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          ),
+        )}
+
+        {ligne(
+          'besoins',
+          'Besoins planifiés',
+          String(diagnostic.besoinsPlanifies.length),
+          BLUE,
+          <View>
+            {diagnostic.besoinsPlanifies.length === 0 ? (
+              <Text style={c.recapDetail}>Aucun besoin enregistré.</Text>
+            ) : (
+              diagnostic.besoinsPlanifies.map((besoin) => (
+                <View key={besoin.id} style={c.sousLigne}>
+                  <Text style={c.sousLigneTexte}>{besoin.libelle}</Text>
+                  <Text style={c.sousLigneMontant}>
+                    {besoin.dateAuPlusTotISO ? formaterDate(besoin.dateAuPlusTotISO) : 'non planifié'}
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>,
+        )}
+
+        <Text style={c.aide}>
+          L'étape suivante vous permet de modifier vos dépenses et de voir l'impact immédiat sur ces
+          indicateurs.
+        </Text>
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton label="Dessiner mes ajustements" onPress={onAjuster} />
+        <TouchableOpacity onPress={onTerminer} style={{ alignItems: 'center', paddingTop: 12 }}>
+          <Text style={c.retourTexte}>Terminer sans ajuster</Text>
+        </TouchableOpacity>
+      </View>
+      <TouchableOpacity onPress={onRetour} style={{ paddingHorizontal: Spacing.md }}>
+        <Text style={c.retourTexte}>‹ Retour aux résultats</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 5 — Ajustement (scénario + impact en direct)
+// ────────────────────────────────────────────────────────────
+
+export interface Modification {
+  id: string;
+  libelle: string;
+  avantMontant: number;
+  apresMontant: number;
+  charge: Omit<Charge, 'id'>;
+}
+
+function Delta({
+  label,
+  avant,
+  apres,
+  meilleur,
+}: {
+  label: string;
+  avant: string;
+  apres: string;
+  meilleur: boolean;
+}) {
+  return (
+    <View style={c.deltaItem}>
+      <Text style={c.deltaLabel}>{label}</Text>
+      <View style={c.deltaValeurs}>
+        <Text style={c.deltaAvant}>{avant}</Text>
+        <Text style={c.deltaFleche}>→</Text>
+        <Text style={[c.deltaApres, { color: meilleur ? '#4ADE80' : '#F87171' }]}>{apres}</Text>
+      </View>
+    </View>
+  );
+}
+
+function EtapeAjustement({
+  diagnostic,
+  periode,
+  onSortie,
+  onRetour,
+}: {
+  diagnostic: Diagnostic;
+  periode: { debut: Date; fin: Date };
+  onSortie: (scenario: Charge[], modifications: Modification[]) => void;
+  onRetour: () => void;
+}) {
+  const store = useAppStore();
+  const [scenario, setScenario] = useState<Charge[]>(() => store.charges.map((charge) => ({ ...charge })));
+  const [modifications, setModifications] = useState<Modification[]>([]);
+  const [edition, setEdition] = useState<Charge | null>(null);
+  const [objectif, setObjectif] = useState<'train' | 'isf' | 'jours'>('isf');
+
+  const courant = useMemo(
+    () =>
+      construireDiagnostic(
+        {
+          charges: scenario,
+          entrees: store.entrees,
+          engagements: store.engagements,
+          besoins: store.besoins,
+          investissements: store.investissements,
+          soldeInitial: store.soldeActuel,
+        },
+        periode.debut,
+        periode.fin,
+      ),
+    [scenario, store.entrees, store.engagements, store.besoins, store.soldeActuel, periode],
+  );
+
+  const appliquer = (charge: Charge, donnees: Omit<Charge, 'id'>) => {
+    setScenario((liste) => liste.map((item) => (item.id === charge.id ? { ...item, ...donnees } : item)));
+    setModifications((liste) => {
+      const existante = liste.find((m) => m.id === charge.id);
+      if (existante) {
+        return liste.map((m) =>
+          m.id === charge.id ? { ...m, apresMontant: donnees.montant, charge: donnees } : m,
+        );
+      }
+      return [
+        ...liste,
+        {
+          id: charge.id,
+          libelle: donnees.libelle,
+          avantMontant: charge.montant,
+          apresMontant: donnees.montant,
+          charge: donnees,
+        },
+      ];
+    });
+    setEdition(null);
+  };
+
+  const triees = [...scenario].sort(
+    (a, b) => montantNormalise(b, 'mois') - montantNormalise(a, 'mois'),
+  );
+
+  const [groupesOuverts, setGroupesOuverts] = useState<Record<string, boolean>>({});
+
+  const groupes = useMemo(() => {
+    const map = new Map<string, { categorie: string; total: number; charges: Charge[] }>();
+    for (const charge of triees) {
+      const categorie = charge.categorie?.trim() || 'Sans catégorie';
+      if (!map.has(categorie)) map.set(categorie, { categorie, total: 0, charges: [] });
+      const groupe = map.get(categorie)!;
+      groupe.total += montantNormalise(charge, 'mois');
+      groupe.charges.push(charge);
+    }
+    return Array.from(map.values()).sort((a, b) => b.total - a.total);
+  }, [scenario]);
+
+  const suggestions = useMemo(() => {
+    const base = {
+      entrees: store.entrees,
+      engagements: store.engagements,
+      besoins: store.besoins,
+      investissements: store.investissements,
+      epargnesRegulieres: store.epargnesRegulieres,
+      soldeInitial: store.soldeActuel,
+    };
+    return triees
+      .filter((charge) => charge.montant > 0)
+      .slice(0, 3)
+      .map((charge) => {
+        const montantReduit = Math.max(0, Math.round(charge.montant * 0.9));
+        const simulation = construireDiagnostic(
+          {
+            ...base,
+            charges: scenario.map((c) => (c.id === charge.id ? { ...c, montant: montantReduit } : c)),
+          },
+          periode.debut,
+          periode.fin,
+        );
+        return {
+          charge,
+          montantReduit,
+          gainMensuel: charge.montant - montantReduit,
+          isf: simulation.isf,
+        };
+      })
+      .filter((suggestion) => suggestion.gainMensuel > 0);
+  }, [
+    triees,
+    scenario,
+    store.entrees,
+    store.engagements,
+    store.besoins,
+    store.investissements,
+    store.epargnesRegulieres,
+    store.soldeActuel,
+    periode,
+  ]);
+
+  const explication =
+    objectif === 'isf'
+      ? diagnostic.isfExplication
+      : objectif === 'train'
+        ? diagnostic.trainDeVieExplication
+        : diagnostic.joursDifficiles.length > 0
+          ? `${diagnostic.joursDifficiles.length} période(s) dans le rouge sur ${diagnostic.nbJours} jours. La première commence le ${formaterDate(diagnostic.joursDifficiles[0].debutISO)}.`
+          : 'Aucun jour difficile sur cette période : votre solde projeté reste positif.';
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
+        <Entete
+          surtitre={SURTITRE.ajustement}
+          titre="Dessiner votre futur"
+          sousTitre="Choisissez un objectif, modifiez une dépense, et regardez l'impact immédiat."
+        />
+
+        <View style={c.objectifs}>
+          <TouchableOpacity
+            onPress={() => setObjectif('train')}
+            style={[c.objectif, objectif === 'train' && c.objectifActif]}
+          >
+            <Text style={[c.objectifTexte, objectif === 'train' && c.objectifTexteActif]}>
+              Revoir le train de vie
+            </Text>
+            <Text style={[c.objectifNote, objectif === 'train' && c.objectifNoteActif]}>
+              {diagnostic.trainDeVie === null ? '—' : `${Math.round(diagnostic.trainDeVie * 100)} %`}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setObjectif('isf')}
+            style={[c.objectif, objectif === 'isf' && c.objectifActif]}
+          >
+            <Text style={[c.objectifTexte, objectif === 'isf' && c.objectifTexteActif]}>
+              Améliorer l'indice
+            </Text>
+            <Text style={[c.objectifNote, objectif === 'isf' && c.objectifNoteActif]}>
+              {Math.round(diagnostic.isf)} %
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setObjectif('jours')}
+            style={[c.objectif, objectif === 'jours' && c.objectifActif]}
+          >
+            <Text style={[c.objectifTexte, objectif === 'jours' && c.objectifTexteActif]}>
+              Éviter les jours difficiles
+            </Text>
+            <Text style={[c.objectifNote, objectif === 'jours' && c.objectifNoteActif]}>
+              {diagnostic.joursDifficiles.length}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <Carte>
+          <Text style={c.resumeLabel}>POURQUOI CE CHIFFRE</Text>
+          <Text style={c.resumeDetail}>{explication}</Text>
+        </Carte>
+
+        <View style={c.impact}>
+          <Text style={c.impactTitre}>
+            {modifications.length === 0
+              ? "Modifiez une dépense pour voir l'impact"
+              : `${modifications.length} modification${modifications.length > 1 ? 's' : ''} en cours`}
+          </Text>
+          <View style={c.impactGrille}>
+            <Delta
+              label="INDICE"
+              avant={`${Math.round(diagnostic.isf)} %`}
+              apres={`${Math.round(courant.isf)} %`}
+              meilleur={courant.isf >= diagnostic.isf}
+            />
+            <Delta
+              label="SOLDE FINAL"
+              avant={formatMontant(diagnostic.soldeFinal)}
+              apres={formatMontant(courant.soldeFinal)}
+              meilleur={courant.soldeFinal >= diagnostic.soldeFinal}
+            />
+            <Delta
+              label="JOURS DIFFICILES"
+              avant={String(diagnostic.joursDifficiles.length)}
+              apres={String(courant.joursDifficiles.length)}
+              meilleur={courant.joursDifficiles.length <= diagnostic.joursDifficiles.length}
+            />
+          </View>
+        </View>
+
+        <Text style={c.sectionTitre}>Actions suggérées</Text>
+
+        {suggestions.length === 0 ? (
+          <Carte>
+            <Text style={c.recapDetail}>Ajoutez des dépenses pour voir apparaître des pistes d'amélioration.</Text>
+          </Carte>
+        ) : (
+          suggestions.map((suggestion) => (
+            <TouchableOpacity
+              key={suggestion.charge.id}
+              activeOpacity={0.85}
+              onPress={() =>
+                appliquer(suggestion.charge, {
+                  ...suggestion.charge,
+                  montant: suggestion.montantReduit,
+                } as Omit<Charge, 'id'>)
+              }
+            >
+              <Carte>
+                <Text style={c.ligneTitre}>Réduire « {suggestion.charge.libelle} » de 10 %</Text>
+                <Text style={c.ligneSousTitre}>
+                  −{formatMontant(suggestion.gainMensuel)} par mois · indice{' '}
+                  {Math.round(diagnostic.isf)} % → {Math.round(suggestion.isf)} %
+                </Text>
+                <Text style={[c.lien, { marginTop: 4 }]}>Appliquer cette action</Text>
+              </Carte>
+            </TouchableOpacity>
+          ))
+        )}
+
+        <Text style={c.sectionTitre}>Vos dépenses par catégorie</Text>
+
+        {groupes.map((groupe) => {
+          const ouvertGroupe = groupesOuverts[groupe.categorie] !== false;
+          return (
+            <Carte key={groupe.categorie}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() =>
+                  setGroupesOuverts((actuel) => ({
+                    ...actuel,
+                    [groupe.categorie]: actuel[groupe.categorie] === false,
+                  }))
+                }
+                style={c.groupeEntete}
+              >
+                <Text style={c.groupeNom}>{groupe.categorie}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={c.groupeMontant}>{formatMontant(groupe.total)}</Text>
+                  <Text style={c.chevron}>{ouvertGroupe ? '⌃' : '⌄'}</Text>
+                </View>
+              </TouchableOpacity>
+
+              {ouvertGroupe
+                ? groupe.charges.map((charge) => {
+                    const modifiee = modifications.find((m) => m.id === charge.id);
+                    return (
+                      <TouchableOpacity
+                        key={charge.id}
+                        onPress={() => setEdition(charge)}
+                        activeOpacity={0.7}
+                        style={c.ligneAjustable}
+                      >
+                        <View style={c.ligneGauche}>
+                          <Text style={c.ligneTitre}>{charge.libelle}</Text>
+                          <Text style={c.ligneSousTitre}>
+                            {charge.periode}
+                            {modifiee ? ' · modifiée' : ''}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          {modifiee ? (
+                            <Text style={c.ligneAncien}>
+                              {Math.round(modifiee.avantMontant).toLocaleString('fr-FR')}
+                            </Text>
+                          ) : null}
+                          <Text style={[c.ligneMontant, modifiee && { color: BLUE }]}>
+                            {Math.round(charge.montant).toLocaleString('fr-FR')}
+                          </Text>
+                        </View>
+                        <Text style={c.chevron}>›</Text>
+                      </TouchableOpacity>
+                    );
+                  })
+                : null}
+            </Carte>
+          );
+        })}
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton
+            label="Terminer l'ajustement"
+            onPress={() => onSortie(scenario, modifications)}
+            disabled={modifications.length === 0}
+          />
+      </View>
+
+      <Modal visible={edition !== null} animationType="slide" onRequestClose={() => setEdition(null)}>
+        <View style={c.modal}>
+          <TouchableOpacity
+            onPress={() => setEdition(null)}
+            style={c.modalFermer}
+            accessibilityLabel="Fermer sans enregistrer"
+          >
+            <Text style={c.modalFermerTexte}>✕</Text>
+          </TouchableOpacity>
+          {edition ? (
+            <ChargeForm
+              initial={edition}
+              onSave={(donnees) => appliquer(edition, donnees)}
+              onClose={() => setEdition(null)}
+            />
+          ) : null}
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 6 — Rapport
+// ────────────────────────────────────────────────────────────
+
+function EtapeRapport({
+  diagnostic,
+  apres,
+  modifications,
+  onAppliquer,
+  onRevenir,
+}: {
+  diagnostic: Diagnostic;
+  apres: Diagnostic;
+  modifications: Modification[];
+  onAppliquer: () => void;
+  onRevenir: () => void;
+}) {
+  const gainMensuel = modifications.reduce(
+    (total, m) => total + (m.avantMontant - m.apresMontant),
+    0,
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
+        <Entete
+          surtitre={SURTITRE.rapport}
+          titre="Votre amélioration"
+          sousTitre={`${modifications.length} changement${modifications.length > 1 ? 's' : ''} sur vos habitudes de dépense.`}
+        />
+
+        <View style={c.impact}>
+          <Text style={c.impactTitre}>Résultat global</Text>
+          <View style={c.impactGrille}>
+            <Delta
+              label="INDICE"
+              avant={`${Math.round(diagnostic.isf)} %`}
+              apres={`${Math.round(apres.isf)} %`}
+              meilleur={apres.isf >= diagnostic.isf}
+            />
+            <Delta
+              label="SOLDE FINAL"
+              avant={formatMontant(diagnostic.soldeFinal)}
+              apres={formatMontant(apres.soldeFinal)}
+              meilleur={apres.soldeFinal >= diagnostic.soldeFinal}
+            />
+            <Delta
+              label="JOURS DIFFICILES"
+              avant={String(diagnostic.joursDifficiles.length)}
+              apres={String(apres.joursDifficiles.length)}
+              meilleur={apres.joursDifficiles.length <= diagnostic.joursDifficiles.length}
+            />
+          </View>
+          {gainMensuel > 0 ? (
+            <Text style={c.impactNote}>Économie mensuelle : {formatMontant(gainMensuel)}</Text>
+          ) : null}
+        </View>
+
+        <Text style={c.sectionTitre}>Détail des changements</Text>
+
+        <Carte>
+          {modifications.map((m) => (
+            <View key={m.id} style={c.ligne}>
+              <View style={c.ligneGauche}>
+                <Text style={c.ligneTitre}>{m.libelle}</Text>
+                <Text style={c.ligneSousTitre}>
+                  {Math.round(m.avantMontant).toLocaleString('fr-FR')} →{' '}
+                  {Math.round(m.apresMontant).toLocaleString('fr-FR')} FCFA
+                </Text>
+              </View>
+              <Text
+                style={[c.ligneMontant, { color: m.apresMontant <= m.avantMontant ? GREEN : RED }]}
+              >
+                {m.apresMontant <= m.avantMontant ? '−' : '+'}
+                {Math.abs(Math.round(m.avantMontant - m.apresMontant)).toLocaleString('fr-FR')}
+              </Text>
+            </View>
+          ))}
+        </Carte>
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton label="Appliquer ces changements" onPress={onAppliquer} />
+        <TouchableOpacity onPress={onRevenir} style={{ alignItems: 'center', paddingTop: 12 }}>
+          <Text style={c.retourTexte}>Continuer l'ajustement</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Étape 7 — Feuille de route
+// ────────────────────────────────────────────────────────────
+
+const LARGEUR_NOM = 128;
+const LARGEUR_JOUR = 56;
+const LARGEUR_ECART = 64;
+
+function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
+  const store = useAppStore();
+  const [ecarts, setEcarts] = useState<Record<string, string>>({});
+
+  const imprimer = () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && 'print' in window) {
+      (window as any).print();
+    } else {
+      Alert.alert(
+        'Impression',
+        'L’impression est disponible dans la version navigateur. Sur mobile, utilisez « Partager » puis « Imprimer ».',
+      );
+    }
+  };
+
+  const jours = useMemo(() => {
+    const debut = new Date();
+    debut.setHours(0, 0, 0, 0);
+    return Array.from({ length: 7 }, (_, index) => {
+      const jour = new Date(debut);
+      jour.setDate(jour.getDate() + index);
+      return jour;
+    });
+  }, []);
+
+  const lignes = useMemo(() => {
+    return store.charges
+      .map((charge) => {
+        const montants = jours.map((jour) =>
+          chargeEstApplicableLeJour(charge, jour) ? getMontantChargePourDate(charge, jour) : 0,
+        );
+        return { charge, montants, total: montants.reduce((a, b) => a + b, 0) };
+      })
+      .filter((ligne) => ligne.total > 0)
+      .sort((a, b) => b.total - a.total);
+  }, [store.charges, jours]);
+
+  const totalParJour = jours.map((_, index) =>
+    lignes.reduce((total, ligne) => total + ligne.montants[index], 0),
+  );
+  const totalSemaine = totalParJour.reduce((a, b) => a + b, 0);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        nativeID="feuille-route"
+        contentContainerStyle={c.contenu}
+        showsVerticalScrollIndicator={false}
+      >
+        <Entete
+          surtitre={SURTITRE.route}
+          titre="Votre feuille de route"
+          sousTitre="Les 7 prochains jours, dépense par dépense. La colonne « écart » vous sert à comparer le prévu et le réel en dehors de l'application."
+        />
+
+        <ScrollView horizontal showsHorizontalScrollIndicator>
+          <View style={c.table}>
+            <View style={[c.tableLigne, c.tableEntete]}>
+              <Text style={[c.tableEnteteTexte, { width: LARGEUR_NOM }]}>DÉPENSE</Text>
+              {jours.map((jour) => (
+                <Text key={jour.toISOString()} style={[c.tableEnteteTexte, c.tableCellule]}>
+                  {format(jour, 'd MMM', { locale: fr })}
+                </Text>
+              ))}
+              <Text style={[c.tableEnteteTexte, c.tableCellule, { width: LARGEUR_ECART }]}>ÉCART</Text>
+            </View>
+
+            {lignes.length === 0 ? (
+              <View style={c.tableLigne}>
+                <Text style={c.tableVide}>Aucune dépense prévue ces 7 jours.</Text>
+              </View>
+            ) : (
+              lignes.map((ligne) => (
+                <View key={ligne.charge.id} style={c.tableLigne}>
+                  <Text style={[c.tableNom, { width: LARGEUR_NOM }]} numberOfLines={2}>
+                    {ligne.charge.libelle}
+                  </Text>
+                  {ligne.montants.map((montant, index) => (
+                    <Text key={index} style={[c.tableCellule, c.tableMontant]}>
+                      {montant > 0 ? Math.round(montant).toLocaleString('fr-FR') : '·'}
+                    </Text>
+                  ))}
+                  <TextInput
+                    value={ecarts[ligne.charge.id] || ''}
+                    onChangeText={(valeur) =>
+                      setEcarts((actuel) => ({ ...actuel, [ligne.charge.id]: valeur }))
+                    }
+                    placeholder="—"
+                    placeholderTextColor={Colors.gray400}
+                    keyboardType="numeric"
+                    style={[c.tableCellule, c.tableEcart]}
+                  />
+                </View>
+              ))
+            )}
+
+            <View style={[c.tableLigne, c.tableTotal]}>
+              <Text style={[c.tableNom, { width: LARGEUR_NOM, fontWeight: '800' }]}>TOTAL</Text>
+              {totalParJour.map((total, index) => (
+                <Text key={index} style={[c.tableCellule, c.tableMontant, { fontWeight: '800' }]}>
+                  {Math.round(total).toLocaleString('fr-FR')}
+                </Text>
+              ))}
+              <Text style={[c.tableCellule, c.tableMontant, { width: LARGEUR_ECART }]} />
+            </View>
+          </View>
+        </ScrollView>
+
+        <Carte>
+          <Text style={c.recapLabel}>Total prévu sur 7 jours</Text>
+          <Text style={c.recapValeur}>{formatMontant(totalSemaine)}</Text>
+          <Text style={c.recapNote}>
+            Reportez le montant réel dans la colonne « écart » pour suivre vos ajustements sans
+            l'application.
+          </Text>
+        </Carte>
+      </ScrollView>
+
+      <View style={c.pied}>
+        <Bouton label="Imprimer / PDF" onPress={imprimer} />
+        <TouchableOpacity onPress={onTerminer} style={{ alignItems: 'center', paddingTop: 12 }}>
+          <Text style={c.retourTexte}>Terminer</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Orchestrateur
+// ────────────────────────────────────────────────────────────
+
+const ORDRE: Etape[] = [
+  'intro',
+  'consultation',
+  'synthese',
+  'periode',
+  'diagnostic',
+  'train',
+  'isf',
+  'jours',
+  'recap',
+  'ajustement',
+  'rapport',
+  'route',
+];
+
+const RETOUR: Partial<Record<Etape, Etape>> = {
+  consultation: 'intro',
+  synthese: 'consultation',
+  periode: 'synthese',
+  diagnostic: 'periode',
+  train: 'periode',
+  isf: 'train',
+  jours: 'isf',
+  recap: 'jours',
+  ajustement: 'recap',
+  rapport: 'ajustement',
+  route: 'rapport',
+};
+
+export default function ParcoursScreen({ onTermine }: { onTermine: () => void }) {
+  const store = useAppStore();
+  const grand = estGrandEcran(useBreakpoint());
+  const [etape, setEtape] = useState<Etape>('bienvenue');
+  const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(null);
+  const [periode, setPeriode] = useState<{ debut: Date; fin: Date } | null>(null);
+  const [scenario, setScenario] = useState<{ charges: Charge[]; modifications: Modification[] } | null>(
+    null,
+  );
+
+  const lancerDiagnostic = (debut: Date, fin: Date) => {
+    setPeriode({ debut, fin });
+    setEtape('diagnostic');
+  };
+
+  const calculer = () => {
+    if (!periode) return;
+    setDiagnostic(
+      construireDiagnostic(
+        {
+          charges: store.charges,
+          entrees: store.entrees,
+          engagements: store.engagements,
+          besoins: store.besoins,
+          investissements: store.investissements,
+          soldeInitial: store.soldeActuel,
+        },
+        periode.debut,
+        periode.fin,
+      ),
+    );
+    setEtape('train');
+  };
+
+  const terminer = () => {
+    store.setOnboardingDone(true);
+    onTermine();
+  };
+
+  const sortieAjustement = (charges: Charge[], modifications: Modification[]) => {
+    setScenario({ charges, modifications });
+    setEtape('rapport');
+  };
+
+  const appliquerAjustements = () => {
+    if (scenario) {
+      for (const modification of scenario.modifications) {
+        store.updateCharge(modification.id, modification.charge);
+      }
+    }
+    setScenario(null);
+    setEtape('route');
+  };
+
+  const diagnosticApres = useMemo(() => {
+    if (!periode || !scenario) return null;
+    return construireDiagnostic(
+      {
+        charges: scenario.charges,
+        entrees: store.entrees,
+        engagements: store.engagements,
+        besoins: store.besoins,
+        soldeInitial: store.soldeActuel,
+      },
+      periode.debut,
+      periode.fin,
+    );
+  }, [periode, scenario, store.entrees, store.engagements, store.besoins, store.soldeActuel]);
+
+  // Diagnostic de secours : évite un écran vide si l'on revient sur une étape de
+  // résultat sans état en mémoire (rechargement, reprise du parcours).
+  const diagnosticSecours = useMemo(() => {
+    const debut = new Date();
+    debut.setHours(0, 0, 0, 0);
+    const fin = new Date(debut);
+    fin.setMonth(fin.getMonth() + 3);
+    return construireDiagnostic(
+      {
+        charges: store.charges,
+        entrees: store.entrees,
+        engagements: store.engagements,
+        besoins: store.besoins,
+        investissements: store.investissements,
+        epargnesRegulieres: store.epargnesRegulieres,
+        soldeInitial: store.soldeActuel,
+      },
+      debut,
+      fin,
+    );
+  }, [
+    store.charges,
+    store.entrees,
+    store.engagements,
+    store.besoins,
+    store.investissements,
+    store.epargnesRegulieres,
+    store.soldeActuel,
+  ]);
+
+  const courant = diagnostic ?? diagnosticSecours;
+
+  const content = () => {
+    switch (etape) {
+      case 'bienvenue':
+        return <EtapeBienvenue onCommencer={() => setEtape('intro')} onPasser={terminer} />;
+      case 'intro':
+        return <EtapeIntro onSuite={() => setEtape('consultation')} />;
+      case 'consultation':
+        return <ConsultationScreen parcours onTerminer={() => setEtape('synthese')} />;
+      case 'synthese':
+        return <EtapeSynthese onSuite={() => setEtape('periode')} onRetour={() => setEtape('consultation')} />;
+      case 'periode':
+        return <EtapePeriode onLancer={lancerDiagnostic} onRetour={() => setEtape('synthese')} />;
+      case 'diagnostic':
+        return <EtapeDiagnostic onFini={calculer} />;
+      case 'train':
+        return <EcranTrainDeVie diagnostic={courant} onSuite={() => setEtape('isf')} />;
+      case 'isf':
+        return <EcranISF diagnostic={courant} onSuite={() => setEtape('jours')} />;
+      case 'jours':
+        return <EcranJours diagnostic={courant} onSuite={() => setEtape('recap')} />;
+      case 'recap':
+        return (
+          <EcranRecap
+            diagnostic={courant}
+            onAjuster={() => setEtape('ajustement')}
+            onTerminer={terminer}
+          />
+        );
+      case 'ajustement':
+        return diagnostic && periode ? (
+          <EtapeAjustement
+            diagnostic={diagnostic}
+            periode={periode}
+            onSortie={sortieAjustement}
+            onRetour={() => setEtape('recap')}
+          />
+        ) : null;
+      case 'rapport':
+        return diagnostic && diagnosticApres && scenario ? (
+          <EtapeRapport
+            diagnostic={diagnostic}
+            apres={diagnosticApres}
+            modifications={scenario.modifications}
+            onAppliquer={appliquerAjustements}
+            onRevenir={() => setEtape('ajustement')}
+          />
+        ) : null;
+      case 'route':
+        return <EtapeRoute onTerminer={terminer} />;
+      default:
+        return null;
+    }
+  };
+
+  const index = ORDRE.indexOf(etape);
+  const progression = index < 0 ? 0 : (index + 1) / ORDRE.length;
+  const precedent = RETOUR[etape];
+
+  return (
+    <View style={c.racine}>
+      <View style={grand ? c.colonneLecture : { flex: 1 }}>
+      {etape === 'bienvenue' ? null : (
+        <View style={c.barre}>
+          {precedent ? (
+            <TouchableOpacity
+              onPress={() => setEtape(precedent)}
+              style={c.boutonRetour}
+              accessibilityLabel="Revenir à l'étape précédente"
+            >
+              <Text style={c.boutonRetourTexte}>‹</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={c.boutonRetour} />
+          )}
+          <View style={c.barrePiste}>
+            <View style={[c.barreRemplissage, { flex: Math.max(progression, 0.0001) }]} />
+            <View style={{ flex: Math.max(1 - progression, 0.0001) }} />
+          </View>
+          <Text style={c.barreCompteur}>
+            {Math.max(index + 1, 1)}/{ORDRE.length}
+          </Text>
+        </View>
+      )}
+      <Scene keyId={etape}>{content()}</Scene>
+      </View>
+    </View>
+  );
+}
+// ────────────────────────────────────────────────────────────
+
+const c = StyleSheet.create({
+  racine: { flex: 1, backgroundColor: Colors.canvas },
+  colonneLecture: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center' },
+
+  barre: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm,
+    paddingBottom: 4,
+  },
+  boutonRetour: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+  },
+  boutonRetourTexte: { fontSize: 20, color: Colors.gray700, lineHeight: 22, marginTop: -2 },
+  barreCompteur: { fontSize: 10, fontWeight: '700', color: Colors.gray500, minWidth: 34, textAlign: 'right' },
+  barrePiste: {
+    flex: 1,
+    flexDirection: 'row',
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.gray200,
+    overflow: 'hidden',
+  },
+  barreRemplissage: { backgroundColor: BLUE },
+
+  contenu: { padding: Spacing.md, paddingBottom: 40, gap: Spacing.md },
+
+  entete: { gap: 6, marginBottom: Spacing.xs },
+  enteteSurtitre: { fontSize: 10, letterSpacing: 1.6, fontWeight: Weight.heavy, color: BLUE },
+  enteteTitre: {
+    fontSize: 25,
+    fontWeight: Weight.heavy,
+    color: Colors.ink,
+    letterSpacing: -0.7,
+    lineHeight: 31,
+  },
+  enteteSousTitre: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 19 },
+
+  carte: {
+    backgroundColor: Colors.card,
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    gap: 6,
+    ...Shadow.card,
+  },
+
+  ligne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray100,
+  },
+  ligneGauche: { flex: 1, minWidth: 0 },
+  ligneTitre: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
+  ligneSousTitre: { fontSize: Typography.xs, color: Colors.gray500, marginTop: 2 },
+  ligneMontant: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  supprimer: { paddingHorizontal: 6, paddingVertical: 2 },
+  supprimerTexte: { color: Colors.gray400, fontSize: 14 },
+
+  apercu: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: DARK,
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
+    ...Shadow.card,
+  },
+  apercuItem: { flex: 1, alignItems: 'center', gap: 2 },
+  apercuLabel: { fontSize: 9, letterSpacing: 1, fontWeight: '700', color: 'rgba(255,255,255,0.55)' },
+  apercuValeur: { fontSize: 17, fontWeight: '800', color: Colors.white },
+  apercuSep: { width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.12)' },
+
+  vide: {
+    alignItems: 'center',
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.gray300,
+    borderRadius: Radius.lg,
+    gap: 4,
+  },
+  videTitre: { fontSize: Typography.base, fontWeight: '600', color: Colors.gray700 },
+  videTexte: { fontSize: Typography.sm, color: Colors.gray500, textAlign: 'center' },
+
+  champLabel: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray700, marginBottom: 6 },
+  champ: {
+    borderWidth: 1.5,
+    borderColor: Colors.gray200,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 12,
+    fontSize: Typography.base,
+    color: Colors.black,
+    backgroundColor: Colors.white,
+  },
+  aide: { fontSize: Typography.xs, color: Colors.gray500, lineHeight: 17 },
+
+  introLigne: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 6 },
+  introNum: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: Colors.accentSoft,
+    color: Colors.accent,
+    textAlign: 'center',
+    lineHeight: 24,
+    fontSize: 12,
+    fontWeight: Weight.heavy,
+    overflow: 'hidden',
+  },
+
+  composer: {
+    backgroundColor: Colors.card,
+    borderTopWidth: 1,
+    borderTopColor: Colors.hairline,
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.sm,
+    gap: Spacing.sm,
+    ...Shadow.card,
+  },
+  composerChips: { flexDirection: 'row', gap: 8, paddingHorizontal: 2 },
+  miniChip: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
+  miniCle: { fontSize: 9, fontWeight: Weight.heavy, color: Colors.inkMuted, letterSpacing: 0.4 },
+  miniVal: { fontSize: Typography.xs, fontWeight: Weight.strong, color: Colors.accent },
+  composerLigne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.canvas,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    paddingLeft: Spacing.md,
+    paddingRight: 5,
+    paddingVertical: 5,
+  },
+  composerChamp: { flex: 1, paddingVertical: 8, fontSize: Typography.base, color: Colors.ink },
+  composerBouton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  composerBoutonTexte: { color: Colors.white, fontSize: 16, fontWeight: Weight.heavy },
+
+  saisieRapide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    borderWidth: 1.5,
+    borderColor: Colors.hairline,
+    paddingLeft: Spacing.lg,
+    paddingRight: 6,
+    ...Shadow.card,
+  },
+  saisieChamp: {
+    flex: 1,
+    paddingVertical: 15,
+    fontSize: Typography.lg,
+    color: Colors.ink,
+  },
+  saisieBouton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saisieBoutonTexte: { color: Colors.white, fontSize: 18, fontWeight: Weight.heavy },
+
+  chipsRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+  },
+  chipCle: { fontSize: 9, letterSpacing: 0.6, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  chipVal: { fontSize: Typography.xs, fontWeight: Weight.strong, color: Colors.ink },
+
+  reglageFond: { flex: 1, backgroundColor: 'rgba(11,18,32,0.45)', justifyContent: 'flex-end' },
+  reglageCarte: {
+    backgroundColor: Colors.white,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    padding: Spacing.lg,
+    paddingBottom: 32,
+    gap: 4,
+  },
+  reglageTitre: {
+    fontSize: Typography.base,
+    fontWeight: Weight.heavy,
+    color: Colors.ink,
+    marginBottom: 8,
+  },
+  reglageOption: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.hairline,
+  },
+  reglageOptionTexte: { fontSize: Typography.base, color: Colors.ink },
+
+  bouton: {
+    backgroundColor: BLUE,
+    borderRadius: Radius.lg,
+    paddingVertical: 16,
+    alignItems: 'center',
+    ...Shadow.raised,
+  },
+  boutonTexte: { color: Colors.white, fontSize: Typography.base, fontWeight: Weight.strong, letterSpacing: 0.2 },
+
+  actionsSecondaires: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.xs,
+  },
+  lien: { fontSize: Typography.sm, color: BLUE, fontWeight: '600' },
+
+  pied: { padding: Spacing.md, paddingBottom: 24 },
+  piedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    paddingBottom: 24,
+  },
+  retour: { paddingVertical: 12, paddingRight: 8 },
+  retourTexte: { fontSize: Typography.sm, color: Colors.gray500, fontWeight: '600' },
+
+  triplet: {
+    flexDirection: 'row',
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+    padding: Spacing.md,
+  },
+  tripletItem: { flex: 1, alignItems: 'center', gap: 2 },
+  tripletLabel: { fontSize: 9, letterSpacing: 1, fontWeight: '700', color: Colors.gray500 },
+  tripletValeur: { fontSize: 16, fontWeight: '800', color: Colors.black },
+
+  filtres: { flexDirection: 'row', gap: 6 },
+  onglets: { flexDirection: 'row', gap: 6 },
+  onglet: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+  },
+  ongletActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  ongletTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray600 },
+  ongletTexteActif: { color: Colors.white },
+  filtre: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+  },
+  filtreActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  filtreTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray600 },
+  filtreTexteActif: { color: Colors.white },
+
+  sectionTitre: { fontSize: Typography.sm, fontWeight: '800', color: Colors.gray700, letterSpacing: 0.3 },
+  groupeEntete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  groupeNom: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
+  groupeMontant: { fontSize: Typography.sm, fontWeight: '800', color: Colors.black },
+  sousLigne: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    borderTopWidth: 1,
+    borderTopColor: Colors.gray100,
+  },
+  sousLigneTexte: { fontSize: Typography.sm, color: Colors.gray600, flex: 1 },
+  sousLigneMontant: { fontSize: Typography.sm, color: Colors.gray700, fontWeight: '600' },
+
+  segmented: { flexDirection: 'row', gap: Spacing.sm },
+  segment: {
+    flex: 1,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    backgroundColor: Colors.white,
+    borderWidth: 1.5,
+    borderColor: Colors.gray200,
+    gap: 2,
+  },
+  segmentActif: { backgroundColor: DARK, borderColor: DARK },
+  segmentTexte: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
+  segmentTexteActif: { color: Colors.white },
+  segmentNote: { fontSize: 10, color: Colors.gray500 },
+  puces: { flexDirection: 'row', gap: 8, marginBottom: Spacing.sm },
+  puce: {
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.gray100,
+  },
+  puceActive: { backgroundColor: BLUE },
+  puceTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray700 },
+  puceTexteActif: { color: Colors.white },
+
+  diagnostic: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: DARK,
+    gap: 12,
+    padding: Spacing.xl,
+  },
+  diagnosticAnneau: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.15)',
+    borderTopColor: Colors.white,
+    marginBottom: Spacing.md,
+  },
+  diagnosticTitre: { fontSize: 20, fontWeight: '800', color: Colors.white },
+  diagnosticTexte: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)', textAlign: 'center' },
+  diagnosticBarres: { flexDirection: 'row', gap: 8, height: 48, alignItems: 'flex-end', marginTop: Spacing.lg },
+  diagnosticBarre: { width: 8, height: 44, borderRadius: 4, backgroundColor: Colors.white, opacity: 0.85 },
+
+  resumeEntete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  resumeLabel: { fontSize: 9, letterSpacing: 1.1, fontWeight: '700', color: Colors.gray500, flex: 1 },
+  resumeBadge: { fontSize: Typography.xs, fontWeight: '800' },
+  resumeValeur: { fontSize: 34, fontWeight: '900', letterSpacing: -1, marginTop: 2 },
+  resumeLegende: { fontSize: Typography.xs, color: Colors.gray500, lineHeight: 16 },
+  resumeDetail: {
+    fontSize: Typography.sm,
+    color: Colors.gray700,
+    lineHeight: 19,
+    marginTop: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.gray100,
+  },
+
+  recapLabel: { fontSize: Typography.sm, color: Colors.gray600, flex: 1 },
+  recapEntete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  recapDetail: { fontSize: Typography.sm, color: Colors.gray700, lineHeight: 19 },
+  recapValeur: { fontSize: 20, fontWeight: '800', color: Colors.black },
+  recapNote: { fontSize: Typography.xs, color: Colors.gray500 },
+
+  objectifs: { flexDirection: 'row', gap: 6 },
+  objectif: {
+    flex: 1,
+    padding: 10,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    borderColor: Colors.gray200,
+    backgroundColor: Colors.white,
+    gap: 2,
+  },
+  objectifActif: { borderColor: BLUE, backgroundColor: '#EEF2FF' },
+  objectifTexte: { fontSize: 11, fontWeight: '700', color: Colors.gray700 },
+  objectifTexteActif: { color: BLUE },
+  objectifNote: { fontSize: 15, fontWeight: '900', color: Colors.gray900 },
+  objectifNoteActif: { color: BLUE },
+
+  impact: {
+    backgroundColor: DARK,
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
+    gap: Spacing.sm,
+    ...Shadow.card,
+  },
+  impactTitre: { fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.7)', letterSpacing: 0.6 },
+  impactGrille: { gap: 8 },
+  impactNote: { fontSize: Typography.xs, color: 'rgba(255,255,255,0.65)' },
+
+  deltaItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  deltaLabel: { fontSize: 9, letterSpacing: 1, fontWeight: '700', color: 'rgba(255,255,255,0.55)', flex: 1 },
+  deltaValeurs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  deltaAvant: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)' },
+  deltaFleche: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.4)' },
+  deltaApres: { fontSize: Typography.base, fontWeight: '800', color: Colors.white },
+
+  ligneAjustable: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray100,
+  },
+  ligneAncien: { fontSize: Typography.xs, color: Colors.gray400, textDecorationLine: 'line-through' },
+  chevron: { fontSize: 20, color: Colors.gray300, marginLeft: 4 },
+
+  table: {
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+    overflow: 'hidden',
+    minWidth: '100%',
+  },
+  tableLigne: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.gray100,
+  },
+  tableEntete: { backgroundColor: Colors.gray50 },
+  tableEnteteTexte: { fontSize: 9, fontWeight: '800', color: Colors.gray500, letterSpacing: 0.6 },
+  tableNom: { fontSize: 12, fontWeight: '600', color: Colors.black, paddingRight: 6 },
+  tableCellule: { width: LARGEUR_JOUR, textAlign: 'right', fontSize: 12 },
+  tableMontant: { color: Colors.gray700 },
+  tableEcart: {
+    width: LARGEUR_ECART,
+    borderWidth: 1,
+    borderColor: Colors.gray200,
+    borderRadius: Radius.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    textAlign: 'right',
+    fontSize: 12,
+    color: Colors.black,
+  },
+  tableTotal: { backgroundColor: Colors.gray50, borderBottomWidth: 0 },
+  tableVide: { fontSize: 12, color: Colors.gray500, paddingVertical: 8 },
+
+  pastille: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.gray100,
+  },
+  pastilleActive: { backgroundColor: '#DCFCE7' },
+  pastilleTexte: { fontSize: 10, fontWeight: '700', color: Colors.gray600 },
+  pastilleTexteActif: { color: '#166534' },
+
+  case: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: Colors.gray300,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  caseActive: { backgroundColor: BLUE, borderColor: BLUE },
+  caseCoche: { color: Colors.white, fontSize: 13, fontWeight: '900' },
+
+  bienvenue: {
+    flex: 1,
+    backgroundColor: DARK,
+    padding: Spacing.xl,
+    paddingBottom: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bienvenueLogo: {
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+    backgroundColor: BLUE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.lg,
+  },
+  bienvenueLogoNum: { color: Colors.white, fontSize: 44, fontWeight: '900' },
+  bienvenueTitre: { fontSize: 26, fontWeight: '900', color: Colors.white, marginBottom: 8, textAlign: 'center' },
+  bienvenueTexte: {
+    fontSize: Typography.base,
+    color: 'rgba(255,255,255,0.7)',
+    textAlign: 'center',
+    lineHeight: 21,
+    maxWidth: 340,
+    marginBottom: Spacing.xl,
+  },
+  bienvenueNote: { fontSize: 10, color: 'rgba(255,255,255,0.45)', marginTop: Spacing.md, textAlign: 'center' },
+
+  modal: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
+    backgroundColor: Colors.white,
+  },
+  modalBarre: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.hairline,
+    backgroundColor: Colors.white,
+  },
+  modalBarreTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.inkSoft, letterSpacing: 0.4 },
+  modalFermer: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.gray100,
+  },
+  modalFermerTexte: { fontSize: 15, color: Colors.inkSoft, fontWeight: Weight.strong },
+});

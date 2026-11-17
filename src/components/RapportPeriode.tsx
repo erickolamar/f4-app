@@ -1,0 +1,379 @@
+/**
+ * Rapport de respect du planning : ce qui était prévu, ce qui a été dépensé,
+ * ce qui était imprévu, et ce que cela change pour la suite.
+ */
+import React, { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
+import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
+import { construireRapport } from '../domain/rapport';
+import { depensesPrevues, type PeriodeVue } from '../domain/periode';
+import { evaluerCapaciteATenir, formaterDate } from '../domain/diagnostic';
+import { formatMontant } from '../utils/finance';
+import { useAppStore } from '../store/useAppStore';
+import FicheInfo from './FicheInfo';
+
+const VUES: { cle: PeriodeVue; label: string }[] = [
+  { cle: 'jour', label: "Aujourd'hui" },
+  { cle: 'semaine', label: 'Cette semaine' },
+  { cle: 'mois', label: 'Ce mois' },
+];
+
+export default function RapportPeriode({
+  visible,
+  onClose,
+  vueInitiale = 'jour',
+}: {
+  visible: boolean;
+  onClose: () => void;
+  vueInitiale?: PeriodeVue;
+}) {
+  const store = useAppStore();
+  const grand = estGrandEcran(useBreakpoint());
+  const [vue, setVue] = useState<PeriodeVue>(vueInitiale);
+  const [ligneActive, setLigneActive] = useState<{ libelle: string; prevu: number; reel: number } | null>(null);
+
+  const rapport = useMemo(
+    () =>
+      construireRapport(
+        store.charges,
+        store.validations,
+        store.engagements,
+        store.besoins,
+        vue,
+        new Date(),
+      ),
+    [store.charges, store.validations, store.engagements, store.besoins, vue],
+  );
+
+  const prevuReste = useMemo(
+    () => depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date()),
+    [store.charges, store.engagements, store.besoins, vue],
+  );
+
+  const capacite = useMemo(
+    () =>
+      evaluerCapaciteATenir({
+        charges: store.charges,
+        entrees: store.entrees,
+        engagements: store.engagements,
+        besoins: store.besoins,
+        investissements: store.investissements,
+        epargnesRegulieres: store.epargnesRegulieres,
+        soldeInitial: store.soldeActuel,
+      }),
+    [store],
+  );
+
+  const ecartPositif = rapport.ecart > 0;
+
+  // Montants semaine / mois / année pour la ligne interrogée (E)
+  const montantsLigne = useMemo(() => {
+    if (!ligneActive) return null;
+    const cle = ligneActive.libelle.toLowerCase();
+    const somme = (valeur: PeriodeVue, reference = new Date()) =>
+      depensesPrevues(store.charges, store.engagements, store.besoins, valeur, reference)
+        .items.filter((item) => item.libelle.toLowerCase() === cle)
+        .reduce((total, item) => total + item.montant, 0);
+
+    let annee = 0;
+    for (let mois = 0; mois < 12; mois++) {
+      const reference = new Date();
+      reference.setMonth(reference.getMonth() + mois);
+      annee += somme('mois', reference);
+    }
+
+    return { semaine: somme('semaine'), mois: somme('mois'), annee };
+  }, [ligneActive, store.charges, store.engagements, store.besoins]);
+
+  // Replanification (F) : aligner la prévision sur le réel, avec consentement explicite
+  const replanifier = () => {
+    if (!ligneActive) return;
+    const cle = ligneActive.libelle.toLowerCase();
+    const charge = store.charges.find((item) => item.libelle.toLowerCase() === cle);
+    if (charge && ligneActive.reel > 0) {
+      store.updateCharge(charge.id, { montant: ligneActive.reel });
+    }
+    setLigneActive(null);
+  };  const couleurEcart =
+    rapport.ecart === 0 ? Colors.positive : ecartPositif ? Colors.negative : Colors.positive;
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.fond} onPress={onClose} />
+      <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
+      <View style={[s.feuille, grand && s.feuilleCentre]}>
+        <View style={s.poignee} />
+        <View style={s.entete}>
+          <Text style={s.titre}>Rapport de la période</Text>
+          <TouchableOpacity onPress={onClose} style={s.fermer}>
+            <Text style={s.fermerTexte}>✕</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={s.pastilles}>
+          {VUES.map((option) => (
+            <TouchableOpacity
+              key={option.cle}
+              onPress={() => setVue(option.cle)}
+              style={[s.pastille, vue === option.cle && s.pastilleActive]}
+            >
+              <Text style={[s.pastilleTexte, vue === option.cle && s.pastilleTexteActif]}>
+                {option.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
+          <View style={s.carteRespect}>
+            <Text style={s.respectLabel}>RESPECT DU PLANNING</Text>
+            <Text
+              style={[
+                s.respectValeur,
+                {
+                  color:
+                    rapport.tauxRespect >= 80
+                      ? Colors.positive
+                      : rapport.tauxRespect >= 50
+                        ? Colors.caution
+                        : Colors.negative,
+                },
+              ]}
+            >
+              {rapport.tauxRespect} %
+            </Text>
+            <Text style={s.respectSous}>
+              Du {formaterDate(rapport.debutISO)} au {formaterDate(rapport.finISO)}
+            </Text>
+          </View>
+
+          <View style={s.carte}>
+            <Ligne label="Prévu" valeur={formatMontant(rapport.prevu)} />
+            <Ligne label="Dépensé" valeur={formatMontant(rapport.reel)} />
+            <Ligne
+              label="Écart"
+              valeur={`${rapport.ecart > 0 ? '+' : ''}${formatMontant(rapport.ecart)}`}
+              couleur={couleurEcart}
+              fort
+            />
+            <Ligne
+              label="Imprévus"
+              valeur={`${rapport.nbImprevus} · ${formatMontant(rapport.montantImprevus)}`}
+              couleur={rapport.nbImprevus > 0 ? Colors.caution : Colors.inkSoft}
+            />
+          </View>
+
+          <View style={s.carte}>
+            <Text style={s.sectionTitre}>CE QUI RESTE À VENIR</Text>
+            <Ligne label="Encore prévu sur la période" valeur={formatMontant(prevuReste.total)} />
+            <Ligne
+              label="Capacité à tenir"
+              valeur={
+                capacite.statut === 'rupture'
+                  ? `risque le ${formaterDate(capacite.dateRisqueISO || '')}`
+                  : capacite.statut === 'fragile'
+                    ? 'marge fragile'
+                    : 'vous tenez'
+              }
+              couleur={capacite.statut === 'rupture' ? Colors.negative : Colors.positive}
+            />
+            {capacite.manque > 0 ? (
+              <Ligne label="Manque prévu" valeur={formatMontant(capacite.manque)} couleur={Colors.negative} />
+            ) : null}
+            <Ligne label="Horizon" valeur={formaterDate(capacite.horizonISO)} />
+          </View>
+
+          {rapport.lignes.length > 0 ? (
+            <View style={s.carte}>
+              <Text style={s.sectionTitre}>DÉTAIL PAR LIGNE</Text>
+              {rapport.lignes.slice(0, 10).map((ligne, index) => (
+                <TouchableOpacity
+                  key={`${ligne.libelle}-${index}`}
+                  style={s.ligne}
+                  onPress={() => setLigneActive({ libelle: ligne.libelle, prevu: ligne.prevu, reel: ligne.reel })}
+                >
+                  <Text style={s.ligneLibelle} numberOfLines={1}>
+                    {ligne.libelle}
+                  </Text>
+                  <Text style={s.lignePrevu}>{ligne.prevu > 0 ? formatMontant(ligne.prevu) : '—'}</Text>
+                  <Text
+                    style={[
+                      s.ligneReel,
+                      {
+                        color:
+                          ligne.reel > ligne.prevu
+                            ? Colors.negative
+                            : ligne.reel < ligne.prevu
+                              ? Colors.caution
+                              : Colors.positive,
+                      },
+                    ]}
+                  >
+                    {ligne.reel > 0 ? formatMontant(ligne.reel) : '—'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+              <View style={s.enteteColonnes}>
+                <Text style={s.enteteColonne}>PRÉVU</Text>
+                <Text style={s.enteteColonne}>RÉEL</Text>
+              </View>
+            </View>
+          ) : null}
+        </ScrollView>
+
+        <FicheInfo
+          visible={ligneActive !== null}
+          onClose={() => setLigneActive(null)}
+          titre={ligneActive?.libelle || ''}
+          valeur={formatMontant(ligneActive?.reel || 0)}
+          explication="Ce que vous avez réellement dépensé pour cette ligne, comparé à ce qui était prévu."
+          details={
+            montantsLigne
+              ? [
+                  { label: 'Prévu sur la période', valeur: formatMontant(ligneActive?.prevu || 0) },
+                  { label: 'Réel sur la période', valeur: formatMontant(ligneActive?.reel || 0), couleur: (ligneActive?.reel || 0) > (ligneActive?.prevu || 0) ? Colors.negative : Colors.positive },
+                  { label: 'Cette semaine', valeur: formatMontant(montantsLigne.semaine) },
+                  { label: 'Ce mois', valeur: formatMontant(montantsLigne.mois) },
+                  { label: 'Sur l’année', valeur: formatMontant(montantsLigne.annee) },
+                ]
+              : undefined
+          }
+          actions={
+            ligneActive && ligneActive.reel > 0 && ligneActive.reel !== ligneActive.prevu
+              ? [
+                  {
+                    label:
+                      ligneActive.reel > ligneActive.prevu
+                        ? `Revoir la prévision à la hausse (${formatMontant(ligneActive.reel)})`
+                        : `Revoir la prévision à la baisse (${formatMontant(ligneActive.reel)})`,
+                    onPress: replanifier,
+                    principale: true,
+                  },
+                ]
+              : undefined
+          }
+        />
+      </View>
+      </View>
+    </Modal>
+  );
+}
+
+function Ligne({
+  label,
+  valeur,
+  couleur,
+  fort,
+}: {
+  label: string;
+  valeur: string;
+  couleur?: string;
+  fort?: boolean;
+}) {
+  return (
+    <View style={s.ligneSimple}>
+      <Text style={[s.ligneSimpleLabel, fort && { fontWeight: Weight.heavy, color: Colors.ink }]}>
+        {label}
+      </Text>
+      <Text style={[s.ligneSimpleValeur, couleur ? { color: couleur } : null]}>{valeur}</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  fond: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,18,32,0.45)' },
+  ancrageBas: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  centreur: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
+  feuilleCentre: {
+    position: 'relative',
+    left: undefined,
+    right: undefined,
+    bottom: undefined,
+    width: 620,
+    maxWidth: '100%',
+    borderRadius: Radius.xl,
+    paddingBottom: Spacing.lg,
+  },
+  feuille: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    maxHeight: '88%',
+    backgroundColor: Colors.white,
+    borderTopLeftRadius: Radius.xl,
+    borderTopRightRadius: Radius.xl,
+    padding: Spacing.lg,
+    paddingBottom: 24,
+    gap: 10,
+    ...Shadow.card,
+  },
+  poignee: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.gray200,
+    marginBottom: 4,
+  },
+  entete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titre: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink },
+  fermer: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: Colors.gray100,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
+
+  pastilles: { flexDirection: 'row', gap: 6 },
+  pastille: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.canvas,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+  },
+  pastilleActive: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  pastilleTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
+  pastilleTexteActif: { color: Colors.white },
+
+  carteRespect: {
+    backgroundColor: Colors.canvas,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    padding: Spacing.md,
+    alignItems: 'center',
+    gap: 2,
+  },
+  respectLabel: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  respectValeur: { fontSize: 34, fontWeight: '900', letterSpacing: -1 },
+  respectSous: { fontSize: 10, color: Colors.inkMuted },
+
+  carte: {
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    borderColor: Colors.hairline,
+    padding: Spacing.md,
+    gap: 6,
+  },
+  sectionTitre: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+
+  ligneSimple: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3 },
+  ligneSimpleLabel: { fontSize: Typography.sm, color: Colors.inkSoft },
+  ligneSimpleValeur: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
+
+  ligne: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  ligneLibelle: { flex: 1, fontSize: 12, color: Colors.ink },
+  lignePrevu: { width: 74, textAlign: 'right', fontSize: 11, color: Colors.inkMuted },
+  ligneReel: { width: 74, textAlign: 'right', fontSize: 11, fontWeight: Weight.strong },
+  enteteColonnes: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 },
+  enteteColonne: { width: 74, textAlign: 'right', fontSize: 8, letterSpacing: 1, color: Colors.inkMuted },
+});

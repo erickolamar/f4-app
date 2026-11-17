@@ -1,0 +1,460 @@
+Spécifications fonctionnelles détaillées – Améliorations 
+pour l’application F4 
+Ce document restructure, corrige et détaille l’ensemble des modifications à apporter à 
+l’application F4.  
+ 
+ 
+1. Flexibilité dans la planification des dépenses 
+1.1 Dépense ponctuelle (dépense unique ou remboursement) 
+Principe : Pour une dépense fixe et unique (ex. remboursement d’une dette), l’utilisateur 
+doit pouvoir payer en plusieurs fois (échelonnement). 
+Comportement actuel (classique) : 
+• Une seule date de paiement. 
+• Exemple : dette Armand 100 000 FCFA, paiement unique le 15/01/2027. 
+Nouvelle exigence (planification échelonnée) : 
+• L’utilisateur peut définir plusieurs paiements partiels, chacun avec sa propre 
+date et son propre montant. 
+• La somme des montants partiels doit correspondre au total de la dépense 
+(contrôle de cohérence facultatif, mais recommandé). 
+• Les dates ne doivent pas nécessairement être régulières. 
+• Le système doit permettre d’ajouter, modifier ou supprimer des lignes de 
+paiement avant la première échéance. 
+Exemple : 
+• Dette : 100 000 FCFA 
+• Paiement partiel 1 : 60 000 FCFA le 10/11/2026 
+• Paiement partiel 2 : 40 000 FCFA le 15/11/2027 
+Règles métier : 
+• Une dépense ponctuelle échelonnée reste une seule et même dépense dans 
+l’historique. 
+• Chaque paiement partiel génère une écriture comptable à sa date. 
+• Possibilité d’afficher le solde restant dû avant chaque échéance. 
+ 
+1.2 Dépense périodique variable 
+Problème : Les habitudes de dépense ne sont pas toujours linéaires sur la semaine ou 
+l’année (ex. : pas de dépense cantine pendant les vacances, dépenses différentes le 
+week-end, variations selon les jours fériés). 
+
+=== PAGE BREAK ===
+
+Solution : Offrir une configuration flexible par tranches de temps, avec des règles par 
+défaut, des périodes d’exception et des périodes d’exclusion. 
+1.2.1 Configuration par défaut 
+L’utilisateur peut définir pour une même habitude de dépense (ex. « Déjeuner ») 
+plusieurs tranches hebdomadaires ou mensuelles, sans chevauchement. 
+Exemple : 
+Jours concernés Montant (FCFA) 
+Lundi à vendredi 1000 
+Samedi 500 
+Dimanche 200 
+Règles : 
+• Les tranches sont définies sur une semaine type (pas de date absolue). 
+• Possibilité d’étendre à des cycles mensuels (ex. 1er du mois, 15 du mois) si 
+nécessaire. 
+• Le système applique ces montants par défaut à chaque occurrence, sauf si une 
+exception ou exclusion est active. 
+ 
+1.2.2 Périodes d’exception 
+Une période d’exception remplace temporairement la configuration par défaut. Elle est 
+définie par : 
+• Une date de début et une date de fin. 
+• Un flag indiquant si elle se répète chaque année (ex. : chaque été) ou si elle est 
+ponctuelle (une seule année). 
+• Un ensemble de tranches (jours/montants) spécifiques pour cette période. 
+Exemple 1 (récurrent chaque année) : 
+Période du 30 mai au 5 septembre (tous les ans) 
+• Lundi à vendredi : 500 FCFA 
+• Samedi : 200 FCFA 
+• Dimanche : 100 FCFA 
+Exemple 2 (ponctuel, avec chevauchement possible d’années) : 
+Période du 12 décembre 2026 au 2 janvier 2027 (une seule fois) 
+• Lundi à vendredi : 0 FCFA 
+• Mercredi : 300 FCFA 
+• Samedi : 200 FCFA 
+• Dimanche : 100 FCFA 
+Règles de priorité : 
+
+=== PAGE BREAK ===
+
+1. Les périodes d’exception priment sur la configuration par défaut. 
+2. Si deux périodes d’exception se chevauchent, la plus spécifique (par exemple 
+celle avec la plus courte durée ou définie en dernier) peut avoir la priorité – à 
+préciser (option : interdire le chevauchement ou demander à l’utilisateur de 
+choisir l’ordre). 
+ 
+1.2.3 Périodes d’exclusion 
+L’utilisateur peut définir des périodes pendant lesquelles certaines rubriques de 
+dépense sont totalement désactivées (aucun montant n’est enregistré). 
+Définition : 
+• Une période (dates début-fin). 
+• Une liste de rubriques (ex. : Déjeuner, Carburant). 
+• Option : répétition annuelle ou non. 
+Exemple : 
+• Période : 30 mai – 5 septembre 
+• Rubriques exclues : Déjeuner, Carburant 
+→ Pendant cette période, aucun montant n’est automatiquement généré pour 
+ces rubriques, et les dépenses manuelles éventuelles sont traitées à part. 
+Règles : 
+• L’exclusion est plus forte qu’une exception : si une rubrique est exclue, aucun 
+montant par défaut ni exception ne s’applique. 
+• L’utilisateur peut toujours saisir manuellement une dépense dans une rubrique 
+exclue (mais ce ne sera pas généré automatiquement). 
+1.2.4 Non-rétroactivité des modifications 
+Principe fondamental : Toute modification des paramètres de dépense (ajout, 
+suppression, changement de montant ou de période) ne doit pas modifier les données 
+historiques déjà enregistrées. 
+• Une modification s’applique soit immédiatement (à partir de la date de prise 
+d’effet), soit à une date future spécifiée par l’utilisateur. 
+• L’utilisateur peut donner une date de début d’application et optionnellement une 
+date de fin. Si aucune date de fin, la modification est indéfinie jusqu’à nouvelle 
+modification. 
+Exemple : 
+Le 10 juin, l’utilisateur change le montant du déjeuner de 1000 à 1200 à partir du 1er 
+juillet. Les déjeuners de mai et juin restent à 1000. 
+ 
+ 
+ 
+ 
+
+=== PAGE BREAK ===
+
+ 
+I. Autres modifications 
+ 
+ 
+2. Gestion du solde (ajustement manuel) 
+Problème : Le solde affiché par l’application peut différer du solde réel (erreur de saisie, 
+oubli, opération non tracée). 
+Solution : Permettre à l’utilisateur d’ajuster le solde affiché. 
+Procédure : 
+1. L’utilisateur saisit le nouveau solde (montant réel constaté). 
+2. Le système calcule la différence : 
+o Si nouveau solde < ancien solde (moins d’argent que prévu), la différence 
+est automatiquement enregistrée comme dépense non justifiée (à 
+justifier ultérieurement). 
+o Si nouveau solde > ancien solde (plus d’argent), la différence est 
+enregistrée comme entrée financière à justifier. 
+3. L’utilisateur peut ensuite associer cette différence à une catégorie (dépense 
+oubliée, revenu non déclaré, erreur) via un rapport d’exécution. 
+Rapport d’exécution : 
+L’impact de l’ajustement doit être traçable : date, ancien solde, nouveau solde, 
+différence, et justification éventuelle. 
+ 
+3. Épargne 
+3.1 Principe général 
+L’utilisateur peut mettre de l’argent de côté (épargne). 
+Le montant épargné est retiré du « solde disponible » et n’entre pas dans les analyses de 
+dépenses courantes (ex. graphiques, catégories de dépenses). 
+3.2 Transferts 
+• Transfert solde disponible → épargne : diminue le solde disponible, augmente 
+l’épargne. 
+• Transfert épargne → solde disponible : l’inverse. 
+Chaque transfert doit être daté et justifié (optionnellement avec un 
+commentaire). 
+3.3 Suivi de l’évolution de l’épargne 
+Un tableau de bord doit afficher : 
+• Solde initial de l’épargne. 
+• Date et montant de chaque dépôt / retrait. 
+
+=== PAGE BREAK ===
+
+• Solde courant. 
+• Taux d’épargne (par rapport aux revenus) si possible. 
+3.4 Audit – Dépense épargne vs investissement 
+L’utilisateur doit pouvoir distinguer dans l’historique : 
+• Ce qui a été épargné (sans objectif de retour autre que la préservation du capital) 
+• Ce qui a été investi (voir section 4). 
+Un rapport ou une colonne dédiée permettra de comparer les montants affectés 
+à l’épargne pure et ceux affectés à des investissements. 
+ 
+4. Dépenses d’investissement 
+Définition : Dépenses qui sont effectuées dans l’attente d’un retour (bénéfice ou perte) 
+après une durée définie. 
+Elles se distinguent des dépenses de consommation. 
+Types d’investissements gérés : 
+4.1 Cotisation (investissement à retour fixe) 
+• Sorties : 
+o Montant périodique (ex. 50 000 FCFA) 
+o Fréquence (ex. chaque 1er dimanche du mois) 
+o Durée totale (ex. 5 mois) 
+• Retour : 
+o Montant global (ex. 500 000 FCFA) 
+o Date de réception (ex. 1er dimanche de juillet) 
+Règles : 
+• Pendant la période de cotisation, les sorties sont enregistrées comme 
+investissement (pas comme dépense courante). 
+• À la date de retour, le montant est crédité sur le solde disponible (ou sur 
+l’épargne, selon choix utilisateur). 
+• Le système calcule automatiquement la plus-value/perte : Retour – (Somme des 
+sorties). 
+4.2 Épargne programmée sans retour défini 
+• Sorties : 
+o Montant fixe (ex. 20 000 FCFA) 
+o Date récurrente (ex. le 25 de chaque mois) 
+• Retour : non défini (c’est une épargne bloquée sans promesse de rendement). 
+• Comportement : Ces sorties vont dans l’épargne (section 3) et non dans les 
+dépenses. L’utilisateur peut ultérieurement les requalifier en investissement si 
+un retour est obtenu. 
+
+=== PAGE BREAK ===
+
+ 
+5. Imprévus 
+Objectif : Suivre très clairement les dépenses imprévues (non planifiées). 
+Fonctionnalités attendues : 
+• Une catégorie dédiée « Imprévus » dans la liste des dépenses. 
+• Possibilité d’ajouter un imprévu à tout moment avec un montant, une date, une 
+description. 
+• Tableau de bord : montant total des imprévus par mois, comparaison avec le 
+budget prévisionnel (si existant). 
+• Possibilité de transformer un imprévu en dépense récurrente si nécessaire. 
+ 
+6. Économies réalisées 
+Principe : Mettre en évidence les économies par rapport à une situation antérieure 
+(budget prévisionnel ou habitude de dépense antérieure). 
+Calcul suggéré : 
+• Pour chaque rubrique, comparer le montant réellement dépensé sur une période 
+avec un montant de référence (soit la période précédente, soit un objectif défini 
+par l’utilisateur). 
+• Afficher la différence positive (économie) négative (dépassement). 
+Exemple : 
+• Ration alimentaire prévue : 200 000 FCFA par mois. 
+• Réel du mois : 180 000 FCFA → Économie = 20 000 FCFA. 
+Rapport : Les économies doivent apparaître dans le rapport d’exécution et le journal 
+des modifications (voir section 7). 
+ 
+7. Journal et rapport des modifications 
+7.1 Principe 
+Chaque fois que l’utilisateur valide une modification d’un paramètre (dépense, solde, 
+épargne, investissement), une fenêtre d’impact s’affiche pour présenter les 
+conséquences de cette modification. 
+Après validation, la modification est enregistrée dans un journal des 
+modifications (audit trail). 
+7.2 Contenu de la fenêtre d’impact 
+Pour une modification donnée, afficher au minimum : 
+• Valeur(s) initiale(s) 
+• Valeur(s) modifiée(s) 
+• Différence sur la période concernée (ex. : total des 3 prochains mois) 
+
+=== PAGE BREAK ===
+
+• Impact estimé sur des indicateurs clés (ex. épargne, solde prévu, taux 
+d’investissement, etc.) 
+Exemple concret : 
+Modification de la dépense « Ration » : 
+• Initial : 200 000 FCFA tous les 25 du mois → total sur 3 mois = 600 000 FCFA. 
+• Modification (exception du 14 juin au 30 septembre) : 150 000 FCFA tous les 25 → 
+total sur la même période = 450 000 FCFA. 
+• Rapport d’impact : 
+o Ration : -150 000 FCFA 
+o Taux d’investissement passe de 2,5 % à 1,1 % 
+o « Plus de jour difficile » (message personnalisable par l’utilisateur) 
+7.3 Journal des modifications 
+Enregistrer systématiquement dans une table: 
+• Date et heure de la modification. 
+• Utilisateur (si multi-utilisateurs). 
+• Type d’objet modifié (dépense, solde, épargne, etc.). 
+• Ancienne valeur (ou configuration). 
+• Nouvelle valeur. 
+• Période d’application (début, fin). 
+• Commentaire éventuel. 
+Le journal doit être consultable et exportable. 
+ 
+8. Choix de suivi budget et alerte journalier, hebdomadaire, mensuel 
+Permettre un choix de suivi du solde par rubrique de façon hebdomadaire ou mensuelle, ou 
+alors par défaut de façon rapprochée comme c’est fait actuellement. 
+Quand c’est par période on suit et alerte à partir du solde de la période (hebdomadaire ou 
+mensuelle) 
+ 
+9. L’ajustement doit être fait par type de d’indicateurs sous les termes ci-dessous : 
+1. Eviter les jours difficile (à partir des premiers jours)  
+2. Améliorer l’ISF 
+3. Revoir le train de vie par rapport au revenu 
+ 
+10. Ressortir l’historique des dépenses. 
+Ressortir l’historique de dépenses. Avec la possibilité d’afficher le détail/catégorie, groupé par 
+période (jour/semaine/mois) avec PV/R (en dessous la différence) 
+11. Insérer dans les indicateurs le train de vie par rapport au revenu 
+
+=== PAGE BREAK ===
+
+Formule : Les charges/revenus réguliers 
+12. Simuler le jour d’achat le plus tôt  
+D’un article sans provoquer les jours difficile ni faire tomber l’ISF à moins de 20%  
+
+=== PAGE BREAK ===
+
+Résumé des modifications demandées : 
+Catégorie Fonctionnalité Description succincte pour le développeur Statut 
+Dépenses 
+ponctuelles 
+Paiement 
+échelonné 
+Permettre de fractionner une dépense unique en plusieurs paiements 
+partiels (dates et montants libres). La somme des partiels doit 
+correspondre au total. 
+ 
+☐ 
+Dépenses 
+périodiques 
+variables 
+Tranches par 
+défaut 
+Pour une même habitude, possibilité de définir plusieurs fréquences 
+(ex. : lundi-vendredi = 1000, samedi = 500, dimanche = 200) sans 
+chevauchement. 
+☐ 
+ 
+Périodes 
+d’exception 
+Remplacer temporairement la config par défaut sur une plage de 
+dates (récurrente annuelle ou ponctuelle). Prioritaire sur la config par 
+défaut. Pour une habitude de dépense, on peut ajouter plusieurs 
+période d’exception 
+ 
+☐ 
+Périodes 
+d’exclusion 
+Désactiver totalement certaines rubriques de dépense sur une 
+période donnée (ex. : plus de déjeuner ni carburant du 30 mai au 5 
+septembre). 
+ 
+☐ 
+Non-rétroactivité Toute modification des paramètres s’applique à partir d’une date de 
+prise d’effet (future ou immédiate) et n’altère jamais les données 
+historiques. 
+ 
+☐ 
+Solde Ajustement 
+manuel du solde 
+L’utilisateur saisit un nouveau solde réel. La différence est 
+automatiquement enregistrée comme dépense non justifiée (si solde 
+↓) ou entrée à justifier (si solde ↑). Impact traçable dans un rapport. 
+ 
+☐ 
+Épargne Transferts solde ↔ 
+épargne 
+Insérer l’option épargne et ☐Permettre de déplacer de l’argent du 
+solde disponible vers l’épargne (et inversement). Les montants 
+épargnés sont exclus des analyses de dépenses courantes. 
+ 
+☐ 
+Suivi de 
+l’évolution 
+Tableau de bord affichant les dépôts, retraits, solde courant et taux 
+d’épargne. 
+ 
+☐ 
+Audit épargne vs 
+investissement 
+Distinguer dans l’historique les montants purement épargnés 
+de ceux investis, avec un rapport comparatif. 
+ 
+☐ 
+Dépenses 
+d’investissement 
+Cotisation à retour 
+fixe 
+Saisir des sorties périodiques (montant, fréquence, durée) et 
+un retour global à une date donnée. Calcul automatique de la 
+plus-value/perte. 
+ 
+☐ 
+Épargne 
+programmée sans 
+retour défini 
+Sorties récurrentes (montant, date) affectées à l’épargne, sans 
+retour promis. Peut-être requalifiée ultérieurement. 
+ 
+☐ 
+Imprévus Suivi dédié Catégorie spécifique pour les dépenses non planifiées. Tableau 
+de bord récapitulatif (total par mois, comparaison avec 
+budget). 
+ 
+☐ 
+Économies 
+réalisées 
+Mise en évidence Comparer le montant réel dépensé avec une référence (période 
+antérieure ou objectif). Afficher la différence positive 
+(économie). Intégration dans les rapports. 
+ 
+☐ 
+Journal & 
+rapports 
+Fenêtre d’impact 
+avant validation 
+À chaque modification, afficher un récapitulatif des 
+changements (ancienne/valeur, différence sur période, impact 
+sur indicateurs clés). 
+ 
+☐ 
+Journal des 
+modifications 
+Enregistrer de façon immuable chaque action : date, 
+utilisateur, type d’objet, ancienne valeur, nouvelle valeur, 
+période d’application, commentaire. Consultable et 
+exportable. 
+ 
+☐ 
+
+=== PAGE BREAK ===
+
+Suivi Choix de suivi 
+budget et alerte 
+journalier, 
+hebdomadaire, 
+mensuel 
+Permettre un suivi, hebdomadaire ou mensuelle, ou alors par 
+défaut de façon rapprochée comme c’est fait actuellement. 
+Quand c’est par période on suit et alerte à partir du solde de la 
+période (hebdomadaire ou mensuelle) 
+ 
+☐ 
+L’ajustement par 
+indicateur 
+Organiser 
+l’ajustement des 
+indicateurs par 
+indicteurs 
+Au choix ou progressivement, l’ajustement doit être fait par 
+type de d’indicateurs sous les termes ci-dessous : 
+1. Eviter les jours difficile (à partir des premiers jours)  
+2. Améliorer l’ISF 
+3. Revoir le train de vie par rapport au revenu 
+ 
+ 
+☐ 
+Historique des 
+dépenses. 
+Faire ressortir 
+l’historique de 
+dépense 
+effectuées 
+Pour le suivi ressortir l’historique de dépenses. Avec la 
+possibilité d’afficher le détail/catégorie, groupé par période 
+(jour/semaine/mois) avec PV/R (en dessous la différence) 
+ 
+ 
+Train de vie par 
+rapport au 
+revenu 
+Insérer le train de 
+par rapport au 
+revenu 
+Comme 3e grand indicateur, ajouter le train de par rapport au 
+revenu 
+Formule : Les charges/revenus réguliers 
+ 
+ 
+☐ 
+Simulateur 
+d’achat 
+Simuler l’achat en 
+tenant compte 
+des jours difficiles 
+et ISF 
+Simuler le jour d’achat le plus tôt  
+D’un article sans provoquer les jours difficile ni faire tomber 
+l’ISF à moins de 20% 
+ 
+☐ 
+ 
