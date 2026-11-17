@@ -9,8 +9,10 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "recette": "tsc -p tsconfig.recette.json && node scripts/recette.cjs",
-    "build:web": "expo export --platform web --output-dir dist && node scripts/patch-web-html.cjs",
-    "serve:web": "node scripts/serve-web.cjs"
+    "build:web": "expo export --platform web --output-dir dist --max-workers 2 && node scripts/patch-web-html.cjs",
+    "serve:web": "node scripts/serve-web.cjs",
+    "serve:premium": "node scripts/serve-web.cjs 18085",
+    "verify:migration": "node scripts/verify-migration.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

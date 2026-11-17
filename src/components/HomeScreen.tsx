@@ -1,6 +1,7 @@
+import Modal from '../jyo/FinancialModal';
 import React, { useState } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, Modal, Pressable, TextInput, Alert,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, Pressable, TextInput, Alert,
 } from 'react-native';
 import { useAppStore } from '../store/useAppStore';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
@@ -87,8 +88,8 @@ function AjustementSoldeModal({
         />
 
         {valeur !== '' && !isNaN(parseFloat(valeur)) && (
-          <View style={[m.diffBox, { backgroundColor: isPositif ? '#F0FDF4' : '#FEF2F2' }]}>
-            <Text style={[m.diffText, { color: isPositif ? GREEN : RED }]}>
+          <View style={[m.diffBox, { backgroundColor: isPositif ? Colors.card : Colors.card }]}>
+            <Text style={[m.diffText, { color: isPositif ? Colors.positive : Colors.negative }]}>
               {isPositif ? '↑ Entrée à justifier' : '↓ Dépense non justifiée'} :{' '}
               {formatMontant(Math.abs(diff))}
             </Text>
@@ -114,12 +115,12 @@ function AjustementSoldeModal({
 
 // ── Mini bar chart d'évolution (sparkline) ────────────────
 function SparkBars({ values }: { values: number[] }) {
-  const max = Math.max(...values, 1);
+  const max = Math.max(...values.map(Math.abs), 1);
   return (
-    <View style={spark.row}>
+    <View style={spark.row} accessibilityLabel="Solde projeté sur 60 jours">
       {values.map((v, i) => (
         <View key={i} style={spark.barWrap}>
-          <View style={[spark.bar, { height: Math.max(4, (v / max) * 32), opacity: i === values.length - 1 ? 1 : 0.55 }]} />
+          <View style={[spark.bar, { height: Math.max(v === 0 ? 1 : 4, (Math.abs(v) / max) * 32), backgroundColor: v < 0 ? Colors.negative : Colors.positive, opacity: i === values.length - 1 ? 1 : 0.55 }]} />
         </View>
       ))}
     </View>
@@ -234,7 +235,8 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
 
   const projectionMois = totalEntrees - totalSorties;
 
-  const sparkValues = [0, 2.1, 5.8, 6.0, 0, 3.2, 0];
+  // Même projection réelle que la fiche du solde : aucune série décorative.
+  const sparkValues = courbeSolde.filter((_, index) => index % 3 === 0).map(point => point.valeur);
 
   const handleAjustement = (nouveauSolde: number, motif: string) => {
     // §2 de la spec : la différence devient une dépense non justifiée
@@ -243,7 +245,7 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: WHITE }}>
+    <View style={{ flex: 1, backgroundColor: Colors.card }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
 
         {/* ── En-tête ── */}
@@ -262,7 +264,7 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
         <View style={s.soldeCard}>
           <View style={s.soldeCardTop}>
             <Text style={s.soldeLabel}>SOLDE DISPONIBLE</Text>
-            <View style={[s.gainBadge, { backgroundColor: projectionMois >= 0 ? GREEN : RED }]}>
+            <View style={[s.gainBadge, { backgroundColor: projectionMois >= 0 ? Colors.positiveSoft : Colors.negativeSoft }]}>
               {/* <Text style={s.gainText}>{projectionMois >= 0 ? 'GAIN' : 'PERTE'}</Text> */}
             </View>
           </View>
@@ -281,10 +283,10 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
                   {
                     color:
                       capacite.statut === 'rupture'
-                        ? '#F87171'
+                        ? Colors.negative
                         : capacite.statut === 'fragile'
-                          ? '#FBBF24'
-                          : '#4ADE80',
+                          ? Colors.caution
+                          : Colors.positive,
                   },
                 ]}
               >
@@ -354,10 +356,10 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
 
           <TouchableOpacity style={[s.kpiCard, { flex: 1 }]} activeOpacity={0.85} onPress={() => setFicheProjection(true)}>
             <View style={s.kpiDot}>
-              <View style={[s.dot, { backgroundColor: ORANGE }]} />
+              <View style={[s.dot, { backgroundColor: Colors.cautionSoft }]} />
               <Text style={s.kpiCardSub}>Projection</Text>
             </View>
-            <Text style={[s.kpiCardVal, { color: projectionMois >= 0 ? GREEN : RED }]}>
+            <Text style={[s.kpiCardVal, { color: projectionMois >= 0 ? Colors.positive : Colors.negative }]}>
               {projectionMois >= 0 ? '+' : ''}{projectionMois.toLocaleString('fr-FR')}
             </Text>
             <Text style={s.kpiCardLabel}>Flux prévu ce mois</Text>
@@ -486,33 +488,33 @@ const s = StyleSheet.create({
   },
   headerSub: {
     fontSize: 10,
-    color: GRAY_500,
+    color: Colors.inkSoft,
     letterSpacing: 1.5,
     fontWeight: '700',
   },
   headerTitle: {
     fontSize: Typography['2xl'],
     fontWeight: '800',
-    color: BLACK,
+    color: Colors.ink,
     marginTop: 2,
   },
   avatarBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: GRAY_100,
+    backgroundColor: Colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    color: GRAY_700,
+    color: Colors.ink,
     fontSize: Typography.sm,
     fontWeight: '800',
   },
 
   // Carte Solde
   soldeCard: {
-    backgroundColor: GRAY_900,
+    backgroundColor: Colors.darkSoft,
     marginHorizontal: Spacing.md,
     borderRadius: 20,
     padding: Spacing.md,
@@ -526,7 +528,7 @@ const s = StyleSheet.create({
   },
   soldeLabel: {
     fontSize: 10,
-    color: GRAY_400,
+    color: Colors.inkSoft,
     letterSpacing: 1.5,
     fontWeight: '700',
   },
@@ -536,7 +538,7 @@ const s = StyleSheet.create({
     borderRadius: Radius.full,
   },
   gainText: {
-    color: WHITE,
+    color: Colors.white,
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -544,14 +546,14 @@ const s = StyleSheet.create({
   solde: {
     fontSize: 36,
     fontWeight: '900',
-    color: WHITE,
+    color: Colors.white,
     letterSpacing: -1,
     marginBottom: 16,
   },
   soldeCur: {
     fontSize: Typography.sm,
     fontWeight: '600',
-    color: GRAY_400,
+    color: Colors.inkSoft,
   },
   porteeRow: {
     flexDirection: 'row',
@@ -560,26 +562,26 @@ const s = StyleSheet.create({
   },
   porteeLabel: {
     fontSize: 10,
-    color: GRAY_400,
+    color: Colors.inkSoft,
     letterSpacing: 1.5,
     fontWeight: '700',
   },
   porteeJours: {
     fontSize: Typography.xl,
     fontWeight: '800',
-    color: GREEN,
+    color: Colors.positive,
     marginTop: 2,
   },
   capaciteStatut: { fontSize: Typography.lg, fontWeight: '800', marginTop: 2 },
-  capaciteDetail: { fontSize: Typography.xs, color: GRAY_300, marginTop: 1 },
+  capaciteDetail: { fontSize: Typography.xs, color: Colors.white, marginTop: 1 },
   porteeDate: {
     fontSize: Typography.xs,
-    color: GRAY_400,
+    color: Colors.inkSoft,
     marginBottom: 2,
   },
   porteeAlert: {
     fontSize: 10,
-    color: GRAY_400,
+    color: Colors.inkSoft,
     marginTop: 6,
     lineHeight: 14,
   },
@@ -592,11 +594,11 @@ const s = StyleSheet.create({
     marginBottom: Spacing.sm,
   },
   kpiCard: {
-    backgroundColor: WHITE,
+    backgroundColor: Colors.card,
     borderRadius: 16,
     padding: Spacing.md,
     borderWidth: 1,
-    borderColor: GRAY_200,
+    borderColor: Colors.hairline,
   },
   kpiDot: {
     flexDirection: 'row',
@@ -611,7 +613,7 @@ const s = StyleSheet.create({
   },
   kpiCardSub: {
     fontSize: 10,
-    color: GRAY_500,
+    color: Colors.inkSoft,
     fontWeight: '600',
   },
   kpiCardVal: {
@@ -621,7 +623,7 @@ const s = StyleSheet.create({
   },
   kpiCardLabel: {
     fontSize: 10,
-    color: GRAY_500,
+    color: Colors.inkSoft,
     marginTop: 2,
   },
 
@@ -639,22 +641,22 @@ const s = StyleSheet.create({
   sectionTitle: {
     fontSize: 11,
     fontWeight: '700',
-    color: GRAY_500,
+    color: Colors.inkSoft,
     letterSpacing: 1.2,
   },
   sectionLink: {
     fontSize: Typography.xs,
-    color: BLACK,
+    color: Colors.ink,
     fontWeight: '700',
   },
 
   // Flux
   fluxCard: {
-    backgroundColor: WHITE,
+    backgroundColor: Colors.card,
     borderRadius: 16,
     padding: Spacing.md,
     borderWidth: 1,
-    borderColor: GRAY_200,
+    borderColor: Colors.hairline,
   },
   fluxRow: {
     flexDirection: 'row',
@@ -667,7 +669,7 @@ const s = StyleSheet.create({
   fluxSep: {
     width: 1,
     height: 40,
-    backgroundColor: GRAY_200,
+    backgroundColor: Colors.card,
     marginHorizontal: Spacing.md,
   },
   fluxDot: {
@@ -677,13 +679,13 @@ const s = StyleSheet.create({
   },
   fluxItemLabel: {
     fontSize: Typography.xs,
-    color: GRAY_500,
+    color: Colors.inkSoft,
     fontWeight: '600',
   },
   fluxItemVal: {
     fontSize: Typography.base,
     fontWeight: '800',
-    color: BLACK,
+    color: Colors.ink,
   },
 
   // Ajuster btn
@@ -695,7 +697,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -708,34 +710,34 @@ const s = StyleSheet.create({
   impayesCarte: {
     marginHorizontal: Spacing.md,
     marginTop: Spacing.sm,
-    backgroundColor: '#FEF6EC',
+    backgroundColor: Colors.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#F3DFC0',
+    borderColor: Colors.cautionSoft,
     padding: Spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  impayesTitre: { fontSize: Typography.sm, fontWeight: '800', color: '#8A5A12' },
-  impayesSous: { fontSize: 10, color: '#9A6414', marginTop: 1 },
-  impayesAction: { fontSize: 11.5, fontWeight: '800', color: '#B4690E' },
+  impayesTitre: { fontSize: Typography.sm, fontWeight: '800', color: Colors.caution },
+  impayesSous: { fontSize: 10, color: Colors.caution, marginTop: 1 },
+  impayesAction: { fontSize: 11.5, fontWeight: '800', color: Colors.caution },
 
   ajustBtn: {    marginHorizontal: Spacing.md,
     marginTop: 8,
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: GRAY_200,
+    borderColor: Colors.hairline,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: WHITE,
+    backgroundColor: Colors.card,
   },
   ajustBtnText: {
     fontSize: Typography.sm,
-    color: GRAY_500,
+    color: Colors.inkSoft,
     fontWeight: '600',
   },
 
@@ -749,9 +751,9 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#EEF2FF',
+    backgroundColor: Colors.card,
     borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderColor: Colors.hairline,
   },
   parcoursBtnText: {
     fontSize: Typography.sm,
@@ -773,7 +775,7 @@ const spark = StyleSheet.create({
   },
   bar: {
     width: 5,
-    backgroundColor: GREEN,
+    backgroundColor: Colors.positiveSoft,
     borderRadius: 3,
   },
 });
@@ -787,11 +789,11 @@ const flux = StyleSheet.create({
     gap: 2,
   },
   segGreen: {
-    backgroundColor: GREEN,
+    backgroundColor: Colors.positiveSoft,
     borderRadius: 3,
   },
   segRed: {
-    backgroundColor: RED,
+    backgroundColor: Colors.negativeSoft,
     borderRadius: 3,
   },
 });
@@ -800,23 +802,23 @@ const m = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
-    backgroundColor: WHITE, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    backgroundColor: Colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     padding: Spacing.lg, paddingBottom: 40,
   },
-  handle: { width: 40, height: 4, backgroundColor: GRAY_300, borderRadius: 2, alignSelf: 'center', marginBottom: Spacing.md },
-  title: { fontSize: Typography.xl, fontWeight: '800', color: BLACK, marginBottom: 4 },
-  sub: { fontSize: Typography.sm, color: GRAY_500, marginBottom: Spacing.md },
-  label: { fontSize: Typography.sm, fontWeight: '600', color: BLACK, marginBottom: 6, marginTop: Spacing.sm },
+  handle: { width: 40, height: 4, backgroundColor: Colors.card, borderRadius: 2, alignSelf: 'center', marginBottom: Spacing.md },
+  title: { fontSize: Typography.xl, fontWeight: '800', color: Colors.ink, marginBottom: 4 },
+  sub: { fontSize: Typography.sm, color: Colors.inkSoft, marginBottom: Spacing.md },
+  label: { fontSize: Typography.sm, fontWeight: '600', color: Colors.ink, marginBottom: 6, marginTop: Spacing.sm },
   input: {
-    backgroundColor: GRAY_100, borderRadius: Radius.md,
+    backgroundColor: Colors.card, borderRadius: Radius.md,
     paddingHorizontal: Spacing.md, paddingVertical: 12,
-    fontSize: Typography.base, color: BLACK,
+    fontSize: Typography.base, color: Colors.ink,
   },
   diffBox: { borderRadius: Radius.md, padding: 10, marginTop: 8 },
   diffText: { fontSize: Typography.sm, fontWeight: '700' },
   btn: {
-    backgroundColor: BLACK, borderRadius: Radius.md,
+    backgroundColor: Colors.darkSoft, borderRadius: Radius.md,
     paddingVertical: 16, alignItems: 'center', marginTop: Spacing.lg,
   },
-  btnText: { color: WHITE, fontSize: Typography.base, fontWeight: '700' },
+  btnText: { color: Colors.white, fontSize: Typography.base, fontWeight: '700' },
 });

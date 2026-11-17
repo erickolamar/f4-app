@@ -100,7 +100,7 @@ export function EcranTrainDeVie({
 
         <View style={s.donutZone}>
           <View style={s.donutCote}>
-            <View style={[s.point, { backgroundColor: ORANGE }]} />
+            <View style={[s.point, { backgroundColor: Colors.cautionSoft }]} />
             <Text style={s.coteValeur}>{pourcentageAffichage(part)}%</Text>
             <Text style={s.coteLabel}>Dépenses</Text>
             <Text style={s.coteMontant}>{formatMontant(depenses)}</Text>
@@ -109,7 +109,7 @@ export function EcranTrainDeVie({
           <Donut pourcentage={part} taille={180} epaisseur={24} couleur={ORANGE} couleurFond="#E9EDF5" libelle="de vos revenus" sousLibelle="utilisés" />
 
           <View style={s.donutCote}>
-            <View style={[s.point, { backgroundColor: BLEU }]} />
+            <View style={[s.point, { backgroundColor: Colors.accentSoft }]} />
             <Text style={s.coteValeur}>{pourcentageAffichage(100 - part)}%</Text>
             <Text style={s.coteLabel}>Reste disponible</Text>
             <Text style={s.coteMontant}>{formatMontant(Math.max(0, reste))}</Text>
@@ -229,7 +229,7 @@ export function EcranISF({
           {isf >= 0 ? '+' : ''}
           {pourcentageAffichage(isf)}%
         </Text>
-        <View style={[s.badge, { backgroundColor: '#FDF3E3' }]}>
+        <View style={[s.badge, { backgroundColor: Colors.card }]}>
           <Text style={[s.badgeTexte, { color: appreciation.couleur }]}>{appreciation.label}</Text>
         </View>
         <Text style={s.centreTexte}>
@@ -238,8 +238,8 @@ export function EcranISF({
         </Text>
         <Text style={s.centreSousTexte}>L'idéal est d'atteindre au moins +20%.</Text>
 
-        <View style={[s.bandeau, { backgroundColor: '#EEF3FE', borderColor: '#D7E2FA' }]}>
-          <Text style={[s.bandeauTitre, { color: BLEU }]}>🛡 Marge de sécurité</Text>
+        <View style={[s.bandeau, { backgroundColor: Colors.card, borderColor: Colors.hairline }]}>
+          <Text style={[s.bandeauTitre, { color: Colors.accent }]}>🛡 Marge de sécurité</Text>
           <Text style={s.bandeauTexte}>
             Plus cet indice est élevé, plus vous êtes protégé contre les imprévus financiers.
           </Text>
@@ -264,7 +264,7 @@ export function EcranISF({
           <View style={s.trioItem}>
             <Text style={s.trioIcone}>📊</Text>
             <Text style={s.trioLabel}>Solde (Marge)</Text>
-            <Text style={[s.trioValeur, { color: marge >= 0 ? VERT : ROUGE }]}>
+            <Text style={[s.trioValeur, { color: marge >= 0 ? Colors.positive : Colors.negative }]}>
               {marge >= 0 ? '+' : '−'}
               {Math.round(Math.abs(marge)).toLocaleString('fr-FR')}
             </Text>
@@ -273,8 +273,8 @@ export function EcranISF({
         </View>
       </View>
 
-      <View style={[s.carte, { backgroundColor: '#FEFAF0', borderColor: '#F3E4C5' }]}>
-        <Text style={[s.carteTitre, { color: '#8A5A12' }]}>💡 Interprétation</Text>
+      <View style={[s.carte, { backgroundColor: Colors.card, borderColor: Colors.cautionSoft }]}>
+        <Text style={[s.carteTitre, { color: Colors.caution }]}>💡 Interprétation</Text>
         <Text style={s.bandeauTexte}>
           {isf < 20
             ? 'Votre marge de sécurité est actuellement insuffisante. Essayez d’augmenter vos revenus ou de réduire vos dépenses pour atteindre au moins +20% et mieux faire face aux imprévus.'
@@ -325,8 +325,8 @@ export function EcranJours({ diagnostic, onSuite }: { diagnostic: Diagnostic; on
           <Text style={s.carteTitreCentre}>📅 PROCHAIN JOUR DIFFICILE</Text>
           <Text style={s.dateGeante}>{formaterDate(prochain.debutISO)}</Text>
           <Text style={s.centreSousTexte}>Date prévue du prochain solde négatif</Text>
-          <View style={[s.bandeau, { backgroundColor: '#FDECEC', borderColor: '#F5CFCF' }]}>
-            <Text style={[s.bandeauTitre, { color: ROUGE }]}>↘ À partir de cette date</Text>
+          <View style={[s.bandeau, { backgroundColor: Colors.card, borderColor: Colors.negativeSoft }]}>
+            <Text style={[s.bandeauTitre, { color: Colors.negative }]}>↘ À partir de cette date</Text>
             <Text style={s.bandeauTexte}>Votre solde deviendra négatif si rien ne change.</Text>
           </View>
         </View>
@@ -370,7 +370,7 @@ export function EcranJours({ diagnostic, onSuite }: { diagnostic: Diagnostic; on
             <Text style={s.carteTitre}>⚠ PÉRIODES DIFFICILES IDENTIFIÉES</Text>
             {affichees.map((periode, index) => (
               <View key={index} style={s.periodeLigne}>
-                <View style={[s.periodeBarre, { backgroundColor: ROUGE }]} />
+                <View style={[s.periodeBarre, { backgroundColor: Colors.negativeSoft }]} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.periodeDate}>
                     {formaterDate(periode.debutISO)}
@@ -388,8 +388,8 @@ export function EcranJours({ diagnostic, onSuite }: { diagnostic: Diagnostic; on
         </>
       ) : null}
 
-      <View style={[s.carte, { backgroundColor: '#EEF3FE', borderColor: '#D7E2FA' }]}>
-        <Text style={[s.carteTitre, { color: BLEU }]}>💡 Conseil</Text>
+      <View style={[s.carte, { backgroundColor: Colors.card, borderColor: Colors.hairline }]}>
+        <Text style={[s.carteTitre, { color: Colors.accent }]}>💡 Conseil</Text>
         <Text style={s.bandeauTexte}>
           Préparez-vous à ces périodes en ajustant vos dépenses ou en augmentant vos revenus pour
           maintenir un solde positif.
@@ -546,7 +546,7 @@ export function EcranRecap({
         onPress={onAjuster}
       />
 
-      <View style={[s.carte, { backgroundColor: '#EEF3FE', borderColor: '#D7E2FA', flexDirection: 'row', gap: 10 }]}>
+      <View style={[s.carte, { backgroundColor: Colors.card, borderColor: Colors.hairline, flexDirection: 'row', gap: 10 }]}>
         <Text style={{ fontSize: 16 }}>🎯</Text>
         <Text style={s.bandeauTexte}>
           En améliorant ces 3 indicateurs, vous renforcez votre stabilité financière et sécurisez
@@ -602,7 +602,7 @@ const s = StyleSheet.create({
   ligneSousTitre: { fontSize: 10, color: Colors.inkMuted },
   ligneValeur: { fontSize: Typography.sm, fontWeight: Weight.heavy },
 
-  grandChiffre: { fontSize: 40, fontWeight: '900', color: BLEU, letterSpacing: -1.5, marginTop: -6 },
+  grandChiffre: { fontSize: 40, fontWeight: '900', color: Colors.accent, letterSpacing: -1.5, marginTop: -6 },
   badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: Radius.full },
   badgeTexte: { fontSize: Typography.xs, fontWeight: Weight.heavy },
   centreTexte: { fontSize: Typography.sm, color: Colors.inkSoft, textAlign: 'center' },
@@ -621,7 +621,7 @@ const s = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     paddingVertical: 12,
     alignItems: 'center',
   },
@@ -631,7 +631,7 @@ const s = StyleSheet.create({
   periodeBarre: { width: 4, height: 28, borderRadius: 2 },
   periodeDate: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
   periodeLibelle: { fontSize: 10, color: Colors.inkMuted },
-  periodeMontant: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: ROUGE },
+  periodeMontant: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.negative },
   periodeSous: { fontSize: 9, color: Colors.inkMuted },
 
   surtitreSombre: { fontSize: 9, letterSpacing: 1.4, fontWeight: Weight.heavy, color: 'rgba(255,255,255,0.55)' },
@@ -662,7 +662,7 @@ const s = StyleSheet.create({
 
   pied: { padding: Spacing.md, paddingTop: 0, paddingBottom: 20 },
   bouton: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.lg,
     paddingVertical: 15,
     alignItems: 'center',

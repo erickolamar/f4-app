@@ -1,9 +1,10 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Rapport de respect du planning : ce qui était prévu, ce qui a été dépensé,
  * ce qui était imprévu, et ce que cela change pour la suite.
  */
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
@@ -302,7 +303,7 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     maxHeight: '88%',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
@@ -339,7 +340,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  pastilleActive: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  pastilleActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   pastilleTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
   pastilleTexteActif: { color: Colors.white },
 
@@ -357,7 +358,7 @@ const s = StyleSheet.create({
   respectSous: { fontSize: 10, color: Colors.inkMuted },
 
   carte: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,

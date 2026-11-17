@@ -1,0 +1,38 @@
+[
+  {
+    "file": "src/store/useAppStore.ts",
+    "sha256": "8b067fefaaaf3ca4666986cf7f8d7126b7ce420e7ca55944372d0343df753f7a"
+  },
+  {
+    "file": "src/utils/finance.ts",
+    "sha256": "78d73b6e7f5f3bcdfdeb49e1acf9ea192067babae1ae8b91231f2404d4f77015"
+  },
+  {
+    "file": "src/domain/charges.ts",
+    "sha256": "cc278c77c548fe27c311314c1060b8342efbe4390741a79eedb561d0a915c292"
+  },
+  {
+    "file": "src/domain/diagnostic.ts",
+    "sha256": "2bd2c19be075dcf122da77e1b034c64085a79fb83ad9d00e27f35e04886cdbe7"
+  },
+  {
+    "file": "src/domain/impayes.ts",
+    "sha256": "7042df2656c47269aa45dacb6cd1027bafd86a47fe368964300c972a80eb047f"
+  },
+  {
+    "file": "src/domain/periode.ts",
+    "sha256": "2326a4564ce1b8fb94334417f5973873b27e7193ee9fbf9f2d67700977736875"
+  },
+  {
+    "file": "src/domain/rapport.ts",
+    "sha256": "cd37add1cf4b476e9be6b0a4f80713d0633c1a946eec77b71622f157dbc1ae25"
+  },
+  {
+    "file": "src/components/suiviEngine.ts",
+    "sha256": "a223915ca17e4908f8db2a0032d06023e21709752d6d7626f9237ab9c97868f6"
+  },
+  {
+    "file": "src/components/SuiviTypes.ts",
+    "sha256": "f92e4cceb46a44e29d9d3d870cea76b6a3a65069a23549ccd73c4313bed2d2ba"
+  }
+]

@@ -1,0 +1,107 @@
+{
+  "checks": [
+    {
+      "name": "Focus mobile et absence de débordement",
+      "pass": true,
+      "detail": {
+        "width": 390,
+        "doc": 390,
+        "body": 390,
+        "shell": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "top": 0,
+          "right": 390,
+          "bottom": 844,
+          "left": 0
+        }
+      }
+    },
+    {
+      "name": "Solde interrogeable : contenu et boucle clavier",
+      "pass": true,
+      "detail": "Solde disponible\n✕\n0\nFCFA\nC'est l'argent réellement disponible aujourd'hui. Il ne dit pas si vous tiendrez : c'est la projection qui répond à cette question.\nProjection du solde sur 60 jours\n11-17\n01-16\nSolde minimum projeté\n0 FCFA\nHorizon de tenue\n17 févr. 2027\nIndice de sécurité\n0.0 %\nMettre à jour mon solde"
+    },
+    {
+      "name": "Échap ferme la fiche",
+      "pass": true
+    },
+    {
+      "name": "Commande explicite de plein écran système",
+      "pass": true,
+      "detail": {
+        "fullscreenSystemeActif": true
+      }
+    },
+    {
+      "name": "Plan et options : fenêtres F4 conservées",
+      "pass": true,
+      "detail": "Options du plan\nGérer mes charges et mes revenus\nDéclaration, périodicités, échéances\nÉcarts non justifiés\nSe traitent lors d'un rapprochement de solde\nFermer"
+    },
+    {
+      "name": "Saisie plein écran et clavier numérique F4",
+      "pass": true,
+      "detail": "F4\nDessinons le futur de vos finances.\n\nTenir jusqu'au 17 févr. 2027\nMarge fragile\n0 FCFA\nSOLDE ACTUEL\n0 FCFA\nPRÉVU À GÉRER\n0 / 0 FCFA\nSolde prévu fin de journée 0 FCFA · tu tiens jusqu'au 17 févr. 2027\nPLAN\nMon plan\nCe qui est prévu : ajoutez, ajustez ou retirez une dépense du plan.\nPrévu\n0 FCFA\nAujourd'hui\nSemaine\nMois\nPériode\n—\nAucune autre dépense\nAjoutez une dépense avec la saisie ci-dessous.\nVoir le rapport de la période\n⋯ Plus d'options\n＋\nAjouter une dépense\n‹\nISF: +0%\nSolde : 0\nJD : —\nJour\nSemaine\nMois\n|0,00\nDernières transactions\nAujourd'hui\n0\nAucune transaction aujourd'hui.\n🔍\n1\n2\n3\n—\n4\n5\n6\n+\n7\n8\n9\n00\nSuivant\n0\n00\nValider"
+    },
+    {
+      "name": "Retour de la saisie vers Focus",
+      "pass": true
+    },
+    {
+      "name": "Suivi, Rapports et Réglages restent accessibles",
+      "pass": true
+    },
+    {
+      "name": "Persistance locale après rechargement",
+      "pass": true
+    },
+    {
+      "name": "Focus 820",
+      "pass": true,
+      "detail": {
+        "width": 820,
+        "height": 1180,
+        "doc": 820
+      }
+    },
+    {
+      "name": "Focus 1440",
+      "pass": true,
+      "detail": {
+        "width": 1440,
+        "height": 900,
+        "doc": 1440
+      }
+    },
+    {
+      "name": "JYO Lecture : comparaison aux mêmes dimensions",
+      "pass": true,
+      "detail": {
+        "url": "https://arcanum-recits.clark-banaken.chatgpt.site/",
+        "text": "Aller au contenu\nJYO\nIci, on va plus loin...\nPartager JYO · Offrir\nNOUVEAUTÉS\nTechniques de production de rapport\n\nArnaud BANAKEN\n\nCe support permet de reviser le cours fait, afin de mieux s‘en souvenir\n\n1 / 5\nⅡ\nVos prochaines découvertes\nVoir tout →\nLecture\nTechniques de production de rapport\n\nArnaud BANAKEN\n\nDébut gratuit\n0 %\nLecture\nBIBLE\n\nArnaud BANAKEN\n\nDébut gratuit\n0 %\nLecture\nFoi et finances : L’argent attire l’argent ?\n\nArnaud BANAKEN\n\nDébut gratuit\n0 %\nLecture\nL‘art de l‘amour 1: La preuve par l‘autre v1\n\nArnaud BANAKEN\n\n★ 5.0 · 1 avis\nDébut gratuit\n0 %\nLecture\nLa mort en face\n\nArnaud BANAKEN\n\n★ 5.0 · 1 avis\nDébut gratuit\n0 %\nLecture\nVidéo\nLes Disparus du dimanche 1\n\nArnaud BANAKEN\n\nDébut gratuit\n0 %\nJYO\nIci, on va plus loin...\n\nDes œuvres à lire, écouter et regarder.\n\n© 2026 · Arnaud Banaken\nAccueil\nDécouvrir\nBibliothèque\nCommunauté\nProfil"
+      }
+    },
+    {
+      "name": "Rapprochement positif justifié et enregistré une seule fois",
+      "pass": true,
+      "detail": {
+        "solde": 100000,
+        "entrees": 1,
+        "journal": 2
+      }
+    },
+    {
+      "name": "Annulation du rapprochement : aucun changement du stockage",
+      "pass": true
+    },
+    {
+      "name": "Rechargement : solde, entrée et journal conservés",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "note": "Les assertions d’écriture ont été corrigées pour cibler RapprochementSolde, le formulaire effectivement utilisé par F4, puis exécutées avec succès.",
+  "fixture": "Session de test isolée, données créées par les formulaires F4 ; aucune donnée de l’utilisateur modifiée."
+}

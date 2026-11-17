@@ -149,7 +149,7 @@ const s = StyleSheet.create({
   titre: { fontSize: 22, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.5 },
 
   carte: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -188,7 +188,7 @@ const s = StyleSheet.create({
     marginTop: 1,
   },
   radioActif: { borderColor: Colors.accent },
-  radioPoint: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.accent },
+  radioPoint: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.darkSoft },
   choixTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
   choixSous: { fontSize: 10, color: Colors.inkMuted, lineHeight: 14 },
 

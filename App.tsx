@@ -1,3 +1,5 @@
+import JyoFrame from './src/jyo/JyoFrame';
+import JyoHeader from './src/jyo/JyoHeader';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, SafeAreaView,
@@ -65,7 +67,7 @@ function SplashScreen({ onDone }: { onDone: () => void }) {
         </Animated.View>
         <Text style={sp.logoNum}>4</Text>
       </View>
-      <Text style={sp.tagline}>Dessinez le futur de vos finances</Text>
+      <Text style={sp.tagline}>Dessinons le futur de vos finances.</Text>
       <View style={sp.bars}>
         {barScale.map((anim, i) => (
           <Animated.View key={i} style={[sp.bar, { transform: [{ scaleY: anim }] }]} />
@@ -104,7 +106,7 @@ function TabBar({ active, onChange, onSuiviPress }: {
     if (phase === 'suivi') {
       return (
         <View style={[tb.centerIconWrap, tb.centerIconDefault]}>
-          <Icone nom="ajouter" taille={28} couleur={Colors.white} />
+          <Icone nom="ajouter" taille={28} couleur={Colors.dark} />
         </View>
       );
     }
@@ -139,6 +141,9 @@ function TabBar({ active, onChange, onSuiviPress }: {
               isCenter && tb.centerTab,
             ]}
             activeOpacity={0.7}
+            accessibilityRole="tab"
+            accessibilityLabel={isCenter ? 'Saisir une opération' : p.label}
+            accessibilityState={{ selected: isActive }}
           >
             {isCenter ? (
               // Suivi avec icône "+" au centre (fond bleu)
@@ -161,16 +166,8 @@ function TabBar({ active, onChange, onSuiviPress }: {
 
 // ─── TopBar ───────────────────────────────────────────────────────────────────
 
-function TopBar({ onLogo }: { onLogo?: () => void }) {
-  return (
-    <View style={s.topBar}>
-      <TouchableOpacity onPress={onLogo} accessibilityLabel="Accueil général">
-        <View style={s.logo}>
-          <Text style={s.logoText}>F4</Text>
-        </View>
-      </TouchableOpacity>
-    </View>
-  );
+function TopBar({ onLogo, onSettings }: { onLogo?: () => void; onSettings?: () => void }) {
+ return <JyoHeader onLogo={onLogo} onSettings={onSettings} />;
 }
 
 // ─── AppContent ───────────────────────────────────────────────────────────────
@@ -258,8 +255,8 @@ function AppContent() {
   // ── Parcours guidé (remplace l'ancien onboarding) ──
   if (appState === 'parcours') {
     return (
-      <View style={{ flex: 1, backgroundColor: Colors.white, paddingTop: insets.top }}>
-        <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
+      <View style={{ flex: 1, backgroundColor: Colors.canvas, paddingTop: insets.top }}>
+        <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
         <ParcoursScreen onTermine={handleParcoursDone} />
       </View>
     );
@@ -268,7 +265,7 @@ function AppContent() {
   // ── Main ──
   return (
     <View style={[s.safe, { paddingTop: insets.top }, grand && { flexDirection: 'row' }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
+      <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
 
       {grand ? (
         <Sidebar large={large} active={phase === 'reglages' ? 'home' : phase} onChange={setPhase} onSuiviPress={handleSuiviPress} />
@@ -276,7 +273,7 @@ function AppContent() {
 
       <View style={{ flex: 1, minWidth: 0, alignItems: grand ? 'center' : 'stretch' }}>
         <View style={{ width: '100%', maxWidth: grand ? 1180 : undefined, flex: 1 }}>
-          <TopBar onLogo={() => setPhase('accueil')} />
+          <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} />
           <ObjectifPermanent />
           <View style={{ flex: 1 }}>{renderScreen()}</View>
 
@@ -360,7 +357,7 @@ const sb = StyleSheet.create({
   bar: {
     borderRightWidth: 1,
     borderRightColor: Colors.hairline,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.canvas,
     paddingTop: 14,
     paddingHorizontal: 10,
     gap: 18,
@@ -382,7 +379,7 @@ const sb = StyleSheet.create({
     borderRadius: 12,
   },
   itemActif: { backgroundColor: Colors.accentSoft },
-  itemAjout: { backgroundColor: Colors.accent, marginBottom: 6 },
+  itemAjout: { backgroundColor: Colors.darkSoft, marginBottom: 6 },
   label: { fontSize: 13, fontWeight: '600', color: Colors.inkSoft },
   labelActif: { color: Colors.accent, fontWeight: '800' },
 });
@@ -392,7 +389,7 @@ const sb = StyleSheet.create({
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AppContent />
+      <JyoFrame><AppContent /></JyoFrame>
     </SafeAreaProvider>
   );
 }
@@ -432,19 +429,19 @@ const sp = StyleSheet.create({
     flexDirection: 'row', gap: 8, alignItems: 'flex-end',
     height: 40, position: 'absolute', bottom: 60,
   },
-  bar: { width: 8, height: 36, backgroundColor: Colors.white, borderRadius: 4, opacity: 0.85 },
+  bar: { width: 8, height: 36, backgroundColor: Colors.canvas, borderRadius: 4, opacity: 0.85 },
 });
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.white },
+  safe: { flex: 1, backgroundColor: Colors.canvas },
   topBar: {
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: Spacing.md, paddingVertical: 10,
     borderBottomWidth: 1, borderBottomColor: Colors.gray200,
-    gap: 10, backgroundColor: Colors.white,
+    gap: 10, backgroundColor: Colors.canvas,
   },
   logo: {
-    width: 32, height: 32, backgroundColor: Colors.black,
+    width: 32, height: 32, backgroundColor: Colors.darkSoft,
     borderRadius: 8, alignItems: 'center', justifyContent: 'center',
   },
   logoText: { color: Colors.white, fontSize: Typography.sm, fontWeight: '900' },
@@ -455,7 +452,7 @@ const s = StyleSheet.create({
 const tb = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.canvas,
     borderTopWidth: 1,
     borderTopColor: Colors.hairline,
     shadowColor: '#0F172A',
@@ -530,7 +527,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.canvas,
     zIndex: 999,
   },
 });

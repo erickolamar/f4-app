@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Verification and package artifacts
+.recette/
+*.git.bundle

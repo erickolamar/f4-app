@@ -82,7 +82,7 @@ const kp = StyleSheet.create({
   },
   keyOperator: { backgroundColor: Colors.gray200 },
   keyAction: { backgroundColor: Colors.gray100 },
-  keyValidate: { backgroundColor: Colors.blue },
+  keyValidate: { backgroundColor: Colors.darkSoft },
   keyValidateDisabled: { backgroundColor: Colors.gray200 },
   keyText: { fontSize: Typography.lg, fontWeight: '700', color: Colors.black },
   keyTextOperator: { color: Colors.gray600 },

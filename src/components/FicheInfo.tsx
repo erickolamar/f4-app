@@ -1,3 +1,4 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Fiche d'explication — « tout chiffre doit pouvoir être interrogé ».
  *
@@ -5,7 +6,7 @@
  * et les actions possibles. Aucune valeur affichée ne doit rester muette.
  */
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
@@ -159,7 +160,7 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     maxHeight: '85%',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
@@ -207,7 +208,7 @@ const s = StyleSheet.create({
   courbeLegendeTexte: { fontSize: 9, color: Colors.inkMuted },
 
   bouton: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.lg,
     paddingVertical: 14,
     alignItems: 'center',
@@ -219,7 +220,7 @@ const s = StyleSheet.create({
     borderColor: Colors.hairline,
     paddingVertical: 13,
     alignItems: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   boutonSecondaireTexte: { color: Colors.inkSoft, fontSize: Typography.sm, fontWeight: Weight.strong },
 });

@@ -1,3 +1,4 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Parcours guidé F4 : de la consultation au plan d'ajustement.
  *
@@ -18,7 +19,6 @@ import {
   Alert,
   Animated,
   Easing,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -589,7 +589,7 @@ function EtapePeriode({
             style={[c.segment, mode === 'mobile' && c.segmentActif]}
           >
             <Text style={[c.segmentTexte, mode === 'mobile' && c.segmentTexteActif]}>Mobile</Text>
-            <Text style={[c.segmentNote, mode === 'mobile' && { color: '#fff' }]}>
+            <Text style={[c.segmentNote, mode === 'mobile' && { color: Colors.white }]}>
               Toujours à partir d'aujourd'hui
             </Text>
           </TouchableOpacity>
@@ -598,7 +598,7 @@ function EtapePeriode({
             style={[c.segment, mode === 'fixe' && c.segmentActif]}
           >
             <Text style={[c.segmentTexte, mode === 'fixe' && c.segmentTexteActif]}>Fixe</Text>
-            <Text style={[c.segmentNote, mode === 'fixe' && { color: '#fff' }]}>Dates précises</Text>
+            <Text style={[c.segmentNote, mode === 'fixe' && { color: Colors.white }]}>Dates précises</Text>
           </TouchableOpacity>
         </View>
 
@@ -1072,7 +1072,7 @@ function Delta({
       <View style={c.deltaValeurs}>
         <Text style={c.deltaAvant}>{avant}</Text>
         <Text style={c.deltaFleche}>→</Text>
-        <Text style={[c.deltaApres, { color: meilleur ? '#4ADE80' : '#F87171' }]}>{apres}</Text>
+        <Text style={[c.deltaApres, { color: meilleur ? Colors.positive : Colors.negative }]}>{apres}</Text>
       </View>
     </View>
   );
@@ -1871,7 +1871,7 @@ const c = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.gray200,
   },
@@ -1928,7 +1928,7 @@ const c = StyleSheet.create({
   apercu: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: DARK,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.xl,
     padding: Spacing.lg,
     ...Shadow.card,
@@ -1960,7 +1960,7 @@ const c = StyleSheet.create({
     paddingVertical: 12,
     fontSize: Typography.base,
     color: Colors.black,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   aide: { fontSize: Typography.xs, color: Colors.gray500, lineHeight: 17 },
 
@@ -2009,7 +2009,7 @@ const c = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2037,7 +2037,7 @@ const c = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2048,7 +2048,7 @@ const c = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Radius.full,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
@@ -2057,7 +2057,7 @@ const c = StyleSheet.create({
 
   reglageFond: { flex: 1, backgroundColor: 'rgba(11,18,32,0.45)', justifyContent: 'flex-end' },
   reglageCarte: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
@@ -2084,7 +2084,7 @@ const c = StyleSheet.create({
     alignItems: 'center',
     ...Shadow.raised,
   },
-  boutonTexte: { color: Colors.white, fontSize: Typography.base, fontWeight: Weight.strong, letterSpacing: 0.2 },
+  boutonTexte: { color: Colors.dark, fontSize: Typography.base, fontWeight: Weight.strong, letterSpacing: 0.2 },
 
   actionsSecondaires: {
     flexDirection: 'row',
@@ -2106,7 +2106,7 @@ const c = StyleSheet.create({
 
   triplet: {
     flexDirection: 'row',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.gray200,
@@ -2122,22 +2122,22 @@ const c = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: Radius.full,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.gray200,
   },
-  ongletActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  ongletActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   ongletTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray600 },
   ongletTexteActif: { color: Colors.white },
   filtre: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: Radius.full,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.gray200,
   },
-  filtreActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  filtreActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   filtreTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray600 },
   filtreTexteActif: { color: Colors.white },
 
@@ -2160,12 +2160,12 @@ const c = StyleSheet.create({
     flex: 1,
     padding: Spacing.md,
     borderRadius: Radius.lg,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderWidth: 1.5,
     borderColor: Colors.gray200,
     gap: 2,
   },
-  segmentActif: { backgroundColor: DARK, borderColor: DARK },
+  segmentActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.hairline },
   segmentTexte: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
   segmentTexteActif: { color: Colors.white },
   segmentNote: { fontSize: 10, color: Colors.gray500 },
@@ -2176,7 +2176,7 @@ const c = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: Colors.gray100,
   },
-  puceActive: { backgroundColor: BLUE },
+  puceActive: { backgroundColor: Colors.darkSoft },
   puceTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray700 },
   puceTexteActif: { color: Colors.white },
 
@@ -2184,7 +2184,7 @@ const c = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: DARK,
+    backgroundColor: Colors.darkSoft,
     gap: 12,
     padding: Spacing.xl,
   },
@@ -2200,7 +2200,7 @@ const c = StyleSheet.create({
   diagnosticTitre: { fontSize: 20, fontWeight: '800', color: Colors.white },
   diagnosticTexte: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)', textAlign: 'center' },
   diagnosticBarres: { flexDirection: 'row', gap: 8, height: 48, alignItems: 'flex-end', marginTop: Spacing.lg },
-  diagnosticBarre: { width: 8, height: 44, borderRadius: 4, backgroundColor: Colors.white, opacity: 0.85 },
+  diagnosticBarre: { width: 8, height: 44, borderRadius: 4, backgroundColor: Colors.card, opacity: 0.85 },
 
   resumeEntete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   resumeLabel: { fontSize: 9, letterSpacing: 1.1, fontWeight: '700', color: Colors.gray500, flex: 1 },
@@ -2230,17 +2230,17 @@ const c = StyleSheet.create({
     borderRadius: Radius.md,
     borderWidth: 1.5,
     borderColor: Colors.gray200,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     gap: 2,
   },
-  objectifActif: { borderColor: BLUE, backgroundColor: '#EEF2FF' },
+  objectifActif: { borderColor: BLUE, backgroundColor: Colors.card },
   objectifTexte: { fontSize: 11, fontWeight: '700', color: Colors.gray700 },
   objectifTexteActif: { color: BLUE },
   objectifNote: { fontSize: 15, fontWeight: '900', color: Colors.gray900 },
   objectifNoteActif: { color: BLUE },
 
   impact: {
-    backgroundColor: DARK,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.xl,
     padding: Spacing.lg,
     gap: Spacing.sm,
@@ -2269,7 +2269,7 @@ const c = StyleSheet.create({
   chevron: { fontSize: 20, color: Colors.gray300, marginLeft: 4 },
 
   table: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.gray200,
@@ -2309,9 +2309,9 @@ const c = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: Colors.gray100,
   },
-  pastilleActive: { backgroundColor: '#DCFCE7' },
+  pastilleActive: { backgroundColor: Colors.positiveSoft },
   pastilleTexte: { fontSize: 10, fontWeight: '700', color: Colors.gray600 },
-  pastilleTexteActif: { color: '#166534' },
+  pastilleTexteActif: { color: Colors.positive },
 
   case: {
     width: 22,
@@ -2322,12 +2322,12 @@ const c = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  caseActive: { backgroundColor: BLUE, borderColor: BLUE },
+  caseActive: { backgroundColor: Colors.darkSoft, borderColor: BLUE },
   caseCoche: { color: Colors.white, fontSize: 13, fontWeight: '900' },
 
   bienvenue: {
     flex: 1,
-    backgroundColor: DARK,
+    backgroundColor: Colors.darkSoft,
     padding: Spacing.xl,
     paddingBottom: 40,
     alignItems: 'center',
@@ -2342,7 +2342,7 @@ const c = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing.lg,
   },
-  bienvenueLogoNum: { color: Colors.white, fontSize: 44, fontWeight: '900' },
+  bienvenueLogoNum: { color: Colors.dark, fontSize: 44, fontWeight: '900' },
   bienvenueTitre: { fontSize: 26, fontWeight: '900', color: Colors.white, marginBottom: 8, textAlign: 'center' },
   bienvenueTexte: {
     fontSize: Typography.base,
@@ -2359,7 +2359,7 @@ const c = StyleSheet.create({
     width: '100%',
     maxWidth: 520,
     alignSelf: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   modalBarre: {
     flexDirection: 'row',
@@ -2369,7 +2369,7 @@ const c = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: Colors.hairline,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   modalBarreTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.inkSoft, letterSpacing: 0.4 },
   modalFermer: {

@@ -1,0 +1,33 @@
+{
+  "archiveStillIdentical": true,
+  "jyo": [
+    {
+      "file": "app/design.css",
+      "originalStillIdentical": true
+    },
+    {
+      "file": "app/jyo.css",
+      "originalStillIdentical": true
+    },
+    {
+      "file": "app/editorial.css",
+      "originalStillIdentical": true
+    },
+    {
+      "file": "app/book-reader.css",
+      "originalStillIdentical": true
+    },
+    {
+      "file": "app/reading-dialog.tsx",
+      "originalStillIdentical": true
+    },
+    {
+      "file": "app/retained-views.tsx",
+      "originalStillIdentical": true
+    },
+    {
+      "file": "app/fast-navigation.ts",
+      "originalStillIdentical": true
+    }
+  ]
+}

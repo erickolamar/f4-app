@@ -1,3 +1,4 @@
+import { Jyo } from '../jyo/tokens';
 /**
  * Jetons de design F4.
  *
@@ -8,56 +9,56 @@
  */
 export const Colors = {
   // Neutres
-  black: '#0B1220',
+  black: Jyo.ink,
   white: '#FFFFFF',
-  gray50: '#F8FAFC',
-  gray100: '#F1F4F9',
-  gray200: '#E4E9F2',
-  gray300: '#CBD3E1',
-  gray400: '#94A0B8',
-  gray500: '#64748B',
-  gray600: '#475569',
-  gray700: '#334155',
-  gray800: '#1E293B',
-  gray900: '#0F172A',
+  gray50: Jyo.canvas,
+  gray100: Jyo.card,
+  gray200: '#263b4c',
+  gray300: '#3e5364',
+  gray400: '#96a7b8',
+  gray500: Jyo.muted,
+  gray600: Jyo.soft,
+  gray700: Jyo.soft,
+  gray800: Jyo.ink,
+  gray900: Jyo.ink,
 
   // Sémantique
-  ink: '#0F172A',
-  inkSoft: '#475569',
-  inkMuted: '#8A97AD',
-  canvas: '#F5F7FB',
-  card: '#FFFFFF',
-  hairline: '#E7EBF3',
+  ink: Jyo.ink,
+  inkSoft: Jyo.soft,
+  inkMuted: Jyo.muted,
+  canvas: Jyo.canvas,
+  card: Jyo.card,
+  hairline: Jyo.line,
 
   // Accent (indigo)
-  accent: '#2F4BD8',
-  accentSoft: '#EEF1FE',
-  accentDark: '#22379F',
+  accent: Jyo.gold,
+  accentSoft: Jyo.goldSoft,
+  accentDark: Jyo.goldBright,
 
   // Indicateurs
-  positive: '#12805C',
-  positiveSoft: '#E6F6F0',
-  caution: '#B4690E',
-  cautionSoft: '#FDF3E3',
-  negative: '#C2334D',
-  negativeSoft: '#FDEDEF',
+  positive: '#69d6a6',
+  positiveSoft: '#12362e',
+  caution: Jyo.gold,
+  cautionSoft: Jyo.goldSoft,
+  negative: '#ff929e',
+  negativeSoft: '#3b202c',
 
   // Surfaces sombres
-  dark: '#0B1220',
-  darkSoft: '#18233A',
+  dark: Jyo.canvas,
+  darkSoft: Jyo.raised,
 
   // Compatibilité écrans historiques
-  border: '#E7EBF3',
-  surface: '#F8FAFC',
-  danger: '#C2334D',
-  warning: '#B4690E',
-  success: '#12805C',
-  blue: '#2F4BD8',
-  blueDark: '#22379F',
-  blueLight: '#EEF1FE',
-  blueMid: '#3B5BE0',
-  headerBg: '#7B1D1D',
-  headerBlue: '#22379F',
+  border: Jyo.line,
+  surface: Jyo.card,
+  danger: '#ff929e',
+  warning: Jyo.gold,
+  success: '#69d6a6',
+  blue: Jyo.gold,
+  blueDark: Jyo.goldBright,
+  blueLight: Jyo.goldSoft,
+  blueMid: Jyo.gold,
+  headerBg: Jyo.header,
+  headerBlue: Jyo.header,
 };
 
 export const Typography = {
@@ -110,14 +111,14 @@ export const Radius = {
 /** Ombres discrètes : contour fin + élévation légère (spec UX : aucune ombre forte). */
 export const Shadow = {
   card: {
-    shadowColor: '#0F172A',
+    shadowColor: '#000000',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
   raised: {
-    shadowColor: '#2F4BD8',
+    shadowColor: '#000000',
     shadowOpacity: 0.16,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

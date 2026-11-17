@@ -221,7 +221,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: Colors.ink,
+    backgroundColor: Colors.darkSoft,
   },
   repereTexte: { color: Colors.white, fontSize: 10, fontWeight: Weight.heavy },
 

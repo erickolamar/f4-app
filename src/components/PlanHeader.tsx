@@ -93,7 +93,7 @@ export default function PlanHeader({ vue = 'jour' }: { vue?: 'jour' | 'semaine' 
 
 const s = StyleSheet.create({
   carte: {
-    backgroundColor: Colors.ink,
+    backgroundColor: Colors.darkSoft,
     paddingHorizontal: Spacing.lg,
     paddingTop: Spacing.md,
     paddingBottom: 12,
@@ -112,7 +112,7 @@ const s = StyleSheet.create({
     alignSelf: 'stretch',
     overflow: 'hidden',
   },
-  barreRemplissage: { height: 4, borderRadius: 2, backgroundColor: '#7FA0FF' },
-  imprevu: { fontSize: 11.5, fontWeight: '800', color: '#FBBF24' },
+  barreRemplissage: { height: 4, borderRadius: 2, backgroundColor: Colors.accentSoft },
+  imprevu: { fontSize: 11.5, fontWeight: '800', color: Colors.caution },
   synthese: { fontSize: 10.5, color: 'rgba(255,255,255,0.62)', lineHeight: 15 },
 });

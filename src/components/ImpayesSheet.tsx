@@ -1,10 +1,11 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Échéances passées sans règlement : l'utilisateur choisit, ligne par ligne,
  * s'il les marque payées, les transforme en dette, ou les ignore.
  * La politique par défaut est réglable pour ne pas répéter le choix.
  */
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { echeancesEchues, type PolitiqueImpayes } from '../domain/impayes';
@@ -167,7 +168,7 @@ const s = StyleSheet.create({
   ancrageBas: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   centreur: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
   feuille: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
@@ -213,7 +214,7 @@ const s = StyleSheet.create({
     marginTop: 1,
   },
   radioActif: { borderColor: Colors.accent },
-  radioPoint: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.accent },
+  radioPoint: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.darkSoft },
   politiqueTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
   politiqueSous: { fontSize: 10, color: Colors.inkMuted, lineHeight: 14 },
   appliquerTous: {
@@ -226,7 +227,7 @@ const s = StyleSheet.create({
   appliquerTousTexte: { fontSize: 11.5, fontWeight: Weight.heavy, color: Colors.accent },
 
   ligne: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,

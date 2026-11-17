@@ -1,3 +1,4 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Composer de saisie rapide, ancré en bas de l'écran de consultation.
  *
@@ -8,7 +9,6 @@
  */
 import React, { useState } from 'react';
 import {
-  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -209,7 +209,7 @@ export default function ComposerRapide({
 
 const s = StyleSheet.create({
   barre: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopWidth: 1,
     borderTopColor: Colors.hairline,
     paddingHorizontal: Spacing.md,
@@ -240,7 +240,7 @@ const s = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -248,7 +248,7 @@ const s = StyleSheet.create({
 
   fond: { flex: 1, backgroundColor: 'rgba(11,18,32,0.45)', justifyContent: 'flex-end' },
   feuille: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
@@ -267,7 +267,7 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     fontSize: Typography.base,
     color: Colors.ink,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   fermer: { alignItems: 'center', paddingTop: 12 },
   fermerTexte: { fontSize: Typography.sm, color: Colors.inkSoft, fontWeight: Weight.strong },

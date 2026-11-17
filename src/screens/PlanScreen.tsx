@@ -1,10 +1,11 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Plan — le plan du jour (et de la semaine, du mois, d'une période).
  * La déclaration des charges et revenus n'est pas un écran quotidien :
  * elle se configure dans les réglages.
  */
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { Icone } from '../components/Icone';
 import PrevuPeriode from '../components/PrevuPeriode';
@@ -86,7 +87,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -103,7 +104,7 @@ const s = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 18,

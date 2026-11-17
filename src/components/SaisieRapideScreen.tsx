@@ -1,7 +1,7 @@
+import Modal from '../jyo/FinancialModal';
 import React, { useMemo, useState, useRef } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Modal,
-} from 'react-native';
+  View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, } from 'react-native';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { useAppStore, ValidationSuivi, Charge } from '../store/useAppStore';
@@ -181,7 +181,7 @@ export default function SaisieRapideScreen({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: Colors.white }}>
+      <View style={{ flex: 1, backgroundColor: Colors.card }}>
 
         {/* Barre du haut : ISF / Solde / cycle */}
         <View style={s.topBar}>
@@ -311,7 +311,7 @@ const s = StyleSheet.create({
   amountBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.blue,
+    backgroundColor: Colors.darkSoft,
     paddingVertical: 18,
     paddingHorizontal: Spacing.lg,
     gap: 14,
@@ -352,7 +352,7 @@ const s = StyleSheet.create({
   pillsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
     width: '31.5%',
-    backgroundColor: Colors.gray900 ?? '#1A1A2E',
+    backgroundColor: Colors.darkSoft ?? Colors.darkSoft,
     borderRadius: Radius.md,
     padding: Spacing.sm,
     flexDirection: 'row',

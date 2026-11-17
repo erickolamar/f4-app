@@ -71,4 +71,20 @@ html = html.replace(/\s*<style id="preview-reset">[\s\S]*?<\/style>/g, "");
 html = html.replace("</head>", `  ${PREVIEW_CSS}\n  </head>`);
 console.log("index.html : reset CSS du body et de #root appliqué (débordement web corrigé).");
 
-fs.writeFileSync(htmlPath, html, "utf8");
+// Reuse the actual JYO cascade in its original order, then the F4 adapter.
+const visualFiles = ['vendor/design.css','vendor/jyo.css','vendor/book-reader.css','vendor/editorial.css','f4.css'];
+fs.mkdirSync(path.join(distDir,'jyo'),{recursive:true});
+for (const name of visualFiles) {
+ const target = name.replace('vendor/','');
+ fs.copyFileSync(path.join(__dirname,'../src/jyo',name),path.join(distDir,'jyo',target));
+}
+html = html.replace(/<link[^>]*data-f4-jyo[^>]*>/g, '');
+html = html.replace('</head>', visualFiles.map(name=>'<link data-f4-jyo rel="stylesheet" href="/jyo/'+name.replace('vendor/','')+'">').join('\n')+'\n</head>');
+html = html.replace(/<title>[^<]*<\/title>/, '<title>F4 — Dessinons le futur de vos finances.</title>');
+html = html.replace(/<html([^>]*)>/, '<html lang="fr">');
+html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">');
+html = html.replace(/<(?:meta|link)[^>]*data-f4-meta[^>]*>/g, '');
+html = html.replace('</head>', '<meta data-f4-meta name="theme-color" content="#03121f"><meta data-f4-meta name="apple-mobile-web-app-capable" content="yes"><meta data-f4-meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link data-f4-meta rel="manifest" href="/manifest.webmanifest"></head>');
+fs.copyFileSync(path.join(__dirname,'../src/jyo/manifest.webmanifest'),path.join(distDir,'manifest.webmanifest'));
+fs.copyFileSync(path.join(__dirname,'../src/jyo/f4-icon.svg'),path.join(distDir,'f4-icon.svg'));
+fs.writeFileSync(htmlPath, html, 'utf8');

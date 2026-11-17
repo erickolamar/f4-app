@@ -1,0 +1,98 @@
+[
+  {
+    "file": "src\\components\\AjustementScreen.tsx",
+    "styles": 7
+  },
+  {
+    "file": "src\\components\\AnalyseScreen.tsx",
+    "styles": 34
+  },
+  {
+    "file": "src\\components\\ComposerPlan.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\ComposerRapide.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\ConsultationScreen.tsx",
+    "styles": 27
+  },
+  {
+    "file": "src\\components\\FicheInfo.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\FinancementSection.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\HomeScreen.tsx",
+    "styles": 60
+  },
+  {
+    "file": "src\\components\\ImpayesSheet.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\NumericKeypad.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\OnboardingScreen.tsx",
+    "styles": 12
+  },
+  {
+    "file": "src\\components\\PlanHeader.tsx",
+    "styles": 2
+  },
+  {
+    "file": "src\\components\\PrevuPeriode.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\Projection.tsx",
+    "styles": 30
+  },
+  {
+    "file": "src\\components\\RapprochementSolde.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\SaisieRapideScreen.tsx",
+    "styles": 1
+  },
+  {
+    "file": "src\\components\\StudioAjustement.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\components\\SuiviScreen.tsx",
+    "styles": 77
+  },
+  {
+    "file": "src\\screens\\ParcoursScreen.tsx",
+    "styles": 13
+  },
+  {
+    "file": "src\\screens\\PilotageScreen.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\screens\\PrevoirScreen.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\screens\\ReglagesScreen.tsx",
+    "styles": 0
+  },
+  {
+    "file": "src\\screens\\resultats\\EcransResultat.tsx",
+    "styles": 22
+  },
+  {
+    "file": "src\\shared\\UI.tsx",
+    "styles": 0
+  }
+]

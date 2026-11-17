@@ -1,7 +1,8 @@
+import Modal from '../jyo/FinancialModal';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, Animated,
-  Dimensions, FlatList, Modal, Pressable, Platform,
+  Dimensions, FlatList, Pressable, Platform,
 } from 'react-native';
 import { parseISO, format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -146,8 +147,8 @@ function ProjectionFinanciereScreen({
       )}
 
       {/* Interprétation */}
-      <Card style={{ backgroundColor: '#FFF9E6', borderLeftWidth: 4, borderLeftColor: '#D97706' }}>
-        <Text style={[pfs.cardTitle, { color: '#D97706' }]}>💡 Interprétation</Text>
+      <Card style={{ backgroundColor: Colors.card, borderLeftWidth: 4, borderLeftColor: Colors.cautionSoft }}>
+        <Text style={[pfs.cardTitle, { color: Colors.caution }]}>💡 Interprétation</Text>
         <Text style={pfs.interpretationText}>
           {isf >= 20
             ? 'Votre projection montre une situation stable. Continuez à suivre vos dépenses et à réduire les charges non essentielles.'
@@ -189,7 +190,7 @@ function JoursDifficlesScreen({
   return (
     <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: 100 }}>
       {/* Header Summary */}
-      <Card style={{ backgroundColor: '#FEE2E2', borderLeftWidth: 4, borderLeftColor: Colors.danger }}>
+      <Card style={{ backgroundColor: Colors.card, borderLeftWidth: 4, borderLeftColor: Colors.danger }}>
         <Text style={[jds.cardTitle, { color: Colors.danger }]}>
           ⚠️ {periodesDifficiles.length} période(s) difficile(s) détectée(s)
         </Text>
@@ -266,7 +267,7 @@ function JoursDifficlesScreen({
       })}
 
       {/* Recommendation */}
-      <Card style={{ backgroundColor: '#DBEAFE', borderLeftWidth: 4, borderLeftColor: Colors.blue }}>
+      <Card style={{ backgroundColor: Colors.accentSoft, borderLeftWidth: 4, borderLeftColor: Colors.blue }}>
         <Text style={[jds.cardTitle, { color: Colors.blue }]}>📊 Recommandations</Text>
         <View style={jds.recommendationList}>
           <Text style={jds.recommendationItem}>
@@ -304,11 +305,11 @@ function IndiceSecuriteScreen({
   const marginePourcent = totalEntrees > 0 ? (marge / totalEntrees) * 100 : 0;
 
   const getISFStatus = (value: number) => {
-    if (value >= 60) return { label: 'Excellent', color: '#10B981', emoji: '🌟' };
-    if (value >= 40) return { label: 'Bon', color: '#059669', emoji: '✅' };
-    if (value >= 20) return { label: 'Acceptable', color: '#F59E0B', emoji: '⚠️' };
-    if (value >= 0) return { label: 'Insuffisant', color: '#DC2626', emoji: '❌' };
-    return { label: 'Critique', color: '#991B1B', emoji: '🚨' };
+    if (value >= 60) return { label: 'Excellent', color: Colors.positive, emoji: '🌟' };
+    if (value >= 40) return { label: 'Bon', color: Colors.positive, emoji: '✅' };
+    if (value >= 20) return { label: 'Acceptable', color: Colors.caution, emoji: '⚠️' };
+    if (value >= 0) return { label: 'Insuffisant', color: Colors.negative, emoji: '❌' };
+    return { label: 'Critique', color: Colors.negative, emoji: '🚨' };
   };
 
   const status = getISFStatus(isf);
@@ -379,7 +380,7 @@ function IndiceSecuriteScreen({
       </Card>
 
       {/* Interprétation */}
-      <Card style={{ backgroundColor: '#F0F9FF', borderLeftWidth: 4, borderLeftColor: status.color }}>
+      <Card style={{ backgroundColor: Colors.card, borderLeftWidth: 4, borderLeftColor: status.color }}>
         <Text style={[iss.cardTitle, { color: status.color }]}>📊 Interprétation</Text>
 
         <Text style={iss.interpretationTitle}>Votre marge de sécurité est {status.label.toLowerCase()}</Text>
@@ -408,11 +409,11 @@ function IndiceSecuriteScreen({
         <Text style={iss.cardTitle}>Échelle d'appréciation</Text>
         <View style={iss.scaleContainer}>
           {[
-            { label: 'Critique', range: '< 0%', color: '#991B1B' },
-            { label: 'Insuffisant', range: '0% - 20%', color: '#DC2626' },
-            { label: 'Acceptable', range: '20% - 40%', color: '#F59E0B' },
-            { label: 'Bon', range: '40% - 60%', color: '#059669' },
-            { label: 'Excellent', range: '> 60%', color: '#10B981' },
+            { label: 'Critique', range: '< 0%', color: Colors.negative },
+            { label: 'Insuffisant', range: '0% - 20%', color: Colors.negative },
+            { label: 'Acceptable', range: '20% - 40%', color: Colors.caution },
+            { label: 'Bon', range: '40% - 60%', color: Colors.positive },
+            { label: 'Excellent', range: '> 60%', color: Colors.positive },
           ].map((item, idx) => (
             <View
               key={idx}
@@ -437,8 +438,8 @@ function IndiceSecuriteScreen({
       </Card>
 
       {/* Conseils */}
-      <Card style={{ backgroundColor: '#F3E8FF', borderLeftWidth: 4, borderLeftColor: '#8B5CF6' }}>
-        <Text style={[iss.cardTitle, { color: '#8B5CF6' }]}>💡 Conseils pour améliorer votre ISF</Text>
+      <Card style={{ backgroundColor: Colors.card, borderLeftWidth: 4, borderLeftColor: Colors.hairline }}>
+        <Text style={[iss.cardTitle, { color: Colors.accent }]}>💡 Conseils pour améliorer votre ISF</Text>
         <View style={iss.adviceList}>
           <Text style={iss.adviceItem}>
             🎯 <Text style={{ fontWeight: '600' }}>Augmentez vos revenus</Text> - Cherchez des sources de revenus supplémentaires
@@ -595,13 +596,13 @@ export function ProjectionNavigator({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: HEADER_COLOR,
+    backgroundColor: Colors.accentSoft,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
     paddingTop: Spacing.lg,
@@ -638,7 +639,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.4)',
   },
   indicatorActive: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   screenContainer: {
     flex: 1,
@@ -661,13 +662,13 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.md,
     borderTopWidth: 1,
     borderTopColor: Colors.gray200,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   navBtn: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
     borderRadius: Radius.md,
-    backgroundColor: HEADER_COLOR,
+    backgroundColor: Colors.accentSoft,
   },
   navBtnDisabled: {
     backgroundColor: Colors.gray300,
@@ -689,7 +690,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.gray300,
   },
   dotActive: {
-    backgroundColor: HEADER_COLOR,
+    backgroundColor: Colors.accentSoft,
   },
 });
 
@@ -698,7 +699,7 @@ const pfs = StyleSheet.create({
   isfContainer: {
     alignItems: 'center',
     paddingVertical: Spacing.lg,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     marginBottom: Spacing.md,
   },
@@ -713,17 +714,17 @@ const pfs = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 4,
-    borderColor: HEADER_COLOR,
+    borderColor: Colors.hairline,
     marginBottom: Spacing.md,
   },
   isfValue: {
     fontSize: 48,
     fontWeight: '900',
-    color: HEADER_COLOR,
+    color: Colors.accent,
   },
   isfStatus: {
     fontSize: Typography.base,
@@ -758,7 +759,7 @@ const pfs = StyleSheet.create({
   },
   summaryItem: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.md,
     padding: Spacing.md,
     alignItems: 'center',
@@ -832,7 +833,7 @@ const pfs = StyleSheet.create({
   },
   alertBox: {
     flexDirection: 'row',
-    backgroundColor: '#FEE2E2',
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     padding: Spacing.md,
     gap: Spacing.md,
@@ -959,7 +960,7 @@ const jds = StyleSheet.create({
   },
   adviceBox: {
     flexDirection: 'row',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: Colors.cautionSoft,
     borderRadius: Radius.md,
     padding: Spacing.md,
     gap: Spacing.sm,
@@ -970,11 +971,11 @@ const jds = StyleSheet.create({
   adviceTitle: {
     fontSize: Typography.sm,
     fontWeight: '700',
-    color: '#D97706',
+    color: Colors.caution,
   },
   adviceText: {
     fontSize: Typography.xs,
-    color: '#D97706',
+    color: Colors.caution,
     marginTop: 4,
     lineHeight: 18,
   },
@@ -1015,7 +1016,7 @@ const iss = StyleSheet.create({
     height: 100,
     borderTopLeftRadius: 100,
     borderTopRightRadius: 100,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: Colors.card,
     position: 'relative',
     overflow: 'hidden',
     marginBottom: Spacing.md,
@@ -1024,7 +1025,7 @@ const iss = StyleSheet.create({
     position: 'absolute',
     width: 3,
     height: 80,
-    backgroundColor: Colors.black,
+    backgroundColor: Colors.darkSoft,
     transformOrigin: '50% 0%',
     bottom: 8,
     marginLeft: -1.5,

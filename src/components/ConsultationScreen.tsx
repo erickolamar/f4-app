@@ -1,7 +1,8 @@
+import Modal from '../jyo/FinancialModal';
 import React, { useState, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  Alert, TextInput, Modal, Pressable, KeyboardAvoidingView, Platform,
+  Alert, TextInput, Pressable, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import {
@@ -337,7 +338,7 @@ function ImpactBanner({ ancien, nouveau, label }: { ancien: number; nouveau: num
     <View style={imp.box}>
       <Text style={imp.title}>Impact de la modification</Text>
       <Text style={imp.line}>{label} : {formatMontant(ancien)} → {formatMontant(nouveau)}</Text>
-      <Text style={[imp.diff, { color: diff < 0 ? '#16A34A' : '#DC2626' }]}>
+      <Text style={[imp.diff, { color: diff < 0 ? Colors.positive : Colors.negative }]}>
         {diff < 0 ? 'Économie estimée ' : 'Surcoût estimé '} {formatMontant(Math.abs(diff))}
       </Text>
     </View>
@@ -394,7 +395,7 @@ function EcheancesEditor({
         />
         <Button label="+ Ajouter ce paiement" onPress={add} variant="outline" />
       </View>
-      <Text style={[ech.resume, reste !== 0 && { color: '#DC2626' }]}>
+      <Text style={[ech.resume, reste !== 0 && { color: Colors.negative }]}>
         Total réparti : {formatMontant(somme)} / {formatMontant(total)}
         {reste !== 0 ? `  (reste ${formatMontant(reste)})` : '  ✓ complet'}
       </Text>
@@ -448,7 +449,7 @@ function TranchesEditor({ tranches, onChange }: { tranches: TrancheHebdo[]; onCh
         </View>
       ))}
       {chevauchement && (
-        <Text style={{ fontSize: 11, color: '#B45309', marginBottom: 6 }}>
+        <Text style={{ fontSize: 11, color: Colors.caution, marginBottom: 6 }}>
           ⚠ Deux tranches couvrent les mêmes jours : leurs montants s'additionneraient.
         </Text>
       )}
@@ -502,7 +503,7 @@ function PeriodesExceptionEditor({
             <Text key={t.id} style={pex.cardLine}>{t.jours} : {formatMontant(t.montant)}</Text>
           ))}
           <TouchableOpacity onPress={() => onRemove(p.id)} style={{ marginTop: 4 }}>
-            <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '600' }}>Supprimer cette exception</Text>
+            <Text style={{ color: Colors.negative, fontSize: 12, fontWeight: '600' }}>Supprimer cette exception</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -544,7 +545,7 @@ function PeriodesExclusionEditor({
             {p.recurrentAnnuel ? ' (chaque année)' : ''}
           </Text>
           <TouchableOpacity onPress={() => onRemove(p.id)} style={{ marginTop: 4 }}>
-            <Text style={{ color: '#DC2626', fontSize: 12, fontWeight: '600' }}>Supprimer cette exclusion</Text>
+            <Text style={{ color: Colors.negative, fontSize: 12, fontWeight: '600' }}>Supprimer cette exclusion</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -1659,7 +1660,7 @@ export default function ConsultationScreen({
         </Text>
 
         <Text style={s.tabAmountLabel}>{currentDisplayLabel}</Text>
-        <Text style={[s.totalAmount, mainTab === 'ENTREES' && { color: '#4ADE80' }]}>
+        <Text style={[s.totalAmount, mainTab === 'ENTREES' && { color: Colors.positive }]}>
           {currentDisplayAmount.toLocaleString('fr-FR')}
         </Text>
         <Text style={s.totalCurrency}>FCFA</Text>
@@ -1724,7 +1725,7 @@ export default function ConsultationScreen({
 
       {/* Lists Rendering */}
       <View style={ordi ? s.zoneDeuxPanneaux : { flex: 1 }}>
-      <ScrollView style={{ flex: 1, backgroundColor: Colors.white }} contentContainerStyle={{ paddingBottom: ordi ? 24 : 120 }}>
+      <ScrollView style={{ flex: 1, backgroundColor: Colors.card }} contentContainerStyle={{ paddingBottom: ordi ? 24 : 120 }}>
 
         {/* RENDER ENTRIES TAB */}
         {mainTab === 'ENTREES' && (
@@ -1915,7 +1916,7 @@ export default function ConsultationScreen({
                         </Text>
                         <Text style={s.itemSub}>{formatDateDisplay(t.date)}{t.commentaire ? ` · ${t.commentaire}` : ''}</Text>
                       </View>
-                      <Text style={[s.itemAmount, { color: t.sens === 'vers_epargne' ? '#16A34A' : '#DC2626' }]}>
+                      <Text style={[s.itemAmount, { color: t.sens === 'vers_epargne' ? Colors.positive : Colors.negative }]}>
                         {t.sens === 'vers_epargne' ? '+' : '-'}{formatMontant(t.montant)}
                       </Text>
                     </View>
@@ -1975,7 +1976,7 @@ export default function ConsultationScreen({
                             { text: 'Annuler' },
                             { text: 'Supprimer', onPress: () => store.deleteInvestissement(inv.id), style: 'destructive' },
                           ])}>
-                            <Text style={{ fontSize: 12, color: '#DC2626' }}>🗑️ Supprimer</Text>
+                            <Text style={{ fontSize: 12, color: Colors.negative }}>🗑️ Supprimer</Text>
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -2003,13 +2004,13 @@ export default function ConsultationScreen({
             <Text style={s.resumeTitre}>RÉSUMÉ</Text>
             <View style={s.resumeLigne}>
               <Text style={s.resumeLabel}>Sorties du mois</Text>
-              <Text style={[s.resumeValeur, { color: '#C2334D' }]}>
+              <Text style={[s.resumeValeur, { color: Colors.negative }]}>
                 {Math.round(totalSorties).toLocaleString('fr-FR')}
               </Text>
             </View>
             <View style={s.resumeLigne}>
               <Text style={s.resumeLabel}>Entrées du mois</Text>
-              <Text style={[s.resumeValeur, { color: '#12805C' }]}>
+              <Text style={[s.resumeValeur, { color: Colors.positive }]}>
                 {Math.round(totalEntrees).toLocaleString('fr-FR')}
               </Text>
             </View>
@@ -2090,7 +2091,7 @@ export default function ConsultationScreen({
 // ---- Styles Configurations ----
 const s = StyleSheet.create({
   header: {
-    backgroundColor: HEADER_COLOR,
+    backgroundColor: Colors.darkSoft,
     paddingHorizontal: Spacing.md,
     paddingTop: 40,
     paddingBottom: 20,
@@ -2107,7 +2108,7 @@ const s = StyleSheet.create({
   resumeCarte: {
     marginHorizontal: Spacing.md,
     marginBottom: Spacing.md,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -2124,7 +2125,7 @@ const s = StyleSheet.create({
     gap: Spacing.md,
     paddingHorizontal: Spacing.lg,
     paddingVertical: 10,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderBottomWidth: 1,
     borderBottomColor: Colors.hairline,
   },
@@ -2147,7 +2148,7 @@ const s = StyleSheet.create({
     fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)', marginTop: 4, lineHeight: 18,
   },
   terminerBtn: {
-    backgroundColor: Colors.blue, paddingHorizontal: 14, paddingVertical: 6, borderRadius: Radius.full,
+    backgroundColor: Colors.darkSoft, paddingHorizontal: 14, paddingVertical: 6, borderRadius: Radius.full,
   },
   terminerText: { color: Colors.white, fontWeight: '700', fontSize: Typography.sm },
   tabAmountLabel: {
@@ -2168,10 +2169,10 @@ const s = StyleSheet.create({
     flexDirection: 'row', backgroundColor: Colors.gray100, borderBottomWidth: 1, borderBottomColor: Colors.gray300,
   },
   mainTabItem: {
-    flex: 1, alignItems: 'center', paddingVertical: 14, backgroundColor: '#F4F4F6',
+    flex: 1, alignItems: 'center', paddingVertical: 14, backgroundColor: Colors.card,
   },
   mainTabItemActive: {
-    backgroundColor: Colors.white, borderBottomWidth: 3, borderBottomColor: Colors.blue,
+    backgroundColor: Colors.card, borderBottomWidth: 3, borderBottomColor: Colors.blue,
   },
   mainTabText: {
     fontSize: 12, fontWeight: '700', color: Colors.gray500, letterSpacing: 0.5,
@@ -2180,14 +2181,14 @@ const s = StyleSheet.create({
     color: Colors.blue,
   },
   tabBar: {
-    flexDirection: 'row', backgroundColor: Colors.white, borderBottomWidth: 1, borderBottomColor: Colors.gray200,
+    flexDirection: 'row', backgroundColor: Colors.card, borderBottomWidth: 1, borderBottomColor: Colors.gray200,
     flexGrow: 0, height: 44,
   },
   tabItem: { alignItems: 'center', justifyContent: 'center', height: 44, paddingHorizontal: 14, position: 'relative' },
   tabText: { fontSize: 10, fontWeight: '600', color: Colors.gray400, letterSpacing: 0.3 },
   tabTextActive: { color: Colors.blue, fontWeight: '700' },
   tabIndicator: {
-    position: 'absolute', bottom: 0, left: '20%', right: '20%', height: 2, backgroundColor: Colors.blue,
+    position: 'absolute', bottom: 0, left: '20%', right: '20%', height: 2, backgroundColor: Colors.darkSoft,
   },
   groupLabel: {
     fontSize: 11, fontWeight: '700', color: Colors.gray400, marginTop: 16, marginBottom: 4, letterSpacing: 1,
@@ -2224,7 +2225,7 @@ const dpf = StyleSheet.create({
 const wpv = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 4 },
   day: { alignItems: 'center', padding: 6, borderRadius: Radius.sm, backgroundColor: Colors.gray100, flex: 1, marginHorizontal: 2 },
-  dayActive: { backgroundColor: '#E0F2FE' },
+  dayActive: { backgroundColor: Colors.card },
   dayLabel: { fontSize: 10, color: Colors.gray400 },
   dayLabelActive: { color: Colors.blue, fontWeight: '700' },
   dayNum: { fontSize: Typography.sm, color: Colors.gray500, marginTop: 2 },
@@ -2265,15 +2266,15 @@ const pex = StyleSheet.create({
 });
 
 const advance = StyleSheet.create({
-  toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#EEF2FF', padding: 12, borderRadius: Radius.md },
+  toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Colors.card, padding: 12, borderRadius: Radius.md },
   toggleText: { fontSize: Typography.sm, fontWeight: '700', color: Colors.blue },
   toggleIcon: { color: Colors.blue, fontWeight: '700' },
 });
 
 const imp = StyleSheet.create({
-  box: { backgroundColor: '#FFFBEB', borderRadius: Radius.md, padding: 10, marginBottom: Spacing.sm, borderWidth: 1, borderColor: '#FDE68A' },
-  title: { fontSize: 11, fontWeight: '700', color: '#92400E', marginBottom: 2 },
-  line: { fontSize: Typography.xs, color: '#78350F' },
+  box: { backgroundColor: Colors.card, borderRadius: Radius.md, padding: 10, marginBottom: Spacing.sm, borderWidth: 1, borderColor: Colors.cautionSoft },
+  title: { fontSize: 11, fontWeight: '700', color: Colors.caution, marginBottom: 2 },
+  line: { fontSize: Typography.xs, color: Colors.caution },
   diff: { fontSize: Typography.xs, fontWeight: '700', marginTop: 2 },
 });
 
@@ -2318,7 +2319,7 @@ const wiz = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     paddingBottom: Spacing.xs,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   dotsRow: { flexDirection: 'row', alignItems: 'flex-start' },
   dotCol: { alignItems: 'center', width: 56 },
@@ -2329,10 +2330,10 @@ const wiz = StyleSheet.create({
     borderWidth: 1.5, borderColor: Colors.gray200,
   },
   dotActive: {
-    backgroundColor: Colors.blue, borderColor: Colors.blue,
+    backgroundColor: Colors.darkSoft, borderColor: Colors.blue,
   },
   dotDone: {
-    backgroundColor: '#DBEAFE', borderColor: Colors.blue,
+    backgroundColor: Colors.accentSoft, borderColor: Colors.blue,
   },
   dotText: { fontSize: 11, fontWeight: '700', color: Colors.gray400 },
   dotTextActive: { color: Colors.blue },
@@ -2343,7 +2344,7 @@ const wiz = StyleSheet.create({
   connector: {
     flex: 1, height: 1.5, backgroundColor: Colors.gray200, marginTop: 13, marginHorizontal: -4,
   },
-  connectorDone: { backgroundColor: Colors.blue },
+  connectorDone: { backgroundColor: Colors.darkSoft },
 
   // ---- Navigation bas de formulaire (Retour / Suivant) ----
   navRow: {
@@ -2360,7 +2361,7 @@ const wiz = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     borderColor: Colors.gray200,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2379,11 +2380,11 @@ const wiz = StyleSheet.create({
     gap: 10,
     paddingVertical: 18,
     borderRadius: 18,
-    backgroundColor: '#1D4ED8',
+    backgroundColor: Colors.accentSoft,
     borderWidth: 1,
-    borderColor: '#3B5FE0',
+    borderColor: Colors.hairline,
     overflow: 'hidden',
-    shadowColor: '#1D4ED8',
+    shadowColor: Colors.accentSoft,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.45,
     shadowRadius: 16,
@@ -2424,10 +2425,10 @@ const wiz = StyleSheet.create({
   recapHeaderMontant: { fontSize: 32, fontWeight: '900', color: Colors.black, letterSpacing: -0.5 },
   recapHeaderSub: { fontSize: Typography.sm, color: Colors.gray400, marginTop: 2, textAlign: 'center' },
   recapBanner: {
-    backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0',
+    backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.positiveSoft,
     borderRadius: Radius.full, paddingHorizontal: 12, paddingVertical: 6, marginTop: 10,
   },
-  recapBannerText: { fontSize: 11, fontWeight: '700', color: '#047857' },
+  recapBannerText: { fontSize: 11, fontWeight: '700', color: Colors.positive },
 
   recapSection: { marginBottom: Spacing.sm },
   recapSectionTitle: {

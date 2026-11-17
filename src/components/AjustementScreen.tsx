@@ -1,5 +1,6 @@
+import Modal from '../jyo/FinancialModal';
 import React, { useState, useMemo } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Platform, Alert, Modal, Pressable, TextInput } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Platform, Alert, Pressable, TextInput } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useAppStore, Charge, EntreeFinanciere } from '../store/useAppStore';
 import { Button, Card, ISFIndicator, SelectPill, Input, Divider, BottomSheet } from '../shared/UI';
@@ -222,7 +223,7 @@ function FicheEditableCard({
               key={i}
               onPress={() => setExpanded(expanded === key ? null : key)}
               activeOpacity={0.7}
-              style={[fe.detailRow, expanded === key && { backgroundColor: '#F0F4FF' }]}
+              style={[fe.detailRow, expanded === key && { backgroundColor: Colors.card }]}
             >
               <View style={{ flex: 1 }}>
                 <Text style={fe.detailLibelle}>
@@ -274,7 +275,7 @@ function DatePickerField({ label, value, onChange }: {
     <View style={{ marginBottom: Spacing.sm }}>
       {label && <Text style={{ fontSize: Typography.sm, fontWeight: '600', color: Colors.gray700, marginBottom: 6 }}>{label}</Text>}
       <TouchableOpacity
-        style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1.5, borderColor: Colors.gray200, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 12, backgroundColor: Colors.white }}
+        style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1.5, borderColor: Colors.gray200, borderRadius: Radius.md, paddingHorizontal: Spacing.md, paddingVertical: 12, backgroundColor: Colors.card }}
         onPress={() => setShow(true)}>
         <Text style={{ fontSize: Typography.base, color: value ? Colors.black : Colors.gray400, flex: 1 }}>
           {value ? format(new Date(value), 'EEEE d MMMM yyyy', { locale: fr }) : 'Choisir une date'}
@@ -445,7 +446,7 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: Colors.white }}>
+    <View style={{ flex: 1, backgroundColor: Colors.card }}>
       <View style={s.header}>
         <TouchableOpacity onPress={onRetour} style={s.backBtn}>
           <Text style={s.backBtnText}>← Analyse</Text>
@@ -490,8 +491,8 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
 
         {/* Conseil */}
         <View style={[s.alertBox, {
-          backgroundColor: ajustIndicateur === 'jours_difficiles' && periodesDifficiles.length > 0 ? '#FFF3CD'
-            : isf < 20 ? '#FFF3CD' : '#DCFCE7',
+          backgroundColor: ajustIndicateur === 'jours_difficiles' && periodesDifficiles.length > 0 ? Colors.cautionSoft
+            : isf < 20 ? Colors.cautionSoft : Colors.positiveSoft,
           borderColor: ajustIndicateur === 'jours_difficiles' && periodesDifficiles.length > 0 ? Colors.warning
             : isf < 20 ? Colors.warning : Colors.success,
           borderWidth: 1,
@@ -654,7 +655,7 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
 }
 
 const s = StyleSheet.create({
-  header: { backgroundColor: HEADER_COLOR, paddingTop: 16, paddingBottom: 20, paddingHorizontal: Spacing.md },
+  header: { backgroundColor: Colors.darkSoft, paddingTop: 16, paddingBottom: 20, paddingHorizontal: Spacing.md },
   backBtn: { marginBottom: 8 },
   backBtnText: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
   headerTitle: { fontSize: Typography['2xl'], fontWeight: '900', color: Colors.white, letterSpacing: -0.5, marginBottom: 4 },
@@ -663,10 +664,10 @@ const s = StyleSheet.create({
   miniStat: { flex: 1, backgroundColor: Colors.gray100, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center' },
   miniStatLabel: { fontSize: Typography.xs, color: Colors.gray500, fontWeight: '700', letterSpacing: 1 },
   miniStatVal: { fontSize: Typography.sm, fontWeight: '800', marginTop: 2 },
-  alertBox: { backgroundColor: '#FFF3CD', borderRadius: Radius.md, padding: Spacing.sm, marginBottom: Spacing.md },
+  alertBox: { backgroundColor: Colors.cautionSoft, borderRadius: Radius.md, padding: Spacing.sm, marginBottom: Spacing.md },
   tabs: { flexDirection: 'row', backgroundColor: Colors.gray100, borderRadius: Radius.md, padding: 4, marginTop: Spacing.md, marginBottom: Spacing.sm },
   tab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: Radius.sm },
-  tabActive: { backgroundColor: Colors.blue },
+  tabActive: { backgroundColor: Colors.darkSoft },
   tabText: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray500 },
   tabTextActive: { color: Colors.white },
   listHint: { fontSize: Typography.xs, color: Colors.gray400, marginBottom: 8, fontStyle: 'italic' },
@@ -710,8 +711,8 @@ const pvrs = StyleSheet.create({
 const ai = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Colors.gray100, padding: Spacing.sm, borderRadius: Radius.md },
   headerTitle: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
-  optBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: Spacing.sm, borderRadius: Radius.md, borderWidth: 1.5, borderColor: Colors.gray200, backgroundColor: Colors.white, marginBottom: 8 },
-  optBtnActive: { borderColor: Colors.blue, backgroundColor: '#EEF6FF' },
+  optBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: Spacing.sm, borderRadius: Radius.md, borderWidth: 1.5, borderColor: Colors.gray200, backgroundColor: Colors.card, marginBottom: 8 },
+  optBtnActive: { borderColor: Colors.blue, backgroundColor: Colors.card },
   optEmoji: { fontSize: 22 },
   optLabel: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
   optDesc: { fontSize: Typography.xs, color: Colors.gray400, marginTop: 2 },

@@ -1,3 +1,4 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Studio de réajustement (spec D03) — ouvert depuis une alerte.
  *
@@ -5,7 +6,7 @@
  * l'utilisateur voit l'ISF et la capacité à tenir simulés, puis applique s'il le veut.
  */
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { construireDiagnostic, evaluerCapaciteATenir, formaterDate } from '../domain/diagnostic';
@@ -212,7 +213,7 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     maxHeight: '86%',
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
@@ -251,7 +252,7 @@ const s = StyleSheet.create({
     borderColor: Colors.hairline,
     alignItems: 'center',
   },
-  pastilleActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  pastilleActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.accent },
   pastilleTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
   pastilleTexteActif: { color: Colors.white },
 
@@ -275,7 +276,7 @@ const s = StyleSheet.create({
   resultatTexte: { fontSize: Typography.xs, color: Colors.accent, fontWeight: Weight.strong, lineHeight: 17 },
 
   principal: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.lg,
     paddingVertical: 14,
     alignItems: 'center',

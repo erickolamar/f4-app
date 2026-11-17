@@ -102,7 +102,7 @@ export default function FinancementSection() {
 
 const s = StyleSheet.create({
   carte: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -143,7 +143,7 @@ const s = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     borderRadius: Radius.md,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
   },
   actionPleineTexte: { fontSize: 11.5, fontWeight: Weight.heavy, color: Colors.white },
 

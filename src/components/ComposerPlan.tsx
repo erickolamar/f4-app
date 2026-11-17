@@ -168,7 +168,7 @@ export default function ComposerPlan() {
 
 const s = StyleSheet.create({
   barre: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopWidth: 1,
     borderTopColor: Colors.hairline,
     paddingHorizontal: Spacing.md,
@@ -186,7 +186,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  modeActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  modeActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   modeTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
   modeTexteActif: { color: Colors.white },
   confirmation: { flex: 1, fontSize: 10, color: Colors.positive, textAlign: 'right' },
@@ -198,7 +198,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 52,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopWidth: 1,
     borderTopColor: Colors.hairline,
   },
@@ -244,7 +244,7 @@ const s = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

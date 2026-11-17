@@ -1,7 +1,8 @@
+import Modal from '../jyo/FinancialModal';
 import React from 'react';
 import {
   View, Text, TouchableOpacity, TextInput, StyleSheet,
-  ActivityIndicator, ViewStyle, TextStyle, Modal, ScrollView, Pressable,
+  ActivityIndicator, ViewStyle, TextStyle, ScrollView, Pressable,
 } from 'react-native';
 import { Colors, Radius, Spacing, Typography } from '../constants/theme';
 
@@ -17,11 +18,11 @@ interface ButtonProps {
 }
 export function Button({ label, onPress, variant = 'primary', size = 'md', disabled, loading, style }: ButtonProps) {
   const bg =
-    variant === 'primary' ? Colors.black :
+    variant === 'primary' ? Colors.accent :
     variant === 'blue' ? Colors.blue :
-    variant === 'danger' ? Colors.danger :
+    variant === 'danger' ? Colors.negativeSoft :
     variant === 'secondary' ? Colors.gray100 : 'transparent';
-  const color = (variant === 'primary' || variant === 'blue' || variant === 'danger') ? Colors.white : Colors.black;
+  const color = (variant === 'primary' || variant === 'blue') ? Colors.dark : variant === 'danger' ? Colors.negative : Colors.ink;
   const borderColor = variant === 'ghost' || variant === 'outline' ? Colors.gray300 : 'transparent';
   const pad = size === 'sm'
     ? { paddingVertical: 8, paddingHorizontal: 16 }
@@ -206,13 +207,13 @@ export function FAB({ onPress }: { onPress: () => void }) {
 const s = StyleSheet.create({
   label: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray700, marginBottom: 6 },
   input: {
-    backgroundColor: Colors.white, borderRadius: Radius.md,
+    backgroundColor: Colors.card, borderRadius: Radius.md,
     paddingHorizontal: Spacing.md, paddingVertical: 12,
     fontSize: Typography.base, color: Colors.black,
     borderWidth: 1.5, borderColor: Colors.gray200,
   },
   card: {
-    backgroundColor: Colors.white, borderRadius: Radius.lg,
+    backgroundColor: Colors.card, borderRadius: Radius.lg,
     padding: Spacing.md, borderWidth: 1, borderColor: Colors.gray200,
     marginBottom: Spacing.sm,
   },
@@ -226,7 +227,7 @@ const s = StyleSheet.create({
   badgeText: { fontSize: Typography.xs, fontWeight: '700', letterSpacing: 0.3 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
-    backgroundColor: Colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    backgroundColor: Colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     padding: Spacing.md, paddingBottom: 40, maxHeight: '90%',
   },
   sheetFull: {
@@ -259,7 +260,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 7, borderRadius: Radius.full,
     backgroundColor: Colors.gray100, borderWidth: 1, borderColor: Colors.gray200,
   },
-  pillActive: { backgroundColor: Colors.black, borderColor: Colors.black },
+  pillActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.black },
   pillText: { fontSize: Typography.sm, fontWeight: '500', color: Colors.gray600 },
   pillTextActive: { color: Colors.white },
   // Toggle (radio style)
@@ -271,13 +272,13 @@ const s = StyleSheet.create({
     borderColor: Colors.gray400, alignItems: 'center', justifyContent: 'center',
   },
   radioCircleActive: { borderColor: Colors.blue },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.blue },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.darkSoft },
   toggleText: { fontSize: Typography.base, color: Colors.gray600, fontWeight: '500' },
   toggleTextActive: { color: Colors.black, fontWeight: '700' },
   // FAB
   fab: {
     width: 56, height: 56, borderRadius: 28,
-    backgroundColor: Colors.blue, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: Colors.darkSoft, alignItems: 'center', justifyContent: 'center',
     shadowColor: Colors.blue, shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4, shadowRadius: 8, elevation: 8,
   },

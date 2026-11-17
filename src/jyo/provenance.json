@@ -1,0 +1,43 @@
+{
+  "source": "C:/Users/arnau/OneDrive/Documents/ChatGPT/ARCANUM/arcanum-app",
+  "commit": null,
+  "files": [
+    {
+      "source": "app/design.css",
+      "target": "src/jyo/vendor/design.css",
+      "sha256": "df3e80c7c321251dd3f942f1364913736f952089898eeb05f4453baeb5226828"
+    },
+    {
+      "source": "app/jyo.css",
+      "target": "src/jyo/vendor/jyo.css",
+      "sha256": "6972c1e86e928f63b2391d681259c250cd73557b904acee40817f9b226082131"
+    },
+    {
+      "source": "app/editorial.css",
+      "target": "src/jyo/vendor/editorial.css",
+      "sha256": "cec2a074009ed68fd6afe93828bbc8cdf51fd75c30f934a0d8e5da60d9eb2f43"
+    },
+    {
+      "source": "app/book-reader.css",
+      "target": "src/jyo/vendor/book-reader.css",
+      "sha256": "045b825ebbb6c259cf83cff981848f057c18f0ad42df031c93ff992f0cb08bf8"
+    },
+    {
+      "source": "app/reading-dialog.tsx",
+      "target": "src/jyo/vendor/reading-dialog.tsx",
+      "sha256": "4d816c0a2bf011055ffe569134b34bcafd5e4790064c17b906e1e738932c8b48"
+    },
+    {
+      "source": "app/retained-views.tsx",
+      "target": "src/jyo/vendor/retained-views.tsx",
+      "sha256": "f788b3606b4b348386597db36335717e6d0d178841466486e08b955f260a1d60"
+    },
+    {
+      "source": "app/fast-navigation.ts",
+      "target": "src/jyo/vendor/fast-navigation.ts",
+      "sha256": "1ae5b03b369a16aeb6752c7e4fde2d6d034666c1683326c15f2643794fe2086f"
+    }
+  ],
+  "note": "Copie du répertoire de travail local ; provenance établie par SHA-256, pas par un commit supposé.",
+  "archiveF4Sha256": "7fca655c2e1dd638bb4d2db56244c4e35f8a9a693aa480dfc3b3f5c95a8ad9cc"
+}

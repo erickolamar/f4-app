@@ -116,7 +116,7 @@ export default function PrevoirScreen() {
                   <Text style={s.legendeTexte}>30 derniers jours</Text>
                 </View>
                 <View style={s.legendeItem}>
-                  <View style={[s.legendeTrait, { backgroundColor: Colors.accent }]} />
+                  <View style={[s.legendeTrait, { backgroundColor: Colors.darkSoft }]} />
                   <Text style={s.legendeTexte}>60 prochains jours</Text>
                 </View>
               </View>
@@ -264,16 +264,16 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: Radius.full,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  segmentActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  segmentActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   segmentTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
   segmentTexteActif: { color: Colors.white },
 
   carte: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -283,7 +283,7 @@ const s = StyleSheet.create({
   },
   cartePetite: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,

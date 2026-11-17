@@ -1,10 +1,11 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Planning des dépenses prévues : filtre jour / semaine / mois / période libre,
  * lignes groupées par libellé, paramétrage en filigrane, et fenêtre d'action
  * (payer ou ajuster) au clic.
  */
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { depensesPrevues, bornesPeriode, type PeriodeVue } from '../domain/periode';
@@ -564,7 +565,7 @@ export default function PrevuPeriode({
 const s = StyleSheet.create({
   zone: { marginHorizontal: Spacing.md, marginTop: Spacing.sm, gap: 8 },
   bloc: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -574,7 +575,7 @@ const s = StyleSheet.create({
     gap: 10,
   },
   carte: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -603,7 +604,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  pastilleActive: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  pastilleActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   pastilleTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
   pastilleTexteActif: { color: Colors.white },
 
@@ -641,7 +642,7 @@ const s = StyleSheet.create({
     gap: 8,
     paddingHorizontal: Spacing.lg,
     paddingVertical: 12,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -681,7 +682,7 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 8,
   },
-  caseActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  caseActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.accent },
   caseCoche: { color: Colors.white, fontSize: 11, fontWeight: '800' },
   infoBouton: {
     width: 18,
@@ -729,7 +730,7 @@ const s = StyleSheet.create({
   ancrageBas: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   centreur: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.lg },
   feuille: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     padding: Spacing.lg,
@@ -751,7 +752,7 @@ const s = StyleSheet.create({
   fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
   principal: {
     marginTop: 4,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.lg,
     paddingVertical: 14,
     alignItems: 'center',

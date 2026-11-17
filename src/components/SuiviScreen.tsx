@@ -1,7 +1,8 @@
+import Modal from '../jyo/FinancialModal';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  TextInput, Modal, Pressable, AppState, Platform,
+  TextInput, Pressable, AppState, Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore, ValidationSuivi } from '../store/useAppStore';
@@ -564,7 +565,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
       <View style={{ alignItems: 'flex-end' }}>
         <Text style={[
           styles.transMontant,
-          t.montant < 0 && { color: RED }
+          t.montant < 0 && { color: Colors.negative }
         ]}>
           {formatPoints(t.montant)}
         </Text>
@@ -572,7 +573,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
           <Text style={styles.transSoldeLabel}>Solde : </Text>
           <Text style={[
             styles.transSoldeValeur,
-            { color: t.soldeApres < 0 ? RED : '#1A1A1A' },
+            { color: t.soldeApres < 0 ? Colors.negative : Colors.ink },
           ]}>
             {t.soldeApres === 0 ? '0' : formatPoints(t.soldeApres)}
           </Text>
@@ -584,6 +585,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <View style={styles.topBar}>
+        {onRetour ? <TouchableOpacity onPress={onRetour} accessibilityRole="button" accessibilityLabel="Fermer la saisie" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 26, color: Colors.ink }}>‹</Text></TouchableOpacity> : null}
         <Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf}%</Text>
         <Text style={styles.solde}>Solde : {formatPoints(store.soldeActuel)}</Text>
         <Text style={styles.jd}>{jd.label}</Text>
@@ -680,7 +682,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
                       </View>
                     ) : null}
                   </View>
-                  <Text style={[styles.pillMontant, negatif && { color: '#F87171' }]}>
+                  <Text style={[styles.pillMontant, negatif && { color: Colors.negative }]}>
                     {negatif ? '-' : ''}{Math.abs(r.montantHabituel).toLocaleString('fr-FR').replace(/\u202F|\u00A0/g, '.')}
                   </Text>
                 </TouchableOpacity>
@@ -809,7 +811,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
                     setSearchText('');
                   }}
                 >
-                  <Text style={[styles.searchResultLabel, { color: BLUE }]}>
+                  <Text style={[styles.searchResultLabel, { color: Colors.accent }]}>
                     + Créer "{searchText.trim()}"
                   </Text>
                 </TouchableOpacity>
@@ -864,7 +866,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
                     <Text
                       style={[
                         styles.capaciteValeur,
-                        { color: alerte.capaciteApres.statut === 'rupture' ? RED : '#15803D' },
+                        { color: alerte.capaciteApres.statut === 'rupture' ? Colors.negative : Colors.positive },
                       ]}
                     >
                       {alerte.capaciteApres.statut === 'rupture'
@@ -1025,7 +1027,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
             <View style={{ alignItems: 'center' }}>
               <Icone nom="succes" taille={34} couleur="#15803D" />
             </View>
-            <Text style={[styles.alertTitleSmall, { color: '#15803D' }]}>Dépense inférieure habituelle</Text>
+            <Text style={[styles.alertTitleSmall, { color: Colors.positive }]}>Dépense inférieure habituelle</Text>
             {alerte.type === 'inferieure' && (
               <>
                 <Text style={styles.alertBody}>
@@ -1055,7 +1057,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.choiceTitle}>
-                      Une dépense <Text style={{ color: '#15803D' }}>exceptionnelle</Text>
+                      Une dépense <Text style={{ color: Colors.positive }}>exceptionnelle</Text>
                     </Text>
                     <Text style={styles.choiceSub}>Vous avez économisé sur cette dépense</Text>
                   </View>
@@ -1077,7 +1079,7 @@ export default function SuiviScreen({ onRetour }: { onRetour?: () => void }) {
                 <Text style={styles.alertBtnConfirmText}>Paiement partiel</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.alertBtnAvance, { backgroundColor: '#15803D' }]}
+                style={[styles.alertBtnAvance, { backgroundColor: Colors.positiveSoft }]}
                 onPress={choisirEconomie}
               >
                 <Text style={styles.alertBtnConfirmText}>Économie</Text>
@@ -1125,7 +1127,7 @@ function KeypadKey({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: Colors.white },
+  root: { flex: 1, backgroundColor: Colors.card },
 
   topBar: {
     flexDirection: 'row',
@@ -1135,37 +1137,37 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 10 : 14,
     paddingBottom: 12,
     marginTop: 4,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
-  isf: { fontSize: 15, fontWeight: '700', color: BLUE_DARK },
-  solde: { fontSize: 19, fontWeight: '800', color: '#1A1A1A' },
-  jd: { fontSize: 14, fontWeight: '600', color: '#5B6B82' },
+  isf: { fontSize: 15, fontWeight: '700', color: Colors.accent },
+  solde: { fontSize: 19, fontWeight: '800', color: Colors.ink },
+  jd: { fontSize: 14, fontWeight: '600', color: Colors.accent },
 
   capaciteBox: {
     width: '100%',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Colors.card,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E4E9F2',
+    borderColor: Colors.hairline,
     padding: 10,
     gap: 4,
     marginTop: 6,
   },
-  capaciteTitre: { fontSize: 9, letterSpacing: 1, fontWeight: '800', color: '#64748B' },
+  capaciteTitre: { fontSize: 9, letterSpacing: 1, fontWeight: '800', color: Colors.accent },
   capaciteLigne: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  capaciteLabel: { fontSize: 12, color: '#475569' },
-  capaciteValeur: { fontSize: 12, fontWeight: '800', color: '#0F172A' },
-  capaciteManque: { fontSize: 11, fontWeight: '700', color: '#C2334D', marginTop: 2 },
-  capaciteNote: { fontSize: 10, color: '#8A97AD' },
-  pisteLien: { fontSize: 12, fontWeight: '700', color: '#2F4BD8', marginTop: 8 },
+  capaciteLabel: { fontSize: 12, color: Colors.accent },
+  capaciteValeur: { fontSize: 12, fontWeight: '800', color: Colors.ink },
+  capaciteManque: { fontSize: 11, fontWeight: '700', color: Colors.negative, marginTop: 2 },
+  capaciteNote: { fontSize: 10, color: Colors.accent },
+  pisteLien: { fontSize: 12, fontWeight: '700', color: Colors.accent, marginTop: 8 },
   pisteBox: {
     width: '100%',
-    backgroundColor: '#EEF1FE',
+    backgroundColor: Colors.card,
     borderRadius: 10,
     padding: 10,
     marginTop: 6,
   },
-  pisteTexte: { fontSize: 11, color: '#334155', lineHeight: 16 },
+  pisteTexte: { fontSize: 11, color: Colors.accent, lineHeight: 16 },
 
   studioBtn: {
     alignSelf: 'center',
@@ -1173,18 +1175,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 999,
-    backgroundColor: '#EEF1FE',
+    backgroundColor: Colors.card,
   },
-  studioBtnTexte: { fontSize: 11.5, fontWeight: '800', color: '#2F4BD8' },
-  pillActive: { borderColor: '#2F4BD8', borderWidth: 1.5, backgroundColor: '#EEF1FE' },
+  studioBtnTexte: { fontSize: 11.5, fontWeight: '800', color: Colors.accent },
+  pillActive: { borderColor: Colors.hairline, borderWidth: 1.5, backgroundColor: Colors.card },
   pillBadge: {
     marginLeft: 4,
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderRadius: 6,
-    backgroundColor: '#2F4BD8',
+    backgroundColor: Colors.accentSoft,
   },
-  pillBadgeTexte: { fontSize: 9, fontWeight: '800', color: '#FFFFFF' },
+  pillBadgeTexte: { fontSize: 9, fontWeight: '800', color: Colors.white },
   lienNeutre: { alignSelf: 'center', marginTop: 10, paddingHorizontal: 8 },
   lienNeutreTexte: {
     fontSize: 10.5,
@@ -1195,38 +1197,38 @@ const styles = StyleSheet.create({
   lienSecondaireTexte: {
     fontSize: 10.5,
     fontWeight: '600',
-    color: '#2F4BD8',
+    color: Colors.accent,
     textAlign: 'center',
     lineHeight: 15,
   },
 
-  qualifBlock: { width: '100%', gap: 6, marginTop: 4 },  qualifTitre: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: '#64748B', marginBottom: 2 },
+  qualifBlock: { width: '100%', gap: 6, marginTop: 4 },  qualifTitre: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: Colors.accent, marginBottom: 2 },
   qualifChoix: {
     borderWidth: 1,
-    borderColor: '#E4E9F2',
+    borderColor: Colors.hairline,
     borderRadius: 10,
     paddingVertical: 9,
     paddingHorizontal: 11,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.card,
   },
-  qualifChoixTitre: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
-  qualifChoixSous: { fontSize: 10.5, color: '#64748B', marginTop: 1, lineHeight: 14 },
+  qualifChoixTitre: { fontSize: 12.5, fontWeight: '800', color: Colors.ink },
+  qualifChoixSous: { fontSize: 10.5, color: Colors.accent, marginTop: 1, lineHeight: 14 },
   planifDates: { flexDirection: 'row', gap: 6, marginTop: 2 },
   planifChip: {
     flex: 1,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#EEF1FE',
+    backgroundColor: Colors.card,
     alignItems: 'center',
   },
-  planifChipTexte: { fontSize: 11, fontWeight: '700', color: '#2F4BD8' },
+  planifChipTexte: { fontSize: 11, fontWeight: '700', color: Colors.accent },
 
   periodeBar: {    flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: Spacing.md,
     paddingBottom: 8,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   periodePill: {
     paddingHorizontal: 12,
@@ -1234,13 +1236,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: Colors.gray100,
   },
-  periodePillActive: { backgroundColor: Colors.ink },
+  periodePillActive: { backgroundColor: Colors.accent },
   periodeTexte: { fontSize: 11, fontWeight: '700', color: Colors.gray600 },
-  periodeTexteActive: { color: Colors.white },
+  periodeTexteActive: { color: Colors.dark },
   periodeBudget: { flex: 1, textAlign: 'right', fontSize: 11, color: Colors.gray500 },
 
   saisieBar: {
-    backgroundColor: BLUE_DARK,
+    backgroundColor: Colors.accentSoft,
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 22,
@@ -1268,13 +1270,13 @@ const styles = StyleSheet.create({
   curseur: { color: 'rgba(255,255,255,0.5)', fontWeight: '300' },
 
   section: { paddingHorizontal: Spacing.md, marginTop: Spacing.md },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: BLUE, marginBottom: 10 },
+  sectionTitle: { fontSize: 15, fontWeight: '700', color: Colors.accent, marginBottom: 10 },
 
   transCard: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#E3E6EB',
+    borderColor: Colors.hairline,
     paddingHorizontal: Spacing.md,
     paddingTop: Spacing.sm,
     paddingBottom: 6,
@@ -1285,17 +1287,17 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     marginBottom: 1,
     borderBottomWidth: 1,
-    borderBottomColor: '#E3E6EB',
+    borderBottomColor: Colors.hairline,
   },
   transHeaderLabel: { 
     fontSize: 13,
     fontWeight: '700', 
-    color: '#1A1A1A' 
+    color: Colors.ink
   },
   transHeaderTotal: { 
     fontSize: 13,
     fontWeight: '800', 
-    color: '#1A1A1A' 
+    color: Colors.ink
   },
 
   transRow: {
@@ -1304,7 +1306,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     paddingVertical: 4,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: Colors.hairline,
   },
   transLibelleLine: { 
     fontSize: 11,
@@ -1313,27 +1315,27 @@ const styles = StyleSheet.create({
   transHeure: { 
     fontSize: 11,
     fontWeight: '700', 
-    color: '#1A1A1A' 
+    color: Colors.ink
   },
   transLibelle: { 
     fontSize: 11,
     fontWeight: '700', 
-    color: '#1A1A1A' 
+    color: Colors.ink
   },
   badgeImprevu: { 
     fontSize: 10,
-    color: '#FF6B35',
+    color: Colors.negative,
   },
   transCategorie: { 
     fontSize: 10,
-    color: '#9AA3AF', 
+    color: Colors.inkSoft,
     marginTop: 0,
     marginLeft: 4,
   },
   transMontant: { 
     fontSize: 11,
     fontWeight: '800', 
-    color: '#1A1A1A' 
+    color: Colors.ink
   },
   transSoldeLine: { 
     fontSize: 10,
@@ -1341,7 +1343,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   transSoldeLabel: { 
-    color: '#9AA3AF', 
+    color: Colors.inkSoft,
     fontWeight: '600',
     fontSize: 10,
   },
@@ -1356,7 +1358,7 @@ const styles = StyleSheet.create({
     paddingBottom: 1
   },
   voirPlusText: { 
-    color: BLUE, 
+    color: Colors.accent,
     fontWeight: '700', 
     fontSize: 11
   },
@@ -1368,7 +1370,7 @@ const styles = StyleSheet.create({
   },
   pill: {
     width: '31%',
-    backgroundColor: BLUE_DARK,
+    backgroundColor: Colors.accentSoft,
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 10,
@@ -1387,7 +1389,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   pillLabel: { 
-    color: Colors.white, 
+    color: Colors.white,
     fontWeight: '600', 
     fontSize: 12,
     textAlign: 'center',
@@ -1403,20 +1405,20 @@ const styles = StyleSheet.create({
     width: '31%',
     minHeight: 60,
     borderRadius: 10,
-    backgroundColor: '#F4F5F7',
+    backgroundColor: Colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillSearchIcon: { fontSize: 20, color: '#9AA3AF' },
+  pillSearchIcon: { fontSize: 20, color: Colors.inkSoft },
   voirPlusPill: {
     width: '100%',
     paddingVertical: 8,
     alignItems: 'center',
   },
-  voirPlusPillText: { color: BLUE, fontWeight: '700', fontSize: 13 },
+  voirPlusPillText: { color: Colors.accent, fontWeight: '700', fontSize: 13 },
 
   keypad: {
-    backgroundColor: KEYPAD_BG,
+    backgroundColor: Colors.card,
     paddingHorizontal: 8,
     paddingVertical: 6,
     paddingTop: 6,
@@ -1429,7 +1431,7 @@ const styles = StyleSheet.create({
 
   suivantBtn: {
     flex: 1,
-    backgroundColor: '#DCE6F2',
+    backgroundColor: Colors.card,
     borderRadius: 6,
     paddingVertical: 6,
     marginHorizontal: 1,
@@ -1437,13 +1439,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   suivantBtnText: { 
-    color: BLUE, 
+    color: Colors.accent,
     fontWeight: '700', 
     fontSize: 13,
   },
   validerBtn: {
     flex: 1,
-    backgroundColor: BLUE,
+    backgroundColor: Colors.accentSoft,
     borderRadius: 6,
     paddingVertical: 6,
     marginHorizontal: 1,
@@ -1451,13 +1453,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   validerBtnText: { 
-    color: Colors.white, 
+    color: Colors.white,
     fontWeight: '800', 
     fontSize: 13,
   },
 
   transactionsModal: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.lg,
     borderTopRightRadius: Radius.lg,
     padding: Spacing.md,
@@ -1470,7 +1472,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: Spacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: '#E3E6EB',
+    borderBottomColor: Colors.hairline,
   },
   modalTitle: {
     fontSize: 16,
@@ -1488,17 +1490,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: Spacing.xs,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: Colors.hairline,
   },
   modalDate: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#1A1A1A',
+    color: Colors.ink,
   },
   modalTotal: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#1A1A1A',
+    color: Colors.ink,
   },
   modalList: {
     flex: 1,
@@ -1511,7 +1513,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end' 
   },
   searchSheet: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.lg,
     borderTopRightRadius: Radius.lg,
     padding: Spacing.md,
@@ -1536,7 +1538,7 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
   },
   alertCard: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     padding: Spacing.lg,
     width: '100%',
@@ -1544,8 +1546,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   alertIcon: { fontSize: 36, marginBottom: Spacing.sm },
-  alertTitle: { fontSize: Typography.lg, fontWeight: '800', color: BLUE, marginBottom: Spacing.md, textAlign: 'center' },
-  alertTitleSmall: { fontSize: Typography.base, fontWeight: '800', color: BLUE, marginBottom: Spacing.md, textAlign: 'center' },
+  alertTitle: { fontSize: Typography.lg, fontWeight: '800', color: Colors.accent, marginBottom: Spacing.md, textAlign: 'center' },
+  alertTitleSmall: { fontSize: Typography.base, fontWeight: '800', color: Colors.accent, marginBottom: Spacing.md, textAlign: 'center' },
   alertBody: { fontSize: Typography.sm, color: Colors.gray700, textAlign: 'center', lineHeight: 20, marginBottom: Spacing.md },
   alertJdBox: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
@@ -1565,8 +1567,8 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: Colors.gray300,
     marginTop: 2,
   },
-  radioOuterActive: { borderColor: BLUE, alignItems: 'center', justifyContent: 'center' },
-  radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: BLUE },
+  radioOuterActive: { borderColor: Colors.hairline, alignItems: 'center', justifyContent: 'center' },
+  radioInner: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.accentSoft },
   choiceTitle: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
   choiceSub: { fontSize: Typography.xs, color: Colors.gray500, marginTop: 1 },
   alertFootnote: { fontSize: Typography.xs, color: Colors.gray500, textAlign: 'center', marginTop: Spacing.sm, lineHeight: 17 },
@@ -1578,7 +1580,7 @@ const styles = StyleSheet.create({
   },
   alertBtnCancelText: { color: Colors.gray600, fontWeight: '700', fontSize: Typography.sm },
   alertBtnConfirm: {
-    flex: 1, backgroundColor: BLUE, borderRadius: Radius.md,
+    flex: 1, backgroundColor: Colors.accentSoft, borderRadius: Radius.md,
     paddingVertical: 12, alignItems: 'center',
   },
   alertBtnConfirmText: { color: Colors.white, fontWeight: '700', fontSize: Typography.sm, textAlign: 'center' },
@@ -1599,11 +1601,11 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: BLUE,
+    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
-    shadowColor: '#000',
+    shadowColor: Colors.darkSoft,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
@@ -1616,11 +1618,11 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: BLUE,
+    backgroundColor: Colors.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
-    shadowColor: '#000',
+    shadowColor: Colors.darkSoft,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
@@ -1636,7 +1638,7 @@ const styles = StyleSheet.create({
 const keypadStyles = StyleSheet.create({
   key: {
     flex: 1,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: 5,
     paddingVertical: 8,
     alignItems: 'center',
@@ -1644,21 +1646,21 @@ const keypadStyles = StyleSheet.create({
     minHeight: 36,
     marginHorizontal: 1,
   },
-  keyDark: { backgroundColor: '#D7DAE0' },
-  keyDisabled: { backgroundColor: KEY_DISABLED_BG },
+  keyDark: { backgroundColor: Colors.card },
+  keyDisabled: { backgroundColor: Colors.card },
   keyText: { 
     fontSize: 16, 
     fontWeight: '500', 
-    color: '#1A1A1A' 
+    color: Colors.ink
   },
   keyTextDark: { 
     fontSize: 16, 
     fontWeight: '400', 
-    color: '#5B6B82' 
+    color: Colors.accent
   },
   keyTextDisabled: { 
     fontSize: 13, 
     fontWeight: '600', 
-    color: '#8B92A0' 
+    color: Colors.inkSoft
   },
 });

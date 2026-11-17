@@ -9,7 +9,7 @@ const fs = require("fs");
 const path = require("path");
 
 const root = path.resolve(__dirname, "..", "dist");
-const port = Number(process.env.PORT || 8080);
+const port = Number(process.argv[2] || process.env.PORT || 8080);
 const host = process.env.HOST || "127.0.0.1";
 
 const MIME = {
@@ -73,3 +73,5 @@ server.on("clientError", (erreur, socket) => {
 server.listen(port, host, () => {
   console.log(`Mini-f4 (web) disponible sur http://${host}:${port}`);
 });
+
+module.exports = server;

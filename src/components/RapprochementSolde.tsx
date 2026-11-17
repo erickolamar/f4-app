@@ -1,3 +1,4 @@
+import Modal from '../jyo/FinancialModal';
 /**
  * Rapprochement de solde (spec S01–S03).
  *
@@ -11,7 +12,6 @@
  */
 import React, { useMemo, useState } from 'react';
 import {
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -397,7 +397,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.lg,
     paddingVertical: 10,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderBottomWidth: 1,
     borderBottomColor: Colors.hairline,
   },
@@ -426,7 +426,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
   titre: { fontSize: 22, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.5, marginTop: -6 },
 
   carte: {
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -444,7 +444,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderRadius: Radius.lg,
     borderWidth: 1.5,
     borderColor: Colors.hairline,
@@ -461,7 +461,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     justifyContent: 'center',
   },
   radioActif: { borderColor: Colors.accent },
-  radioPoint: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.accent },
+  radioPoint: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.darkSoft },
   modeTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
   modeSous: { fontSize: 10, color: Colors.inkMuted },
 
@@ -475,7 +475,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     fontSize: Typography.lg,
     fontWeight: Weight.strong,
     color: Colors.ink,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
 
   segmented: { flexDirection: 'row', gap: 8 },
@@ -485,10 +485,10 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     borderRadius: Radius.md,
     borderWidth: 1,
     borderColor: Colors.hairline,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     alignItems: 'center',
   },
-  segmentActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  segmentActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   segmentTexte: { fontSize: Typography.xs, fontWeight: Weight.strong, color: Colors.inkSoft },
   segmentTexteActif: { color: Colors.white },
 
@@ -515,7 +515,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  typeChipActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  typeChipActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   typeChipTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
   typeChipTexteActif: { color: Colors.white },
 
@@ -537,7 +537,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -545,7 +545,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
 
   pied: { padding: Spacing.lg, paddingTop: 0, paddingBottom: 24 },
   bouton: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.lg,
     paddingVertical: 15,
     alignItems: 'center',

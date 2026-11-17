@@ -1,3 +1,5 @@
+> Migration visuelle JYO : voir [LIRE-AVANT-OUVRIR.md](LIRE-AVANT-OUVRIR.md), [audit](docs/AUDIT-MIGRATION-JYO.md) et [vérifications](docs/VERIFICATION.md). Travail isolé dans la branche migration/f4-jyo-premium.
+
 # Mini-f4 — application de gestion financière personnelle (FCFA)
 
 Application mobile **Expo / React Native** (exportable en web) qui accompagne un utilisateur

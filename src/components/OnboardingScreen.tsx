@@ -1,8 +1,9 @@
+import Modal from '../jyo/FinancialModal';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, ScrollView, StatusBar,
-  Modal, Pressable, Animated, Easing,
+  Pressable, Animated, Easing,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
@@ -199,7 +200,7 @@ function StepSolde({
       )}
       {showDatePicker && Platform.OS === 'ios' && (
         <TouchableOpacity style={m.iosBtn} onPress={() => setShowDatePicker(false)}>
-          <Text style={{ color: GREEN_TEXT, fontWeight: '700' }}>OK</Text>
+          <Text style={{ color: Colors.positive, fontWeight: '700' }}>OK</Text>
         </TouchableOpacity>
       )}
 
@@ -389,23 +390,23 @@ const root = StyleSheet.create({
   footer: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingHorizontal: Spacing.md, paddingVertical: Spacing.md,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderTopWidth: 1, borderTopColor: Colors.gray200,
   },
   footerDark: {
-    backgroundColor: BG_PROFIL,
+    backgroundColor: Colors.darkSoft,
     borderTopColor: 'rgba(255,255,255,0.1)',
   },
   backBtn: { padding: Spacing.sm },
   backText: { fontSize: Typography.base, color: Colors.gray500, fontWeight: '500' },
   nextBtn:  { paddingHorizontal: Spacing.lg, paddingVertical: 12 },
-  nextText: { fontSize: Typography.base, color: GREEN_TEXT, fontWeight: '700' },
+  nextText: { fontSize: Typography.base, color: Colors.positive, fontWeight: '700' },
 });
 
 // Step 0 — fond violet sombre
 const p0 = StyleSheet.create({
   container: {
-    flex: 1, backgroundColor: BG_PROFIL,
+    flex: 1, backgroundColor: Colors.darkSoft,
     justifyContent: 'center',
     minHeight: 500,
   },
@@ -432,7 +433,7 @@ const p0 = StyleSheet.create({
 // Step 1 — fond gris clair
 const p1 = StyleSheet.create({
   container: {
-    flex: 1, backgroundColor: BG_SOLDE,
+    flex: 1, backgroundColor: Colors.card,
     paddingHorizontal: Spacing.md, paddingTop: 200,
     minHeight: 500,
   },
@@ -441,7 +442,7 @@ const p1 = StyleSheet.create({
     textAlign: 'center', marginBottom: Spacing.xl, lineHeight: 22,
   },
   soldeBox: {
-    backgroundColor: Colors.white, borderRadius: Radius.md,
+    backgroundColor: Colors.card, borderRadius: Radius.md,
     paddingHorizontal: Spacing.md, marginBottom: 20,
     borderWidth: 1, borderColor: Colors.gray200,
   },
@@ -450,7 +451,7 @@ const p1 = StyleSheet.create({
     paddingVertical: Spacing.md, textAlign: 'left',
   },
   periodeBtn: {
-    backgroundColor: GREEN_BTN, borderRadius: Radius.md,
+    backgroundColor: Colors.positiveSoft, borderRadius: Radius.md,
     paddingVertical: 16, alignItems: 'center',
     marginBottom: Spacing.md,
   },
@@ -467,7 +468,7 @@ const p1 = StyleSheet.create({
 // Step 2 — header bleu + cards
 const p2 = StyleSheet.create({
   header: {
-    backgroundColor: Colors.blue,
+    backgroundColor: Colors.darkSoft,
     paddingHorizontal: Spacing.md, paddingTop: Spacing.lg, paddingBottom: Spacing.lg,
   },
   headerText: {
@@ -482,7 +483,7 @@ const p2 = StyleSheet.create({
   card: {
     flexDirection: 'row', alignItems: 'center',
     borderWidth: 1, borderColor: Colors.gray200, borderRadius: Radius.lg,
-    padding: Spacing.md, backgroundColor: Colors.white, gap: 12,
+    padding: Spacing.md, backgroundColor: Colors.card, gap: 12,
   },
   cardIcon: {
     width: 40, height: 40, borderRadius: 20,
@@ -499,7 +500,7 @@ const lc = StyleSheet.create({
   wrap: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: BG_PROFIL, zIndex: 99,
+    backgroundColor: Colors.darkSoft, zIndex: 99,
   },
   ring: {
     width: 80, height: 80, borderRadius: 40,
@@ -520,7 +521,7 @@ const m = StyleSheet.create({
   // Sheet radio (Fixe / Mobile)
   sheet: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
-    backgroundColor: Colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    backgroundColor: Colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     padding: Spacing.lg, paddingBottom: 40,
   },
   title: {
@@ -536,30 +537,30 @@ const m = StyleSheet.create({
     borderWidth: 2, borderColor: Colors.gray300,
     alignItems: 'center', justifyContent: 'center',
   },
-  radioActive: { borderColor: GREEN_BTN },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: GREEN_BTN },
+  radioActive: { borderColor: Colors.positiveSoft },
+  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: Colors.positiveSoft },
   optionLabel: { fontSize: Typography.lg, color: Colors.black },
   iosBtn: {
     position: 'absolute', bottom: 0, left: 0, right: 0,
     padding: Spacing.md, alignItems: 'center',
-    backgroundColor: Colors.white, borderTopWidth: 1, borderTopColor: Colors.gray200,
+    backgroundColor: Colors.card, borderTopWidth: 1, borderTopColor: Colors.gray200,
   },
   // Dialog "Nombre de mois"
   dialog: {
     position: 'absolute', top: '30%', left: Spacing.xl, right: Spacing.xl,
-    backgroundColor: Colors.white, borderRadius: Radius.lg,
+    backgroundColor: Colors.card, borderRadius: Radius.lg,
     padding: Spacing.lg, elevation: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+    shadowColor: Colors.darkSoft, shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15, shadowRadius: 12,
   },
   dialogTitle: {
     fontSize: Typography.lg, fontWeight: '800', color: Colors.black, marginBottom: Spacing.md,
   },
   dialogInput: {
-    borderBottomWidth: 2, borderBottomColor: GREEN_BTN,
+    borderBottomWidth: 2, borderBottomColor: Colors.positiveSoft,
     fontSize: Typography.xl, color: Colors.black,
     paddingVertical: 8, marginBottom: Spacing.md,
   },
   dialogBtn: { alignSelf: 'flex-end', paddingVertical: 8, paddingHorizontal: 4 },
-  dialogBtnText: { color: GREEN_TEXT, fontWeight: '800', fontSize: Typography.base, letterSpacing: 1 },
+  dialogBtnText: { color: Colors.positive, fontWeight: '800', fontSize: Typography.base, letterSpacing: 1 },
 });

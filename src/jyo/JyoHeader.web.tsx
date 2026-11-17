@@ -1,0 +1,18 @@
+import React, { useEffect, useState } from 'react';
+import { Icone } from '../components/Icone';
+export default function JyoHeader({ onLogo, onSettings }: { onLogo?:()=>void; onSettings?:()=>void }) {
+ const [fullscreen,setFullscreen]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{const sync=()=>setFullscreen(!!document.fullscreenElement);document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
+ async function toggle() {
+  setMessage('');
+  try { if (document.fullscreenElement) await document.exitFullscreen();
+   else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+   else setMessage('Le plein écran système n’est pas disponible ici. Sur iPhone, ajoutez F4 à l’écran d’accueil pour l’ouvrir sans les barres du navigateur.');
+  } catch { setMessage('Le navigateur a refusé le plein écran. Le mode immersif reste actif.'); }
+ }
+ return <><header className="jyo-header f4-header">
+ <button className="jyo-brand" onClick={onLogo} aria-label="Accueil général F4">F4<span>Dessinons le futur de vos finances.</span></button>
+ <div className="header-tools"><button onClick={toggle} aria-label={fullscreen?'Quitter le plein écran':'Activer le plein écran'} aria-pressed={fullscreen} title={fullscreen?'Quitter le plein écran':'Plein écran'}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5"><path d={fullscreen?'M8 3v5H3m18 0h-5V3M3 16h5v5m8 0v-5h5':'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5'}/></svg></button>
+ <button onClick={onSettings} aria-label="Réglages"><Icone nom="reglage" taille={21} couleur="#f6f5f1"/></button></div>
+ </header>{message&&<div className="f4-fullscreen-message" role="status">{message}<button onClick={()=>setMessage('')} aria-label="Fermer le message">×</button></div>}</>;
+}

@@ -577,7 +577,7 @@ export default function PilotageScreen() {
 
 const s = StyleSheet.create({
   racine: { flex: 1, backgroundColor: Colors.canvas },
-  barre: { backgroundColor: Colors.white, borderBottomWidth: 1, borderBottomColor: Colors.hairline, paddingTop: Spacing.sm },
+  barre: { backgroundColor: Colors.card, borderBottomWidth: 1, borderBottomColor: Colors.hairline, paddingTop: Spacing.sm },
   barreTitre: {
     fontSize: Typography.title,
     fontWeight: Weight.heavy,
@@ -592,7 +592,7 @@ const s = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: Colors.gray100,
   },
-  ongletActif: { backgroundColor: Colors.ink },
+  ongletActif: { backgroundColor: Colors.darkSoft },
   ongletTexte: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.inkSoft },
   ongletTexteActif: { color: Colors.white },
 
@@ -647,7 +647,7 @@ const s = StyleSheet.create({
   montantMoyen: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink },
 
   bouton: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.lg,
     paddingVertical: 15,
     alignItems: 'center',
@@ -660,11 +660,11 @@ const s = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: Colors.hairline,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
   },
   boutonSecondaireTexte: { color: Colors.inkSoft, fontSize: Typography.sm, fontWeight: Weight.strong },
   boutonPetit: {
-    backgroundColor: Colors.accent,
+    backgroundColor: Colors.darkSoft,
     borderRadius: Radius.md,
     paddingHorizontal: 18,
     paddingVertical: 10,
@@ -684,7 +684,7 @@ const s = StyleSheet.create({
     paddingVertical: 11,
     fontSize: Typography.base,
     color: Colors.ink,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     marginBottom: 6,
   },
   champLabel: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.inkSoft },
@@ -694,11 +694,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: Radius.full,
-    backgroundColor: Colors.white,
+    backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  filtreActif: { backgroundColor: Colors.ink, borderColor: Colors.ink },
+  filtreActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
   filtreTexte: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.inkSoft },
   filtreTexteActif: { color: Colors.white },
 

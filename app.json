@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Mini-f4",
+    "name": "F4",
     "slug": "Mini-f4",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/images.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#03121f"
     },
     "ios": {
       "supportsTablet": true
@@ -18,7 +18,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#03121f"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
