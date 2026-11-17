@@ -14,8 +14,14 @@ const home = fs.readFileSync(path.join(root,'src/components/HomeScreen.tsx'),'ut
 assert(!home.includes('[0, 2.1, 5.8, 6.0, 0, 3.2, 0]'), 'Static financial chart must not be displayed');
 const html = fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
 assert(html.includes('type="module"'), 'Expo bundle must load as a module');
+const script = html.match(/<script[^>]*src="([^"]+)"/)[1];
+const code = fs.readFileSync(path.join(root,'dist',script.replace(/^\//,'')),'utf8');
+assert(!code.includes('/assets/node_modules/'), 'Fonts must use public hosting paths');
+const fonts = [...code.matchAll(/\/assets\/fonts\/([^"\s]+\.ttf)/g)];
+assert(fonts.length > 0, 'Expected icon fonts in exported bundle');
+for (const [, name] of fonts) assert(fs.existsSync(path.join(root,'dist/assets/fonts',name)), 'Missing public font: '+name);
 for (const file of ['design.css','jyo.css','book-reader.css','editorial.css','f4.css']) {
  assert(html.includes('/jyo/'+file), 'Missing JYO stylesheet: '+file);
  assert(fs.existsSync(path.join(root,'dist/jyo',file)));
 }
-console.log(`${integrity.length} financial source files unchanged; ${source.files.length} JYO originals unchanged; storage key and web assets verified.`);
+console.log(`${integrity.length} financial source files unchanged; ${source.files.length} JYO originals unchanged; ${fonts.length} public fonts, storage key and web assets verified.`);

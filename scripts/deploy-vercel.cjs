@@ -5,7 +5,8 @@ const path = require("path");
 const crypto = require("crypto");
 
 const token = process.env.VERCEL_TOKEN;
-const projet = process.argv[2] || "mini-f4";
+const projet = process.argv[2] || "f4-jyo-premium";
+const scope = process.env.VERCEL_TEAM_ID ? '?teamId=' + encodeURIComponent(process.env.VERCEL_TEAM_ID) : '';
 const dist = path.join(__dirname, "..", "dist");
 
 if (!token) {
@@ -41,7 +42,7 @@ async function fetchAvecReprise(url, options, essais = 4) {
 
 async function envoyer(fichier) {
   const sha = crypto.createHash("sha1").update(fichier.contenu).digest("hex");
-  const reponse = await fetchAvecReprise("https://api.vercel.com/v2/files", {
+  const reponse = await fetchAvecReprise("https://api.vercel.com/v2/files" + scope, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -66,7 +67,7 @@ async function envoyer(fichier) {
     console.log(`  ✓ ${fichier.nom}`);
   }
 
-  const creation = await fetchAvecReprise("https://api.vercel.com/v13/deployments", {
+  const creation = await fetchAvecReprise("https://api.vercel.com/v13/deployments" + scope, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -89,7 +90,7 @@ async function envoyer(fichier) {
 
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 3000));
-    const etat = await fetch(`https://api.vercel.com/v13/deployments/${deploiement.id}`, {
+    const etat = await fetch(`https://api.vercel.com/v13/deployments/${deploiement.id}${scope}`, {
       headers: { Authorization: `Bearer ${token}` },
     }).then((r) => r.json());
     console.log(`  état : ${etat.readyState}`);

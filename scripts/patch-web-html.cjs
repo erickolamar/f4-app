@@ -11,6 +11,7 @@
  */
 const fs = require("fs");
 const path = require("path");
+const crypto = require('node:crypto');
 
 const distDir = process.argv[2] || path.join(__dirname, "..", "dist");
 const htmlPath = path.join(distDir, "index.html");
@@ -21,6 +22,35 @@ if (!fs.existsSync(htmlPath)) {
 }
 
 let html = fs.readFileSync(htmlPath, "utf8");
+
+// Expose Expo icon fonts as public assets. Hosting can omit node_modules paths.
+// Only generated asset URLs change; the application code stays identical.
+const oldFontPrefix = '/assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/';
+const fontDirectory = path.join(distDir, oldFontPrefix.slice(1));
+if (fs.existsSync(fontDirectory)) {
+  fs.mkdirSync(path.join(distDir, 'assets/fonts'), { recursive: true });
+  for (const name of fs.readdirSync(fontDirectory)) {
+    if (name.endsWith('.ttf')) fs.copyFileSync(path.join(fontDirectory, name), path.join(distDir, 'assets/fonts', name));
+  }
+}
+const scripts = [...html.matchAll(/<script[^>]*src="(\/_expo\/static\/js\/web\/[^"\s]+\.js)"/g)];
+for (const [, source] of scripts) {
+  const file = path.resolve(distDir, '.' + source);
+  const original = fs.readFileSync(file, 'utf8');
+  const patched = original.split(oldFontPrefix).join('/assets/fonts/');
+  if (patched === original) continue;
+  const fingerprint = crypto.createHash('sha256').update(patched).digest('hex').slice(0, 32);
+  const nextSource = source.replace(/-[a-f0-9]+\.js$/, '-' + fingerprint + '.js');
+  fs.writeFileSync(path.resolve(distDir, '.' + nextSource), patched);
+  html = html.split(source).join(nextSource);
+  if (source !== nextSource) fs.unlinkSync(file);
+  const metadata = path.join(distDir, 'metadata.json');
+  if (fs.existsSync(metadata)) {
+    const value = fs.readFileSync(metadata, 'utf8').split(source.slice(1)).join(nextSource.slice(1)).split(oldFontPrefix.slice(1)).join('assets/fonts/');
+    fs.writeFileSync(metadata, value);
+  }
+  console.log('Bundle : chemins publics des polices et empreinte actualisés.');
+}
 
 // 1. Le bundle embarque `import.meta.env` (zustand/middleware) : il doit être
 //    chargé comme module ES, sinon SyntaxError et page blanche.

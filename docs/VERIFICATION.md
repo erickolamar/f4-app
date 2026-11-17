@@ -5,7 +5,7 @@
 - Recette financière fournie : **41 scénarios réussis, 0 échec**.
 - Intégrité : **9 fichiers financiers inchangés octet pour octet**, y compris le store, la projection, les règles de charges, les rapports et le suivi.
 - Provenance : **7 sources JYO originales inchangées** ; source JYO et archive F4 d’origine toujours identiques à leurs empreintes initiales.
-- Export Expo web : réussi. Bundle : index-98171137a65ce598355d76e2be938e6a.js ; 2680660 octets ; SHA-256 986c529fac1dba5b5b2f6633bd0b9c0b91215851c6b41f058c02a9859cd88534.
+- Export Expo web : réussi. Bundle : index-9bf78b863828a27565564900397b9155.js ; 2679311 octets ; SHA-256 9bf78b863828a27565564900397b91554812ae73da009c8416334830d49ceff1.
 - Assemblage HTML/CSS et manifeste : validés par scripts/verify-migration.cjs.
 - **15 contrôles navigateur réussis** ; aucune erreur JavaScript détectée dans ces sessions de recette.
 
@@ -45,3 +45,6 @@ Les vues F4 et JYO restent différentes par leur fonction : aucune couverture, b
 - node scripts/serve-web.cjs 18085
 
 Le dépôt et l’archive contiennent les sources, le build web, la provenance, les preuves et un historique Git exporté. La validation finale sur le téléphone habituel de l’utilisateur reste nécessaire avant d’en faire sa version quotidienne.
+
+## Export pour publication Vercel
+Les 19 références de polices Expo ont été déplacées de /assets/node_modules/ vers /assets/fonts/ après constat d’erreurs 404 sur le premier déploiement. Une comparaison du JavaScript avant/après confirme que seules ces URL ont changé. Le script de vérification contrôle leur présence, et le nom du bundle porte sa nouvelle empreinte. Le moteur financier et les sources JYO restent intacts.
