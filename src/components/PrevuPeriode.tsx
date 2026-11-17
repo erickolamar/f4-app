@@ -4,7 +4,7 @@ import Modal from '../jyo/FinancialModal';
  * lignes groupées par libellé, paramétrage en filigrane, et fenêtre d'action
  * (payer ou ajuster) au clic.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
@@ -16,6 +16,7 @@ import { useAppStore } from '../store/useAppStore';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 import FicheInfo from './FicheInfo';
 import StudioAjustement from './StudioAjustement';
+import type { PeriodePlan } from './PlanHeader';
 
 const VUES: { cle: PeriodeVue; label: string }[] = [
   { cle: 'jour', label: "Aujourd'hui" },
@@ -26,9 +27,15 @@ const VUES: { cle: PeriodeVue; label: string }[] = [
 export default function PrevuPeriode({
   vue: vueControlee,
   onVueChange,
+  compact = false,
+  rapportRequest = 0,
+  onPeriodeChange,
 }: {
   vue?: PeriodeVue;
   onVueChange?: (vue: PeriodeVue) => void;
+  compact?: boolean;
+  rapportRequest?: number;
+  onPeriodeChange?: (periode: PeriodePlan | null) => void;
 } = {}) {
   const store = useAppStore();
   const grand = estGrandEcran(useBreakpoint());
@@ -40,6 +47,7 @@ export default function PrevuPeriode({
   };
   const [tout, setTout] = useState(false);
   const [rapportOuvert, setRapportOuvert] = useState(false);
+  useEffect(() => { if (rapportRequest > 0) setRapportOuvert(true); }, [rapportRequest]);
   const [groupeActif, setGroupeActif] = useState<{
     libelle: string;
     total: number;
@@ -91,6 +99,12 @@ export default function PrevuPeriode({
     }
     return depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date());
   }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins]);
+
+  useEffect(() => {
+    const debut = new Date(du), fin = new Date(au);
+    const valide = liberte && du && au && !Number.isNaN(debut.getTime()) && !Number.isNaN(fin.getTime()) && fin >= debut;
+    onPeriodeChange?.(valide ? { debut, fin, total: prevu.total } : null);
+  }, [liberte, du, au, prevu.total, onPeriodeChange]);
 
   const groupes = useMemo(() => {
     const table = new Map<
@@ -165,14 +179,14 @@ export default function PrevuPeriode({
   };
 
   return (
-    <View style={s.zone}>
-      <View style={s.bloc}>
-      <View style={s.entete}>
+    <View style={[s.zone, compact && s.zoneCompact]}>
+      <View style={compact ? s.filtresCompacts : s.bloc}>
+      {!compact && <View style={s.entete}>
         <Text style={s.titre}>Prévu</Text>
         <Text style={[s.total, { color: prevu.total > 0 ? Colors.ink : Colors.inkMuted }]}>
           {formatMontant(prevu.total)}
         </Text>
-      </View>
+      </View>}
 
       <View style={s.pastilles}>
         {VUES.map((option) => (
@@ -218,11 +232,12 @@ export default function PrevuPeriode({
       ) : null}
       </View>
 
+      <View nativeID={compact ? 'f4-plan-list' : undefined} style={[s.liste, compact && s.listeCompact]}>
       {affiches.length === 0 ? (
-        <View style={s.videBloc}>
-          <View style={s.videCercle}>
+        <View style={[s.videBloc, compact && s.videCompact]}>
+          {!compact && <View style={s.videCercle}>
             <Text style={s.videGlyphe}>—</Text>
-          </View>
+          </View>}
           <Text style={s.videTitre}>Aucune autre dépense</Text>
           <Text style={s.videSous}>Ajoutez une dépense avec la saisie ci-dessous.</Text>
         </View>
@@ -232,8 +247,8 @@ export default function PrevuPeriode({
             const filigrane = parametrage(groupe.chargeId);
             return (
               <TouchableOpacity
-                key={groupe.libelle}
-                style={s.ligne}
+                key={groupe.chargeId ?? groupe.libelle}
+                style={[s.ligne, compact && s.ligneCompact]}
                 activeOpacity={0.8}                onPress={() =>
                   setGroupeActif({
                     libelle: groupe.libelle,
@@ -298,9 +313,9 @@ export default function PrevuPeriode({
         </View>
       ) : null}
 
-      <TouchableOpacity style={s.rapportBtn} onPress={() => setRapportOuvert(true)}>
+      {!compact && <TouchableOpacity style={s.rapportBtn} onPress={() => setRapportOuvert(true)}>
         <Text style={s.rapportBtnTexte}>Voir le rapport de la période</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
 
       {regles.length > 0 ? (
         <View style={{ gap: 4 }}>
@@ -333,6 +348,7 @@ export default function PrevuPeriode({
         </View>
       ) : null}
 
+      </View>
       <FicheInfo
         visible={rapportOuvert}
         onClose={() => setRapportOuvert(false)}
@@ -564,6 +580,12 @@ export default function PrevuPeriode({
 
 const s = StyleSheet.create({
   zone: { marginHorizontal: Spacing.md, marginTop: Spacing.sm, gap: 8 },
+  zoneCompact: { flexGrow: 1, marginTop: 4 },
+  filtresCompacts: { gap: 8, paddingVertical: 4 },
+  liste: { gap: 8 },
+  listeCompact: { flexGrow: 1, minHeight: 180, borderWidth: 1, borderColor: Colors.hairline, borderRadius: Radius.lg, overflow: 'hidden', paddingBottom: 8 },
+  ligneCompact: { borderWidth: 0, borderBottomWidth: 1, borderRadius: 0, backgroundColor: 'transparent', paddingHorizontal: Spacing.md },
+  videCompact: { alignItems: 'flex-start', paddingHorizontal: Spacing.md, paddingVertical: 18 },
   bloc: {
     backgroundColor: Colors.card,
     borderRadius: Radius.lg,

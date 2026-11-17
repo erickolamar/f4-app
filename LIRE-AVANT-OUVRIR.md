@@ -12,7 +12,7 @@ F4 conserve ses fenêtres, son Focus et ses fonctionnalités. Les détails chiff
 Le projet fourni ne contient pas les données enregistrées dans votre navigateur sur les sites F4 existants. Elles n’ont été ni modifiées ni effacées. Cette copie locale utilise son propre stockage. La clé F4 reste miniF4-storage-v2 pour conserver la compatibilité lors d’un éventuel remplacement sur la même origine. Il n’existe pas de synchronisation entre appareils dans l’archive.
 
 ## Développement
-- Branche : migration/f4-jyo-premium ; référence intacte : f4-original.
+- Branche actuelle : optimisation/plan-compact ; base : migration/f4-jyo-premium ; référence intacte : f4-original.
 - Dépendances : pnpm install --frozen-lockfile --node-linker=hoisted --store-dir=node_modules/.cache/pnpm-store --package-import-method=copy
 - Contrôle des types : pnpm typecheck
 - Recette financière : pnpm recette

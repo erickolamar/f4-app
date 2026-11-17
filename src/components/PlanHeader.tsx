@@ -3,27 +3,27 @@
  * imprévu, et la phrase qui dit si le plan tient.
  */
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Spacing, Typography, Weight } from '../constants/theme';
-import { evaluerCapaciteATenir, formaterDate } from '../domain/diagnostic';
 import { depensesPrevues, bornesPeriode } from '../domain/periode';
 import { formatMontant } from '../utils/finance';
 import { useAppStore } from '../store/useAppStore';
 
-const isoAujourdhui = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
+export type PeriodePlan = { debut: Date; fin: Date; total: number };
 
-export default function PlanHeader({ vue = 'jour' }: { vue?: 'jour' | 'semaine' | 'mois' }) {
+export default function PlanHeader({ vue = 'jour', periodeLibre, onOptions }: {
+  vue?: 'jour' | 'semaine' | 'mois';
+  periodeLibre?: PeriodePlan | null;
+  onOptions?: () => void;
+}) {
   const store = useAppStore();
 
   const donnees = useMemo(() => {
     const aujourdhui = new Date();
-    const prevu = depensesPrevues(store.charges, store.engagements, store.besoins, vue, aujourdhui).total;
+    const prevu = periodeLibre?.total ?? depensesPrevues(store.charges, store.engagements, store.besoins, vue, aujourdhui).total;
 
-    const bornes = bornesPeriode(vue, aujourdhui);
+    const bornes = periodeLibre ?? bornesPeriode(vue, aujourdhui);
     const isoDe = (date: Date) =>
       `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     const dateDebut = isoDe(bornes.debut);
@@ -37,56 +37,41 @@ export default function PlanHeader({ vue = 'jour' }: { vue?: 'jour' | 'semaine' 
       .filter((validation) => validation.imprévu)
       .reduce((somme, validation) => somme + validation.montantReel, 0);
 
-    const capacite = evaluerCapaciteATenir({
-      charges: store.charges,
-      entrees: store.entrees,
-      engagements: store.engagements,
-      besoins: store.besoins,
-      investissements: store.investissements,
-      epargnesRegulieres: store.epargnesRegulieres,
-      soldeInitial: store.soldeActuel,
-    });
-
     return {
       prevu,
       paye,
       imprevu,
       finDeJournee: store.soldeActuel - Math.max(0, prevu - paye),
-      capacite,
     };
-  }, [store, vue]);
+  }, [store, vue, periodeLibre]);
 
   const avancement = donnees.prevu > 0 ? Math.min(1, donnees.paye / donnees.prevu) : 0;
 
   return (
-    <View style={s.carte}>
+    <View style={s.carte} nativeID="f4-plan-summary">
       <View style={s.haut}>
         <View style={{ flex: 1 }}>
           <Text style={s.cle}>SOLDE ACTUEL</Text>
           <Text style={s.solde}>{formatMontant(store.soldeActuel)}</Text>
         </View>
 
-        <View style={s.droite}>
-          <Text style={s.cleDroite}>PRÉVU À GÉRER</Text>
-          <Text style={s.progression}>
-            {Math.round(donnees.paye).toLocaleString('fr-FR')} / {Math.round(donnees.prevu).toLocaleString('fr-FR')} FCFA
-          </Text>
-          <View style={s.barre}>
-            <View style={[s.barreRemplissage, { width: `${Math.round(avancement * 100)}%` }]} />
-          </View>
-        </View>
+        <TouchableOpacity onPress={onOptions} style={s.options} accessibilityRole="button" accessibilityLabel="Options du plan">
+          <Text style={s.optionsTexte}>⋯</Text>
+        </TouchableOpacity>
       </View>
+
+      <View style={s.mesures}>
+        <View style={s.mesure}><Text style={s.libelle}>Prévu</Text><Text style={s.valeur} nativeID="f4-plan-prevu">{formatMontant(donnees.prevu)}</Text></View>
+        <View style={s.mesure}><Text style={s.libelle}>Payé</Text><Text style={s.valeur}>{formatMontant(donnees.paye)}</Text></View>
+        <View style={s.mesure}><Text style={s.libelle}>Reste</Text><Text style={[s.valeur, { color: Colors.accent }]}>{formatMontant(Math.max(0, donnees.prevu - donnees.paye))}</Text></View>
+      </View>
+      {donnees.prevu > 0 ? <View style={s.barre}><View style={[s.barreRemplissage, { width: `${Math.round(avancement * 100)}%` }]} /></View> : null}
 
       {donnees.imprevu > 0 ? (
         <Text style={s.imprevu}>Imprévu {formatMontant(donnees.imprevu)}</Text>
       ) : null}
 
-      <Text style={s.synthese}>
-        Solde prévu fin de journée {formatMontant(donnees.finDeJournee)} ·{' '}
-        {donnees.capacite.statut === 'rupture'
-          ? `risque le ${formaterDate(donnees.capacite.dateRisqueISO || '')}`
-          : `tu tiens jusqu'au ${formaterDate(donnees.capacite.horizonISO)}`}
-      </Text>
+      {donnees.prevu > 0 || donnees.paye > 0 ? <Text style={s.synthese}>Solde après la période : {formatMontant(donnees.finDeJournee)}</Text> : null}
     </View>
   );
 }
@@ -94,17 +79,20 @@ export default function PlanHeader({ vue = 'jour' }: { vue?: 'jour' | 'semaine' 
 const s = StyleSheet.create({
   carte: {
     backgroundColor: Colors.darkSoft,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-    paddingBottom: 12,
-    gap: 6,
+    paddingHorizontal: Spacing.md,
+    paddingTop: 4,
+    paddingBottom: 8,
+    gap: 4,
   },
-  haut: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  cle: { fontSize: 10, letterSpacing: 1.1, fontWeight: Weight.heavy, color: 'rgba(255,255,255,0.55)' },
-  solde: { fontSize: 30, fontWeight: '900', color: Colors.white, letterSpacing: -1, marginTop: 1 },
-  droite: { flex: 1, alignItems: 'flex-end', gap: 3 },
-  cleDroite: { fontSize: 9, letterSpacing: 1, fontWeight: Weight.heavy, color: 'rgba(255,255,255,0.55)' },
-  progression: { fontSize: 13, fontWeight: '800', color: Colors.white },
+  haut: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cle: { fontSize: 9, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkSoft },
+  solde: { fontSize: 23, fontWeight: '800', color: Colors.white, letterSpacing: -0.5 },
+  options: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  optionsTexte: { fontSize: 27, color: Colors.inkSoft },
+  mesures: { flexDirection: 'row', gap: 12 },
+  mesure: { flex: 1, minWidth: 0, gap: 1 },
+  libelle: { fontSize: 11, color: Colors.inkSoft },
+  valeur: { fontSize: 14, fontWeight: Weight.heavy, color: Colors.ink },
   barre: {
     height: 4,
     borderRadius: 2,
@@ -112,7 +100,7 @@ const s = StyleSheet.create({
     alignSelf: 'stretch',
     overflow: 'hidden',
   },
-  barreRemplissage: { height: 4, borderRadius: 2, backgroundColor: Colors.accentSoft },
+  barreRemplissage: { height: 4, borderRadius: 2, backgroundColor: Colors.accent },
   imprevu: { fontSize: 11.5, fontWeight: '800', color: Colors.caution },
-  synthese: { fontSize: 10.5, color: 'rgba(255,255,255,0.62)', lineHeight: 15 },
+  synthese: { fontSize: 10.5, color: Colors.inkSoft, lineHeight: 15 },
 });

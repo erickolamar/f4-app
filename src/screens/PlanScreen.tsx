@@ -6,44 +6,44 @@ import Modal from '../jyo/FinancialModal';
  */
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
-import { Icone } from '../components/Icone';
+import { Colors, Spacing, Weight } from '../constants/theme';
 import PrevuPeriode from '../components/PrevuPeriode';
 import ComposerPlan from '../components/ComposerPlan';
-import PlanHeader from '../components/PlanHeader';
+import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
 export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<'jour' | 'semaine' | 'mois'>('jour');
   const [menuOuvert, setMenuOuvert] = useState(false);
+  const [rapportRequest, setRapportRequest] = useState(0);
+  const [periodeLibre, setPeriodeLibre] = useState<PeriodePlan | null>(null);
 
   return (
     <View style={s.racine}>
-    <PlanHeader vue={vue} />
+    <PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)} />
     <ScrollView
+      nativeID="f4-plan-scroll"
       style={{ flex: 1 }}
       contentContainerStyle={[s.contenu, grand && s.contenuLarge]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={s.entete}>
-        <Text style={s.surtitre}>PLAN</Text>
-        <Text style={s.titre}>Mon plan</Text>
-        <Text style={s.sousTitre}>
-          Ce qui est prévu : ajoutez, ajustez ou retirez une dépense du plan.
-        </Text>
-      </View>
-
-      <PrevuPeriode vue={vue} onVueChange={setVue} />
-
-      <TouchableOpacity style={s.menuLigne} onPress={() => setMenuOuvert(true)} activeOpacity={0.85}>
-        <Text style={s.menuTexte}>⋯ Plus d'options</Text>
-      </TouchableOpacity>
-
+      <PrevuPeriode
+        compact
+        vue={vue}
+        onVueChange={(valeur) => { setVue(valeur); setPeriodeLibre(null); }}
+        onPeriodeChange={setPeriodeLibre}
+        rapportRequest={rapportRequest}
+      />
+    </ScrollView>
       <Modal visible={menuOuvert} transparent animationType="slide" onRequestClose={() => setMenuOuvert(false)}>
         <Pressable style={s.fond} onPress={() => setMenuOuvert(false)} />
         <View style={s.feuille}>
           <Text style={s.feuilleTitre}>Options du plan</Text>
+          <TouchableOpacity style={s.option} onPress={() => { setMenuOuvert(false); setRapportRequest(value => value + 1); }}>
+            <Text style={s.optionTitre}>Rapport de la période</Text>
+            <Text style={s.optionSous}>Détail des montants et des occurrences</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={s.option}
             onPress={() => {
@@ -65,8 +65,6 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
           </TouchableOpacity>
         </View>
       </Modal>
-    </ScrollView>
-
     <ComposerPlan />
     </View>
   );
@@ -74,30 +72,8 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
 
 const s = StyleSheet.create({
   racine: { flex: 1, backgroundColor: Colors.canvas },
-  contenu: { paddingBottom: 32, gap: Spacing.sm },
+  contenu: { flexGrow: 1, paddingBottom: Spacing.sm },
   contenuLarge: { maxWidth: 900, width: '100%', alignSelf: 'center' },
-  entete: { paddingHorizontal: Spacing.md, paddingTop: Spacing.md, gap: 2 },
-  surtitre: { fontSize: 9, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
-  titre: { fontSize: 22, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.5 },
-  sousTitre: { fontSize: Typography.xs, color: Colors.inkSoft, lineHeight: 17 },
-
-  gerer: {
-    marginHorizontal: Spacing.md,
-    marginTop: Spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: Colors.card,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.hairline,
-    padding: Spacing.md,
-    ...Shadow.card,
-  },
-  gererTitre: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink },
-  gererSous: { fontSize: 10, color: Colors.inkMuted, marginTop: 1 },
-  menuLigne: { alignItems: 'center', paddingVertical: 14 },
-  menuTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkMuted },
   fond: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,18,32,0.45)' },
   feuille: {
     position: 'absolute',
