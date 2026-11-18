@@ -115,6 +115,21 @@
     {
       "name": "M12 Rechargement conserve les données et la copie antérieure de sécurité",
       "pass": true
+    },
+    {
+      "name": "M13 Calculateur : aperçu partiel cohérent, pas de dette ni économie artificielle",
+      "pass": true
+    },
+    {
+      "name": "M14 Saisie rapide : contraste réel et cible tactile du signe Ajouter",
+      "pass": true,
+      "detail": {
+        "color": "rgb(3, 18, 31)",
+        "background": "rgb(241, 199, 119)",
+        "w": 48,
+        "h": 48,
+        "ratio": 11.868259768719613
+      }
     }
   ],
   "errors": [],

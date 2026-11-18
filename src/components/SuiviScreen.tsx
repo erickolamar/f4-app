@@ -158,24 +158,6 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
    * parallèle ici : l'ISF affiché est celui de la projection, et le « après » d'une
    * dépense s'obtient en réduisant le solde initial.
    */
-  const isfAvecSolde = (soldeInitial: number) => {
-    const debut = new Date(TODAY_DATE);
-    const fin = new Date(TODAY_DATE);
-    fin.setDate(fin.getDate() + 30);
-    return construireDiagnostic(
-      {
-        charges: store.charges,
-        entrees: store.entrees,
-        engagements: store.engagements,
-        besoins: store.besoins,
-        investissements: store.investissements,
-        epargnesRegulieres: store.epargnesRegulieres,
-        soldeInitial,
-       programmes: store.programmes },
-      debut,
-      fin,
-    ).isf;
-  };
 
   const isf = resultats.diagnostic.isf;
   const jd = {label:resultats.tenue.dateRisqueISO?'Risque le '+formaterDate(resultats.tenue.dateRisqueISO):'Aucun jour difficile projeté'};
@@ -380,19 +362,10 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
 
     // Dépense nettement inférieure à l'habitude : paiement partiel ou économie réelle.
     if (montantHabituel > 0 && montant < montantHabituel * 0.9) {
-      const validationsSimulees: ValidationSuivi[] = [
-        ...store.validations,
-        {
-          id: 'sim-inf', date: TODAY, chargeId: chargeId ?? 'partiel-sim',
-          libelle, montantPrevu: montantHabituel, montantReel: montant, imprévu: false,
-        },
-      ];
-      const isfApres = isfAvecSolde(store.soldeActuel - montant);
-      const jdApres = calculerJourDisette({
-        soldeActuel: store.soldeActuel - montant,
-        validations: validationsSimulees,
-        today: TODAY_DATE,
-      });
+      const source=chargeId?enumererEcheances(store,TODAY,TODAY).find(e=>e.source.id===chargeId&&e.reste>0)?.source:undefined;
+      const impact=simulerCommande(store,{id:'simulation-partiel',type:'payer',libelle,montant,dateISO:TODAY,source},resultats.finISO);
+      const isfApres=impact.apres.diagnostic.isf;
+      const jdApres={label:impact.apres.tenue.dateRisqueISO?'Risque le '+formaterDate(impact.apres.tenue.dateRisqueISO):'Aucun jour difficile projeté'};
 
       setAlerte({
         type: 'inferieure',
@@ -531,11 +504,11 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   return (
     <SafeAreaView nativeID="f4-saisie" style={styles.root} edges={['top', 'bottom']}>
       {confirmation}
-      <View style={styles.topBar}>
+      <View testID="f4-saisie-status" style={styles.topBar}>
         {onRetour ? <TouchableOpacity onPress={onRetour} accessibilityRole="button" accessibilityLabel="Fermer la saisie" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 26, color: Colors.ink }}>‹</Text></TouchableOpacity> : null}
-        <Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf}%</Text>
+        <Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf.toFixed(1)}%</Text>
         <Text style={styles.solde}>Solde : {formatPoints(store.soldeActuel)}</Text>
-        <Text style={styles.jd}>{jd.label}</Text>
+        <Text accessibilityLabel={jd.label} style={styles.jd}>{resultats.tenue.dateRisqueISO?'Risque le '+formaterDate(resultats.tenue.dateRisqueISO):'JD : aucun'}</Text>
       </View>
 
       <View style={styles.periodeBar}>
@@ -828,8 +801,8 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
                   ) : null}
                   <Text style={styles.capaciteNote}>
                     Indice de sécurité : {alerte.isfAvant >= 0 ? '+' : ''}
-                    {alerte.isfAvant}% → {alerte.isfApres >= 0 ? '+' : ''}
-                    {alerte.isfApres}%
+                    {alerte.isfAvant.toFixed(1)}% → {alerte.isfApres >= 0 ? '+' : ''}
+                    {alerte.isfApres.toFixed(1)}%
                   </Text>
                 </View>
 
@@ -990,8 +963,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
                   <View style={{ flex: 1 }}>
                     <Text style={styles.choiceTitle}>Un paiement partiel</Text>
                     <Text style={styles.choiceSub}>
-                      Le reste ({formatMontant(alerte.montantHabituel - alerte.montant)}) sera payé plus tard —
-                      enregistré automatiquement dans les engagements
+                      Le reste demeure dû sur cette échéance. Aucune dette supplémentaire n’est créée.
                     </Text>
                   </View>
                 </View>
@@ -1002,16 +974,16 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.choiceTitle}>
-                      Une dépense <Text style={{ color: Colors.positive }}>exceptionnelle</Text>
+                      Un reste <Text style={{ color: Colors.positive }}>définitivement non dû</Text>
                     </Text>
-                    <Text style={styles.choiceSub}>Vous avez économisé sur cette dépense</Text>
+                    <Text style={styles.choiceSub}>Une économie sera confirmée uniquement si vous choisissez « Économie ».</Text>
                   </View>
                 </View>
 
                 <Text style={styles.alertFootnote}>
-                  Votre indice de sécurité passerait de {alerte.isfAvant >= 0 ? '+' : ''}
-                  {alerte.isfAvant}% à {alerte.isfApres >= 0 ? '+' : ''}
-                  {alerte.isfApres}%, et votre solde s'étendrait jusqu'au {alerte.jdApresLabel}.
+                  Simulation pour un paiement partiel : ISF {alerte.isfAvant >= 0 ? '+' : ''}
+                  {alerte.isfAvant.toFixed(1)}% à {alerte.isfApres >= 0 ? '+' : ''}
+                  {alerte.isfApres.toFixed(1)}% · {alerte.jdApresLabel}.
                 </Text>
               </>
             )}
