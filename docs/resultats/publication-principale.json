@@ -1,0 +1,16 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app",
+  "deploymentId": "dpl_4WwDfSN7MtgdiNAqcibUUc61i8Mr",
+  "sourceCommit": "709f98972dae6fe39f0d5f5682cfcfab5d9189aa",
+  "checks": [
+    "HTML 200 et bundle identique au build local vérifié",
+    "Police des icônes accessible en HTTP 200 et identique au fichier local",
+    "Feuilles JYO et manifeste identiques au build local",
+    "Direction Accompagné et contraste du bouton principal vérifiés",
+    "Ouverture publiée, Focus, fiche du solde et Plan fonctionnels",
+    "Bibliothèque Mini-F4 disponible sans données financières fictives initiales"
+  ],
+  "errors": [],
+  "bundleSha256": "afc2a4be32f18aaada331cc3e190a1e14543e01a548b45e851f01bbafc8f504e",
+  "verifiedAt": "2026-11-18T17:50:40.176Z"
+}

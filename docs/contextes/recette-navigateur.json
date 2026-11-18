@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:18085/",
+  "url": "https://f4-jyo-premium.vercel.app/",
   "fixture": "Navigateur isolé : données de recette uniquement, aucun solde utilisateur modifié.",
   "checks": [
     {
