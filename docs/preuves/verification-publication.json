@@ -1,0 +1,14 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app",
+  "deploymentId": "dpl_4k3fSCEwrXg6v6LL6DNePC3uCUjY",
+  "checks": [
+    "HTML 200 et bundle identique au build local vérifié",
+    "Police des icônes accessible en HTTP 200 et identique au fichier local",
+    "Feuilles JYO et manifeste identiques au build local",
+    "Direction Accompagné et contraste du bouton principal vérifiés",
+    "Ouverture publiée, Focus, fiche du solde et Plan fonctionnels"
+  ],
+  "errors": [],
+  "bundleSha256": "29e4a2772dfab0249fa14c402931a8351f49e342dea626ef6404d2d49443b407",
+  "verifiedAt": "2026-11-18T04:24:54.900Z"
+}
