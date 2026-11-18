@@ -327,7 +327,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
         details={[
           { label: mini?'Enveloppe fixée':'Entrées prévues', valeur: formatMontant(dm?.budgetMini??totalEntrees), couleur: '#12805C' },
           { label: mini?'Dépenses réalisées':'Sorties prévues', valeur: formatMontant(dm?.depensesMini??totalSorties), couleur: '#C2334D' },
-          { label: 'Solde projeté au terme de l’horizon', valeur: formatMontant(capacite.soldeMin) },
+          { label: 'Minimum jusqu’au '+formaterDate(capacite.horizonISO), valeur: formatMontant(capacite.soldeMin) },
         ]}
       />
 
