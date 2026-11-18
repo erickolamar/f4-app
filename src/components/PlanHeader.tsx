@@ -1,109 +1,39 @@
-/**
- * Bandeau de contexte du plan (fixe) : solde réel, progression du jour,
- * imprévu, et la phrase qui dit si le plan tient.
- */
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-
-import { Colors, Radius, Spacing, Typography, Weight } from '../constants/theme';
-import { depensesPrevues, bornesPeriode } from '../domain/periode';
-import { formatMontant } from '../utils/finance';
+/** Bandeau du plan : valeurs interrogeables, échéances et couverture réelle. */
+import React,{useState} from 'react';
+import {StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {Colors,Spacing,Weight} from '../constants/theme';
+import {bornesPeriode,depensesPrevues} from '../domain/periode';
+import {enumererEcheances} from '../domain/echeances';
+import {jourISO} from '../programmes/finance';
+import {formatMontant} from '../utils/finance';
 import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
-
-export type PeriodePlan = { debut: Date; fin: Date; total: number };
-
-export default function PlanHeader({ vue = 'jour', periodeLibre, onOptions }: {
-  vue?: 'jour' | 'semaine' | 'mois';
-  periodeLibre?: PeriodePlan | null;
-  onOptions?: () => void;
-}) {
-  const store = useAppStore();
-
-  const donnees = useMemo(() => {
-    const aujourdhui = new Date();
-    const prevu = periodeLibre?.total ?? store.previsionsMini?.(vue,aujourdhui).total??depensesPrevues(store.charges, store.engagements, store.besoins, vue, aujourdhui, store.programmes).total;
-
-    const bornes = periodeLibre ?? bornesPeriode(vue, aujourdhui);
-    const isoDe = (date: Date) =>
-      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    const dateDebut = isoDe(bornes.debut);
-    const dateFin = isoDe(bornes.fin);
-
-    const validationsPeriode = store.validations.filter(
-      (validation) => validation.date >= dateDebut && validation.date <= dateFin,
-    );
-    const paye = validationsPeriode.reduce((somme, validation) => somme + validation.montantReel, 0);
-    const imprevu = validationsPeriode
-      .filter((validation) => validation.imprévu)
-      .reduce((somme, validation) => somme + validation.montantReel, 0);
-
-    const payePlanifie=validationsPeriode.filter(v=>!v.imprévu).reduce((n,v)=>n+v.montantReel,0);
-    return {
-      prevu:store.contexteMini?prevu+payePlanifie:prevu,
-      paye,
-      payePlanifie,
-      restant:store.contexteMini?prevu:Math.max(0,prevu-paye),
-      imprevu,
-      finDeJournee: store.soldeActuel - (store.contexteMini?prevu:Math.max(0, prevu - paye)),
-    };
-  }, [store, vue, periodeLibre]);
-
-  const avancement = donnees.prevu > 0 ? Math.min(1, (store.contexteMini?donnees.payePlanifie:donnees.paye) / donnees.prevu) : 0;
-
-  return (
-    <View style={s.carte} nativeID="f4-plan-summary">
-      <View style={s.haut}>
-        <View style={{ flex: 1 }}>
-          <Text style={s.cle}>SOLDE ACTUEL</Text>
-          <Text style={s.solde}>{formatMontant(store.soldeActuel)}</Text>
-        </View>
-
-        <TouchableOpacity onPress={onOptions} style={s.options} accessibilityRole="button" accessibilityLabel="Options du plan">
-          <Text style={s.optionsTexte}>⋯</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={s.mesures}>
-        <View style={s.mesure}><Text style={s.libelle}>Prévu</Text><Text style={s.valeur} nativeID="f4-plan-prevu">{formatMontant(donnees.prevu)}</Text></View>
-        <View style={s.mesure}><Text style={s.libelle}>Payé</Text><Text style={s.valeur}>{formatMontant(donnees.paye)}</Text></View>
-        <View style={s.mesure}><Text style={s.libelle}>Reste</Text><Text style={[s.valeur, { color: Colors.accent }]}>{formatMontant(donnees.restant)}</Text></View>
-      </View>
-      {donnees.prevu > 0 ? <View style={s.barre}><View style={[s.barreRemplissage, { width: `${Math.round(avancement * 100)}%` }]} /></View> : null}
-
-      {donnees.imprevu > 0 ? (
-        <Text style={s.imprevu}>Imprévu {formatMontant(donnees.imprevu)}</Text>
-      ) : null}
-
-      {donnees.prevu > 0 || donnees.paye > 0 ? <Text style={s.synthese}>Solde après la période : {formatMontant(donnees.finDeJournee)}</Text> : null}
-    </View>
-  );
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import {couleurResultat} from './SyntheseResultats';
+import BilanEcheances from './BilanEcheances';
+import FicheInfo from './FicheInfo';
+export type PeriodePlan={debut:Date;fin:Date;total:number};
+export default function PlanHeader({vue='jour',periodeLibre,onOptions}:{vue?:'jour'|'semaine'|'mois';periodeLibre?:PeriodePlan|null;onOptions?:()=>void}){
+ const store=useAppStore(),[composition,setComposition]=useState(false),[solde,setSolde]=useState(false),[couverture,setCouverture]=useState(false);
+ const bornes=periodeLibre??bornesPeriode(vue,new Date()),debut=jourISO(bornes.debut),fin=jourISO(bornes.fin);
+ const resultat=useResultatsFinanciers(fin),suite=useResultatsFinanciers();
+ const echeances=store.echeancesMini?.filter(e=>e.dateInitialeISO>=debut&&e.dateInitialeISO<=fin)??enumererEcheances(store,debut,fin);
+ const reel=store.validations.filter(v=>v.date>=debut&&v.date<=fin).reduce((n,v)=>n+v.montantReel,0);
+ const imprevu=store.validations.filter(v=>v.date>=debut&&v.date<=fin&&v.imprévu).reduce((n,v)=>n+v.montantReel,0);
+ const montantRestant=echeances.reduce((n,e)=>n+e.reste,0);
+ const prevu=echeances.reduce((n,e)=>n+e.prevu,0);
+ const budgetProgramme=periodeLibre?Math.max(0,periodeLibre.total-montantRestant):depensesPrevues(store.charges,store.engagements,store.besoins,vue,new Date(),store.programmes).items.filter(i=>i.type==='programme').reduce((n,i)=>n+i.montant,0);
+ const restant=montantRestant+budgetProgramme,total=prevu+budgetProgramme,payePlan=echeances.reduce((n,e)=>n+e.paye,0);
+ const avancement=total>0?Math.min(1,payePlan/total):0,d=resultat.diagnostic,final=d.serie[d.serie.length-1]?.solde??store.soldeActuel;
+ const alerteSuite=resultat.sante.etat!=='risque'&&suite.sante.etat==='risque';
+ return <View style={s.carte} nativeID="f4-plan-summary">
+  <View style={s.haut}><TouchableOpacity style={{flex:1}} accessibilityRole="button" accessibilityLabel="Consulter le solde disponible" onPress={()=>setSolde(true)}><Text style={s.cle}>SOLDE ACTUEL</Text><Text style={s.solde}>{formatMontant(store.soldeActuel)}</Text></TouchableOpacity><TouchableOpacity onPress={onOptions} style={s.options} accessibilityRole="button" accessibilityLabel="Options du plan"><Text style={s.optionsTexte}>⋯</Text></TouchableOpacity></View>
+  <View nativeID="f4-plan-measures" style={s.mesures}>{[{label:'Prévu',montant:total},{label:'Payé',montant:reel},{label:'Reste',montant:restant}].map(v=><TouchableOpacity key={v.label} testID="f4-plan-measure" accessibilityRole="button" accessibilityLabel={'Détailler '+v.label.toLowerCase()} onPress={()=>setComposition(true)} style={s.mesure}><Text style={s.libelle}>{v.label}</Text><Text style={[s.valeur,v.label==='Reste'&&{color:Colors.accent}]} nativeID={v.label==='Prévu'?'f4-plan-prevu':undefined}>{formatMontant(v.montant)}</Text></TouchableOpacity>)}</View>
+  {total>0&&<View style={s.barre}><View style={[s.barreRemplissage,{width:(avancement*100)+'%' as any}]}/></View>}
+  {imprevu>0&&<Text style={s.imprevu}>Dont imprévus payés : {formatMontant(imprevu)}</Text>}
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Comprendre la couverture du plan" onPress={()=>setCouverture(true)}><Text style={[s.synthese,{color:couleurResultat(resultat.sante.etat)}]}>{resultat.sante.etat==='risque'?'Difficulté dans cette période':resultat.sante.etat==='incomplet'?'Plan à compléter':'Période couverte selon le plan'}{alerteSuite?' · Attention aux échéances suivantes':' · Détails ›'}</Text></TouchableOpacity>
+  <BilanEcheances visible={composition} onClose={()=>setComposition(false)} echeances={echeances}/>
+  <FicheInfo visible={solde} onClose={()=>setSolde(false)} titre="Solde disponible" valeur={store.soldeActuel.toLocaleString('fr-FR')} explication="Argent actuellement disponible. Le paiement d’une prévision réduit ce solde une seule fois. La couverture dépend aussi des dates des entrées et sorties." details={[{label:'Après la période affichée',valeur:formatMontant(final)},{label:'Minimum projeté',valeur:formatMontant(d.soldeMin)}]}/>
+  <FicheInfo visible={couverture} onClose={()=>setCouverture(false)} titre="Couverture du plan" valeur={resultat.sante.conclusion} unite="" explication="La période affichée et la suite du plan sont vérifiées séparément. Les flux incertains sont exclus. Un impayé connu est pris en compte ; une hypothèse d’imprévu reste distincte." details={[{label:'Période affichée',valeur:debut+' → '+fin},{label:'Solde après cette période',valeur:formatMontant(final)},{label:'Minimum sur cette période',valeur:formatMontant(d.soldeMin)},{label:'Suite du plan jusqu’au '+suite.finISO,valeur:suite.sante.conclusion},{label:'Tenue jusqu’au '+suite.tenue.horizonISO,valeur:suite.tenue.conclusion},...resultat.qualite.map(q=>({label:'À préciser',valeur:q}))]}/>
+ </View>;
 }
-
-const s = StyleSheet.create({
-  carte: {
-    backgroundColor: Colors.darkSoft,
-    paddingHorizontal: Spacing.md,
-    paddingTop: 4,
-    paddingBottom: 8,
-    gap: 4,
-  },
-  haut: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cle: { fontSize: 12, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkSoft },
-  solde: { fontSize: 23, fontWeight: '600', color: Colors.white, letterSpacing: -0.5 },
-  options: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  optionsTexte: { fontSize: 27, color: Colors.inkSoft },
-  mesures: { flexDirection: 'row', gap: 12 },
-  mesure: { flex: 1, minWidth: 0, gap: 1 },
-  libelle: { fontSize: 12, color: Colors.inkSoft },
-  valeur: { fontSize: 15, fontWeight: Weight.heavy, color: Colors.ink },
-  barre: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignSelf: 'stretch',
-    overflow: 'hidden',
-  },
-  barreRemplissage: { height: 4, borderRadius: 2, backgroundColor: Colors.accent },
-  imprevu: { fontSize: 12.5, fontWeight: '600', color: Colors.caution },
-  synthese: { fontSize: 12, color: Colors.inkSoft, lineHeight: 18 },
-});
+const s=StyleSheet.create({carte:{backgroundColor:Colors.darkSoft,paddingHorizontal:Spacing.md,paddingTop:4,paddingBottom:8,gap:4},haut:{flexDirection:'row',alignItems:'center',gap:12},cle:{fontSize:12,letterSpacing:1,fontWeight:Weight.heavy,color:Colors.inkSoft},solde:{fontSize:23,fontWeight:'600',color:Colors.white,letterSpacing:-.5},options:{width:44,height:44,alignItems:'center',justifyContent:'center'},optionsTexte:{fontSize:27,color:Colors.inkSoft},mesures:{flexDirection:'row',gap:12},mesure:{flex:1,minWidth:0,gap:1},libelle:{fontSize:12,color:Colors.inkSoft},valeur:{fontSize:15,fontWeight:Weight.heavy,color:Colors.ink},barre:{height:4,borderRadius:2,backgroundColor:'rgba(255,255,255,.18)',alignSelf:'stretch',overflow:'hidden'},barreRemplissage:{height:4,borderRadius:2,backgroundColor:Colors.accent},imprevu:{fontSize:12.5,fontWeight:'600',color:Colors.caution},synthese:{fontSize:12,color:Colors.inkSoft,lineHeight:18}});

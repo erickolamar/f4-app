@@ -1,3 +1,4 @@
+import EntreesReelles from './EntreesReelles';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import {programmePourSource,jourISO,dateLocale} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
@@ -95,7 +96,7 @@ function QuickAddBar({
   };
 
   return (
-    <View style={qa.wrap}>
+    <View testID="f4-quick-add" style={qa.wrap}>
       <View style={[qa.bullet, { borderColor: accentColor }]} />
       <TextInput
         ref={inputRef}
@@ -108,12 +109,12 @@ function QuickAddBar({
         onSubmitEditing={submit}
         blurOnSubmit={false}
       />
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter une ligne"
         onPress={submit}
         disabled={!text.trim()}
         style={[qa.addBtn, { backgroundColor: text.trim() ? accentColor : Colors.gray200 }]}
       >
-        <Text style={qa.addBtnText}>＋</Text>
+        <Text testID="f4-quick-add-glyph" style={qa.addBtnText}>＋</Text>
       </TouchableOpacity>
     </View>
   );
@@ -1421,8 +1422,8 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgr
       </View>
       <Text style={s.itemAmount}>{formatMontant(amount)}</Text>
       <View style={s.itemActions}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Modifier '+title} onPress={onEdit} style={s.actionBtn}><Icone nom="modifier" taille={15} couleur={Colors.inkMuted} /></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Supprimer '+title} onPress={onDelete} style={s.actionBtn}><Icone nom="supprimer" taille={15} couleur={Colors.inkMuted} /></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" testID="f4-edit-control" accessibilityLabel={'Modifier '+title} onPress={onEdit} style={s.actionBtn}><Icone nom="modifier" taille={15} couleur={Colors.inkMuted} /></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" testID="f4-edit-control" accessibilityLabel={'Supprimer '+title} onPress={onDelete} style={s.actionBtn}><Icone nom="supprimer" taille={15} couleur={Colors.inkMuted} /></TouchableOpacity>
       </View>
     </View>
   );
@@ -1744,6 +1745,7 @@ export default function ConsultationScreen({
       <View style={ordi ? s.zoneDeuxPanneaux : { flex: 1 }}>
       <ScrollView style={{ flex: 1, backgroundColor: Colors.card }} contentContainerStyle={{ paddingBottom: ordi ? 24 : 120 }}>
 
+        {mainTab==='ENTREES'&&!mini&&<View style={{padding:16}}><EntreesReelles/></View>}
         {mainTab==='ENTREES'&&mini&&<View style={{padding:16,gap:4}}><Text style={s.groupLabel}>SOLDE DISPONIBLE DU PROJET</Text><Text style={s.itemAmount}>{formatMontant(store.soldeActuel)}</Text><Text style={s.itemSub}>Sommes réellement reçues. Les entrées attendues ci-dessous restent des prévisions.</Text><TouchableOpacity accessibilityRole="button" onPress={store.gererFondsMini} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:Colors.accent,fontSize:14}}>Disponibilité et autres fonds ›</Text></TouchableOpacity></View>}
         {/* RENDER ENTRIES TAB */}
         {mainTab === 'ENTREES' && (

@@ -1,0 +1,27 @@
+import React,{useState} from 'react';
+import {View,Text} from 'react-native';
+import Modal from '../jyo/FinancialModal';
+import {useAppStore} from '../store/useAppStore';
+import {appliquerCommandeFinanciere} from '../domain/operations';
+import {calculerResultats,impactSignificatif} from '../domain/resultats';
+import type {CommandeFinanciere} from '../domain/resultatsTypes';
+import {finHorizon} from '../hooks/useResultatsFinanciers';
+import {formatMontant} from '../utils/finance';
+import {Action,Message,u} from '../programmes/ui';
+
+/** La simulation reste en mémoire. La confirmation écrit toutes les échéances en un seul set. */
+export default function useValidationFinanciere(){
+ const store=useAppStore();
+ const [attente,setAttente]=useState<{commandes:CommandeFinanciere[];done?:()=>void;avant:number;apres:number;conclusion:string}>(),[erreur,setErreur]=useState('');
+ const executer=(commandes:CommandeFinanciere[],done?:()=>void)=>{try{useAppStore.getState().executerFinanciers(commandes);setAttente(undefined);setErreur('');done?.();}catch(e){setErreur((e as Error).message);}};
+ const proposer=(commandes:CommandeFinanciere[],done?:()=>void,dejaConfirme=false)=>{
+  try{
+   const fin=store.horizonResultats?.finISO||finHorizon(store.horizonResultats?.mois||1);
+   const avant=calculerResultats(store,fin),copie=commandes.reduce((s,c)=>({...s,...appliquerCommandeFinanciere(s,c)}),store),apres=calculerResultats(copie,fin);
+   const significative=impactSignificatif(avant,apres);
+   if(significative&&!dejaConfirme)setAttente({commandes,done,avant:avant.tenue.soldeMinimum,apres:apres.tenue.soldeMinimum,conclusion:apres.tenue.conclusion});else executer(commandes,done);
+  }catch(e){setErreur((e as Error).message);}
+ };
+ const confirmation=<><Modal visible={!!attente} transparent animationType="slide" onRequestClose={()=>setAttente(undefined)}><View style={u.contenu}><Text style={u.section}>Effet sur votre plan</Text><Text style={u.texte}>{attente?.conclusion}</Text><Text style={u.texte}>Minimum avant : {formatMontant(attente?.avant||0)}</Text><Text style={u.texte}>Minimum après : {formatMontant(attente?.apres||0)}</Text><Text style={u.meta}>Projection du plan, sans nouvelle hypothèse d’imprévu. Rien n’est enregistré avant votre confirmation.</Text><Action label="Valider l’opération" onPress={()=>attente&&executer(attente.commandes,attente.done)}/><Action secondaire label="Revenir pour ajuster" onPress={()=>setAttente(undefined)}/></View></Modal>{erreur?<Message erreur texte={erreur}/>:null}</>;
+ return {proposer,confirmation};
+}

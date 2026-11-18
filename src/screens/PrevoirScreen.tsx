@@ -1,10 +1,12 @@
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import SyntheseResultats from '../components/SyntheseResultats';
 /**
  * Écran « Prévoir » : deux vues.
  *  - Projection : courbe passé + futur du solde, faits clés de la période.
  *  - Rapports : les décisions et les rapports déjà produits.
  */
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
@@ -19,6 +21,7 @@ type Vue = 'projection' | 'rapports';
 
 export default function PrevoirScreen() {
   const store = useAppStore();
+  const resultats=useResultatsFinanciers();
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<Vue>('projection');
   const [detail, setDetail] = useState(false);
@@ -33,38 +36,8 @@ export default function PrevoirScreen() {
     soldeInitial: store.soldeActuel,
    programmes: store.programmes };
 
-  // Passé : on remonte le solde à partir des validations enregistrées.
-  const points = useMemo(() => {
-    const aujourdhui = new Date();
-    aujourdhui.setHours(0, 0, 0, 0);
-
-    const passe: { jour: number; valeur: number }[] = [];
-    let solde = store.soldeActuel;
-    const parJour = new Map<string, number>();
-    for (const validation of store.validations) {
-      parJour.set(validation.date, (parJour.get(validation.date) || 0) + validation.montantReel);
-    }
-
-    const valeursPasse: number[] = [];
-    for (let recul = 30; recul >= 0; recul -= 1) {
-      const jour = new Date(aujourdhui);
-      jour.setDate(aujourdhui.getDate() - recul);
-      const cle = `${jour.getFullYear()}-${String(jour.getMonth() + 1).padStart(2, '0')}-${String(jour.getDate()).padStart(2, '0')}`;
-      valeursPasse.unshift(solde);
-      solde += parJour.get(cle) || 0;
-    }
-    valeursPasse.forEach((valeur, index) => passe.push({ jour: index, valeur }));
-
-    const fin = new Date(aujourdhui);
-    fin.setDate(fin.getDate() + 60);
-    const projection = construireDiagnostic(entrees, aujourdhui, fin);
-
-    const futur = projection.serie
-      .filter((_, index) => index % 2 === 0)
-      .map((jour, index) => ({ jour: passe.length + index, valeur: jour.solde }));
-
-    return { passe, futur, indexAujourdhui: passe.length - 1 };
-  }, [store]);
+  // Pas de faux historique du solde : les anciennes données ne tracent pas tous les flux.
+  const points={passe:[] as {jour:number;valeur:number}[],futur:resultats.diagnostic.serie.map((j,index)=>({jour:index,valeur:j.solde})),indexAujourdhui:0};
 
   const rapportMois = useMemo(
     () => construireRapport(store.charges, store.validations, store.engagements, store.besoins, 'mois', new Date(), store.programmes),
@@ -76,7 +49,7 @@ export default function PrevoirScreen() {
     [store.journal],
   );
 
-  const impayes = store.validations.filter((validation) => validation.imprévu).length;
+  const impayes = resultats.imprevus.nombre;
 
   return (
     <View style={s.racine}>
@@ -107,17 +80,18 @@ export default function PrevoirScreen() {
 
         {vue === 'projection' ? (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
+            <SyntheseResultats resultats={resultats} avecHorizon/>
             <View style={s.carte}>
-              <Text style={s.carteTitre}>ÉVOLUTION DU SOLDE</Text>
+              <Text style={s.carteTitre}>ÉVOLUTION PRÉVUE DU SOLDE</Text>
               <Courbe passe={points.passe} futur={points.futur} indexAujourdhui={points.indexAujourdhui} />
               <View style={s.legende}>
                 <View style={s.legendeItem}>
                   <View style={[s.legendeTrait, { backgroundColor: Colors.inkMuted }]} />
-                  <Text style={s.legendeTexte}>30 derniers jours</Text>
+                  <Text style={s.legendeTexte}>Point de départ réel</Text>
                 </View>
                 <View style={s.legendeItem}>
                   <View style={[s.legendeTrait, { backgroundColor: Colors.darkSoft }]} />
-                  <Text style={s.legendeTexte}>60 prochains jours</Text>
+                  <Text style={s.legendeTexte}>Horizon sélectionné</Text>
                 </View>
               </View>
             </View>
@@ -128,7 +102,7 @@ export default function PrevoirScreen() {
                 <Text style={s.grandChiffre}>{formatMontant(store.soldeActuel)}</Text>
               </View>
               <View style={s.cartePetite}>
-                <Text style={s.carteTitre}>IMPRÉVUS (30 J)</Text>
+                <Text style={s.carteTitre}>IMPRÉVUS OBSERVÉS</Text>
                 <Text style={[s.grandChiffre, { color: Colors.caution }]}>{impayes}</Text>
               </View>
             </View>
@@ -142,7 +116,7 @@ export default function PrevoirScreen() {
                 valeur={`${rapportMois.ecart > 0 ? '+' : ''}${formatMontant(rapportMois.ecart)}`}
                 couleur={rapportMois.ecart > 0 ? Colors.negative : Colors.positive}
               />
-              <Ligne label="Respect du planning" valeur={`${rapportMois.tauxRespect} %`} />
+              <Ligne label="Ratio des montants réalisés / prévus" valeur={`${rapportMois.tauxRespect} %`} />
             </View>
 
             <TouchableOpacity onPress={() => setDetail(!detail)} style={s.voirPlus}>
@@ -164,7 +138,7 @@ export default function PrevoirScreen() {
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
             <View style={s.carte}>
               <Text style={s.carteTitre}>RAPPORT DU MOIS</Text>
-              <Ligne label="Respect du planning" valeur={`${rapportMois.tauxRespect} %`} />
+              <Ligne label="Ratio des montants réalisés / prévus" valeur={`${rapportMois.tauxRespect} %`} />
               <Ligne label="Écart" valeur={formatMontant(rapportMois.ecart)} />
               <Ligne label="Imprévus" valeur={`${rapportMois.nbImprevus} · ${formatMontant(rapportMois.montantImprevus)}`} />
             </View>
@@ -213,7 +187,9 @@ function Courbe({
   futur: { jour: number; valeur: number }[];
   indexAujourdhui: number;
 }) {
-  const largeur = 320;
+  // ergo mobile: la courbe tient dans la carte à 320 px ; dimension desktop conservée.
+  const ecran=useWindowDimensions().width;
+  const largeur = ecran<=480?Math.max(180,ecran-64):320;
   const hauteur = 130;
   const tous = [...passe, ...futur];
   const valeurs = tous.map((point) => point.valeur);

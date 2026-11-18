@@ -39,9 +39,7 @@ export function echeancesEchues(
   const debut = new Date(fin);
   debut.setDate(fin.getDate() - fenetreJours);
 
-  const reglees = new Set(
-    validations.map((validation) => `${validation.chargeId || validation.libelle.toLowerCase()}|${validation.date}`),
-  );
+  const effectives=validations.filter(v=>!v.annulePar&&!v.annulationDe);
 
   const resultat: EcheanceEchue[] = [];
 
@@ -54,13 +52,13 @@ export function echeancesEchues(
       // quotidienne variable est optionnelle par nature.
       if (charge.periode !== 'Mensuel' && charge.periode !== 'Ponctuel') continue;
       if (!chargeEstApplicableLeJour(charge, jour)) continue;
-      const montant = getMontantChargePourDate(charge, jour);
+      const montantBrut=getMontantChargePourDate({...charge,avances:[]},jour);
+      const dejaPaye=effectives.reduce((n,v)=>n+(v.affectations?v.affectations.filter(a=>a.source.type==='charge'&&a.source.id===charge.id&&a.source.dateISO===jourISO).reduce((n,a)=>n+a.montant,0):(v.chargeId===charge.id||v.chargeId===charge.libelle.toLowerCase())&&(v.occurrenceISO||v.date)===jourISO?v.montantReel:0),0);
+      const montant = Math.max(0,Math.min(getMontantChargePourDate(charge,jour),montantBrut-dejaPaye));
       if (montant <= 0) continue;
 
       const cle = `${charge.id}|${jourISO}`;
       if (ignorees.includes(cle)) continue;
-      if (reglees.has(`${charge.id}|${jourISO}`)) continue;
-      if (reglees.has(`${charge.libelle.toLowerCase()}|${jourISO}`)) continue;
 
       resultat.push({
         cle,

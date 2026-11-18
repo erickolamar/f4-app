@@ -117,7 +117,7 @@ export default function RapprochementSolde({
         store.addEntree({
           libelle: ligne.libelle,
           montant: ligne.montant,
-          periode: 'Ponctuel',
+          periode: 'N/A',dejaRecue:true,
           dateSpecifique: dateISO,
           certain: true,
         });

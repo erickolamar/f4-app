@@ -1,3 +1,7 @@
+import BilanEcheances from '../components/BilanEcheances';
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import {projectionCommune} from '../domain/resultats';
+import {jourISO} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
 /**
  * Parcours guidé F4 : de la consultation au plan d'ajustement.
@@ -1097,7 +1101,7 @@ function EtapeAjustement({
 
   const courant = useMemo(
     () =>
-      store.simulerMini?store.simulerMini(scenario):construireDiagnostic(
+      store.simulerMini?store.simulerMini(scenario):projectionCommune(store,
         {
           charges: scenario,
           entrees: store.entrees,
@@ -1167,7 +1171,7 @@ function EtapeAjustement({
       .slice(0, 3)
       .map((charge) => {
         const montantReduit = Math.max(0, Math.round(charge.montant * 0.9));
-        const simulation = store.simulerMini?store.simulerMini(scenario.map(c=>c.id===charge.id?{...c,montant:montantReduit}:c)):construireDiagnostic(
+        const simulation = store.simulerMini?store.simulerMini(scenario.map(c=>c.id===charge.id?{...c,montant:montantReduit}:c)):projectionCommune(store,
           {
             ...base,
             charges: scenario.map((c) => (c.id === charge.id ? { ...c, montant: montantReduit } : c)),
@@ -1503,6 +1507,9 @@ const LARGEUR_ECART = 64;
 
 function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
   const store = useAppStore();
+  const resultat=useResultatsFinanciers();
+  const [suiviDecisions,setSuiviDecisions]=useState(false);
+  const decisions=store.journal.filter(j=>j.typeObjet==='charge'&&j.ancienneValeur&&j.nouvelleValeur).slice(-5).reverse();
   const [ecarts, setEcarts] = useState<Record<string, string>>({});
 
   const imprimer = () => {
@@ -1556,6 +1563,8 @@ function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
           sousTitre="Les 7 prochains jours, dépense par dépense. La colonne « écart » vous sert à comparer le prévu et le réel en dehors de l'application."
         />
 
+        <Carte><Text style={c.recapLabel}>Priorité actuelle</Text><Text style={c.ligneTitre}>{resultat.action}</Text>{decisions.map(j=><Text key={j.id} style={c.recapNote}>{j.libelle} : {formatMontant(j.ancienneValeur.montant||0)} → {formatMontant(j.nouvelleValeur.montant||0)} prévu par occurrence. Les économies restent à confirmer à l’exécution.</Text>)}<TouchableOpacity accessibilityRole="button" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setSuiviDecisions(true)}><Text style={c.retourTexte}>Vérifier l’exécution des échéances ›</Text></TouchableOpacity></Carte>
+        <BilanEcheances visible={suiviDecisions} onClose={()=>setSuiviDecisions(false)} echeances={resultat.plan.echeances}/>
         <ScrollView horizontal showsHorizontalScrollIndicator>
           <View style={c.table}>
             <View style={[c.tableLigne, c.tableEntete]}>
@@ -1675,13 +1684,14 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
 
   const lancerDiagnostic = (debut: Date, fin: Date) => {
     setPeriode({ debut, fin });
+    if(!store.contexteMini)store.setHorizonResultats({mois:1,finISO:jourISO(fin)});
     setEtape('diagnostic');
   };
 
   const calculer = () => {
     if (!periode) return;
     setDiagnostic(
-      store.diagnosticMini||construireDiagnostic(
+      store.diagnosticMini||projectionCommune(store,
         {
           charges: store.charges,
           entrees: store.entrees,
@@ -1719,7 +1729,7 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
 
   const diagnosticApres = useMemo(() => {
     if (!periode || !scenario) return null;
-    return store.simulerMini?store.simulerMini(scenario.charges):construireDiagnostic(
+    return store.simulerMini?store.simulerMini(scenario.charges):projectionCommune(store,
       {
         charges: scenario.charges,
         entrees: store.entrees,
@@ -1739,7 +1749,7 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
     debut.setHours(0, 0, 0, 0);
     const fin = new Date(debut);
     fin.setMonth(fin.getMonth() + 3);
-    return construireDiagnostic(
+    return projectionCommune(store,
       {
         charges: store.charges,
         entrees: store.entrees,

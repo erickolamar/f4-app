@@ -1,3 +1,7 @@
+import useValidationFinanciere from './useValidationFinanciere';
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import {enumererEcheances} from '../domain/echeances';
+import {simulerCommande} from '../domain/resultats';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import {programmePourSource} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
@@ -111,6 +115,8 @@ function iconePourLibelle(libelle: string): string {
 
 export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => void; onEntree?: () => void }) {
   const store = useAppStore();
+  const resultats=useResultatsFinanciers();
+  const {proposer,confirmation}=useValidationFinanciere();
   const navProgrammes=useProgrammesNavigation();
   const insets = useSafeAreaInsets();
   const TODAY_DATE = useToday();
@@ -171,16 +177,8 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
     ).isf;
   };
 
-  const isf = useMemo(
-    () => isfAvecSolde(store.soldeActuel),
-    [store.charges, store.entrees, store.engagements, store.besoins, store.soldeActuel, store.programmes],
-  );
-
-  const jd = useMemo(() => calculerJourDisette({
-    soldeActuel: store.soldeActuel,
-    validations: store.validations,
-    today: TODAY_DATE,
-  }), [store.soldeActuel, store.validations, TODAY_DATE, store.programmes]);
+  const isf = resultats.diagnostic.isf;
+  const jd = {label:resultats.tenue.dateRisqueISO?'Risque le '+formaterDate(resultats.tenue.dateRisqueISO):'Aucun jour difficile projeté'};
 
   const raccourcis = useMemo(() => getRaccourcis({
     charges: store.charges,
@@ -259,9 +257,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         if (!charge) return true;
         if (!chargeEstApplicableLeJour(charge, TODAY_DATE)) return false;
 
-        const dejaRegle = store.validations.some(
-          (validation) => validation.chargeId === charge.id && validation.date === TODAY,
-        );
+        const dejaRegle = !enumererEcheances(store,TODAY,TODAY).some(e=>e.source.id===charge.id&&e.reste>0);
         if (dejaRegle && charge.type !== 'Variable') return false;
 
         return true;
@@ -346,36 +342,12 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
     const imprevu = estImprevu({ libelle, charges: store.charges, today: TODAY_DATE });
 
     if (imprevu) {
-      const isfAvant = isf;
-      const validationsSimulees: ValidationSuivi[] = [
-        ...store.validations,
-        {
-          id: 'sim', date: TODAY, chargeId: chargeId ?? 'imprévu-sim',
-          libelle, montantPrevu: 0, montantReel: montant, imprévu: true,
-        },
-      ];
-      const isfApres = isfAvecSolde(store.soldeActuel - montant);
-      const jdApres = calculerJourDisette({
-        soldeActuel: store.soldeActuel - montant,
-        validations: validationsSimulees,
-        today: TODAY_DATE,
-      });
-
-      // Capacité à tenir avant / après la dépense (spec F03).
-      const entreesDiagnostic = {
-        charges: store.charges,
-        entrees: store.entrees,
-        engagements: store.engagements,
-        besoins: store.besoins,
-        investissements: store.investissements,
-        epargnesRegulieres: store.epargnesRegulieres,
-        soldeInitial: store.soldeActuel,
-       programmes: store.programmes };
-      const capaciteAvant = evaluerCapaciteATenir(entreesDiagnostic);
-      const capaciteApres = evaluerCapaciteATenir({
-        ...entreesDiagnostic,
-        soldeInitial: store.soldeActuel - montant,
-      });
+      const impact=simulerCommande(store,{id:'simulation',type:'payer',libelle,montant,dateISO:TODAY,imprevuOrigine:true},resultats.finISO);
+      if(!impact.significative){enregistrerDefinitivement(libelle,chargeId,montant,true);return;}
+      const isfAvant=impact.avant.diagnostic.isf,isfApres=impact.apres.diagnostic.isf;
+      const jdApres={label:impact.apres.tenue.dateRisqueISO?'Risque le '+formaterDate(impact.apres.tenue.dateRisqueISO):'Aucun jour difficile projeté'};
+      const capaciteAvant={statut:impact.avant.tenue.etat==='risque'?'rupture':impact.avant.tenue.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.avant.tenue.dateRisqueISO,manque:impact.avant.tenue.manque};
+      const capaciteApres={statut:impact.apres.tenue.etat==='risque'?'rupture':impact.apres.tenue.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.apres.tenue.dateRisqueISO,manque:impact.apres.tenue.manque};
 
       setAlerte({
         type: 'imprevu',
@@ -434,23 +406,9 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
     enregistrerDefinitivement(libelle, chargeId, montant, false);
   };
 
-  const enregistrerDefinitivement = (
-    libelle: string,
-    chargeId: string | undefined,
-    montant: number,
-    imprevu: boolean,
-  ) => {
-    store.addValidation({
-      date: TODAY,
-      chargeId: chargeId ?? (imprevu ? 'imprévu-' + Date.now() : 'manuel-' + Date.now()),
-      libelle,
-      montantPrevu: 0,
-      montantReel: montant,
-      imprévu: imprevu,
-    });
-    store.setSoldeActuel(store.soldeActuel - montant);
-    clearSaisie();
-    setAlerte({ type: 'none' });
+  const enregistrerDefinitivement = (libelle:string,chargeId:string|undefined,montant:number,imprevu:boolean,soldeOccurrence=false,avancerSurplus=false) => {
+    const source=chargeId?enumererEcheances(store,TODAY,TODAY).find(e=>e.source.id===chargeId&&e.reste>0)?.source:undefined;
+    proposer([{id:'saisie-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'payer',dateISO:TODAY,libelle,montant,source,imprevuOrigine:imprevu,soldeOccurrence,avancerSurplus}],()=>{clearSaisie();setAlerte({type:'none'});},alerte.type!=='none');
   };
 
   const confirmerImprevu = () => {
@@ -484,7 +442,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
     store.addBesoin({
       libelle: alerte.libelle,
       montant: alerte.montant,
-      datePrevue,
+      datePrevue,imprevuOrigine:true,
     });
     setAlerte({ type: 'none' });
     setMontrerPiste(false);
@@ -494,18 +452,9 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
 
   const choisirPaiementAvance = () => {
     if (alerte.type !== 'superieure') return;
-    // Le surplus payé est imputé sur les prochaines échéances : elles seront
-    // réduites ou soldées dans la projection, pour ne pas compter deux fois.
-    const surplus = Math.max(0, alerte.montant - alerte.montantHabituel);
-    const charge =
-      store.charges.find((item) => item.id === alerte.chargeId) ??
-      store.charges.find((item) => item.libelle.toLowerCase() === alerte.libelle.toLowerCase());
-
-    if (charge && surplus > 0) {
-      store.payerParAvance(charge.id, surplus);
-    }
-    enregistrerDefinitivement(alerte.libelle, alerte.chargeId, alerte.montant, false);
+    enregistrerDefinitivement(alerte.libelle,alerte.chargeId,alerte.montant,false,false,true);
   };
+
   const choisirDepenseExceptionnelle = () => {
     if (alerte.type !== 'superieure') return;
     enregistrerDefinitivement(alerte.libelle, alerte.chargeId, alerte.montant, true);
@@ -534,15 +483,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   // Le reste continue d'être prévu une seule fois — aucune dette en double.
   const choisirPaiementPartiel = () => {
     if (alerte.type !== 'inferieure') return;
-    const charge =
-      store.charges.find((item) => item.id === alerte.chargeId) ??
-      store.charges.find((item) => item.libelle.toLowerCase() === alerte.libelle.toLowerCase());
-
-    if (charge) {
-      store.crediterEcheance(charge.id, TODAY, alerte.montant);
-    }
-
-    enregistrerDefinitivement(alerte.libelle, alerte.chargeId, alerte.montant, false);
+    enregistrerDefinitivement(alerte.libelle,alerte.chargeId,alerte.montant,false);
   };
 
   // Paiement en deux fois : le reste est scindé en deux échéances.
@@ -551,8 +492,8 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
 
   // Dépense inférieure assumée : c'est une économie réelle sur la rubrique.
   const choisirEconomie = () => {
-    if (alerte.type !== 'inferieure') return;
-    enregistrerDefinitivement(alerte.libelle, alerte.chargeId, alerte.montant, false);
+    if(alerte.type!=='inferieure')return;
+    enregistrerDefinitivement(alerte.libelle,alerte.chargeId,alerte.montant,false,true);
   };
 
   const renderTransaction = (t: any) => (
@@ -575,12 +516,12 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
           {formatPoints(t.montant)}
         </Text>
         <Text style={styles.transSoldeLine}>
-          <Text style={styles.transSoldeLabel}>Solde : </Text>
+          <Text style={styles.transSoldeLabel}>Cumul dépensé : </Text>
           <Text style={[
             styles.transSoldeValeur,
             { color: t.soldeApres < 0 ? Colors.negative : Colors.ink },
           ]}>
-            {t.soldeApres === 0 ? '0' : formatPoints(t.soldeApres)}
+            {formatPoints(Math.abs(t.soldeApres))}
           </Text>
         </Text>
       </View>
@@ -588,7 +529,8 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   );
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView nativeID="f4-saisie" style={styles.root} edges={['top', 'bottom']}>
+      {confirmation}
       <View style={styles.topBar}>
         {onRetour ? <TouchableOpacity onPress={onRetour} accessibilityRole="button" accessibilityLabel="Fermer la saisie" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 26, color: Colors.ink }}>‹</Text></TouchableOpacity> : null}
         <Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf}%</Text>

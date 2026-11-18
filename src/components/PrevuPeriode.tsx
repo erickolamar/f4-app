@@ -1,3 +1,8 @@
+import {donneesDiagnostic} from '../domain/resultats';
+import RapportPeriode from './RapportPeriode';
+import BilanEcheances from './BilanEcheances';
+import {enumererEcheances,type EcheanceResultat} from '../domain/echeances';
+import useValidationFinanciere from './useValidationFinanciere';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import type {SourceProgramme} from '../programmes/types';
 import Modal from '../jyo/FinancialModal';
@@ -40,6 +45,7 @@ export default function PrevuPeriode({
   onPeriodeChange?: (periode: PeriodePlan | null) => void;
 } = {}) {
   const store = useAppStore();
+  const {proposer,confirmation}=useValidationFinanciere();
   const navProgrammes=useProgrammesNavigation();
   const grand = estGrandEcran(useBreakpoint());
   const [vueInterne, setVueInterne] = useState<PeriodeVue>('jour');
@@ -50,6 +56,7 @@ export default function PrevuPeriode({
   };
   const [tout, setTout] = useState(false);
   const [rapportOuvert, setRapportOuvert] = useState(false);
+  const [compositionGroupe,setCompositionGroupe]=useState<EcheanceResultat[]|null>(null);
   useEffect(() => { if (rapportRequest > 0) setRapportOuvert(true); }, [rapportRequest]);
   const [groupeActif, setGroupeActif] = useState<{
     libelle: string;
@@ -85,6 +92,9 @@ export default function PrevuPeriode({
   const [au, setAu] = useState('');
 
   const prevu = useMemo(() => {
+    const bornes=bornesPeriode(vue,new Date());
+    const iso=(d:Date)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const projection=donneesDiagnostic(store,liberte&&du?du:iso(bornes.debut),liberte&&au?au:iso(bornes.fin));
     if (liberte && du && au) {
       const debut = new Date(du);
       const fin = new Date(au);
@@ -95,14 +105,14 @@ export default function PrevuPeriode({
         for (let index = 0; index < jours; index += 1) {
           const jour = new Date(debut);
           jour.setDate(debut.getDate() + index);
-          const jourPrevu = store.previsionsMini?.('jour',jour)??depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', jour, store.programmes);
+          const jourPrevu = store.previsionsMini?.('jour',jour)??depensesPrevues(projection.charges, projection.engagements, projection.besoins, 'jour', jour, store.programmes);
           items.push(...jourPrevu.items);
         }
         return { total: items.reduce((somme, item) => somme + item.montant, 0), items };
       }
     }
-    return store.previsionsMini?.(vue,new Date())??depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date(), store.programmes);
-  }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins, store.programmes]);
+    return store.previsionsMini?.(vue,new Date())??depensesPrevues(projection.charges, projection.engagements, projection.besoins, vue, new Date(), store.programmes);
+  }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins, store.programmes,store.validations,store.reglements,store.suiviFinancier]);
 
   useEffect(() => {
     const debut = new Date(du), fin = new Date(au);
@@ -163,30 +173,16 @@ export default function PrevuPeriode({
     const aPayer = retenues.length > 0 ? retenues : groupeActif.items;
     const total = aPayer.reduce((somme, item) => somme + item.montant, 0);
 
-    store.addValidation({
-      date: dateISO,
-      chargeId: groupeActif.chargeId ?? (groupeActif.source?groupeActif.source.type+':'+groupeActif.source.id:'plan-'+Date.now()),
-      libelle: groupeActif.libelle,
-      montantPrevu: total,
-      montantReel: total,
-      imprévu: false,
-    });
-    store.setSoldeActuel(store.soldeActuel - total);
-
-    // Chaque échéance sélectionnée est soldée individuellement : aucune avance
-    // n'est imputée à l'aveugle sur une échéance non choisie.
-    if (groupeActif.chargeId) {
-      for (const item of aPayer) {
-        store.crediterEcheance(groupeActif.chargeId, item.dateISO, item.montant);
-      }
-    }
+    const nonce='groupe-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+    proposer(aPayer.map((item,index)=>({id:nonce+'-'+index,type:'payer' as const,dateISO,libelle:groupeActif.libelle,montant:item.montant,source:groupeActif.source?{...groupeActif.source,dateISO:item.dateISO}:undefined})),()=>{setSelectionDates([]);setGroupeActif(null);});
 
     setSelectionDates([]);
     setGroupeActif(null);
   };
 
   return (
-    <View style={[s.zone, compact && s.zoneCompact]}>
+    <View nativeID={compact?"f4-plan-region":undefined} style={[s.zone, compact && s.zoneCompact]}>
+      {confirmation}
       <View style={compact ? s.filtresCompacts : s.bloc}>
       {!compact && <View style={s.entete}>
         <Text style={s.titre}>Prévu</Text>
@@ -195,10 +191,11 @@ export default function PrevuPeriode({
         </Text>
       </View>}
 
-      <View style={s.pastilles}>
+      <View nativeID="f4-period-filters" style={s.pastilles}>
         {VUES.map((option) => (
           <TouchableOpacity
             key={option.cle}
+            accessibilityRole="button"
             onPress={() => {
               setVue(option.cle);
               setLiberte(false);
@@ -211,7 +208,7 @@ export default function PrevuPeriode({
             </Text>
           </TouchableOpacity>
         ))}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => setLiberte(!liberte)}
           style={[s.pastille, liberte && s.pastilleActive]}
         >
@@ -269,7 +266,7 @@ export default function PrevuPeriode({
               >
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={s.libelleRow}>
-                    <Text style={s.libelle} numberOfLines={1}>
+                    <Text testID="f4-plan-body" style={s.libelle} numberOfLines={1}>
                       {groupe.libelle}
                     </Text>
                     {groupe.occurrences > 1 ? (
@@ -279,14 +276,14 @@ export default function PrevuPeriode({
                     ) : null}
                   </View>
                   {filigrane ? (
-                    <Text style={s.filigrane} numberOfLines={2}>
+                    <Text testID="f4-plan-body" style={s.filigrane} numberOfLines={2}>
                       {filigrane}
                     </Text>
                   ) : null}
                 </View>
 
                 <View style={s.montantColonne}>
-                  <Text style={s.montant}>{formatMontant(groupe.total)}</Text>
+                  <Text testID="f4-plan-body" style={s.montant}>{formatMontant(groupe.total)}</Text>
                   <Text style={s.dateApercu}>{formaterDate(groupe.dateISO)}</Text>
                 </View>
                 <Text style={s.chevron}>›</Text>
@@ -358,17 +355,8 @@ export default function PrevuPeriode({
       ) : null}
 
       </View>
-      <FicheInfo
-        visible={rapportOuvert}
-        onClose={() => setRapportOuvert(false)}
-        titre="Rapport de la période"
-        valeur={formatMontant(prevu.total)}
-        explication="Total prévu sur la période sélectionnée, calculé avec vos périodicités, exceptions et exclusions."
-        details={[
-          { label: 'Lignes groupées', valeur: String(groupes.length) },
-          { label: 'Occurrences', valeur: String(prevu.items.length) },
-        ]}
-      />
+      <RapportPeriode key={vue+du+au} visible={rapportOuvert} onClose={()=>setRapportOuvert(false)} vueInitiale={vue} periodeInitiale={liberte&&du&&au?{du,au}:undefined}/>
+      <BilanEcheances visible={!!compositionGroupe} onClose={()=>setCompositionGroupe(null)} echeances={compositionGroupe?enumererEcheances(store,compositionGroupe[0]?.dateInitialeISO||'',compositionGroupe[compositionGroupe.length-1]?.dateInitialeISO||'').filter(e=>compositionGroupe.some(x=>x.cle===e.cle)):[]}/>
 
       <Modal visible={groupeActif !== null} transparent animationType="slide" onRequestClose={() => setGroupeActif(null)}>
         <Pressable style={s.fond} onPress={() => setGroupeActif(null)} />
@@ -426,12 +414,12 @@ export default function PrevuPeriode({
             ) : null}
 
             {!store.contexteMini&&groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
+            {!store.contexteMini&&groupeActif?.source&&<TouchableOpacity accessibilityRole="button" style={s.secondaire} onPress={()=>{const g=groupeActif!;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}><Text style={s.secondaireTexte}>Paiement partiel, report ou détail ›</Text></TouchableOpacity>}
             <TouchableOpacity style={s.principal} onPress={payerGroupe}>
               <Text style={s.principalTexte}>Payer maintenant</Text>
             </TouchableOpacity>
             <Text style={s.note}>
-              Payer aujourd'hui crée un règlement. Si le montant dépasse l'échéance du jour, le surplus
-              est porté en avance sur les prochaines échéances.
+              Le paiement débite le solde réel une seule fois et solde uniquement les échéances sélectionnées.
             </Text>
 
             <TouchableOpacity

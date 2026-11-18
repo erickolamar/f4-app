@@ -33,8 +33,8 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
  const titre=fenetre==='operation'?'Enregistrer une opération':fenetre==='fonds'?'Entrées et fonds du projet':fenetre==='cloture'?'Clôturer le projet':fenetre==='historique'?'Historique du projet':fenetre==='source'?'Affectation depuis mon F4':'Options du projet';
  const actif=p.statut!=='termine';
  return <View style={u.racine} nativeID="f4-mini-espace">
-  <JyoHeader onLogo={onBibliotheque} onSettings={()=>setFenetre('options')}/>
-  <View style={[u.ligne,{paddingHorizontal:16,borderBottomWidth:1,borderColor:Colors.hairline}]}>
+  <JyoHeader onLogo={onBibliotheque} onSettings={()=>setFenetre('options')} contexte={{titre:p.titre,onRetour:onClose,onChoisir:onBibliotheque}}/>
+  <View nativeID="f4-mini-context-desktop" style={[u.ligne,{paddingHorizontal:16,borderBottomWidth:1,borderColor:Colors.hairline}]}>
    <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Revenir à mon F4 personnel" style={u.retour}><Text style={u.meta}>‹ Mon F4</Text></TouchableOpacity>
    <TouchableOpacity onPress={onBibliotheque} accessibilityRole="button" accessibilityLabel="Changer de contexte F4" style={{flex:1,minHeight:48,justifyContent:'center'}}><Text numberOfLines={1} style={[u.texte,{textAlign:'right',fontWeight:'600'}]}>{p.titre} ⌄</Text><Text style={[u.petit,{textAlign:'right'}]}>{p.source?'Lié à mon F4':'Indépendant'}{!actif?' · Terminé':''}</Text></TouchableOpacity>
   </View>

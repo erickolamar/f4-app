@@ -1,10 +1,15 @@
+import {construireBilan} from '../domain/bilan';
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import BilanEcheances from './BilanEcheances';
+import {bornesPeriode} from '../domain/periode';
+import {jourISO,dateValide} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
 /**
  * Rapport de respect du planning : ce qui était prévu, ce qui a été dépensé,
  * ce qui était imprévu, et ce que cela change pour la suite.
  */
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, TextInput } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
@@ -24,42 +29,28 @@ const VUES: { cle: PeriodeVue; label: string }[] = [
 export default function RapportPeriode({
   visible,
   onClose,
-  vueInitiale = 'jour',
+  vueInitiale = 'jour',periodeInitiale,
 }: {
   visible: boolean;
   onClose: () => void;
-  vueInitiale?: PeriodeVue;
+  vueInitiale?: PeriodeVue;periodeInitiale?:{du:string;au:string};
 }) {
   const store = useAppStore();
+  const resultat=useResultatsFinanciers();
+  const [libre,setLibre]=useState(!!periodeInitiale),[du,setDu]=useState(periodeInitiale?.du||''),[au,setAu]=useState(periodeInitiale?.au||''),[composition,setComposition]=useState(false);
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<PeriodeVue>(vueInitiale);
   const [ligneActive, setLigneActive] = useState<{ libelle: string; prevu: number; reel: number } | null>(null);
 
-  const rapport = useMemo(
-    () =>
-      construireRapport(store.charges, store.validations, store.engagements, store.besoins, vue, new Date(), store.programmes
-      ),
-    [store.charges, store.validations, store.engagements, store.besoins, vue, store.programmes],
-  );
+  const bornes=bornesPeriode(vue,new Date());
+  const rapport=construireBilan(store,libre&&dateValide(du)?du:jourISO(bornes.debut),libre&&dateValide(au)&&au>=du?au:jourISO(bornes.fin));
 
   const prevuReste = useMemo(
     () => depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date(), store.programmes),
     [store.charges, store.engagements, store.besoins, vue, store.programmes],
   );
 
-  const capacite = useMemo(
-    () =>
-      evaluerCapaciteATenir({
-        charges: store.charges,
-        entrees: store.entrees,
-        engagements: store.engagements,
-        besoins: store.besoins,
-        investissements: store.investissements,
-        epargnesRegulieres: store.epargnesRegulieres,
-        soldeInitial: store.soldeActuel,
-       programmes: store.programmes }),
-    [store],
-  );
+  const capacite={statut:resultat.tenue.etat==='risque'?'rupture':resultat.tenue.etat==='couvert'?'couvert':'fragile',dateRisqueISO:resultat.tenue.dateRisqueISO,manque:resultat.tenue.manque,horizonISO:resultat.tenue.horizonISO};
 
   const ecartPositif = rapport.ecart > 0;
 
@@ -111,7 +102,7 @@ export default function RapportPeriode({
           {VUES.map((option) => (
             <TouchableOpacity
               key={option.cle}
-              onPress={() => setVue(option.cle)}
+              onPress={() => {setVue(option.cle);setLibre(false);}}
               style={[s.pastille, vue === option.cle && s.pastilleActive]}
             >
               <Text style={[s.pastilleTexte, vue === option.cle && s.pastilleTexteActif]}>
@@ -121,19 +112,17 @@ export default function RapportPeriode({
           ))}
         </View>
 
+        <TouchableOpacity accessibilityRole="button" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setLibre(!libre)}><Text style={s.sectionTitre}>Période personnalisée ›</Text></TouchableOpacity>
+        {libre&&<View style={{gap:8}}><Text style={s.respectSous}>Du (AAAA-MM-JJ)</Text><TextInput accessibilityLabel="Début du rapport" value={du} onChangeText={setDu} style={{fontSize:16,color:Colors.ink,minHeight:44}}/><Text style={s.respectSous}>Au (AAAA-MM-JJ)</Text><TextInput accessibilityLabel="Fin du rapport" value={au} onChangeText={setAu} style={{fontSize:16,color:Colors.ink,minHeight:44}}/></View>}
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
+          <Text style={[s.titre,{paddingVertical:8}]}>{rapport.conclusion}</Text><Text style={s.respectSous}>{rapport.recommandation}</Text>
           <View style={s.carteRespect}>
-            <Text style={s.respectLabel}>RESPECT DU PLANNING</Text>
+            <Text style={s.respectLabel}>MONTANTS RÉALISÉS / PRÉVUS</Text>
             <Text
               style={[
                 s.respectValeur,
                 {
-                  color:
-                    rapport.tauxRespect >= 80
-                      ? Colors.positive
-                      : rapport.tauxRespect >= 50
-                        ? Colors.caution
-                        : Colors.negative,
+                  color:Colors.inkSoft,
                 },
               ]}
             >
@@ -146,6 +135,10 @@ export default function RapportPeriode({
 
           <View style={s.carte}>
             <Ligne label="Prévu" valeur={formatMontant(rapport.prevu)} />
+            <Ligne label="Économies confirmées" valeur={formatMontant(rapport.economies)} />
+            <Ligne label="Encore dû" valeur={formatMontant(rapport.reste)} /><Ligne label="Occurrences" valeur={String(rapport.echeances.length)}/>
+            <Ligne label="Dont impayés" valeur={formatMontant(rapport.impayes)} />
+            <TouchableOpacity accessibilityRole="button" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setComposition(true)}><Text style={s.sectionTitre}>Détailler les échéances et agir ›</Text></TouchableOpacity>
             <Ligne label="Dépensé" valeur={formatMontant(rapport.reel)} />
             <Ligne
               label="Écart"
@@ -162,7 +155,7 @@ export default function RapportPeriode({
 
           <View style={s.carte}>
             <Text style={s.sectionTitre}>CE QUI RESTE À VENIR</Text>
-            <Ligne label="Encore prévu sur la période" valeur={formatMontant(prevuReste.total)} />
+            <Ligne label="Encore prévu sur la période" valeur={formatMontant(rapport.reste)} />
             <Ligne
               label="Capacité à tenir"
               valeur={
@@ -218,6 +211,7 @@ export default function RapportPeriode({
           ) : null}
         </ScrollView>
 
+        <BilanEcheances visible={composition} onClose={()=>setComposition(false)} echeances={rapport.echeances}/>
         <FicheInfo
           visible={ligneActive !== null}
           onClose={() => setLigneActive(null)}

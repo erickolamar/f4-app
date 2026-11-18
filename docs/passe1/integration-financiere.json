@@ -4,8 +4,8 @@
     {
       "file": "src/store/useAppStore.ts",
       "baselineSha256": "8b067fefaaaf3ca4666986cf7f8d7126b7ce420e7ca55944372d0343df753f7a",
-      "sha256": "34372fd828b244a98d330f8604800af3b1a8c6ccfbc216dfae26c8e907d45cc5",
-      "reason": "Namespace programmes, commandes atomiques, sauvegarde avant migration et protection des sources liées. Contexte React isolé pour les écrans partagés ; entrées de restitution reçues et tracées."
+      "sha256": "77c602464a7381454b4f2215a9354ddab48acd154398cf62ac13ed2352f5e6db",
+      "reason": "Programmes et contextes conservés. Registre versionné, sauvegarde préalable, écritures financières atomiques et idempotentes, réceptions partielles et corrections tracées ; avances copiées sans mutation du passé."
     },
     {
       "file": "src/utils/finance.ts",
@@ -16,20 +16,20 @@
     {
       "file": "src/domain/diagnostic.ts",
       "baselineSha256": "2bd2c19be075dcf122da77e1b034c64085a79fb83ad9d00e27f35e04886cdbe7",
-      "sha256": "761c73f930fbcd38da8db351839caefabff3de5b5597b54e3433f5124afe7c67",
-      "reason": "Préparation optionnelle des programmes et distinction des consommations / financements. Formule ISF personnelle conservée."
+      "sha256": "39e82f2a05cde912f1f24195bf0f016846941c7a42ad12c487d4f31e02aa9323",
+      "reason": "Formule ISF personnelle conservée. Les recettes déjà reçues ne sont pas reprojetées ; reliquat des réceptions par occurrence. Les fractions échelonnées dues le même jour sont cumulées et celles marquées payées exclues."
     },
     {
       "file": "src/domain/impayes.ts",
       "baselineSha256": "7042df2656c47269aa45dacb6cd1027bafd86a47fe368964300c972a80eb047f",
-      "sha256": "066a6d691e80f85cdc432b3fbba7b6b724bae276e0ae56c653878cf25b4a8afa",
-      "reason": "Exclure les occurrences déjà pilotées par un programme des impayés personnels."
+      "sha256": "08e5b498a34f6bd17638cef1a4a51533a6e0667cea42365f2105e868fa1b5903",
+      "reason": "Sources de programmes protégées. Un paiement partiel conserve son reliquat ; les contre-écritures ne soldent aucune dette."
     },
     {
       "file": "src/domain/periode.ts",
       "baselineSha256": "2326a4564ce1b8fb94334417f5973873b27e7193ee9fbf9f2d67700977736875",
-      "sha256": "e4c6737f79da3fa756ece4015cfa03ff8052e41ba2a662276f0a1ca3643bb8a8",
-      "reason": "Périmètre programme et identifiants des sources ; échéances personnelles conservées sans programme."
+      "sha256": "70c4db85cb2ace76bec9d49785da6ae343f98f6a0a5b8a573c1c84499fd2fae7",
+      "reason": "Sources de programmes conservées ; charges et engagements échelonnés présents dans le planning, fractions et dates respectées."
     },
     {
       "file": "src/domain/rapport.ts",

@@ -197,7 +197,7 @@ function AppContent() {
   return (
     <ProgrammesNavigation.Provider value={navigationProgrammes}>
     <View style={{flex:1,minHeight:0}}>
-    <View style={[espaceProgrammes&&{display:'none'},s.safe, { paddingTop: insets.top }, grand && { flexDirection: 'row' }]}>
+    <View nativeID="f4-main-frame" style={[espaceProgrammes&&{display:'none'},s.safe, { paddingTop: insets.top }, grand && { flexDirection: 'row' }]}>
       <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
 
       {grand ? (
@@ -207,7 +207,7 @@ function AppContent() {
       <View style={{ flex: 1, minWidth: 0, alignItems: grand ? 'center' : 'stretch' }}>
         <View style={{ width: '100%', maxWidth: grand ? 1180 : undefined, flex: 1 }}>
           <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} />
-          <ObjectifPermanent />
+          <View nativeID="f4-objective-desktop"><ObjectifPermanent /></View>
           <View style={{ flex: 1 }}>{renderScreen()}</View>
 
           {/* Bottom Bar - cachée quand Suivi est en plein écran ou sur grand écran */}

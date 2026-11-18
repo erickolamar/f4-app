@@ -5,7 +5,7 @@ import Modal from '../jyo/FinancialModal';
  * elle se configure dans les réglages.
  */
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Colors, Spacing, Weight } from '../constants/theme';
 import PrevuPeriode from '../components/PrevuPeriode';
 import ComposerPlan from '../components/ComposerPlan';
@@ -13,6 +13,7 @@ import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
 export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
+  const mobile=useWindowDimensions().width<=480;
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<'jour' | 'semaine' | 'mois'>('jour');
   const [menuOuvert, setMenuOuvert] = useState(false);
@@ -21,13 +22,15 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
 
   return (
     <View style={s.racine}>
-    <PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)} />
+    {!mobile&&<PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)} />}
     <ScrollView
       nativeID="f4-plan-scroll"
       style={{ flex: 1 }}
       contentContainerStyle={[s.contenu, grand && s.contenuLarge]}
       showsVerticalScrollIndicator={false}
     >
+      {/* ergo mobile: le bandeau peut défiler à texte agrandi sans pousser le menu hors écran. */}
+      {mobile&&<PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)}/>}
       <PrevuPeriode
         compact
         vue={vue}

@@ -35,7 +35,7 @@ export default function FicheInfo({
   explication: string;
   courbe?: PointCourbe[];
   courbeTitre?: string;
-  details?: { label: string; valeur: string; couleur?: string }[];
+  details?: { label: string; valeur: string; couleur?: string; onPress?:()=>void }[];
   actions?: ActionFiche[];
 }) {
   const grand = estGrandEcran(useBreakpoint());
@@ -47,18 +47,18 @@ export default function FicheInfo({
         <View style={s.poignee} />
         <View style={s.entete}>
           <Text style={s.titre}>{titre}</Text>
-          <TouchableOpacity onPress={onClose} style={s.fermer}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={s.fermer}>
             <Text style={s.fermerTexte}>✕</Text>
           </TouchableOpacity>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Text style={s.valeur}>{valeur}</Text>
+          <View testID="f4-key-row" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Text testID="f4-key-value" style={s.valeur}>{valeur}</Text>
             <Text style={s.unite}>{unite}</Text>
           </View>
 
-          <Text style={s.explication}>{explication}</Text>
+          <Text testID="f4-body-copy" style={s.explication}>{explication}</Text>
 
           {courbe && courbe.length > 1 ? (
             <View style={s.carte}>
@@ -69,14 +69,10 @@ export default function FicheInfo({
 
           {details && details.length > 0 ? (
             <View style={s.carte}>
-              {details.map((detail, index) => (
-                <View key={index} style={s.ligne}>
-                  <Text style={s.ligneLabel}>{detail.label}</Text>
-                  <Text style={[s.ligneValeur, detail.couleur ? { color: detail.couleur } : null]}>
-                    {detail.valeur}
-                  </Text>
-                </View>
-              ))}
+              {details.map((detail,index)=>{
+                const contenu=<><Text testID="f4-detail-copy" style={s.ligneLabel}>{detail.label}</Text><Text testID="f4-detail-copy" style={[s.ligneValeur,detail.couleur?{color:detail.couleur}:null]}>{detail.valeur}{detail.onPress?' ›':''}</Text></>;
+                return detail.onPress?<TouchableOpacity key={index} accessibilityRole="button" accessibilityLabel={'Détailler '+detail.label} testID="f4-detail-row" style={[s.ligne,{minHeight:48}]} onPress={detail.onPress}>{contenu}</TouchableOpacity>:<View key={index} testID="f4-detail-row" style={s.ligne}>{contenu}</View>;
+              })}
             </View>
           ) : null}
 

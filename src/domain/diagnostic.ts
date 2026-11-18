@@ -247,26 +247,26 @@ function totalJour(
   const details: DetailJour[] = [];
 
   for (const e of inputs.entrees) {
-    if (e.periode === 'N/A') continue;
+    if (e.periode === 'N/A'||e.dejaRecue) continue;
     if (e.certain === false) continue; // entrée non confirmée : hors projection
     if (e.periode === 'Ponctuel' && e.dateSpecifique === jour) {
-      entrees += e.montant;
-      details.push({ libelle: e.libelle, montant: e.montant, type: 'entree' });
+      const receptions=(e.receptions||[]).filter(r=>r.occurrenceISO===jour);const restant=receptions.some(r=>r.soldee)?0:Math.max(0,e.montant-receptions.reduce((n,r)=>n+r.montant,0));
+      entrees += restant;
+      details.push({ libelle: e.libelle, montant: restant, type: 'entree' });
     }
     if (e.periode === 'Mensuel' && e.jourDuMois === date.getDate()) {
-      entrees += e.montant;
-      details.push({ libelle: e.libelle, montant: e.montant, type: 'entree' });
+      const receptions=(e.receptions||[]).filter(r=>r.occurrenceISO===jour);const restant=receptions.some(r=>r.soldee)?0:Math.max(0,e.montant-receptions.reduce((n,r)=>n+r.montant,0));
+      entrees += restant;
+      details.push({ libelle: e.libelle, montant: restant, type: 'entree' });
     }
   }
 
   for (const c of inputs.charges) {
     if (!chargeActive(c, date)) continue;
     if (c.echelonne && c.echeances && c.echeances.length > 0) {
-      const echeance = c.echeances.find((x) => x.date.slice(0, 10) === jour);
-      if (echeance) {
-        sorties += echeance.montant;
-        details.push({ libelle: c.libelle, montant: echeance.montant, type: 'charge' });
-      }
+      // Plusieurs fractions peuvent partager une date : leur reste dû est cumulé.
+      const montant = c.echeances.filter(x=>x.date.slice(0,10)===jour&&!x.payee).reduce((n,x)=>n+x.montant,0);
+      if (montant>0) { sorties+=montant;details.push({libelle:c.libelle,montant,type:'charge'}); }
       continue;
     }
     if (chargeEstApplicableLeJour(c, date)) {
@@ -280,11 +280,8 @@ function totalJour(
 
   for (const g of inputs.engagements) {
     if (g.echelonne && g.echeances && g.echeances.length > 0) {
-      const echeance = g.echeances.find((x) => x.date.slice(0, 10) === jour);
-      if (echeance) {
-        sorties += echeance.montant;
-        details.push({ libelle: g.libelle, montant: echeance.montant, type: 'engagement' });
-      }
+      const montant = g.echeances.filter(x=>x.date.slice(0,10)===jour&&!x.payee).reduce((n,x)=>n+x.montant,0);
+      if (montant>0) { sorties+=montant;details.push({libelle:g.libelle,montant,type:'engagement'}); }
     } else if (g.datePrevueRemb && g.datePrevueRemb.slice(0, 10) === jour) {
       sorties += g.montant;
       details.push({ libelle: g.libelle, montant: g.montant, type: 'engagement' });

@@ -1,3 +1,5 @@
+import {useAppStore} from '../../store/useAppStore';
+import {totalEntreesNormalise} from '../../domain/diagnostic';
 /**
  * Écrans de résultat du parcours : train de vie, indice de sécurité,
  * jours difficiles, puis récapitulatif d'actions.
@@ -73,10 +75,12 @@ export function EcranTrainDeVie({
   diagnostic: Diagnostic;
   onSuite: () => void;
 }) {
-  const revenus = diagnostic.totalEntrees;
-  const depenses = diagnostic.totalSorties;
+  const store=useAppStore();
+  const revenus=totalEntreesNormalise(store.entrees,'mois');
+  const depenses=diagnostic.trainDeVie===null?0:revenus*diagnostic.trainDeVie;
   const reste = revenus - depenses;
-  const part = revenus > 0 ? Math.min(100, (depenses / revenus) * 100) : 0;
+  const part = diagnostic.trainDeVie===null?0:Math.min(100,diagnostic.trainDeVie*100);
+  if(diagnostic.trainDeVie===null)return <Cadre surtitre="DIAGNOSTIC · TRAIN DE VIE" titre="Train de vie à préciser" sousTitre={diagnostic.trainDeVieExplication} pied={<BoutonPlein label="Continuer" onPress={onSuite}/>}><View style={s.carte}><Text style={s.bandeauTexte}>La comparaison nécessite des revenus normalisables. Aucun pourcentage positif n’est déduit d’informations manquantes.</Text></View></Cadre>;
 
   const niveau =
     part < 60
@@ -91,7 +95,7 @@ export function EcranTrainDeVie({
     <Cadre
       surtitre="DIAGNOSTIC · TRAIN DE VIE"
       titre="Projection financière"
-      sousTitre="Simulation de votre train de vie par rapport à vos revenus"
+      sousTitre="Dépenses et revenus ramenés au même mois, selon la règle F4."
       pied={<BoutonPlein label="Continuer" onPress={onSuite} />}
     >
       <View style={[s.carte, { alignItems: 'center', gap: Spacing.sm }]}>
@@ -192,11 +196,12 @@ export function EcranISF({
   onSuite: () => void;
 }) {
   const isf = diagnostic.isf;
+  const premiereDifficulte=diagnostic.serie.find(j=>j.solde<0);
   const sorties = diagnostic.totalSorties + diagnostic.totalPlacements + diagnostic.totalEpargne;
   const ressources=diagnostic.ressourcesMini??diagnostic.totalEntrees;
   const marge = ressources-sorties;
 
-  if(diagnostic.isfCalculable===false)return <Cadre surtitre="DIAGNOSTIC · SÉCURITÉ" titre="Indice de sécurité financière" sousTitre="Renseignez les ressources du projet pour calculer sa marge." pied={<BoutonPlein label="Continuer" onPress={onSuite}/>}><View style={s.carte}><Text style={s.carteTitre}>Non calculable</Text><Text style={s.bandeauTexte}>Aucun fonds disponible ni entrée certaine attendue n’est renseigné. Les dépenses prévues restent prises en compte dans les jours difficiles.</Text><Text style={s.trioValeur}>{formatMontant(sorties)} de dépenses prévues</Text></View></Cadre>;
+  if(diagnostic.isfCalculable===false)return <Cadre surtitre="DIAGNOSTIC · SÉCURITÉ" titre="Indice de sécurité financière" sousTitre="Renseignez les entrées certaines pour calculer la marge de l’horizon." pied={<BoutonPlein label="Continuer" onPress={onSuite}/>}><View style={s.carte}><Text style={s.carteTitre}>Non calculable</Text><Text style={s.bandeauTexte}>Les ressources nécessaires au calcul de cet indice ne sont pas renseignées. Les dépenses prévues restent prises en compte dans les jours difficiles.</Text><Text style={s.trioValeur}>{formatMontant(sorties)} de dépenses prévues</Text></View></Cadre>;
 
   const appreciation =
     isf < 0
@@ -216,6 +221,7 @@ export function EcranISF({
       sousTitre="Cet indice mesure votre marge de sécurité, c'est-à-dire la différence entre vos entrées et vos sorties financières."
       pied={<BoutonPlein label="Continuer" onPress={onSuite} />}
     >
+      {premiereDifficulte&&<View style={s.carte}><Text style={[s.carteTitre,{color:Colors.negative}]}>Difficulté le {formaterDate(premiereDifficulte.iso)}</Text><Text style={s.bandeauTexte}>Le solde devient négatif dans la période. Un bon ISF global ne supprime pas ce risque de calendrier.</Text></View>}
       <View style={[s.carte, { alignItems: 'center' }]}>
         <Jauge
           valeur={isf}
@@ -464,10 +470,7 @@ export function EcranRecap({
   onTerminer: () => void;
 }) {
   if(diagnostic.isfCalculable===false)return <Cadre surtitre="RÉCAPITULATIF" titre="Ressources à compléter" sousTitre="Le diagnostic conserve vos dépenses et leurs dates. L’ISF sera calculable lorsque les ressources seront renseignées." pied={<View style={{gap:8}}><BoutonPlein label="Dessiner mes ajustements" onPress={onAjuster}/><BoutonLigne label="Ouvrir le Focus du projet" onPress={onTerminer}/></View>}><View style={s.carte}><Text style={s.carteTitre}>Projet à financer</Text><Text style={s.bandeauTexte}>{diagnostic.joursDifficiles.reduce((n,j)=>n+j.jours,0)} jour(s) difficile(s) sur les informations datées.</Text></View></Cadre>;
-  const part =
-    diagnostic.totalEntrees > 0
-      ? Math.min(100, (diagnostic.totalSorties / diagnostic.totalEntrees) * 100)
-      : 0;
+  const part=diagnostic.trainDeVie===null?0:Math.min(100,diagnostic.trainDeVie*100);
   const isf = diagnostic.isf;
   const duree = diagnostic.joursDifficiles.reduce((a, p) => a + p.jours, 0);
 

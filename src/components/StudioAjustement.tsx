@@ -1,3 +1,5 @@
+import {calculerResultats} from '../domain/resultats';
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import Modal from '../jyo/FinancialModal';
 /**
  * Studio de réajustement (spec D03) — ouvert depuis une alerte.
@@ -36,6 +38,8 @@ export default function StudioAjustement({
   }) => void;
 }) {
   const store = useAppStore();
+  const resultats=useResultatsFinanciers();
+  const versCapacite=(r:ReturnType<typeof calculerResultats>)=>({statut:r.tenue.etat==='risque'?'rupture' as const:r.tenue.etat==='couvert'?'ok' as const:'fragile' as const,dateRisqueISO:r.tenue.dateRisqueISO,manque:r.tenue.manque,soldeMin:r.tenue.soldeMinimum});
   const grand = estGrandEcran(useBreakpoint());
   const [pourcentage, setPourcentage] = useState(10);
 
@@ -58,7 +62,7 @@ export default function StudioAjustement({
   );
 
   const adapterMini=(base:ReturnType<typeof evaluerCapaciteATenir>,d:NonNullable<typeof store.diagnosticMini>)=>({...base,statut:d.dateRisqueMini?'rupture' as const:!d.projectionComplete?'fragile' as const:'stable' as const,dateRisqueISO:d.dateRisqueMini||null,manque:d.manqueMini||0,soldeMin:d.soldeMin});
-  const avant = useMemo(() => {const base=evaluerCapaciteATenir(entrees);return store.diagnosticMini?adapterMini(base,store.diagnosticMini):base;}, [entrees]);
+  const avant = useMemo(() => {const base=evaluerCapaciteATenir(entrees);return store.diagnosticMini?adapterMini(base,store.diagnosticMini):versCapacite(resultats);}, [entrees]);
 
   const apres = useMemo(() => {
     if (!cible) return avant;
@@ -67,7 +71,7 @@ export default function StudioAjustement({
         ? { ...charge, montant: Math.max(0, Math.round(charge.montant * (1 - pourcentage / 100))) }
         : charge,
     );
-    const base=evaluerCapaciteATenir({ ...entrees, charges: chargesModifiees });return store.simulerMini?adapterMini(base,store.simulerMini(chargesModifiees)):base;
+    const base=evaluerCapaciteATenir({ ...entrees, charges: chargesModifiees });return store.simulerMini?adapterMini(base,store.simulerMini(chargesModifiees)):versCapacite(calculerResultats({...store,charges:chargesModifiees},resultats.finISO));
   }, [avant, cible, entrees, pourcentage, store.charges, store.programmes]);
 
   const gain = avant.manque - apres.manque;

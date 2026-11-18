@@ -1,3 +1,4 @@
+import {registreVide} from '../domain/resultatsTypes';
 import type {AppStore,Charge,Engagement,Besoin,EntreeFinanciere} from '../store/useAppStore';
 import type {CommandeProgramme,LigneProgramme,Programme} from './types';
 import {fondsProgramme,jourISO,programmesVides,dateValide,occurrencesProgramme} from './finance';
@@ -42,11 +43,13 @@ export function creerVueF4(root:AppStore,p:Programme,onErreur:(message:string)=>
  for(const cle of Object.keys(vue))if(typeof (vue as any)[cle]==='function')(vue as any)[cle]=bloquer;
  Object.assign(vue,{
   contexteMini:{id:p.id,titre:p.titre,debutISO:p.debutISO,finISO:p.finISO},diagnosticMini:diagnostiquer(),simulerMini:diagnostiquer,
+  suiviFinancier:{...registreVide(),decisions:occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.nature==='depense'&&o.soldee&&o.paye<o.prevu).map(o=>({id:o.ligne.id+'|'+o.dateISO,source:{type:o.ligne.rubrique==='engagement'?'engagement':o.ligne.rubrique==='besoin'?'besoin':'charge',id:o.ligne.id,dateISO:o.dateISO},type:'soldee',dateHeure:effectives.filter(a=>a.ligneId===o.ligne.id&&a.occurrenceISO===o.dateISO&&a.soldeOccurrence).slice(-1)[0]?.createdAt||'',montantAvant:o.prevu,montantPaye:o.paye,economieConfirmee:o.prevu-o.paye,motif:'Reste confirmé non dû dans le projet'}))},horizonResultats:undefined,
+  echeancesMini:occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.nature==='depense').map(o=>({cle:o.ligne.id+'|'+o.dateISO,source:{type:o.ligne.rubrique==='engagement'?'engagement':o.ligne.rubrique==='besoin'?'besoin':'charge',id:o.ligne.id,dateISO:o.dateISO},dateISO:o.dateISO,dateInitialeISO:o.dateISO,libelle:o.ligne.libelle,prevu:o.prevu,paye:o.paye,reste:o.reste,economie:o.soldee?Math.max(0,o.prevu-o.paye):0,statut:o.soldee?'soldee':o.reste===0?'reglee':o.dateISO<jourISO()?'impayee':o.paye>0?'partielle':'a_venir',imprevuOrigine:!!(o.ligne.configuration as Charge|undefined)?.imprevuOrigine})),
   programmes:programmesVides(),charges,engagements,besoins,entrees,soldeActuel:fondsProgramme(root.programmes,p.id),
   epargne:{solde:0,transferts:[]},investissements:[],epargnesRegulieres:[],ecartsNonJustifies:[],reglements:effectives.filter(o=>o.nature==='depense').map(o=>({id:o.id,chargeId:o.ligneId||'',libelle:o.libelle,dateISO:o.occurrenceISO||o.dateISO,montant:o.montant,regleLe:o.createdAt})),
   journal:root.journal.filter(j=>root.programmes.evenements.some(e=>e.programmeId===p.id&&e.id===j.id)),
   validations:effectives.filter(o=>o.nature==='depense').map(o=>({id:o.id,date:o.dateISO,chargeId:o.ligneId||'',libelle:o.libelle,montantPrevu:lignes.find(l=>l.id===o.ligneId)?.montant||0,montantReel:o.montant,imprévu:o.imprevuOrigine})),
-  imprevus:effectives.filter(o=>o.imprevuOrigine).map(o=>({id:o.id,date:o.dateISO,libelle:o.libelle,montant:o.montant})),ajustementsSolde:[],impayesIgnores:[],
+  imprevus:effectives.filter(o=>o.nature==='depense'&&o.imprevuOrigine).map(o=>({id:o.id,date:o.dateISO,libelle:o.libelle,montant:o.montant})),ajustementsSolde:[],impayesIgnores:[],
   previsionsMini:(vue:PeriodeVue,reference:Date)=>{const bornes=bornesPeriode(vue,reference),debutISO=jourISO(bornes.debut),finISO=jourISO(bornes.fin);const items=occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.nature==='depense'&&o.reste>0&&o.dateISO>=debutISO&&o.dateISO<=finISO).map(o=>({dateISO:o.dateISO,libelle:o.ligne.libelle,montant:o.reste,type:(o.ligne.rubrique==='engagement'?'engagement':o.ligne.rubrique==='besoin'?'besoin':'charge') as 'charge'|'besoin'|'engagement',chargeId:o.ligne.rubrique==='engagement'||o.ligne.rubrique==='besoin'?undefined:o.ligne.id,sourceId:o.ligne.id}));return {debutISO,finISO,items,total:items.reduce((n,o)=>n+o.montant,0)};},
   ouvrirOperationMini:ouvrirOperation,
   enregistrerOperationMini:(libelle:string,montant:number,dateISO:string)=>{

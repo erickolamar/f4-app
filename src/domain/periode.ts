@@ -67,6 +67,7 @@ export function depensesPrevues(
   for (let curseur = new Date(debut); curseur <= fin; curseur.setDate(curseur.getDate() + 1)) {
     const jour = new Date(curseur);
     for (const charge of charges) {
+      if (charge.echelonne) {for(const e of charge.echeances||[])if(e.date.slice(0,10)===iso(jour)&&!e.payee&&e.montant>0)items.push({dateISO:iso(jour),libelle:charge.libelle,montant:e.montant,type:'charge',chargeId:charge.id});continue;}
       if (!chargeEstApplicableLeJour(charge, jour)) continue;
       const montant = getMontantChargePourDate(charge, jour);
       if (montant <= 0) continue;
@@ -82,6 +83,7 @@ export function depensesPrevues(
   }
 
   for (const engagement of engagements) {
+    if(engagement.echelonne){for(const e of engagement.echeances||[]){const d=parseJourLocal(e.date);if(d&&d>=debut&&d<=fin&&!e.payee&&e.montant>0)items.push({dateISO:iso(d),libelle:engagement.libelle,montant:e.montant,type:'engagement',sourceId:engagement.id});}continue;}
     const date = parseJourLocal(engagement.datePrevueRemb);
     if (!date) continue;
     if (date < debut || date > fin) continue;

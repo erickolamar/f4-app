@@ -107,9 +107,9 @@ export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inpu
 
 /** Vue de consommation : l’affectation garde sa trace, sans devenir un achat. */
 export function validationsConsommation(validations:ValidationSuivi[],state?:ProgrammesState):ValidationSuivi[] {
- if(!state?.items.length)return validations;
+ if(!state?.items.length)return validations.some(v=>v.annulePar||v.annulationDe)?validations.filter(v=>!v.annulePar&&!v.annulationDe):validations;
  const affectations=new Set(state.mouvements.filter(m=>m.sourceF4&&m.statut==='confirme').flatMap(m=>m.reglementsSource||[]));
  const independants=new Set(state.items.filter(p=>p.liaison==='independant').map(p=>p.id));
- if(!affectations.size&&!independants.size)return validations;
- return validations.filter(v=>!affectations.has(v.id)&&(!v.programmeId||!independants.has(v.programmeId)));
+ if(!affectations.size&&!independants.size)return validations.some(v=>v.annulePar||v.annulationDe)?validations.filter(v=>!v.annulePar&&!v.annulationDe):validations;
+ return validations.filter(v=>!v.annulePar&&!v.annulationDe&&!affectations.has(v.id)&&(!v.programmeId||!independants.has(v.programmeId)));
 }

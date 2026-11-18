@@ -1,3 +1,4 @@
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 /**
  * Objectif permanent (spec F05) : dans toute la zone de suivi, l'utilisateur
  * voit s'il tient son objectif — tenir jusqu'au prochain revenu sûr.
@@ -13,20 +14,8 @@ import { useAppStore } from '../store/useAppStore';
 export default function ObjectifPermanent() {
   const store = useAppStore();
 
-  const capacite = useMemo(
-    () =>
-      evaluerCapaciteATenir({
-        charges: store.charges,
-        entrees: store.entrees,
-        engagements: store.engagements,
-        besoins: store.besoins,
-        investissements: store.investissements,
-        epargnesRegulieres: store.epargnesRegulieres,
-        soldeInitial: store.soldeActuel,
-       programmes: store.programmes }),
-    [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.programmes],
-  );
-
+  const r=useResultatsFinanciers();
+  const capacite={statut:r.tenue.etat==='risque'?'rupture':r.tenue.etat==='couvert'?'couvert':'fragile',horizonISO:r.tenue.horizonISO,dateRisqueISO:r.tenue.dateRisqueISO,manque:r.tenue.manque,soldeMin:r.tenue.soldeMinimum};
   const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins,
     store.investissements, store.epargnesRegulieres, store.programmes].some(items => Array.isArray(items) ? items.length > 0 : items.items.length > 0);
   if (!aDesDonnees) return <View style={s.bandeau}><View style={[s.point, { backgroundColor: Colors.inkMuted }]} /><Text style={s.objectif}>Diagnostic à compléter</Text></View>;

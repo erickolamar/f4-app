@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "name": "Rapprochement positif justifié et enregistré une seule fois",
+      "pass": true,
+      "detail": {
+        "solde": 100000,
+        "entrees": 1,
+        "journal": 2
+      }
+    },
+    {
+      "name": "Annulation du rapprochement : aucun changement du stockage",
+      "pass": true
+    },
+    {
+      "name": "Rechargement : solde, entrée et journal conservés",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "fixture": "Session de test isolée, données créées par les formulaires F4 ; aucune donnée de l’utilisateur modifiée."
+}

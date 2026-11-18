@@ -1,3 +1,5 @@
+import useValidationFinanciere from './useValidationFinanciere';
+import {enumererEcheances} from '../domain/echeances';
 /**
  * Saisie rapide du plan : une seule zone, en bas, comme la déclaration simplifiée.
  * Deux modes : « À gérer » (la dépense entre dans le plan) et « Déjà géré »
@@ -19,6 +21,8 @@ const isoAujourdhui = () => {
 
 export default function ComposerPlan() {
   const store = useAppStore();
+  const {proposer,confirmation:confirmationFinanciere}=useValidationFinanciere();
+  const [origineImprevue,setOrigineImprevue]=useState(false);
   const [mode, setMode] = useState<Mode>('a_gerer');
   const [texte, setTexte] = useState('');
   const [deplie, setDeplie] = useState(false);
@@ -35,7 +39,7 @@ export default function ComposerPlan() {
     if (mode === 'a_gerer') {      store.addCharge({
         libelle: analyse.libelle,
         montant: analyse.montant,
-        type: 'Fixe',
+        type: 'Fixe',imprevuOrigine:origineImprevue,
         periode: 'Ponctuel',
         dateSpecifique: dateISO,
       });
@@ -45,42 +49,27 @@ export default function ComposerPlan() {
         (item) => item.libelle.toLowerCase() === analyse.libelle.toLowerCase(),
       );
 
-      store.addValidation({
-        date: dateISO,
-        chargeId: charge?.id ?? `libre-${Date.now()}`,
-        libelle: analyse.libelle,
-        montantPrevu: charge?.montant ?? analyse.montant,
-        montantReel: analyse.montant,
-        imprévu: false,
-      });
-      store.setSoldeActuel(store.soldeActuel - analyse.montant);
-
-      // Synchronisation : si la dépense existe dans le plan, son échéance est créditée.
-      if (charge) {
-        store.crediterEcheance(charge.id, dateISO, analyse.montant);
-      } else {
-        // Paiement libre : il doit tout de même apparaître dans « Réglé ».
-        store.enregistrerReglementLibre(analyse.libelle, analyse.montant, dateISO);
-      }
+      const correspondance=charge?enumererEcheances(store,dateISO,dateISO).find(e=>e.source.id===charge.id&&e.reste>0):undefined;
+      proposer([{id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO,source:correspondance?.source,imprevuOrigine:!charge}],()=>{setTexte('');setDeplie(false);});
 
       setConfirmation(`${analyse.libelle} enregistrée comme payée`);
     }
 
-    setTexte('');
-    setDeplie(false);
+    if(mode==='a_gerer'){setTexte('');setDeplie(false);}
   };
 
   if (!deplie) {
     return (
-      <TouchableOpacity style={s.replie} onPress={() => setDeplie(true)} activeOpacity={0.85}>
+      <><TouchableOpacity accessibilityRole="button" testID="f4-add-expense-toggle" style={s.replie} onPress={() => setDeplie(true)} activeOpacity={0.85}>
         <Text style={s.repliePlus}>＋</Text>
         <Text style={s.replieTexte}>Ajouter une dépense</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>{confirmationFinanciere}</>
     );
   }
 
   return (
-    <View style={s.barre}>
+    <View nativeID="f4-plan-composer" style={s.barre}>
+      {confirmationFinanciere}
       <View style={s.modes}>
         <TouchableOpacity
           onPress={() => setMode('a_gerer')}
@@ -95,19 +84,20 @@ export default function ComposerPlan() {
           <Text style={[s.modeTexte, mode === 'deja_gere' && s.modeTexteActif]}>Déjà géré</Text>
         </TouchableOpacity>
         {confirmation ? <Text style={s.confirmation}>{confirmation}</Text> : null}
-        <TouchableOpacity onPress={() => setDeplie(false)} style={s.reduire}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => setDeplie(false)} style={s.reduire}>
           <Text style={s.reduireTexte}>▾</Text>
         </TouchableOpacity>
       </View>
 
       <View style={s.dateRow}>
-        <TouchableOpacity onPress={() => setDateOuverte(!dateOuverte)} style={s.dateChip}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => setDateOuverte(!dateOuverte)} style={s.dateChip}>
           <Text style={s.dateChipCle}>Date</Text>
           <Text style={s.dateChipVal}>
             {dateISO === isoAujourdhui() ? "aujourd'hui" : dateISO}
           </Text>
         </TouchableOpacity>
 
+        {mode==='a_gerer'&&<TouchableOpacity accessibilityRole="button" accessibilityState={{selected:origineImprevue}} onPress={()=>setOrigineImprevue(!origineImprevue)} style={s.mode}><Text style={s.modeTexte}>{origineImprevue?'✓ Origine imprévue':'Origine imprévue ?'}</Text></TouchableOpacity>}
         {dateOuverte ? (
           <View style={s.dateOptions}>
             <TouchableOpacity
@@ -159,7 +149,7 @@ export default function ComposerPlan() {
           returnKeyType="done"
           blurOnSubmit={false}
         />
-        <TouchableOpacity onPress={ajouter} style={s.bouton} accessibilityLabel="Ajouter">
+        <TouchableOpacity accessibilityRole="button" onPress={ajouter} style={s.bouton} accessibilityLabel="Ajouter">
           <Text style={s.boutonTexte}>↵</Text>
         </TouchableOpacity>
       </View>

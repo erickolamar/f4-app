@@ -1,3 +1,6 @@
+import {totalDepensesNormalise,totalEntreesNormalise} from '../domain/diagnostic';
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import SyntheseResultats from './SyntheseResultats';
 import Modal from '../jyo/FinancialModal';
 import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Platform, Alert, Pressable, TextInput } from 'react-native';
@@ -20,13 +23,11 @@ const HEADER_COLOR = '#1A1A2E';
 function TrainDeVieIndicator({ charges, entrees }: {
   charges: Charge[]; entrees: EntreeFinanciere[];
 }) {
-  const chargesReg = charges.filter(c => ['Mensuel', 'Lun-Ven', 'Sam-Dim', 'Tous les jours', 'Variable'].includes(c.periode));
-  const entreesReg = entrees.filter(e => e.periode === 'Mensuel');
-  const totalChargesReg = chargesReg.reduce((a, c) => a + c.montant, 0);
-  const totalEntreesReg = entreesReg.reduce((a, e) => a + e.montant, 0);
-  const ratio = totalEntreesReg > 0 ? (totalChargesReg / totalEntreesReg) * 100 : 0;
-  const color = ratio <= 50 ? Colors.success : ratio <= 80 ? Colors.warning : Colors.danger;
-  const label = ratio <= 50 ? '✅ Bon train de vie' : ratio <= 80 ? '⚠️ Train de vie élevé' : '❌ Surchargé';
+  const totalChargesReg=totalDepensesNormalise(charges,'mois');
+  const totalEntreesReg=totalEntreesNormalise(entrees,'mois');
+  const ratio=totalEntreesReg>0?100*totalChargesReg/totalEntreesReg:0;
+  const color = totalEntreesReg<=0?Colors.inkSoft:ratio <= 50 ? Colors.success : ratio <= 80 ? Colors.warning : Colors.danger;
+  const label = totalEntreesReg<=0?'Train de vie à préciser':ratio <= 50 ? '✅ Bon train de vie' : ratio <= 80 ? '⚠️ Train de vie élevé' : '❌ Surchargé';
 
   return (
     <Card style={{ borderWidth: 1.5, borderColor: color, marginBottom: Spacing.sm }}>
@@ -382,6 +383,7 @@ function AjustIndicateurSelector({ value, onChange }: {
 // ─── Main Screen ─────────────────────────────────────────────
 export default function AjustementScreen({ onRetour, integre = false }: { onRetour: () => void; integre?: boolean }) {
   const store = useAppStore();
+  const resultats=useResultatsFinanciers();
   const [editCharge, setEditCharge] = useState<Charge | null>(null);
   const [editEntree, setEditEntree] = useState<EntreeFinanciere | null>(null);
   const [ficheMode, setFicheMode] = useState<'jour' | 'semaine' | 'mois' | 'annee'>('semaine');
@@ -392,18 +394,11 @@ export default function AjustementScreen({ onRetour, integre = false }: { onReto
   const [detailsOuverts, setDetailsOuverts] = useState(false);
   const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.programmes].some(items => Array.isArray(items) ? items.length > 0 : items.items.length > 0);
 
-  const { debut, fin } = getDatesForPeriode(store.periodeAnalyse.valeur, store.periodeAnalyse.unite);
-
-  const projection = useMemo(() =>
-    genererProjection(debut, fin, store.soldeActuel, store.charges, store.entrees, store.engagements, undefined, undefined, store.programmes),
-    [store.charges, store.entrees, store.engagements, store.soldeActuel, store.periodeAnalyse, store.programmes]
-  );
-
-  const totalEntrees = store.soldeActuel + store.entrees.reduce((a, e) => a + montantEntreePeriode(e, debut, fin), 0);
-  const totalSorties = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin), 0) +
-    store.engagements.reduce((a, e) => a + e.montant, 0) +
-    store.besoins.reduce((a, b) => a + b.montant, 0);
-  const isf = calculerISF(totalEntrees, totalSorties);
+  const debut=resultats.diagnostic.debut,fin=resultats.diagnostic.fin;
+  const projection:JourProjection[]=resultats.diagnostic.serie.map(j=>({...j,dateStr:j.iso,sorties:j.sorties+j.placements+j.epargne,details:j.details.map(d=>({...d,type:d.type==='entree'?'entree':d.type==='engagement'?'engagement':'charge'}))}));
+  const totalEntrees=resultats.diagnostic.totalEntrees;
+  const totalSorties=resultats.diagnostic.totalSorties+resultats.diagnostic.totalPlacements+resultats.diagnostic.totalEpargne;
+  const isf=resultats.diagnostic.isf;
   const periodesDifficiles = detecterPeriodesDifficiles(projection);
 
   // Fiche éditable
@@ -436,14 +431,14 @@ export default function AjustementScreen({ onRetour, integre = false }: { onReto
       const premier = periodesDifficiles[0];
       return `⚠️ Premier jour difficile le ${format(parseISO(premier.debut), 'd MMM', { locale: fr })}. Manque : ${formatMontant(premier.montantNecessaire)}. Réduisez vos charges de cette période.`;
     }
+    if (resultats.sante.etat==='risque')return resultats.sante.conclusion+' · '+resultats.action;
     if (ajustIndicateur === 'isf') {
       if (isf >= 20) return `✅ ISF à ${isf.toFixed(1)}% — Bon niveau. Objectif atteint.`;
       if (isf < 0) return `❌ ISF négatif (${isf.toFixed(1)}%). Augmentez vos entrées ou réduisez vos sorties de ${formatMontant(Math.abs(totalEntrees - totalSorties))}.`;
       return `⚠️ ISF à ${isf.toFixed(1)}% (objectif : 20%). Il faut dégager ${formatMontant(totalEntrees * 0.2 - (totalEntrees - totalSorties))} supplémentaires.`;
     }
-    const chargesReg = store.charges.filter(c => ['Mensuel', 'Lun-Ven', 'Sam-Dim', 'Tous les jours', 'Variable'].includes(c.periode)).reduce((a, c) => a + c.montant, 0);
-    const entreesReg = store.entrees.filter(e => e.periode === 'Mensuel').reduce((a, e) => a + e.montant, 0);
-    const ratio = entreesReg > 0 ? chargesReg / entreesReg * 100 : 0;
+    const ratio=resultats.diagnostic.trainDeVie===null?null:100*resultats.diagnostic.trainDeVie;
+    if(ratio===null)return resultats.diagnostic.trainDeVieExplication;
     if (ratio <= 50) return `✅ Train de vie sain (${ratio.toFixed(1)}%). Vos charges représentent moins de 50% de vos revenus.`;
     return `⚠️ Train de vie élevé (${ratio.toFixed(1)}%). Vos charges représentent ${ratio.toFixed(1)}% de vos revenus réguliers. Cible : < 50%.`;
   };
@@ -459,6 +454,7 @@ export default function AjustementScreen({ onRetour, integre = false }: { onReto
       </View>}
 
       <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: 60 }}>
+        <SyntheseResultats resultats={resultats} avecHorizon/>
         {/* ISF */}
         <ISFIndicator isf={isf} aCompleter={!aDesDonnees} />
         <TouchableOpacity onPress={() => setDetailsOuverts(!detailsOuverts)} accessibilityRole="button" accessibilityState={{ expanded: detailsOuverts }} style={{ minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 8 }}>

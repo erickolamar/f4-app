@@ -1,0 +1,31 @@
+import React,{useState} from 'react';
+import {View,Text,ScrollView} from 'react-native';
+import Modal from '../jyo/FinancialModal';
+import {useAppStore} from '../store/useAppStore';
+import {jourISO} from '../programmes/finance';
+import {prochaineEntreeCertaine} from '../domain/resultats';
+import {Action,Champ,Choix,Message,u} from '../programmes/ui';
+import {formatMontant} from '../utils/finance';
+import useValidationFinanciere from './useValidationFinanciere';
+const uid=()=> 'recette-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
+
+export default function EntreesReelles(){
+ const store=useAppStore();const [ouvert,setOuvert]=useState(false),[entreeId,setEntreeId]=useState(''),[libelle,setLibelle]=useState(''),[montant,setMontant]=useState(''),[date,setDate]=useState(jourISO()),[occurrence,setOccurrence]=useState(jourISO()),[soldee,setSoldee]=useState(false),[motif,setMotif]=useState('');
+ const {proposer,confirmation}=useValidationFinanciere();
+ if(store.contexteMini)return null;
+ const entree=store.entrees.find(e=>e.id===entreeId);
+ const receptions=entree?.receptions?.filter(r=>r.occurrenceISO===occurrence)||[],recu=receptions.reduce((n,r)=>n+r.montant,0),terminee=receptions.some(r=>r.soldee);
+ const resteAttendu=entree?Math.max(0,entree.montant-recu):0;
+ const choisir=(id:string)=>{const e=store.entrees.find(e=>e.id===id);setEntreeId(id);setLibelle(e?.libelle||'');setMontant('');setSoldee(false);if(e){const today=jourISO();const ref=e.periode==='Ponctuel'?e.dateSpecifique?.slice(0,10):today.slice(0,8)+String(e.jourDuMois||1).padStart(2,'0');setOccurrence(ref||today);}};
+ return <><Action secondaire label="Enregistrer une entrée reçue" onPress={()=>setOuvert(true)}/>
+  <Modal visible={ouvert} transparent animationType="slide" onRequestClose={()=>setOuvert(false)}><ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><Text style={u.section}>Entrée réellement reçue</Text><Text style={u.texte}>Le revenu prévu reste une prévision. Seul le montant reçu augmente votre solde disponible.</Text>
+   <Choix label="Entrée inattendue" actif={!entreeId} onPress={()=>choisir('')}/>
+   {store.entrees.filter(e=>!e.dejaRecue&&e.periode!=='N/A').map(e=><Choix key={e.id} label={e.libelle+' · '+formatMontant(e.montant)} actif={entreeId===e.id} onPress={()=>choisir(e.id)}/>)}
+   <Champ label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/><Champ label="Montant reçu (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/><Champ label="Date réelle de réception (AAAA-MM-JJ)" value={date} onChange={setDate}/>
+   {entree&&<><Text style={u.texte}>{terminee?'Versement terminé':occurrence<jourISO()?'Réception passée à vérifier':recu>0?'Réception partielle':'Entrée attendue'} · Reçu : {formatMontant(recu)} · Complément {terminee?'non attendu':'attendu : '+formatMontant(resteAttendu)}</Text><Champ label="Date de l’entrée attendue (AAAA-MM-JJ)" value={occurrence} onChange={setOccurrence}/><Choix label="Le versement est terminé : aucun complément attendu" actif={soldee} onPress={()=>setSoldee(!soldee)}/><Text style={u.meta}>Sinon, seul le montant reçu est déduit de cette occurrence. Le reste demeure attendu ; un retard passé n’est jamais déplacé automatiquement à aujourd’hui.</Text></>}
+   <Action label="Confirmer la réception" onPress={()=>proposer([{id:uid(),type:'encaisser',libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:date,entreeId:entreeId||undefined,occurrenceISO:entree?occurrence:undefined,soldeOccurrence:soldee}],()=>{setMontant('');setOuvert(false);})}/>
+   <Text style={u.section}>Réceptions et corrections</Text><Champ label="Motif d’une correction" value={motif} onChange={setMotif}/>
+   {(store.suiviFinancier?.encaissements||[]).slice().reverse().map(e=><View key={e.id} style={u.carte}><Text style={u.texte}>{e.libelle} · {formatMontant(e.montant)} · {e.dateISO}</Text><Text style={u.meta}>{e.annulationDe?'Contre-écriture':e.annulePar?'Corrigée':e.imprevuOrigine?'Entrée inattendue':e.soldeOccurrence?'Versement terminé':'Versement reçu'}</Text>{!e.annulePar&&!e.annulationDe&&<Action secondaire label="Corriger cette réception" onPress={()=>proposer([{id:uid(),type:'annuler_encaissement',encaissementId:e.id,motif}])}/>}</View>)}
+   <Action secondaire label="Fermer les entrées reçues" onPress={()=>setOuvert(false)}/>
+  </ScrollView></Modal>{confirmation}</>;
+}

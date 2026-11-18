@@ -38,3 +38,40 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 .f4-immersive [role=button]:active,.f4-modal-host [role=button]:active{filter:brightness(.92)}
 .f4-immersive [dir=auto],.f4-modal-host [dir=auto]{font-variant-numeric:tabular-nums}
 @media(max-width:360px){.f4-header .jyo-brand span{max-width:175px;font-size:12px}.f4-header .header-tools{gap:0}.jyo-header.f4-header{padding-inline:12px;gap:8px}}
+
+.f4-mobile-contexte{display:none}
+@media(max-width:480px){
+ /* ergo mobile: une seule ligne de contexte libère la place au-dessus des valeurs. */
+ .jyo-header.f4-header{height:calc(56px + env(safe-area-inset-top));min-height:56px;padding:env(safe-area-inset-top) 8px 0;gap:4px}
+ .f4-header .jyo-brand{font-size:24px;min-height:48px;justify-content:center;margin-left:8px}.f4-header .jyo-brand span{display:none}
+ .f4-header .header-tools{gap:8px}.f4-header .header-tools button{width:48px;min-height:48px;padding:12px!important}
+ .f4-mobile-contexte{display:flex;flex:1;min-width:0;align-items:center;gap:4px}.f4-mobile-contexte button{min-width:48px;min-height:48px;padding:0 8px!important;font:600 16px/1.4 Inter,Arial,sans-serif}
+ .f4-mobile-contexte .f4-contexte-titre{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.f4-header .f4-brand-contexte,#f4-mini-context-desktop,#f4-objective-desktop{display:none}
+ /* ergo mobile: compter chaque zone système une seule fois et ancrer le menu au bas visible. */
+ #f4-main-frame,#f4-programmes-frame{padding-top:0!important;padding-bottom:0!important;min-height:0;flex:1}
+ #f4-bottom-nav{flex-shrink:0;margin-top:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))!important}
+ /* ergo mobile: les libellés restent lisibles à 200 %, sans hauteur de menu imposée. */
+ #f4-bottom-nav [role=tab]{min-width:0;min-height:64px;padding-inline:0;overflow:visible}#f4-bottom-nav [dir=auto]{white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+ /* ergo mobile: corriger le signe blanc illisible sur le bouton doré, sans changer la palette. */
+ [data-testid=f4-quick-add-glyph]{color:#03121f!important}
+ /* ergo mobile: agrandir seulement les petites commandes de saisie et de modification. */
+ [data-testid=f4-quick-add] [role=button],[data-testid=f4-edit-control],#f4-plan-composer [role=button]{min-width:48px;min-height:48px}
+ [data-testid=f4-quick-add]{gap:8px}#f4-plan-composer>div{flex-wrap:wrap;gap:8px}
+ /* ergo mobile: filtres tactiles accessibles et espacés, avec retour à la ligne si besoin. */
+ #f4-period-filters{flex-wrap:wrap;gap:8px}#f4-period-filters [dir=auto]{font-size:14px!important}#f4-period-filters [role=button]{min-height:48px;justify-content:center}
+ /* ergo mobile: préserver des marges de lecture et une liste même pour une seule dépense. */
+ #f4-plan-region{margin-inline:16px}#f4-plan-list{margin-inline:0;min-height:180px;flex-grow:1}#f4-plan-scroll{min-height:0}
+ /* ergo mobile: les explications importantes restent lisibles sans grossir tous les petits repères. */
+ #f4-plan-summary [dir=auto]:not(#f4-plan-prevu){line-height:1.4}#f4-plan-summary{padding-inline:16px}
+ #f4-plan-summary [role=button]{min-width:48px;min-height:48px}
+ /* ergo mobile: les montants et la saisie se réorganisent quand le texte grossit. */
+ #f4-plan-measures{flex-wrap:wrap}#f4-plan-measures>[data-testid=f4-plan-measure]{flex:1 0 auto;max-width:100%}
+ [data-testid=f4-add-expense-toggle]{height:auto!important;min-height:52px;padding-block:10px}[data-testid=f4-add-expense-toggle] [dir=auto]:last-child{flex-shrink:1}
+ /* ergo mobile: les détails du plan et la fermeture des fiches restent lisibles et tactiles. */
+ [data-testid=f4-plan-body]{font-size:16px!important;line-height:1.4!important}
+ .f4-modal-host [aria-label="Fermer la fiche"],.f4-modal-host .dialog-close{min-width:48px;min-height:48px}
+ [data-testid=f4-body-copy],[data-testid=f4-detail-copy]{font-size:16px!important;line-height:1.5!important}
+ /* ergo mobile: les explications longues et leurs valeurs se replient sans se chevaucher. */
+ .f4-modal-host [data-testid=f4-detail-row]{flex-wrap:wrap;gap:8px}.f4-modal-host [data-testid=f4-detail-copy]{flex:1 1 120px;max-width:100%;overflow-wrap:anywhere}.f4-modal-host [data-testid=f4-detail-copy]:last-child{text-align:right}
+ .f4-modal-host [data-testid=f4-key-row]{flex-wrap:wrap}.f4-modal-host [data-testid=f4-key-value]{flex:1 1 180px;max-width:100%;overflow-wrap:anywhere}
+}

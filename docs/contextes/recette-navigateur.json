@@ -1,5 +1,5 @@
 {
-  "url": "https://f4-mini-validation.vercel.app/",
+  "url": "http://127.0.0.1:18085/",
   "fixture": "Navigateur isolé : données de recette uniquement, aucun solde utilisateur modifié.",
   "checks": [
     {

@@ -1,3 +1,6 @@
+import type {CommandeFinanciere,RegistreResultats} from '../domain/resultatsTypes';
+import {normaliserRegistre,registreVide} from '../domain/resultatsTypes';
+import {appliquerCommandeFinanciere} from '../domain/operations';
 import type { CommandeProgramme, ProgrammesState } from '../programmes/types';
 import { programmesVides, normaliserProgrammes } from '../programmes/finance';
 import { appliquerCommandeProgramme } from '../programmes/commands';
@@ -13,6 +16,7 @@ export type Periode = 'Lun-Ven' | 'Sam-Dim' | 'Tous les jours' | 'Mensuel' | 'Po
 
 // ─── Paiement échelonné ──────────────────────────────────────
 export interface Echeance {
+  montantInitial?:number;
   id: string;
   date: string;
   montant: number;
@@ -42,6 +46,8 @@ export interface PeriodeExclusion {
 }
 
 export interface Charge {
+  reportDe?:import('../domain/resultatsTypes').ReferenceEcheance;
+  imprevuOrigine?:boolean; origineImprevuId?:string;
   id: string;
   libelle: string;
   categorie?: string;
@@ -68,6 +74,7 @@ export interface Charge {
 }
 
 export interface Engagement {
+  montantInitial?:number;
   id: string;
   libelle: string;
   montant: number;
@@ -77,6 +84,7 @@ export interface Engagement {
 }
 
 export interface Besoin {
+  montantInitial?:number; imprevuOrigine?:boolean;
   id: string;
   libelle: string;
   montant: number;
@@ -86,6 +94,8 @@ export interface Besoin {
 }
 
 export interface EntreeFinanciere {
+  dejaRecue?:boolean; imprevuOrigine?:boolean;
+  receptions?:{id:string;occurrenceISO:string;montant:number;soldee:boolean}[];
   origineProgramme?: string; mouvementProgrammeId?:string;
   id: string;
   libelle: string;
@@ -189,6 +199,8 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  affectations?:{source:import('../domain/resultatsTypes').ReferenceEcheance;montant:number}[];
+  typeSource?:import('../domain/resultatsTypes').TypeSourceFinanciere; occurrenceISO?:string; montantCredite?:number; annulePar?:string; annulationDe?:string;
   programmeId?: string;
   operationProgrammeId?: string;
   comptePaiement?: 'principal' | 'programme';
@@ -222,6 +234,12 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
+  horizonResultats?:{mois:1|3|6;finISO?:string};
+  setHorizonResultats:(horizon:{mois:1|3|6;finISO?:string})=>void;
+  echeancesMini?:import('../domain/echeances').EcheanceResultat[];
+  suiviFinancier:RegistreResultats;
+  executerFinancier:(commande:CommandeFinanciere)=>void;
+  executerFinanciers:(commandes:CommandeFinanciere[])=>void;
   contexteMini?: {id:string;titre:string;debutISO:string;finISO:string};
   diagnosticMini?: Diagnostic;
   simulerMini?: (charges:Charge[])=>Diagnostic;
@@ -402,6 +420,11 @@ function tracer(
 const usePersonalStore = create<AppStore>()(
   persist(
     (set, get) => ({
+      horizonResultats:{mois:1},
+      setHorizonResultats:horizon=>set({horizonResultats:horizon}),
+      suiviFinancier:registreVide(),
+      executerFinancier:(commande)=>set(etat=>appliquerCommandeFinanciere(etat,commande)),
+      executerFinanciers:commandes=>set(etat=>commandes.reduce((vue,commande)=>({...vue,...appliquerCommandeFinanciere(vue,commande)}),etat)),
       programmes: programmesVides(),
       executerProgramme: (commande) => { set((etat) => appliquerCommandeProgramme(etat, commande)); },
       profile: { nom: '', telephone: '' },
@@ -562,7 +585,7 @@ const usePersonalStore = create<AppStore>()(
             reglements: [...s.reglements, reglement],
             charges: s.charges.map((item) => {
               if (item.id !== chargeId) return item;
-              const avances = [...(item.avances || [])];
+              const avances = (item.avances || []).map(a=>({...a}));
               const existante = avances.find((avance) => avance.date === dateISO);
               if (existante) existante.montant += montant;
               else avances.push({ date: dateISO, montant });
@@ -618,7 +641,10 @@ const usePersonalStore = create<AppStore>()(
         }));
       },
       annulerReglement: (id) => {
-        const reglement = get().reglements.find((item) => item.id === id);
+        const etat=get();
+        const paiement=etat.validations.find(v=>(v.id===id||id.startsWith(v.id+'-avance-'))&&etat.suiviFinancier.commandes.includes(v.id));
+        if(paiement){set(appliquerCommandeFinanciere(etat,{id:uid(),type:'annuler_paiement',validationId:paiement.id,motif:'Annulation du règlement depuis le plan'}));return;}
+        const reglement = etat.reglements.find((item) => item.id === id);
         if (!reglement) return;
         set((s) => ({
           reglements: s.reglements.filter((item) => item.id !== id),
@@ -843,7 +869,7 @@ const usePersonalStore = create<AppStore>()(
         if (!imp) return;
         const charge: Charge = {
           id: uid(), libelle: imp.libelle,
-          montant: imp.montant, type: 'Variable',
+          montant: imp.montant, type: 'Variable', imprevuOrigine:true,origineImprevuId:imp.id,
           periode: 'Ponctuel', dateSpecifique: imp.date,
           categorie: imp.categorie,
         };
@@ -891,12 +917,13 @@ const usePersonalStore = create<AppStore>()(
           if (raw && !(await AsyncStorage.getItem('miniF4-before-programmes-v1'))) {
             await AsyncStorage.setItem('miniF4-before-programmes-v1', raw);
           }
+          if(raw&&!(await AsyncStorage.getItem('miniF4-before-resultats-v1')))await AsyncStorage.setItem('miniF4-before-resultats-v1',raw);
           return raw;
         },
       })),
       merge: (persisted, current) => {
         const ancien = (persisted || {}) as Partial<AppStore>;
-        return { ...current, ...ancien, programmes: normaliserProgrammes(ancien.programmes) };
+        return { ...current, ...ancien, programmes: normaliserProgrammes(ancien.programmes),suiviFinancier:normaliserRegistre(ancien.suiviFinancier) };
       },
     }
   )

@@ -1,3 +1,7 @@
+import {Champ,Action,Message} from '../programmes/ui';
+import {construireBilan} from '../domain/bilan';
+import {jourISO} from '../programmes/finance';
+import SyntheseResultats from '../components/SyntheseResultats';
 /**
  * Pilotage — Journal, Imprévus, Économies.
  *
@@ -67,8 +71,8 @@ function JournalPanneau() {
         e.dateHeure,
         e.typeObjet,
         e.libelle,
-        typeof e.ancienneValeur === 'number' ? String(e.ancienneValeur) : '',
-        typeof e.nouvelleValeur === 'number' ? String(e.nouvelleValeur) : '',
+        typeof e.ancienneValeur === 'number' ? String(e.ancienneValeur) : e.ancienneValeur?JSON.stringify(e.ancienneValeur):'',
+        typeof e.nouvelleValeur === 'number' ? String(e.nouvelleValeur) : e.nouvelleValeur?JSON.stringify(e.nouvelleValeur):'',
         e.commentaire || '',
       ]),
     ];
@@ -129,6 +133,7 @@ function JournalPanneau() {
                 </Text>
               </Text>
             ) : null}
+            {entree.nouvelleValeur?.type&&<Text style={s.detail}>{String(entree.nouvelleValeur.type).replace(/_/g,' ')}{entree.nouvelleValeur.montant?' · '+formatMontant(entree.nouvelleValeur.montant):''}{entree.nouvelleValeur.motif?' · '+entree.nouvelleValeur.motif:''}</Text>}
             {entree.commentaire ? <Text style={s.commentaire}>{entree.commentaire}</Text> : null}
           </View>
         ))
@@ -146,6 +151,7 @@ function ImprevusPanneau() {
   const [libelle, setLibelle] = useState('');
   const [montant, setMontant] = useState('');
   const [ouvert, setOuvert] = useState(false);
+  const [qualifier,setQualifier]=useState(false),[debutObservation,setDebutObservation]=useState(''),[finObservation,setFinObservation]=useState(''),[erreurObservation,setErreurObservation]=useState('');
 
   const moisCourant = format(new Date(), 'yyyy-MM');
   const totalMois = store.imprevus
@@ -168,11 +174,14 @@ function ImprevusPanneau() {
 
   return (
     <ScrollView contentContainerStyle={s.contenu} showsVerticalScrollIndicator={false}>
+      <SyntheseResultats/>
+      <TouchableOpacity accessibilityRole="button" onPress={()=>setQualifier(!qualifier)} style={{minHeight:48,justifyContent:'center'}}><Text style={s.boutonSecondaireTexte}>Préciser la période d’historique complète ›</Text></TouchableOpacity>
+      {qualifier&&<View style={s.carte}><Text style={s.detail}>Confirmez uniquement une période passée dont toutes les dépenses sont renseignées. Les hypothèses demandent au moins 28 jours et 4 imprévus ; elles restent indicatives.</Text><Champ label="Début observé (AAAA-MM-JJ)" value={debutObservation} onChange={setDebutObservation}/><Champ label="Fin observée (AAAA-MM-JJ)" value={finObservation} onChange={setFinObservation}/>{erreurObservation?<Message erreur texte={erreurObservation}/>:null}<Action label="Confirmer cette période complète" onPress={()=>{try{store.executerFinancier({id:'observation-'+Date.now(),type:'observer',debutISO:debutObservation,finISO:finObservation});setErreurObservation('');setQualifier(false);}catch(e){setErreurObservation((e as Error).message);}}}/></View>}
       <View style={s.entete}>
         <Text style={s.surtitre}>SUIVI DÉDIÉ</Text>
         <Text style={s.titre}>Imprévus</Text>
         <Text style={s.sousTitre}>
-          Les dépenses non planifiées, isolées du reste pour mesurer ce qui échappe au budget.
+          Les dépenses non planifiées, isolées du reste pour mesurer ce qui échappe au budget. Les déclarations historiques ci-dessous ne débitent pas le solde : utilisez Saisir pour enregistrer un nouveau paiement.
         </Text>
       </View>
 
@@ -314,14 +323,16 @@ function EconomiesPanneau() {
       .reduce((a, t) => a + t.montant, 0);
 
     return {
-      prevu: prevu.totalSorties,
+      prevu:construireBilan(store,jourISO(debut),jourISO(fin)).prevu,
       reel,
-      ecart: prevu.totalSorties - reel,
+      ecart:construireBilan(store,jourISO(debut),jourISO(fin)).prevu-reel,
+      economies:construireBilan(store,jourISO(debut),jourISO(fin)).economies,
+      impayes:construireBilan(store,jourISO(debut),jourISO(fin)).impayes,
       categories: Array.from(parCategorie.entries()).filter(([, v]) => v.reel > 0),
       epargnePure,
       investi,
     };
-  }, [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.validations, store.epargne, mois, store.programmes]);
+  }, [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.validations, store.epargne, mois, store.programmes,store.suiviFinancier]);
 
   return (
     <ScrollView contentContainerStyle={s.contenu} showsVerticalScrollIndicator={false}>
@@ -329,7 +340,7 @@ function EconomiesPanneau() {
         <Text style={s.surtitre}>COMPARAISON</Text>
         <Text style={s.titre}>Économies réalisées</Text>
         <Text style={s.sousTitre}>
-          Ce que vous aviez prévu, ce que vous avez réellement dépensé, et l'écart qui en résulte.
+          Les économies confirmées sont séparées des montants encore dus ou reportés.
         </Text>
       </View>
 
@@ -369,11 +380,12 @@ function EconomiesPanneau() {
             </Text>
           </View>
         </View>
+        <Text style={s.detail}>Économies confirmées : {formatMontant(analyse.economies)}</Text><Text style={s.detail}>Impayés : {formatMontant(analyse.impayes)}</Text>
         <Text style={s.commentaire}>
           {analyse.reel === 0
             ? 'Aucune dépense validée sur la période : validez vos dépenses dans le suivi pour voir l’écart.'
             : analyse.ecart >= 0
-              ? 'Vous avez dépensé moins que prévu : c’est une économie réelle.'
+              ? 'Le réalisé est inférieur au prévu. Seuls les restes confirmés non dus constituent des économies.'
               : 'Vous avez dépassé votre prévision.'}
         </Text>
       </View>

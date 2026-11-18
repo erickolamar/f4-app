@@ -44,7 +44,7 @@ export default function TabBar({ active, onChange, onSuiviPress }: {
   };
 
   return (
-    <View style={[tb.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom : 8 }]}>
+    <View nativeID="f4-bottom-nav" style={[tb.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom : 8 }]}>
       {PHASES.map((p) => {
         const isActive = active === p.key;
         const isCenter = p.key === 'suivi';

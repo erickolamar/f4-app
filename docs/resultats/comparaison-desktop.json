@@ -1,0 +1,38 @@
+{
+  "checks": [
+    {
+      "name": "Charte, typographie et dimensions de l’en-tête desktop conservées",
+      "pass": true,
+      "measures": [
+        {
+          "nom": "avant",
+          "url": "https://f4-jyo-premium.vercel.app/",
+          "style": {
+            "height": 68,
+            "padding": "8px 24px",
+            "gap": "16px",
+            "background": "rgba(4, 18, 30, 0.918)",
+            "border": "rgba(255, 255, 255, 0.094)",
+            "marquePolice": "Inter, Arial, sans-serif",
+            "marqueTaille": "28px"
+          }
+        },
+        {
+          "nom": "apres",
+          "url": "http://127.0.0.1:18085/",
+          "style": {
+            "height": 68,
+            "padding": "8px 24px",
+            "gap": "16px",
+            "background": "rgba(4, 18, 30, 0.918)",
+            "border": "rgba(255, 255, 255, 0.094)",
+            "marquePolice": "Inter, Arial, sans-serif",
+            "marqueTaille": "28px"
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "fixture": "Données de recette dans deux contextes isolés ; ancienne publication consultée uniquement."
+}
