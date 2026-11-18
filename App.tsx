@@ -1,3 +1,5 @@
+import TabBar,{PHASES,type Phase} from './src/components/NavigationF4';
+import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
 import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
 import {programmePourSource} from './src/programmes/finance';
@@ -82,94 +84,6 @@ function SplashScreen({ onDone }: { onDone: () => void }) {
 
 // ─── Types & constantes ───────────────────────────────────────────────────────
 
-type Phase = 'home' | 'consultation' | 'analyse' | 'ajustement' | 'suivi' | 'reglages' | 'accueil' | 'declaration';
-
-// Configuration des onglets :
-// - "+" au centre → Suivi (validation des dépenses)
-// - "Reporting" (✅) → Consultation (entrées/sorties)
-const PHASES: { key: Phase; label: string; icone: NomIcone }[] = [
-  { key: 'home',         label: 'Focus',      icone: 'focus' },
-  { key: 'consultation', label: 'Plan',       icone: 'finances' },
-  { key: 'suivi',        label: '',           icone: 'ajouter' },
-  { key: 'analyse',      label: 'Suivi',      icone: 'historique' },
-  { key: 'ajustement',   label: 'Rapports',   icone: 'journal' },
-];
-
-// ─── TabBar ───────────────────────────────────────────────────────────────────
-
-function TabBar({ active, onChange, onSuiviPress }: {
-  active: Phase;
-  onChange: (p: Phase) => void;
-  onSuiviPress: () => void;
-}) {
-  const insets = useSafeAreaInsets();
-
-  const getIcon = (phase: Phase, isActive: boolean) => {
-    const icone = PHASES.find((p) => p.key === phase)?.icone ?? 'focus';
-    if (phase === 'suivi') {
-      return (
-        <View style={[tb.centerIconWrap, tb.centerIconDefault]}>
-          <Icone nom="ajouter" taille={28} couleur={Colors.dark} />
-        </View>
-      );
-    }
-    return <Icone nom={icone} taille={22} couleur={isActive ? Colors.accent : Colors.inkMuted} />;
-  };
-
-  const getLabel = (phase: Phase, isActive: boolean) => {
-    if (phase === 'suivi') return null;
-    const label = PHASES.find((p) => p.key === phase)?.label ?? '';
-    return <Text style={[tb.label, isActive && tb.labelActive]}>{label}</Text>;
-  };
-
-  return (
-    <View style={[tb.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom : 8 }]}>
-      {PHASES.map((p) => {
-        const isActive = active === p.key;
-        const isCenter = p.key === 'suivi';
-
-        return (
-          <TouchableOpacity
-            key={p.key}
-            onPress={() => {
-              if (p.key === 'suivi') {
-                onSuiviPress();
-              } else {
-                onChange(p.key);
-              }
-            }}
-            style={[
-              tb.tab,
-              isActive && tb.tabActive,
-              isCenter && tb.centerTab,
-            ]}
-            activeOpacity={0.7}
-            accessibilityRole="tab"
-            accessibilityLabel={isCenter ? 'Saisir une opération' : p.label}
-            accessibilityState={{ selected: isActive }}
-          >
-            {isCenter ? (
-              // Suivi avec icône "+" au centre (fond bleu)
-              <>
-              <View style={tb.centerIconContainer}>
-                {getIcon(p.key, isActive)}
-              </View>
-              <Text style={tb.label}>Saisir</Text>
-              </>
-            ) : (
-              // Autres onglets avec icône et label
-              <>
-                {getIcon(p.key, isActive)}
-                {getLabel(p.key, isActive)}
-              </>
-            )}
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
-}
-
 // ─── TopBar ───────────────────────────────────────────────────────────────────
 
 function TopBar({ onLogo, onSettings }: { onLogo?: () => void; onSettings?: () => void }) {
@@ -185,7 +99,8 @@ function AppContent() {
   const [appState, setAppState] = useState<AppState>('splash');
   const [phase, setPhase] = useState<Phase>('home');
   const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'}|null>(null);
-  const navigationProgrammes={ouvrir:(id?:string,intention?:'operation')=>setEspaceProgrammes({id,intention}),creer:(brouillon?:BrouillonProgramme)=>{
+  const [apercuProgramme,setApercuProgramme]=useState<string>();
+  const navigationProgrammes={ouvrir:(id?:string,intention?:'operation')=>{if(id&&!intention)setApercuProgramme(id);else setEspaceProgrammes({id,intention});},creer:(brouillon?:BrouillonProgramme)=>{
     const lie=brouillon?.source?programmePourSource(store.programmes,brouillon.source.type,brouillon.source.id,brouillon.source.dateISO):undefined;
     setEspaceProgrammes(lie?{id:lie.id}:{brouillon:brouillon||{titre:'',budget:0}});
   }};
@@ -313,6 +228,7 @@ function AppContent() {
         </View>
       )}
     </View>
+    <ApercuMiniF4 id={apercuProgramme} onClose={()=>setApercuProgramme(undefined)} onOuvrir={id=>{setApercuProgramme(undefined);setEspaceProgrammes({id});}}/>
     {espaceProgrammes&&<ProgrammesScreen key={espaceProgrammes.id||JSON.stringify(espaceProgrammes.brouillon)||'bibliotheque'} initialId={espaceProgrammes.id} intention={espaceProgrammes.intention} brouillon={espaceProgrammes.brouillon} onClose={()=>setEspaceProgrammes(null)}/>}
     </View>
     </ProgrammesNavigation.Provider>
@@ -468,76 +384,6 @@ const s = StyleSheet.create({
   logoText: { color: Colors.white, fontSize: Typography.sm, fontWeight: '600' },
   appName: { fontSize: Typography.lg, fontWeight: '600', color: Colors.black, letterSpacing: -0.5 },
   tagline: { fontSize: Typography.xs, color: Colors.gray400, flex: 1, textAlign: 'right' },
-});
-
-const tb = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    backgroundColor: Colors.canvas,
-    borderTopWidth: 1,
-    borderTopColor: Colors.hairline,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: -4 },
-    elevation: 8,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    gap: 2,
-  },
-  tabActive: {},
-  centerTab: {
-    position: 'relative',
-  },
-  // Icônes normales
-  icon: {
-    fontSize: 22,
-    color: Colors.gray400,
-  },
-  iconActive: {
-    color: Colors.blue,
-  },
-  // Icône centrale "+" (Suivi) - fond bleu
-  centerIconContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 0,
-  },
-  centerIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerIconDefault: {
-    backgroundColor: Colors.blue,
-    shadowColor: Colors.blue,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  centerIcon: {
-    fontSize: 30,
-    fontWeight: '300',
-    color: Colors.white,
-  },
-  // Labels
-  label: {
-    fontSize: 12,
-    color: Colors.gray400,
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-  labelActive: {
-    color: Colors.blue,
-    fontWeight: '600',
-  },
 });
 
 // Styles pour le mode plein écran

@@ -193,7 +193,10 @@ export function EcranISF({
 }) {
   const isf = diagnostic.isf;
   const sorties = diagnostic.totalSorties + diagnostic.totalPlacements + diagnostic.totalEpargne;
-  const marge = diagnostic.totalEntrees - sorties;
+  const ressources=diagnostic.ressourcesMini??diagnostic.totalEntrees;
+  const marge = ressources-sorties;
+
+  if(diagnostic.isfCalculable===false)return <Cadre surtitre="DIAGNOSTIC · SÉCURITÉ" titre="Indice de sécurité financière" sousTitre="Renseignez les ressources du projet pour calculer sa marge." pied={<BoutonPlein label="Continuer" onPress={onSuite}/>}><View style={s.carte}><Text style={s.carteTitre}>Non calculable</Text><Text style={s.bandeauTexte}>Aucun fonds disponible ni entrée certaine attendue n’est renseigné. Les dépenses prévues restent prises en compte dans les jours difficiles.</Text><Text style={s.trioValeur}>{formatMontant(sorties)} de dépenses prévues</Text></View></Cadre>;
 
   const appreciation =
     isf < 0
@@ -251,8 +254,8 @@ export function EcranISF({
         <View style={s.trio}>
           <View style={s.trioItem}>
             <Text style={s.trioIcone}>⬇</Text>
-            <Text style={s.trioLabel}>Entrées totales</Text>
-            <Text style={s.trioValeur}>{Math.round(diagnostic.totalEntrees).toLocaleString('fr-FR')}</Text>
+            <Text style={s.trioLabel}>{diagnostic.ressourcesMini===undefined?'Entrées totales':'Ressources du projet'}</Text>
+            <Text style={s.trioValeur}>{Math.round(ressources).toLocaleString('fr-FR')}</Text>
             <Text style={s.trioUnite}>FCFA</Text>
           </View>
           <View style={s.trioItem}>
@@ -460,6 +463,7 @@ export function EcranRecap({
   onAjuster: () => void;
   onTerminer: () => void;
 }) {
+  if(diagnostic.isfCalculable===false)return <Cadre surtitre="RÉCAPITULATIF" titre="Ressources à compléter" sousTitre="Le diagnostic conserve vos dépenses et leurs dates. L’ISF sera calculable lorsque les ressources seront renseignées." pied={<View style={{gap:8}}><BoutonPlein label="Dessiner mes ajustements" onPress={onAjuster}/><BoutonLigne label="Ouvrir le Focus du projet" onPress={onTerminer}/></View>}><View style={s.carte}><Text style={s.carteTitre}>Projet à financer</Text><Text style={s.bandeauTexte}>{diagnostic.joursDifficiles.reduce((n,j)=>n+j.jours,0)} jour(s) difficile(s) sur les informations datées.</Text></View></Cadre>;
   const part =
     diagnostic.totalEntrees > 0
       ? Math.min(100, (diagnostic.totalSorties / diagnostic.totalEntrees) * 100)
@@ -497,16 +501,16 @@ export function EcranRecap({
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={s.recapGrandTexte}>
-              {Math.round(diagnostic.totalEntrees - diagnostic.totalSorties).toLocaleString('fr-FR')}
+              {Math.round((diagnostic.ressourcesMini??diagnostic.totalEntrees) - diagnostic.totalSorties).toLocaleString('fr-FR')}
             </Text>
             <Text style={s.recapSousTexte}>marge estimée (FCFA)</Text>
           </View>
         </View>
       </View>
 
-      <Text style={s.sectionTitre}>3 actions pour améliorer votre situation</Text>
+      <Text style={s.sectionTitre}>{diagnostic.ressourcesMini===undefined?3:2} actions pour améliorer votre situation</Text>
 
-      <CarteAction
+      {diagnostic.ressourcesMini===undefined&&<CarteAction
         numero={1}
         icone="👛"
         titre="Revoir votre train de vie (TV/R)"
@@ -516,7 +520,7 @@ export function EcranRecap({
         description={`Vous dépensez ${pourcentageAffichage(part)}% de vos revenus. Objectif recommandé : ≤ 75 %.`}
         bouton="Ajuster mes dépenses"
         onPress={onAjuster}
-      />
+      />}
 
       <CarteAction
         numero={2}
@@ -549,7 +553,7 @@ export function EcranRecap({
       <View style={[s.carte, { backgroundColor: Colors.card, borderColor: Colors.hairline, flexDirection: 'row', gap: 10 }]}>
         <Text style={{ fontSize: 16 }}>🎯</Text>
         <Text style={s.bandeauTexte}>
-          En améliorant ces 3 indicateurs, vous renforcez votre stabilité financière et sécurisez
+          En améliorant ces indicateurs, vous renforcez votre stabilité financière et sécurisez
           votre avenir.
         </Text>
       </View>

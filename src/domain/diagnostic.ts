@@ -116,6 +116,10 @@ export interface BesoinPlanifiable {
 }
 
 export interface Diagnostic {
+  ressourcesMini?: number;
+  verdictMini?: string; dateRisqueMini?:string|null; manqueMini?:number; budgetMini?:number; depensesMini?:number;
+  isfCalculable?: boolean;
+  projectionComplete?: boolean;
   debut: Date;
   fin: Date;
   nbJours: number;

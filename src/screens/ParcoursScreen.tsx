@@ -1097,7 +1097,7 @@ function EtapeAjustement({
 
   const courant = useMemo(
     () =>
-      construireDiagnostic(
+      store.simulerMini?store.simulerMini(scenario):construireDiagnostic(
         {
           charges: scenario,
           entrees: store.entrees,
@@ -1147,7 +1147,7 @@ function EtapeAjustement({
       const categorie = charge.categorie?.trim() || 'Sans catégorie';
       if (!map.has(categorie)) map.set(categorie, { categorie, total: 0, charges: [] });
       const groupe = map.get(categorie)!;
-      groupe.total += montantNormalise(charge, 'mois');
+      groupe.total += store.contexteMini?charge.montant:montantNormalise(charge, 'mois');
       groupe.charges.push(charge);
     }
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
@@ -1167,7 +1167,7 @@ function EtapeAjustement({
       .slice(0, 3)
       .map((charge) => {
         const montantReduit = Math.max(0, Math.round(charge.montant * 0.9));
-        const simulation = construireDiagnostic(
+        const simulation = store.simulerMini?store.simulerMini(scenario.map(c=>c.id===charge.id?{...c,montant:montantReduit}:c)):construireDiagnostic(
           {
             ...base,
             charges: scenario.map((c) => (c.id === charge.id ? { ...c, montant: montantReduit } : c)),
@@ -1214,7 +1214,7 @@ function EtapeAjustement({
         />
 
         <View style={c.objectifs}>
-          <TouchableOpacity
+          {!store.contexteMini&&<TouchableOpacity
             onPress={() => setObjectif('train')}
             style={[c.objectif, objectif === 'train' && c.objectifActif]}
           >
@@ -1224,7 +1224,7 @@ function EtapeAjustement({
             <Text style={[c.objectifNote, objectif === 'train' && c.objectifNoteActif]}>
               {diagnostic.trainDeVie === null ? '—' : `${Math.round(diagnostic.trainDeVie * 100)} %`}
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity>}
           <TouchableOpacity
             onPress={() => setObjectif('isf')}
             style={[c.objectif, objectif === 'isf' && c.objectifActif]}
@@ -1303,7 +1303,7 @@ function EtapeAjustement({
               <Carte>
                 <Text style={c.ligneTitre}>Réduire « {suggestion.charge.libelle} » de 10 %</Text>
                 <Text style={c.ligneSousTitre}>
-                  −{formatMontant(suggestion.gainMensuel)} par mois · indice{' '}
+                  −{formatMontant(suggestion.gainMensuel)} {store.contexteMini?'sur cette dépense':'par mois'} · indice{' '}
                   {Math.round(diagnostic.isf)} % → {Math.round(suggestion.isf)} %
                 </Text>
                 <Text style={[c.lien, { marginTop: 4 }]}>Appliquer cette action</Text>
@@ -1456,7 +1456,7 @@ function EtapeRapport({
             />
           </View>
           {gainMensuel > 0 ? (
-            <Text style={c.impactNote}>Économie mensuelle : {formatMontant(gainMensuel)}</Text>
+            <Text style={c.impactNote}>{diagnostic.ressourcesMini===undefined?'Économie mensuelle':'Réduction des montants prévus'} : {formatMontant(gainMensuel)}</Text>
           ) : null}
         </View>
 
@@ -1662,12 +1662,13 @@ const RETOUR: Partial<Record<Etape, Etape>> = {
   route: 'rapport',
 };
 
-export default function ParcoursScreen({ onTermine }: { onTermine: () => void }) {
+export default function ParcoursScreen({ onTermine,departMini='consultation' }: { onTermine: () => void; departMini?:'consultation'|'isf'|'ajustement' }) {
   const store = useAppStore();
   const grand = estGrandEcran(useBreakpoint());
-  const [etape, setEtape] = useState<Etape>('bienvenue');
-  const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(null);
-  const [periode, setPeriode] = useState<{ debut: Date; fin: Date } | null>(null);
+  const mini=store.contexteMini;
+  const [etape, setEtape] = useState<Etape>(mini?departMini:'bienvenue');
+  const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(store.diagnosticMini||null);
+  const [periode, setPeriode] = useState<{ debut: Date; fin: Date } | null>(mini?{debut:new Date(mini.debutISO+'T00:00:00'),fin:new Date(mini.finISO+'T00:00:00')}:null);
   const [scenario, setScenario] = useState<{ charges: Charge[]; modifications: Modification[] } | null>(
     null,
   );
@@ -1680,7 +1681,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
   const calculer = () => {
     if (!periode) return;
     setDiagnostic(
-      construireDiagnostic(
+      store.diagnosticMini||construireDiagnostic(
         {
           charges: store.charges,
           entrees: store.entrees,
@@ -1693,7 +1694,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
         periode.fin,
       ),
     );
-    setEtape('train');
+    setEtape(mini?'isf':'train');
   };
 
   const terminer = () => {
@@ -1718,7 +1719,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
 
   const diagnosticApres = useMemo(() => {
     if (!periode || !scenario) return null;
-    return construireDiagnostic(
+    return store.simulerMini?store.simulerMini(scenario.charges):construireDiagnostic(
       {
         charges: scenario.charges,
         entrees: store.entrees,
@@ -1770,7 +1771,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
       case 'intro':
         return <EtapeIntro onSuite={() => setEtape('consultation')} />;
       case 'consultation':
-        return <ConsultationScreen parcours onTerminer={() => setEtape('synthese')} />;
+        return <ConsultationScreen parcours onTerminer={() => {if(mini)store.setOnboardingDone(true);setEtape(mini?'diagnostic':'synthese');}} />;
       case 'synthese':
         return <EtapeSynthese onSuite={() => setEtape('periode')} onRetour={() => setEtape('consultation')} />;
       case 'periode':
@@ -1817,9 +1818,10 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
     }
   };
 
-  const index = ORDRE.indexOf(etape);
-  const progression = index < 0 ? 0 : (index + 1) / ORDRE.length;
-  const precedent = RETOUR[etape];
+  const ordre:Etape[]=mini?['consultation','diagnostic','isf','jours','recap','ajustement','rapport','route']:ORDRE;
+  const index=ordre.indexOf(etape);
+  const progression=index<0?0:(index+1)/ordre.length;
+  const precedent=mini&&etape==='isf'?'consultation':mini&&etape==='consultation'?undefined:RETOUR[etape];
 
   return (
     <View style={c.racine}>
@@ -1842,7 +1844,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
             <View style={{ flex: Math.max(1 - progression, 0.0001) }} />
           </View>
           <Text style={c.barreCompteur}>
-            {Math.max(index + 1, 1)}/{ORDRE.length}
+            {Math.max(index + 1, 1)}/{ordre.length}
           </Text>
         </View>
       )}

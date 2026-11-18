@@ -2,6 +2,8 @@ import type { CommandeProgramme, ProgrammesState } from '../programmes/types';
 import { programmesVides, normaliserProgrammes } from '../programmes/finance';
 import { appliquerCommandeProgramme } from '../programmes/commands';
 import { create } from 'zustand';
+import {createContext,useContext} from 'react';
+import type {Diagnostic} from '../domain/diagnostic';
 import { chargeEstApplicableLeJour, getMontantChargePourDate } from '../domain/charges';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -84,6 +86,7 @@ export interface Besoin {
 }
 
 export interface EntreeFinanciere {
+  origineProgramme?: string; mouvementProgrammeId?:string;
   id: string;
   libelle: string;
   montant: number;
@@ -218,7 +221,14 @@ export interface OnboardingData {
   dateFinISO: string;
 }
 
-interface AppStore {
+export interface AppStore {
+  contexteMini?: {id:string;titre:string;debutISO:string;finISO:string};
+  diagnosticMini?: Diagnostic;
+  simulerMini?: (charges:Charge[])=>Diagnostic;
+  enregistrerOperationMini?: (libelle:string,montant:number,dateISO:string)=>void;
+  previsionsMini?: (vue:import('../domain/periode').PeriodeVue,reference:Date)=>ReturnType<typeof import('../domain/periode').depensesPrevues>;
+  gererFondsMini?:()=>void;
+  ouvrirOperationMini?: (ligneId?:string,dateISO?:string)=>void;
   programmes: ProgrammesState;
   executerProgramme: (commande: CommandeProgramme) => void;
   profile: UserProfile;
@@ -389,7 +399,7 @@ function tracer(
   };
 }
 
-export const useAppStore = create<AppStore>()(
+const usePersonalStore = create<AppStore>()(
   persist(
     (set, get) => ({
       programmes: programmesVides(),
@@ -891,6 +901,14 @@ export const useAppStore = create<AppStore>()(
     }
   )
 );
+
+export const F4StoreContext = createContext<AppStore|null>(null);
+function useScopedStore<T=AppStore>(selector?: (state:AppStore)=>T):T {
+ const personnel=usePersonalStore();
+ const contexte=useContext(F4StoreContext);
+ return selector?selector(contexte||personnel):(contexte||personnel) as T;
+}
+export const useAppStore = Object.assign(useScopedStore, {getState:usePersonalStore.getState,setState:usePersonalStore.setState,subscribe:usePersonalStore.subscribe,persist:usePersonalStore.persist});
 
 export {
   chargeEstApplicableLeJour,

@@ -23,7 +23,8 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
  const diagnostic=construireDiagnostic({charges,entrees,engagements:[],besoins:[],soldeInitial:fonds+reserveMobilisable},dateLocale(reference),dateLocale(fin));
  const horsDates=state.lignes.some(l=>l.programmeId===p.id&&!l.annulee&&(!dateValide(l.dateISO)||l.dateISO!<p.debutISO||l.dateISO!>p.finISO||!!l.finISO&&l.finISO>p.finISO));
  const horizonTronque=jourISO(diagnostic.fin)!==fin;
- const complet=!horsDates&&b.nonVentile===0&&!horizonTronque&&p.statut!=='brouillon';
+ const detailPresent=state.lignes.some(l=>l.programmeId===p.id&&!l.annulee&&l.nature==='depense');
+ const complet=!horsDates&&(p.interfaceF4?detailPresent:b.nonVentile===0)&&!horizonTronque&&p.statut!=='brouillon';
  const ressources=arrondi(fonds+reserveMobilisable+diagnostic.totalEntrees);
  const isf=ressources>0?arrondi(100*(ressources-diagnostic.totalSorties)/ressources):null;
  // Contrôle du compte payeur : un fonds détenu ne finance pas silencieusement un paiement personnel.

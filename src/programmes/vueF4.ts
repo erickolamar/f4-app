@@ -1,0 +1,64 @@
+import type {AppStore,Charge,Engagement,Besoin,EntreeFinanciere} from '../store/useAppStore';
+import type {CommandeProgramme,LigneProgramme,Programme} from './types';
+import {fondsProgramme,jourISO,programmesVides,dateValide,occurrencesProgramme} from './finance';
+import {bornesPeriode,type PeriodeVue} from '../domain/periode';
+import {diagnosticProgramme} from './projection';
+const uid=()=> 'contexte-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+export function ligneDepuisF4(p:Programme,rubrique:NonNullable<LigneProgramme['rubrique']>,config:Charge|Engagement|Besoin|EntreeFinanciere):LigneProgramme {
+ const c=config as Charge,e=config as Engagement,b=config as Besoin,en=config as EntreeFinanciere;
+ const dateISO=rubrique==='charge'?(c.periode==='Ponctuel'?c.dateSpecifique:c.dateDebut?.slice(0,10)||p.debutISO):rubrique==='engagement'?(e.echelonne?e.echeances?.map(x=>x.date.slice(0,10)).sort()[0]:e.datePrevueRemb?.slice(0,10)):rubrique==='besoin'?b.datePrevue?.slice(0,10):en.periode==='Mensuel'?p.debutISO:en.dateSpecifique?.slice(0,10);
+ return {id:config.id,programmeId:p.id,libelle:config.libelle,montant:config.montant,nature:rubrique==='entree'?'entree':'depense',dateISO,frequence:(rubrique==='charge'?c.periode:rubrique==='entree'?en.periode:'Ponctuel') as LigneProgramme['frequence'],payeur:'programme',certain:rubrique!=='entree'||en.certain!==false,categorie:c.categorie,rubrique,configuration:config};
+}
+/** Les écrans F4 lisent une vue du projet. Aucun mutateur personnel n'est exposé. */
+export function creerVueF4(root:AppStore,p:Programme,onErreur:(message:string)=>void,ouvrirOperation:(ligneId?:string,dateISO?:string)=>void):AppStore {
+ const lignes=root.programmes.lignes.filter(l=>l.programmeId===p.id&&!l.annulee);
+ const effectives=root.programmes.operations.filter(o=>o.programmeId===p.id&&!o.annulationDe&&!root.programmes.operations.some(a=>a.annulationDe===o.id));
+ const donnees=(l:LigneProgramme):any=>l.configuration?{...l.configuration}:{id:l.id,libelle:l.libelle,montant:l.montant,type:'Fixe',periode:l.frequence,dateSpecifique:l.dateISO,dateDebut:l.dateISO,jourDuMois:l.dateISO?Number(l.dateISO.slice(-2)):undefined,categorie:l.categorie,certain:l.certain};
+ const charges=lignes.filter(l=>l.nature==='depense'&&(!l.rubrique||l.rubrique==='charge')).map(l=>{
+  const cfg=donnees(l) as Charge;
+  const avance=occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.id===l.id&&o.paye>0).map(o=>({date:o.dateISO,montant:o.soldee?o.prevu:o.paye}));
+  return {...cfg,avances:[...(cfg.avances||[]),...avance]};
+ });
+ const engagements=lignes.filter(l=>l.rubrique==='engagement').map(l=>donnees(l) as Engagement);
+ const besoins=lignes.filter(l=>l.rubrique==='besoin').map(l=>donnees(l) as Besoin);
+ const entrees=lignes.filter(l=>l.nature==='entree').map(l=>donnees(l) as EntreeFinanciere);
+ const envoyer=(c:CommandeProgramme)=>{try{root.executerProgramme(c);return true;}catch(e){onErreur((e as Error).message);return false;}};
+ const sauver=(rubrique:NonNullable<LigneProgramme['rubrique']>,id:string|undefined,config:any)=>{
+  const avant=id?lignes.find(l=>l.id===id):undefined;
+  const cfg={...(avant?donnees(avant):{}),...config,id:id||uid()};
+  // Les avances affichées viennent des opérations réelles, jamais de la saisie.
+  if(avant&&rubrique==='charge')cfg.avances=(avant.configuration as Charge|undefined)?.avances;
+  const ligne=ligneDepuisF4(p,rubrique,cfg);if(avant)ligne.payeur=avant.payeur;
+  envoyer({id:uid(),programmeId:p.id,type:'ligne',ligne});
+ };
+ const supprimer=(id:string)=>envoyer({id:uid(),programmeId:p.id,type:'supprimer_ligne',ligneId:id});
+ const diagnostiquer=(scenario?:Charge[])=>{
+  const ns=scenario?{...root.programmes,lignes:root.programmes.lignes.map(l=>{const c=scenario.find(c=>c.id===l.id);return c?{...ligneDepuisF4(p,'charge',{...c,avances:(l.configuration as Charge|undefined)?.avances}),payeur:l.payeur}:l;})}:root.programmes;
+  const d=diagnosticProgramme(ns,p,root.soldeActuel,undefined,root);
+  return {...d,isf:d.isf??0,ressourcesMini:d.ressources,verdictMini:d.verdict,dateRisqueMini:d.dateRisque,manqueMini:d.manque,budgetMini:p.budget,depensesMini:d.depense,isfCalculable:d.isf!==null,projectionComplete:d.complet};
+ };
+ const bloquer=()=>{onErreur('Cette action personnelle n’est pas disponible dans ce projet.');};
+ const vue={...root} as AppStore;
+ for(const cle of Object.keys(vue))if(typeof (vue as any)[cle]==='function')(vue as any)[cle]=bloquer;
+ Object.assign(vue,{
+  contexteMini:{id:p.id,titre:p.titre,debutISO:p.debutISO,finISO:p.finISO},diagnosticMini:diagnostiquer(),simulerMini:diagnostiquer,
+  programmes:programmesVides(),charges,engagements,besoins,entrees,soldeActuel:fondsProgramme(root.programmes,p.id),
+  epargne:{solde:0,transferts:[]},investissements:[],epargnesRegulieres:[],ecartsNonJustifies:[],reglements:effectives.filter(o=>o.nature==='depense').map(o=>({id:o.id,chargeId:o.ligneId||'',libelle:o.libelle,dateISO:o.occurrenceISO||o.dateISO,montant:o.montant,regleLe:o.createdAt})),
+  journal:root.journal.filter(j=>root.programmes.evenements.some(e=>e.programmeId===p.id&&e.id===j.id)),
+  validations:effectives.filter(o=>o.nature==='depense').map(o=>({id:o.id,date:o.dateISO,chargeId:o.ligneId||'',libelle:o.libelle,montantPrevu:lignes.find(l=>l.id===o.ligneId)?.montant||0,montantReel:o.montant,imprévu:o.imprevuOrigine})),
+  imprevus:effectives.filter(o=>o.imprevuOrigine).map(o=>({id:o.id,date:o.dateISO,libelle:o.libelle,montant:o.montant})),ajustementsSolde:[],impayesIgnores:[],
+  previsionsMini:(vue:PeriodeVue,reference:Date)=>{const bornes=bornesPeriode(vue,reference),debutISO=jourISO(bornes.debut),finISO=jourISO(bornes.fin);const items=occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.nature==='depense'&&o.reste>0&&o.dateISO>=debutISO&&o.dateISO<=finISO).map(o=>({dateISO:o.dateISO,libelle:o.ligne.libelle,montant:o.reste,type:(o.ligne.rubrique==='engagement'?'engagement':o.ligne.rubrique==='besoin'?'besoin':'charge') as 'charge'|'besoin'|'engagement',chargeId:o.ligne.rubrique==='engagement'||o.ligne.rubrique==='besoin'?undefined:o.ligne.id,sourceId:o.ligne.id}));return {debutISO,finISO,items,total:items.reduce((n,o)=>n+o.montant,0)};},
+  ouvrirOperationMini:ouvrirOperation,
+  enregistrerOperationMini:(libelle:string,montant:number,dateISO:string)=>{
+   const l=lignes.find(l=>l.nature==='depense'&&l.libelle.toLowerCase()===libelle.toLowerCase());
+   const occurrence=l?occurrencesProgramme(root.programmes,p).find(o=>o.ligne.id===l.id&&o.dateISO===dateISO&&o.reste>0):undefined;
+   envoyer({id:uid(),programmeId:p.id,type:'operation',operation:{libelle,montant,dateISO,nature:'depense',compte:occurrence?.ligne.payeur||'programme',ligneId:occurrence?.ligne.id,occurrenceISO:occurrence?.dateISO,imprevuOrigine:!occurrence,soldeOccurrence:false}});
+  },
+  addCharge:(c:any)=>sauver('charge',undefined,c),updateCharge:(id:string,c:any)=>sauver('charge',id,c),deleteCharge:supprimer,
+  addEngagement:(c:any)=>sauver('engagement',undefined,c),updateEngagement:(id:string,c:any)=>sauver('engagement',id,c),deleteEngagement:supprimer,
+  addBesoin:(c:any)=>sauver('besoin',undefined,c),updateBesoin:(id:string,c:any)=>sauver('besoin',id,c),deleteBesoin:supprimer,
+  addEntree:(c:any)=>sauver('entree',undefined,c),updateEntree:(id:string,c:any)=>sauver('entree',id,c),deleteEntree:supprimer,
+  setOnboardingDone:()=>{if(p.statut==='brouillon')envoyer({id:uid(),programmeId:p.id,type:'statut',statut:'planifie'});},
+ });
+ return vue;
+}

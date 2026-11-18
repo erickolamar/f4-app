@@ -11,5 +11,8 @@
     "strict": false,
     "types": []
   },
-  "include": ["src/domain/**/*.ts"]
+  "include": [
+    "src/domain/**/*.ts",
+    "src/programmes/**/*.ts"
+  ]
 }

@@ -147,6 +147,7 @@ function FluxBar({ entrees, sorties }: { entrees: number; sorties: number }) {
 export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjustement, onGoAnalyse, onGoSuivi, onRefaireParcours, onGoReglages }: Props) {
   const store = useAppStore();
   const navProgrammes=useProgrammesNavigation();
+  const mini=store.contexteMini,dm=store.diagnosticMini;
   const [showAjustement, setShowAjustement] = useState(false);
   const [ficheSolde, setFicheSolde] = useState(false);
   const [ficheISF, setFicheISF] = useState(false);
@@ -159,7 +160,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
   const maintenant = new Date();
   const debutMois = new Date(maintenant.getFullYear(), maintenant.getMonth(), 1);
   const finMois = new Date(maintenant.getFullYear(), maintenant.getMonth() + 1, 0);
-  const diagnosticMois = construireDiagnostic(
+  const diagnosticMois = dm||construireDiagnostic(
     {
       charges: store.charges,
       entrees: store.entrees,
@@ -179,7 +180,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
     diagnosticMois.totalSorties + diagnosticMois.totalPlacements + diagnosticMois.totalEpargne;
 
   // Capacité à tenir : horizon = prochain revenu sûr (spec F04/F05)
-  const capacite = evaluerCapaciteATenir({
+  const capacite = dm?{statut:dm.dateRisqueMini?'rupture':!dm.projectionComplete?'fragile':'couvert',dateRisqueISO:dm.dateRisqueMini,manque:dm.manqueMini||0,soldeMin:dm.soldeMin,horizonISO:mini!.finISO,horizonSource:'projet'}:evaluerCapaciteATenir({
     charges: store.charges,
     entrees: store.entrees,
     engagements: store.engagements,
@@ -190,11 +191,11 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
    programmes: store.programmes });
 
   // Échéances passées sans règlement
-  const impayes = echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date(), 30, store.programmes);
+  const impayes = mini?[]:echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date(), 30, store.programmes);
 
   // Aperçu compact : total prévu aujourd'hui (la liste complète est dans Plan).
-  const totalJour = depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', new Date(), store.programmes
-  ).total;
+  const totalJour = (store.previsionsMini?.('jour',new Date())??depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', new Date(), store.programmes
+  )).total;
 
   // Projection à 60 jours pour la fiche du solde (courbe du futur)
   const courbeSolde = (() => {
@@ -202,7 +203,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
     debut.setHours(0, 0, 0, 0);
     const fin = new Date(debut);
     fin.setDate(fin.getDate() + 60);
-    const projection = construireDiagnostic(
+    const projection = dm||construireDiagnostic(
       {
         charges: store.charges,
         entrees: store.entrees,
@@ -233,7 +234,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
   const dateRupture = new Date();
   dateRupture.setDate(dateRupture.getDate() + joursRestants);
 
-  const projectionMois = totalEntrees - totalSorties;
+  const projectionMois = dm?(dm.budgetMini||0)-(dm.depensesMini||0):totalEntrees-totalSorties;
   // État de présentation uniquement ; le moteur reste inchangé.
   const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins,
     store.investissements, store.epargnesRegulieres, store.programmes].some(items => Array.isArray(items) ? items.length > 0 : items.items.length > 0);
@@ -260,10 +261,10 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
           {aDesDonnees ? <View style={ux.capacite}>
             <View style={{ flex: 1 }}>
               <Text style={[ux.resultat, { color: capacite.statut === 'rupture' ? Colors.negative : capacite.statut === 'fragile' ? Colors.caution : Colors.positive }]}>
-                {capacite.statut === 'rupture' ? 'Risque le ' + formaterDate(capacite.dateRisqueISO || '') : capacite.statut === 'fragile' ? 'Marge fragile' : 'Vous pouvez tenir'}
+                {dm?dm.verdictMini:capacite.statut === 'rupture' ? 'Risque le ' + formaterDate(capacite.dateRisqueISO || '') : capacite.statut === 'fragile' ? 'Marge fragile' : 'Vous pouvez tenir'}
               </Text>
               <Text style={ux.meta}>{capacite.statut === 'rupture' ? 'Manque prévu : ' + formatMontant(capacite.manque) : 'Solde minimum : ' + formatMontant(capacite.soldeMin)}</Text>
-              <Text style={ux.meta}>Jusqu'au {formaterDate(capacite.horizonISO)} · {capacite.horizonSource === 'revenu' ? 'prochain revenu sûr' : '90 jours'}</Text>
+              <Text style={ux.meta}>Jusqu'au {formaterDate(capacite.horizonISO)} · {mini?'fin du projet':capacite.horizonSource === 'revenu' ? 'prochain revenu sûr' : '90 jours'}</Text>
             </View>
             <SparkBars values={sparkValues} />
           </View> : <Text style={ux.meta}>Déclarez vos revenus et dépenses pour évaluer votre capacité.</Text>}
@@ -287,7 +288,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
             </TouchableOpacity> : null}
           </View>
           <View style={[ux.quotidien, ordi && { flex: 1 }]}>
-            <Text style={ux.section}>Mon quotidien</Text>
+            <Text style={ux.section}>{mini?'Mon projet':'Mon quotidien'}</Text>
             {store.programmes.items.length>0&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Ouvrir mes programmes" onPress={()=>navProgrammes.ouvrir()} style={ux.plan}><View style={{flex:1}}><Text style={ux.etapeTitre}>Mes programmes</Text><Text style={ux.meta}>{store.programmes.items.filter(p=>p.statut!=='termine').length} en cours · {store.programmes.items.filter(p=>p.statut!=='termine'&&diagnosticProgramme(store.programmes,p,store.soldeActuel, undefined, store).dateRisque).length} à surveiller</Text></View><Text style={ux.lien}>Ouvrir ›</Text></TouchableOpacity>}
             <TouchableOpacity style={ux.plan} onPress={onGoConsultation} accessibilityRole="button" activeOpacity={0.85}>
               <View style={{ flex: 1 }}><Text style={ux.meta}>Prévu aujourd'hui</Text><Text style={ux.valeur}>{formatMontant(totalJour)}</Text></View>
@@ -300,16 +301,16 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
             </TouchableOpacity> : null}
             <View style={ux.indicateurs}>
               <TouchableOpacity style={ux.indicateur} onPress={() => setFicheISF(true)} accessibilityRole="button" accessibilityLabel="Consulter l'indice de sécurité financière">
-                <Text style={ux.meta}>Sécurité financière</Text><Text style={[ux.valeur, { color: aDesDonnees ? isfColor : Colors.inkSoft }]}>{isf.toFixed(1)} %</Text>
+                <Text style={ux.meta}>Sécurité financière</Text><Text style={[ux.valeur, { color: aDesDonnees ? isfColor : Colors.inkSoft }]}>{dm?.isfCalculable===false?'À financer':isf.toFixed(1)+' %'}</Text>
                 <Text style={ux.meta}>{aDesDonnees ? isfLabel : 'À compléter'} · ISF</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={ux.indicateur} onPress={() => setFicheProjection(true)} accessibilityRole="button" accessibilityLabel="Consulter le flux prévu ce mois">
-                <Text style={ux.meta}>Flux du mois</Text><Text style={[ux.valeur, { color: aDesDonnees ? projectionMois >= 0 ? Colors.positive : Colors.negative : Colors.inkSoft }]}>{projectionMois > 0 ? '+' : ''}{projectionMois.toLocaleString('fr-FR')}</Text>
+              <TouchableOpacity style={ux.indicateur} onPress={() => setFicheProjection(true)} accessibilityRole="button" accessibilityLabel={mini?'Consulter l’enveloppe du projet':'Consulter le flux prévu ce mois'}>
+                <Text style={ux.meta}>{mini?'Reste de l’enveloppe':'Flux du mois'}</Text><Text style={[ux.valeur, { color: aDesDonnees ? projectionMois >= 0 ? Colors.positive : Colors.negative : Colors.inkSoft }]}>{projectionMois > 0 ? '+' : ''}{projectionMois.toLocaleString('fr-FR')}</Text>
                 <Text style={ux.meta}>FCFA · {aDesDonnees ? 'prévision' : 'À compléter'}</Text>
               </TouchableOpacity>
             </View>
-            <TouchableOpacity style={ux.secondaire} onPress={() => setShowAjustement(true)} accessibilityRole="button">
-              <Icone nom="modifier" taille={19} couleur={Colors.inkSoft} /><Text style={ux.secondaireTexte}>Ajuster le solde manuellement</Text>
+            <TouchableOpacity style={ux.secondaire} onPress={()=>mini?onGoSuivi():setShowAjustement(true)} accessibilityRole="button">
+              <Icone nom="modifier" taille={19} couleur={Colors.inkSoft} /><Text style={ux.secondaireTexte}>{mini?'Enregistrer une opération':'Ajuster le solde manuellement'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -319,11 +320,11 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
         visible={ficheISF}
         onClose={() => setFicheISF(false)}
         titre="Indice de sécurité financière"
-        valeur={isf.toFixed(1)}
+        valeur={dm?.isfCalculable===false?'Non calculable':isf.toFixed(1)}
         unite="%"
-        explication="Part de vos revenus qui reste après toutes vos sorties (dépenses, épargne, placements). Sous 20 %, un imprévu passe mal."
+        explication={mini?'Part des ressources du projet restant après les dépenses prévues. Les ressources comprennent le solde disponible et les entrées certaines attendues.':'Part de vos revenus qui reste après toutes vos sorties (dépenses, épargne, placements). Sous 20 %, un imprévu passe mal.'}
         details={[
-          { label: 'Entrées de la période', valeur: formatMontant(totalEntrees) },
+          { label: mini?'Ressources du projet':'Entrées de la période', valeur: formatMontant(dm?.ressourcesMini??totalEntrees) },
           { label: 'Sorties de la période', valeur: formatMontant(totalSorties), couleur: '#C2334D' },
           { label: 'Épargne constituée', valeur: formatMontant(diagnosticMois.totalEpargne) },
           { label: 'Placements', valeur: formatMontant(diagnosticMois.totalPlacements) },
@@ -334,12 +335,12 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
       <FicheInfo
         visible={ficheProjection}
         onClose={() => setFicheProjection(false)}
-        titre="Flux prévu ce mois"
+        titre={mini?'Enveloppe du projet':'Flux prévu ce mois'}
         valeur={projectionMois.toLocaleString('fr-FR')}
-        explication="Différence entre ce que vous encaisserez et ce que vous dépenserez sur le mois en cours, selon votre plan actuel."
+        explication={mini?'Différence entre l’enveloppe fixée et les dépenses réellement enregistrées. La disponibilité de l’argent est évaluée séparément.':'Différence entre ce que vous encaisserez et ce que vous dépenserez sur le mois en cours, selon votre plan actuel.'}
         details={[
-          { label: 'Entrées prévues', valeur: formatMontant(totalEntrees), couleur: '#12805C' },
-          { label: 'Sorties prévues', valeur: formatMontant(totalSorties), couleur: '#C2334D' },
+          { label: mini?'Enveloppe fixée':'Entrées prévues', valeur: formatMontant(dm?.budgetMini??totalEntrees), couleur: '#12805C' },
+          { label: mini?'Dépenses réalisées':'Sorties prévues', valeur: formatMontant(dm?.depensesMini??totalSorties), couleur: '#C2334D' },
           { label: 'Solde projeté au terme de l’horizon', valeur: formatMontant(capacite.soldeMin) },
         ]}
       />
@@ -351,7 +352,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
         valeur={store.soldeActuel.toLocaleString('fr-FR')}
         explication="C'est l'argent réellement disponible aujourd'hui. Il ne dit pas si vous tiendrez : c'est la projection qui répond à cette question."
         courbe={courbeSolde}
-        courbeTitre="Projection du solde sur 60 jours"
+        courbeTitre={mini?'Projection jusqu’à la fin du projet':'Projection du solde sur 60 jours'}
         details={[
           {
             label: 'Solde minimum projeté',
@@ -362,7 +363,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
           { label: 'Indice de sécurité', valeur: `${isf.toFixed(1)} %` },
         ]}
         actions={[
-          { label: 'Mettre à jour mon solde', onPress: () => setShowAjustement(true), principale: true },
+          { label: mini?'Enregistrer une opération':'Mettre à jour mon solde', onPress: () => {if(mini){setFicheSolde(false);onGoSuivi();}else setShowAjustement(true);}, principale: true },
         ]}
       />
 

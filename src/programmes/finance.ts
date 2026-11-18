@@ -1,4 +1,5 @@
 import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme } from './types';
+import {getMontantChargePourDate} from '../domain/charges';
 import { chargeEstApplicableLeJour } from '../domain/charges';
 export const PROGRAMME_CALCUL_VERSION = 1;
 export function programmesVides(): ProgrammesState { return {schemaVersion:1,items:[],lignes:[],mouvements:[],operations:[],evenements:[],rapports:[],commandes:[]}; }
@@ -30,15 +31,22 @@ export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut
   const iso=jourISO(d);
   for(const ligne of state.lignes.filter(l=>l.programmeId===p.id&&!l.annulee&&l.dateISO)){
    if(iso<ligne.dateISO!||iso>(ligne.finISO||p.finISO))continue;
-   let applicable=false;
-   if(ligne.frequence==='Hebdomadaire') applicable=Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0;
+   let applicable=false,brut=ligne.montant;
+   const cfg=ligne.configuration;
+   if(cfg){
+    if(ligne.rubrique==='charge'){const charge=cfg as import('../store/useAppStore').Charge;if(charge.echelonne){brut=(charge.echeances||[]).filter(x=>x.date.slice(0,10)===iso&&!x.payee).reduce((n,x)=>n+x.montant,0);applicable=brut>0;}else{applicable=charge.periode==='Hebdomadaire'?Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0:chargeEstApplicableLeJour(charge,d);brut=applicable?getMontantChargePourDate(charge,d):0;}}
+    else if(ligne.rubrique==='engagement'){const e=cfg as import('../store/useAppStore').Engagement;brut=e.echelonne?(e.echeances||[]).filter(x=>x.date.slice(0,10)===iso&&!x.payee).reduce((n,x)=>n+x.montant,0):e.datePrevueRemb?.slice(0,10)===iso?e.montant:0;applicable=brut>0;}
+    else if(ligne.rubrique==='besoin'){const b=cfg as import('../store/useAppStore').Besoin;applicable=!b.realise&&b.datePrevue?.slice(0,10)===iso;}
+    else {const e=cfg as import('../store/useAppStore').EntreeFinanciere;applicable=e.periode==='Mensuel'?d.getDate()===e.jourDuMois:e.dateSpecifique?.slice(0,10)===iso;}
+   }
+   else if(ligne.frequence==='Hebdomadaire') applicable=Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0;
    else applicable=chargeEstApplicableLeJour({id:ligne.id,libelle:ligne.libelle,montant:ligne.montant,type:'Fixe',periode:ligne.frequence,jourDuMois:dateLocale(ligne.dateISO!).getDate(),dateSpecifique:ligne.dateISO,dateDebut:ligne.dateISO},d);
    if(!applicable)continue;
    const ops=state.operations.filter(o=>o.programmeId===p.id&&o.ligneId===ligne.id&&(o.occurrenceISO||o.dateISO)===iso&&!o.annulationDe);
    const effectives=ops.filter(o=>!state.operations.some(a=>a.annulationDe===o.id));
    const paye=arrondi(effectives.reduce((n,o)=>n+o.montant,0));
    const soldee=effectives.some(o=>o.soldeOccurrence);
-   items.push({ligne,dateISO:iso,prevu:ligne.montant,paye,reste:soldee?0:Math.max(0,arrondi(ligne.montant-paye)),soldee});
+   items.push({ligne,dateISO:iso,prevu:brut,paye,reste:soldee?0:Math.max(0,arrondi(brut-paye)),soldee});
   }
  }
  return items.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.ligne.libelle.localeCompare(b.ligne.libelle));
@@ -77,6 +85,10 @@ export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inpu
  const add=(p:Programme,dateISO:string,montant:number,libelle:string,nature:'depense'|'financement'='financement')=>{if(montant>0)flux.push({dateISO,montant:arrondi(montant),sens:'sortie',nature,libelle,programmeId:p.id});};
  for(const p of state.items){
   if(p.statut==='termine')continue;
+  if(p.liaison==='independant'){
+   for(const m of state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal'))add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre);
+   continue;
+  }
   const b=budgetProgramme(state,p),future=b.occurrences.filter(o=>o.ligne.nature==='depense'&&o.reste>0);
   for(const o of future.filter(o=>o.ligne.payeur==='principal'))add(p,o.dateISO,o.reste,p.titre+' · '+o.ligne.libelle,'depense');
   const transfers=state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal');

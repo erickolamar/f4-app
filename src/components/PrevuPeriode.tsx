@@ -95,13 +95,13 @@ export default function PrevuPeriode({
         for (let index = 0; index < jours; index += 1) {
           const jour = new Date(debut);
           jour.setDate(debut.getDate() + index);
-          const jourPrevu = depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', jour, store.programmes);
+          const jourPrevu = store.previsionsMini?.('jour',jour)??depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', jour, store.programmes);
           items.push(...jourPrevu.items);
         }
         return { total: items.reduce((somme, item) => somme + item.montant, 0), items };
       }
     }
-    return depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date(), store.programmes);
+    return store.previsionsMini?.(vue,new Date())??depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date(), store.programmes);
   }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins, store.programmes]);
 
   useEffect(() => {
@@ -155,6 +155,7 @@ export default function PrevuPeriode({
 
   const payerGroupe = () => {
     if (!groupeActif) return;
+    if(store.ouvrirOperationMini){store.ouvrirOperationMini(groupeActif.chargeId||groupeActif.source?.id,groupeActif.items.find(i=>selectionDates.includes(i.dateISO))?.dateISO||groupeActif.items[0]?.dateISO);setGroupeActif(null);return;}
     const aujourdhui = new Date();
     const dateISO = `${aujourdhui.getFullYear()}-${String(aujourdhui.getMonth() + 1).padStart(2, '0')}-${String(aujourdhui.getDate()).padStart(2, '0')}`;
 
@@ -164,7 +165,7 @@ export default function PrevuPeriode({
 
     store.addValidation({
       date: dateISO,
-      chargeId: groupeActif.chargeId ?? `plan-${Date.now()}`,
+      chargeId: groupeActif.chargeId ?? (groupeActif.source?groupeActif.source.type+':'+groupeActif.source.id:'plan-'+Date.now()),
       libelle: groupeActif.libelle,
       montantPrevu: total,
       montantReel: total,
@@ -347,8 +348,8 @@ export default function PrevuPeriode({
                     </Text>
                   </View>
                   <Text style={s.regleMontant}>{formatMontant(reglement.montant)}</Text>
-                  <TouchableOpacity onPress={() => store.annulerReglement(reglement.id)}>
-                    <Text style={s.regleAnnuler}>Annuler</Text>
+                  <TouchableOpacity onPress={()=>{if(store.ouvrirOperationMini){store.ouvrirOperationMini(reglement.chargeId,reglement.dateISO);return;}const p=store.programmes.items.find(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId)&&p.source.dateISO===reglement.dateISO);if(p)navProgrammes.ouvrir(p.id);else store.annulerReglement(reglement.id);}}>
+                    <Text style={s.regleAnnuler}>{store.contexteMini?'Détails':store.programmes.items.some(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId))?'◈ Mini-F4':'Annuler'}</Text>
                   </TouchableOpacity>
                 </View>
               ))
@@ -424,7 +425,7 @@ export default function PrevuPeriode({
               </>
             ) : null}
 
-            {groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
+            {!store.contexteMini&&groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
             <TouchableOpacity style={s.principal} onPress={payerGroupe}>
               <Text style={s.principalTexte}>Payer maintenant</Text>
             </TouchableOpacity>

@@ -1,0 +1,52 @@
+{
+  "mode": "after",
+  "url": "http://127.0.0.1:18085/",
+  "checks": [
+    {
+      "name": "Une seule synthèse et suppression du titre redondant",
+      "pass": true,
+      "detail": {
+        "firstRowY": 283,
+        "listTop": 270,
+        "listHeight": 434
+      }
+    },
+    {
+      "name": "Rapport conservé dans le menu du bandeau",
+      "pass": true
+    },
+    {
+      "name": "Période libre : le seul montant prévu suit les filtres",
+      "pass": true
+    },
+    {
+      "name": "Liste vide : espace conservé sans écran de remplissage",
+      "pass": true,
+      "detail": {
+        "listHeight": 464
+      }
+    },
+    {
+      "name": "Plusieurs dépenses : développement et défilement conservés",
+      "pass": true
+    },
+    {
+      "name": "Dimensions téléphone étroit, tablette et ordinateur",
+      "pass": true
+    },
+    {
+      "name": "La ligne reste interrogeable et payable",
+      "pass": true,
+      "detail": {
+        "solde": 8500,
+        "reglements": 1
+      }
+    },
+    {
+      "name": "Saisie du plan conservée",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "fixture": "Données de recette isolées ; aucun stockage utilisateur modifié."
+}

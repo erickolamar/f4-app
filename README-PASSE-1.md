@@ -1,3 +1,5 @@
+> Version antérieure conservée pour l’historique. La livraison actuelle et son parcours F4 partagé sont décrits dans [README-CONTEXTES-MINI-F4.md](README-CONTEXTES-MINI-F4.md).
+
 # F4 Programmes / Mini-F4 — passe 1
 
 [Ouvrir la version de validation Mini-F4](https://f4-mini-validation.vercel.app/)

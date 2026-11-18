@@ -50,7 +50,7 @@ export default function ComposerRapide({
   const store = useAppStore();
   const [texte, setTexte] = useState('');
   const [categorie, setCategorie] = useState<string | undefined>(undefined);
-  const [frequence, setFrequence] = useState(mode === 'entree' ? 'Mensuel' : 'Mensuel');
+  const [frequence, setFrequence] = useState(store.contexteMini?'Ponctuel':'Mensuel');
   const [jour, setJour] = useState(String(new Date().getDate()));
   const [moment, setMoment] = useState<'matin' | 'midi' | 'soir' | undefined>(undefined);
   const [datePonctuelle, setDatePonctuelle] = useState(format(new Date(), 'yyyy-MM-dd'));

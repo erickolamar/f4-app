@@ -21,7 +21,7 @@ export default function PlanHeader({ vue = 'jour', periodeLibre, onOptions }: {
 
   const donnees = useMemo(() => {
     const aujourdhui = new Date();
-    const prevu = periodeLibre?.total ?? depensesPrevues(store.charges, store.engagements, store.besoins, vue, aujourdhui, store.programmes).total;
+    const prevu = periodeLibre?.total ?? store.previsionsMini?.(vue,aujourdhui).total??depensesPrevues(store.charges, store.engagements, store.besoins, vue, aujourdhui, store.programmes).total;
 
     const bornes = periodeLibre ?? bornesPeriode(vue, aujourdhui);
     const isoDe = (date: Date) =>
@@ -37,15 +37,18 @@ export default function PlanHeader({ vue = 'jour', periodeLibre, onOptions }: {
       .filter((validation) => validation.imprévu)
       .reduce((somme, validation) => somme + validation.montantReel, 0);
 
+    const payePlanifie=validationsPeriode.filter(v=>!v.imprévu).reduce((n,v)=>n+v.montantReel,0);
     return {
-      prevu,
+      prevu:store.contexteMini?prevu+payePlanifie:prevu,
       paye,
+      payePlanifie,
+      restant:store.contexteMini?prevu:Math.max(0,prevu-paye),
       imprevu,
-      finDeJournee: store.soldeActuel - Math.max(0, prevu - paye),
+      finDeJournee: store.soldeActuel - (store.contexteMini?prevu:Math.max(0, prevu - paye)),
     };
   }, [store, vue, periodeLibre]);
 
-  const avancement = donnees.prevu > 0 ? Math.min(1, donnees.paye / donnees.prevu) : 0;
+  const avancement = donnees.prevu > 0 ? Math.min(1, (store.contexteMini?donnees.payePlanifie:donnees.paye) / donnees.prevu) : 0;
 
   return (
     <View style={s.carte} nativeID="f4-plan-summary">
@@ -63,7 +66,7 @@ export default function PlanHeader({ vue = 'jour', periodeLibre, onOptions }: {
       <View style={s.mesures}>
         <View style={s.mesure}><Text style={s.libelle}>Prévu</Text><Text style={s.valeur} nativeID="f4-plan-prevu">{formatMontant(donnees.prevu)}</Text></View>
         <View style={s.mesure}><Text style={s.libelle}>Payé</Text><Text style={s.valeur}>{formatMontant(donnees.paye)}</Text></View>
-        <View style={s.mesure}><Text style={s.libelle}>Reste</Text><Text style={[s.valeur, { color: Colors.accent }]}>{formatMontant(Math.max(0, donnees.prevu - donnees.paye))}</Text></View>
+        <View style={s.mesure}><Text style={s.libelle}>Reste</Text><Text style={[s.valeur, { color: Colors.accent }]}>{formatMontant(donnees.restant)}</Text></View>
       </View>
       {donnees.prevu > 0 ? <View style={s.barre}><View style={[s.barreRemplissage, { width: `${Math.round(avancement * 100)}%` }]} /></View> : null}
 

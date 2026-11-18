@@ -46,13 +46,13 @@ export function construireRapport(
   const prepare=preparerProjectionProgrammes({charges,engagements,besoins,entrees:[],soldeInitial:0},programmes);
   const prevuPeriode = depensesPrevues(prepare.charges, prepare.engagements, prepare.besoins, vue, reference);
   // Le rapport de consommation inclut les achats des programmes, jamais leurs transferts.
-  for(const p of programmes?.items||[])for(const o of budgetProgramme(programmes!,p).occurrences){
+  for(const p of (programmes?.items||[]).filter(p=>p.liaison!=='independant'))for(const o of budgetProgramme(programmes!,p).occurrences){
     if(o.ligne.nature==='depense'&&o.dateISO>=debutISO&&o.dateISO<=finISO)prevuPeriode.items.push({dateISO:o.dateISO,libelle:p.titre+' · '+o.ligne.libelle,montant:o.prevu,type:'programme',programmeId:p.id});
   }
   prevuPeriode.total=prevuPeriode.items.reduce((n,i)=>n+i.montant,0);
 
   const validationsPeriode = validations.filter(
-    (validation) => validation.date >= debutISO && validation.date <= finISO,
+    (validation) => validation.date >= debutISO && validation.date <= finISO && !(programmes?.mouvements||[]).some(m=>m.sourceF4&&m.reglementsSource?.includes(validation.id)),
   );
 
   const reel = validationsPeriode.reduce((somme, validation) => somme + validation.montantReel, 0);

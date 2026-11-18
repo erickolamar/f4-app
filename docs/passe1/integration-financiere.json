@@ -4,8 +4,8 @@
     {
       "file": "src/store/useAppStore.ts",
       "baselineSha256": "8b067fefaaaf3ca4666986cf7f8d7126b7ce420e7ca55944372d0343df753f7a",
-      "sha256": "61018298e5ef003439527ee7fc9c2127d225f03ea395c14ac4cd55bd5aaba0db",
-      "reason": "Namespace programmes, commandes atomiques, sauvegarde avant migration et protection des sources liées."
+      "sha256": "34372fd828b244a98d330f8604800af3b1a8c6ccfbc216dfae26c8e907d45cc5",
+      "reason": "Namespace programmes, commandes atomiques, sauvegarde avant migration et protection des sources liées. Contexte React isolé pour les écrans partagés ; entrées de restitution reçues et tracées."
     },
     {
       "file": "src/utils/finance.ts",
@@ -16,7 +16,7 @@
     {
       "file": "src/domain/diagnostic.ts",
       "baselineSha256": "2bd2c19be075dcf122da77e1b034c64085a79fb83ad9d00e27f35e04886cdbe7",
-      "sha256": "fbdfcfbd5d1b59ecbd1ea6ca1a114f58506c408dd8bd524d8372e8846b58f517",
+      "sha256": "761c73f930fbcd38da8db351839caefabff3de5b5597b54e3433f5124afe7c67",
       "reason": "Préparation optionnelle des programmes et distinction des consommations / financements. Formule ISF personnelle conservée."
     },
     {
@@ -34,8 +34,8 @@
     {
       "file": "src/domain/rapport.ts",
       "baselineSha256": "cd37add1cf4b476e9be6b0a4f80713d0633c1a946eec77b71622f157dbc1ae25",
-      "sha256": "12415c803bd726bc0b95f917ec54d91221b8c2a4c88c25287c32d51508ace572",
-      "reason": "Consommation des programmes rapprochée une seule fois, transferts exclus."
+      "sha256": "8cd7ab7cfc785c89002aeb96c11ef2696a55322f87f8f4f77564e67d4000aea5",
+      "reason": "Consommation des programmes rapprochée une seule fois, transferts exclus. Exclusion des projets indépendants et des affectations source déjà comptabilisées."
     }
   ]
 }

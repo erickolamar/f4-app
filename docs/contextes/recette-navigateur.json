@@ -1,0 +1,60 @@
+{
+  "url": "http://127.0.0.1:18085/",
+  "fixture": "Navigateur isolé : données de recette uniquement, aucun solde utilisateur modifié.",
+  "checks": [
+    {
+      "name": "U01 Mission payée : création liée et fonds repris sans débit",
+      "pass": true
+    },
+    {
+      "name": "U02 Véritable consultation : charges et besoin, saisie Entrée et formulaire F4",
+      "pass": true
+    },
+    {
+      "name": "U03 Entrées : solde effectivement payé déjà affiché",
+      "pass": true
+    },
+    {
+      "name": "U04 Résultats et ajustement F4 réels, sans train de vie",
+      "pass": true
+    },
+    {
+      "name": "U05 Plan F4 et paiement : débit du projet uniquement",
+      "pass": true
+    },
+    {
+      "name": "U06 Rapport réel et export conservés",
+      "pass": true
+    },
+    {
+      "name": "U07 Clôture et restitution comme entrée F4 reçue",
+      "pass": true
+    },
+    {
+      "name": "U08 Retour simple et aperçu modal depuis la ligne F4",
+      "pass": true
+    },
+    {
+      "name": "U09 Projet indépendant : même consultation et apport séparé",
+      "pass": true
+    },
+    {
+      "name": "U10 Opération indépendante : aucun mouvement personnel",
+      "pass": true
+    },
+    {
+      "name": "U11 Mobile et ordinateur : mêmes fenêtres sans débordement",
+      "pass": true
+    },
+    {
+      "name": "U12 Rechargement et bibliothèque distinguent les deux périmètres",
+      "pass": true
+    },
+    {
+      "name": "U13 Basculement de contexte conserve le plein écran",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "complete": true
+}

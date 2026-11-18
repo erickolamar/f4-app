@@ -1,0 +1,105 @@
+{
+  "url": "http://127.0.0.1:18085/",
+  "checks": [
+    {
+      "name": "Focus accompagné : données réelles et état à compléter",
+      "pass": true
+    },
+    {
+      "name": "Solde et indicateurs restent interrogeables, Escape restaure le focus",
+      "pass": true
+    },
+    {
+      "name": "Les trois étapes ouvrent les fenêtres F4 existantes",
+      "pass": true
+    },
+    {
+      "name": "Le diagnostic guidé reste accessible sans effacer les données",
+      "pass": true
+    },
+    {
+      "name": "Entrée ouvre la déclaration existante et enregistre un vrai revenu",
+      "pass": true
+    },
+    {
+      "name": "Plein écran système et mouvement réduit",
+      "pass": true
+    },
+    {
+      "name": "Rechargement conserve le revenu et le solde",
+      "pass": true
+    },
+    {
+      "name": "Responsive et typographie sur toutes les fenêtres principales",
+      "pass": true,
+      "detail": [
+        {
+          "tab": "Focus",
+          "width": 320
+        },
+        {
+          "tab": "Focus",
+          "width": 390
+        },
+        {
+          "tab": "Focus",
+          "width": 820
+        },
+        {
+          "tab": "Focus",
+          "width": 1440
+        },
+        {
+          "tab": "Plan",
+          "width": 320
+        },
+        {
+          "tab": "Plan",
+          "width": 390
+        },
+        {
+          "tab": "Plan",
+          "width": 820
+        },
+        {
+          "tab": "Plan",
+          "width": 1440
+        },
+        {
+          "tab": "Suivi",
+          "width": 320
+        },
+        {
+          "tab": "Suivi",
+          "width": 390
+        },
+        {
+          "tab": "Suivi",
+          "width": 820
+        },
+        {
+          "tab": "Suivi",
+          "width": 1440
+        },
+        {
+          "tab": "Rapports",
+          "width": 320
+        },
+        {
+          "tab": "Rapports",
+          "width": 390
+        },
+        {
+          "tab": "Rapports",
+          "width": 820
+        },
+        {
+          "tab": "Rapports",
+          "width": 1440
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "fixture": "Contexte navigateur isolé ; données de recette seulement."
+}

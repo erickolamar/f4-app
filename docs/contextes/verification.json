@@ -1,0 +1,10 @@
+{
+  "date": "2026-11-18T12:40:38.573Z",
+  "typecheck": true,
+  "financialScenarios": 91,
+  "historicalComparisons": 300,
+  "miniBrowserScenarios": 13,
+  "personalBrowserScenarios": 20,
+  "errors": [],
+  "physicalPhoneTested": false
+}

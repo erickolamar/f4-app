@@ -31,6 +31,7 @@ export default function ComposerPlan() {
     if (!analyse) return;
 
     const date = dateISO;
+    if(mode==='deja_gere'&&store.enregistrerOperationMini){store.enregistrerOperationMini(analyse.libelle,analyse.montant,dateISO);setTexte('');return;}
     if (mode === 'a_gerer') {      store.addCharge({
         libelle: analyse.libelle,
         montant: analyse.montant,

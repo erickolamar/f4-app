@@ -1,20 +1,24 @@
+import type {Charge, Engagement, Besoin, EntreeFinanciere} from '../store/useAppStore';
 export type SourceProgramme = { type: 'charge' | 'besoin' | 'engagement'; id: string; dateISO: string };
 export type StatutProgramme = 'brouillon' | 'planifie' | 'en_cours' | 'suspendu' | 'termine';
 export type ModeProgramme = 'reserve' | 'transfert' | 'plus_tard';
 export interface Programme {
  id: string; titre: string; budget: number; debutISO: string; finISO: string;
  mode: ModeProgramme; statut: StatutProgramme; reserve: number; source?: SourceProgramme;
+ liaison?: 'lie' | 'independant'; interfaceF4?: boolean;
  createdAt: string; updatedAt: string;
 }
 export interface LigneProgramme {
  id: string; programmeId: string; nature: 'depense' | 'entree'; libelle: string; montant: number;
  dateISO?: string; finISO?: string; frequence: 'Ponctuel' | 'Mensuel' | 'Tous les jours' | 'Hebdomadaire';
  payeur: 'principal' | 'programme'; certain: boolean; categorie?: string; annulee?: boolean;
+ rubrique?: 'charge'|'engagement'|'besoin'|'entree'; configuration?: Charge | Engagement | Besoin | EntreeFinanciere;
 }
 export interface MouvementProgramme {
  id: string; programmeId: string; nature: 'transfert' | 'apport' | 'restitution';
  source: 'principal' | 'externe' | string; destination: 'principal' | string;
  montant: number; dateISO: string; statut: 'prevu' | 'confirme'; certain: boolean; commentaire?: string;
+ sourceF4?: boolean; reglementsSource?: string[];
 }
 export interface OperationProgramme {
  id: string; programmeId: string; nature: 'depense' | 'entree'; compte: 'principal' | 'programme';
@@ -35,7 +39,9 @@ export interface ProgrammesState {
 }
 export interface OccurrenceProgramme { ligne: LigneProgramme; dateISO: string; prevu: number; paye: number; reste: number; soldee: boolean }
 export type CommandeProgramme = { id: string; programmeId: string; now?: string } & (
- | { type: 'creer'; titre: string; budget: number; debutISO: string; finISO: string; mode: ModeProgramme; source?: SourceProgramme }
+ | { type: 'creer'; titre: string; budget: number; debutISO: string; finISO: string; mode: ModeProgramme; source?: SourceProgramme; interfaceF4?: boolean }
+ | { type: 'payer_source'; montant: number }
+ | { type: 'synchroniser_source' }
  | { type: 'modifier'; titre: string; budget: number; debutISO: string; finISO: string }
  | { type: 'ligne'; ligne: Omit<LigneProgramme, 'programmeId'> }
  | { type: 'supprimer_ligne'; ligneId: string }

@@ -57,7 +57,8 @@ export default function StudioAjustement({
     [store],
   );
 
-  const avant = useMemo(() => evaluerCapaciteATenir(entrees), [entrees]);
+  const adapterMini=(base:ReturnType<typeof evaluerCapaciteATenir>,d:NonNullable<typeof store.diagnosticMini>)=>({...base,statut:d.dateRisqueMini?'rupture' as const:!d.projectionComplete?'fragile' as const:'stable' as const,dateRisqueISO:d.dateRisqueMini||null,manque:d.manqueMini||0,soldeMin:d.soldeMin});
+  const avant = useMemo(() => {const base=evaluerCapaciteATenir(entrees);return store.diagnosticMini?adapterMini(base,store.diagnosticMini):base;}, [entrees]);
 
   const apres = useMemo(() => {
     if (!cible) return avant;
@@ -66,7 +67,7 @@ export default function StudioAjustement({
         ? { ...charge, montant: Math.max(0, Math.round(charge.montant * (1 - pourcentage / 100))) }
         : charge,
     );
-    return evaluerCapaciteATenir({ ...entrees, charges: chargesModifiees });
+    const base=evaluerCapaciteATenir({ ...entrees, charges: chargesModifiees });return store.simulerMini?adapterMini(base,store.simulerMini(chargesModifiees)):base;
   }, [avant, cible, entrees, pourcentage, store.charges, store.programmes]);
 
   const gain = avant.manque - apres.manque;
