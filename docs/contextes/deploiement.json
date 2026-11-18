@@ -1,0 +1,17 @@
+{
+  "projectId": "prj_uIp6dlp1zQS22BND0Xpf5TWQDKXC",
+  "projectName": "f4-mini-validation",
+  "teamId": "team_EsovGfgwvowmgMXMLs8r40R8",
+  "sourceCommit": "30746259ad530ae02307ced03de8bf69706d6844",
+  "previousDeploymentId": "dpl_E1VsdMH8jM8RCquvAfRarFuA2Spd",
+  "createdAt": "2026-11-18T12:56:17.367Z",
+  "deploymentId": "dpl_6tV5UWj7X8bKbPpfeQTMXc6wKqd6",
+  "url": "https://f4-mini-validation-rmaie4pca-arnaudbanaken-7136.vercel.app",
+  "readyState": "READY",
+  "aliases": [
+    "https://f4-mini-validation.vercel.app",
+    "https://f4-mini-validation-arnaudbanaken-7136.vercel.app"
+  ],
+  "errorCode": null,
+  "errorMessage": null
+}

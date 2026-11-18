@@ -1,5 +1,7 @@
 # Mini-F4 : le même F4, dans le contexte d’un projet
 
+Publication vérifiée, source 30746259ad530ae02307ced03de8bf69706d6844, déploiement dpl_6tV5UWj7X8bKbPpfeQTMXc6wKqd6.
+
 Version de validation du 18 novembre 2026. Branche `evolution/mini-f4-contexte`.
 
 Publication de validation : https://f4-mini-validation.vercel.app/

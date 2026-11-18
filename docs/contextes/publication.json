@@ -1,0 +1,15 @@
+{
+  "url": "https://f4-mini-validation.vercel.app",
+  "deploymentId": "dpl_6tV5UWj7X8bKbPpfeQTMXc6wKqd6",
+  "checks": [
+    "HTML 200 et bundle identique au build local vérifié",
+    "Police des icônes accessible en HTTP 200 et identique au fichier local",
+    "Feuilles JYO et manifeste identiques au build local",
+    "Direction Accompagné et contraste du bouton principal vérifiés",
+    "Ouverture publiée, Focus, fiche du solde et Plan fonctionnels",
+    "Bibliothèque Mini-F4 disponible sans données financières fictives initiales"
+  ],
+  "errors": [],
+  "bundleSha256": "a2bf54a1dc98d179385acf394fc994aba2307be272dd06b8b4fe301071f9a65e",
+  "verifiedAt": "2026-11-18T12:58:34.127Z"
+}
