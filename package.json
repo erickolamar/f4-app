@@ -12,7 +12,8 @@
     "build:web": "expo export --platform web --output-dir dist --max-workers 2 && node scripts/patch-web-html.cjs",
     "serve:web": "node scripts/serve-web.cjs",
     "serve:premium": "node scripts/serve-web.cjs 18085",
-    "verify:migration": "node scripts/verify-migration.cjs"
+    "verify:migration": "node scripts/verify-migration.cjs",
+    "recette:programmes": "tsc -p tsconfig.recette.json && node scripts/recette-programmes.cjs && node scripts/recette-non-regression.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

@@ -1,3 +1,5 @@
+> Historique de la version Accompagné précédente. Pour la passe Mini-F4, voir ../README-PASSE-1.md et le dossier passe1. Les affirmations de fichiers financiers inchangés ci-dessous décrivent cette version précédente.
+
 # Vérifications F4 / JYO — direction Accompagné
 
 Version du 18 novembre 2026, branche design/ux-accompagne.

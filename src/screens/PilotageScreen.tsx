@@ -280,7 +280,7 @@ function EconomiesPanneau() {
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial: store.soldeActuel,
-      },
+       programmes: store.programmes },
       debut,
       fin,
     );
@@ -321,7 +321,7 @@ function EconomiesPanneau() {
       epargnePure,
       investi,
     };
-  }, [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.validations, store.epargne, mois]);
+  }, [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.validations, store.epargne, mois, store.programmes]);
 
   return (
     <ScrollView contentContainerStyle={s.contenu} showsVerticalScrollIndicator={false}>
@@ -466,7 +466,7 @@ function HistoriquePanneau() {
             investissements: store.investissements,
             epargnesRegulieres: store.epargnesRegulieres,
             soldeInitial: store.soldeActuel,
-          },
+           programmes: store.programmes },
           groupe.debut,
           groupe.fin,
         );
@@ -482,7 +482,7 @@ function HistoriquePanneau() {
     store.epargnesRegulieres,
     store.soldeActuel,
     granularite,
-  ]);
+   store.programmes]);
 
   return (
     <ScrollView contentContainerStyle={s.contenu} showsVerticalScrollIndicator={false}>

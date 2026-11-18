@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Icone } from '../components/Icone';
 export default function JyoHeader({ onLogo, onSettings }: { onLogo?:()=>void; onSettings?:()=>void }) {
  const [fullscreen,setFullscreen]=useState(false),[message,setMessage]=useState('');
- useEffect(()=>{const sync=()=>setFullscreen(!!document.fullscreenElement);document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
+ useEffect(()=>{const sync=()=>setFullscreen(!!document.fullscreenElement);sync();document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
  async function toggle() {
   setMessage('');
   try { if (document.fullscreenElement) await document.exitFullscreen();

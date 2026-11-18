@@ -1,3 +1,5 @@
+import type { ProgrammesState } from '../programmes/types';
+import { preparerProjectionProgrammes, type FluxProgramme } from '../programmes/finance';
 /**
  * Moteur de diagnostic — fonctions pures, sans dépendance React.
  *
@@ -83,7 +85,7 @@ export function totalDepensesNormalise(charges: Charge[], unite: Unite): number 
 export interface DetailJour {
   libelle: string;
   montant: number;
-  type: 'entree' | 'charge' | 'engagement' | 'besoin' | 'investissement' | 'epargne';
+  type: 'entree' | 'charge' | 'engagement' | 'besoin' | 'investissement' | 'epargne' | 'programme';
 }
 
 export interface JourProjete {
@@ -140,6 +142,8 @@ const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export interface EntreesDiagnostic {
+  programmes?: ProgrammesState;
+  fluxProgrammes?: FluxProgramme[];
   charges: Charge[];
   entrees: EntreeFinanciere[];
   engagements: Engagement[];
@@ -329,6 +333,13 @@ function totalJour(
     }
   }
 
+  for (const flux of inputs.fluxProgrammes || []) {
+    if (flux.dateISO !== jour) continue;
+    if (flux.sens === 'entree') entrees += flux.montant;
+    else if(flux.nature==='depense') sorties += flux.montant;
+    else placements += flux.montant; // financement : sortie de trésorerie, jamais consommation.
+    details.push({libelle:flux.libelle,montant:flux.montant,type:'programme'});
+  }
   return { entrees, sorties, placements, epargne, details };
 }
 
@@ -473,6 +484,7 @@ export function construireDiagnostic(
   debut: Date,
   fin: Date,
 ): Diagnostic {
+  inputs = preparerProjectionProgrammes(inputs, inputs.programmes);
   const debutN = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate());
   let finN = new Date(fin.getFullYear(), fin.getMonth(), fin.getDate());
   if (finN < debutN) finN = new Date(debutN);
@@ -481,6 +493,7 @@ export function construireDiagnostic(
   limite.setDate(limite.getDate() + maxJours - 1);
   if (finN > limite) finN = limite;
 
+  if(inputs.fluxProgrammes?.length) inputs={...inputs,fluxProgrammes:inputs.fluxProgrammes.map(f=>({...f,dateISO:f.dateISO<iso(debutN)?iso(debutN):f.dateISO}))};
   const serie: JourProjete[] = [];
   let solde = inputs.soldeInitial;
   let totalEntrees = 0;

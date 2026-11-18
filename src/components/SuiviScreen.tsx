@@ -1,3 +1,5 @@
+import {useProgrammesNavigation} from '../programmes/navigation';
+import {programmePourSource} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
@@ -108,6 +110,7 @@ function iconePourLibelle(libelle: string): string {
 
 export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => void; onEntree?: () => void }) {
   const store = useAppStore();
+  const navProgrammes=useProgrammesNavigation();
   const insets = useSafeAreaInsets();
   const TODAY_DATE = useToday();
   const TODAY = format(TODAY_DATE, 'yyyy-MM-dd');
@@ -161,7 +164,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial,
-      },
+       programmes: store.programmes },
       debut,
       fin,
     ).isf;
@@ -169,20 +172,20 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
 
   const isf = useMemo(
     () => isfAvecSolde(store.soldeActuel),
-    [store.charges, store.entrees, store.engagements, store.besoins, store.soldeActuel],
+    [store.charges, store.entrees, store.engagements, store.besoins, store.soldeActuel, store.programmes],
   );
 
   const jd = useMemo(() => calculerJourDisette({
     soldeActuel: store.soldeActuel,
     validations: store.validations,
     today: TODAY_DATE,
-  }), [store.soldeActuel, store.validations, TODAY_DATE]);
+  }), [store.soldeActuel, store.validations, TODAY_DATE, store.programmes]);
 
   const raccourcis = useMemo(() => getRaccourcis({
     charges: store.charges,
     validations: store.validations,
     maxItems: 12,
-  }), [store.charges, store.validations]);
+ }), [store.charges, store.validations, store.programmes]);
 
   // §8 : suivi et alerte à partir du solde de la période choisie.
   const periodeSuivi = useMemo(() => {
@@ -209,7 +212,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial: store.soldeActuel,
-      },
+       programmes: store.programmes },
       debut,
       fin,
     );
@@ -231,7 +234,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
     store.epargnesRegulieres,
     store.soldeActuel,
     store.validations,
-  ]);
+   store.programmes]);
 
   const raccourcisFiltres = useMemo(() => {
     if (!searchText.trim()) return raccourcis;
@@ -262,7 +265,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
 
         return true;
       }),
-    [raccourcisFiltres, store.charges, store.validations],
+    [raccourcisFiltres, store.charges, store.validations, store.programmes],
   );
 
   const allTransactionsJour = useMemo(() => construireTransactionsJour({
@@ -270,7 +273,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
     today: TODAY,
     soldeDebutJour: store.soldeActuel,
     heuresParId: undefined,
-  }), [store.validations, TODAY, store.soldeActuel]);
+  }), [store.validations, TODAY, store.soldeActuel, store.programmes]);
 
   const transactionsAffichees = allTransactionsJour.slice(0, 3);
   const totalAujourdhui = allTransactionsJour.reduce((a, t) => a + t.montant, 0);
@@ -297,6 +300,8 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   };
 
   const choisirRaccourci = (r: RaccourciCategorie) => {
+    const lie=r.chargeId?programmePourSource(store.programmes,'charge',r.chargeId,TODAY):undefined;
+    if(lie){navProgrammes.ouvrir(lie.id,'operation');return;}
     const prevu = Math.abs(r.montantHabituel);
     const saisi = montantNum;
     const memeLibelle = selection?.libelle === r.libelle;
@@ -364,7 +369,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial: store.soldeActuel,
-      };
+       programmes: store.programmes };
       const capaciteAvant = evaluerCapaciteATenir(entreesDiagnostic);
       const capaciteApres = evaluerCapaciteATenir({
         ...entreesDiagnostic,
@@ -614,6 +619,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         ) : null}
       </View>
 
+      {store.programmes.items.some(p=>p.statut!=='termine')&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Affecter une opération à un programme" onPress={()=>navProgrammes.ouvrir(undefined,'operation')} style={{minHeight:44,padding:12}}><Text style={{fontSize:14,color:Colors.accent}}>Opération d’un programme ›</Text></TouchableOpacity>}
       <View style={styles.saisieBar}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
         <View style={styles.signeBtn}><Text style={{ color: Colors.accent, fontSize: 14, fontWeight: '500' }}>Dépense</Text></View>

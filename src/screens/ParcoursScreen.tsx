@@ -1109,7 +1109,7 @@ function EtapeAjustement({
         periode.debut,
         periode.fin,
       ),
-    [scenario, store.entrees, store.engagements, store.besoins, store.soldeActuel, periode],
+    [scenario, store.entrees, store.engagements, store.besoins, store.soldeActuel, periode, store.programmes],
   );
 
   const appliquer = (charge: Charge, donnees: Omit<Charge, 'id'>) => {
@@ -1193,7 +1193,7 @@ function EtapeAjustement({
     store.epargnesRegulieres,
     store.soldeActuel,
     periode,
-  ]);
+   store.programmes]);
 
   const explication =
     objectif === 'isf'
@@ -1536,7 +1536,7 @@ function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
       })
       .filter((ligne) => ligne.total > 0)
       .sort((a, b) => b.total - a.total);
-  }, [store.charges, jours]);
+  }, [store.charges, jours, store.programmes]);
 
   const totalParJour = jours.map((_, index) =>
     lignes.reduce((total, ligne) => total + ligne.montants[index], 0),
@@ -1688,7 +1688,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
           besoins: store.besoins,
           investissements: store.investissements,
           soldeInitial: store.soldeActuel,
-        },
+         programmes: store.programmes },
         periode.debut,
         periode.fin,
       ),
@@ -1729,7 +1729,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
       periode.debut,
       periode.fin,
     );
-  }, [periode, scenario, store.entrees, store.engagements, store.besoins, store.soldeActuel]);
+  }, [periode, scenario, store.entrees, store.engagements, store.besoins, store.soldeActuel, store.programmes]);
 
   // Diagnostic de secours : évite un écran vide si l'on revient sur une étape de
   // résultat sans état en mémoire (rechargement, reprise du parcours).
@@ -1747,7 +1747,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial: store.soldeActuel,
-      },
+       programmes: store.programmes },
       debut,
       fin,
     );
@@ -1759,7 +1759,7 @@ export default function ParcoursScreen({ onTermine }: { onTermine: () => void })
     store.investissements,
     store.epargnesRegulieres,
     store.soldeActuel,
-  ]);
+   store.programmes]);
 
   const courant = diagnostic ?? diagnosticSecours;
 

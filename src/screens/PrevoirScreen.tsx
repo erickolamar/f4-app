@@ -31,7 +31,7 @@ export default function PrevoirScreen() {
     investissements: store.investissements,
     epargnesRegulieres: store.epargnesRegulieres,
     soldeInitial: store.soldeActuel,
-  };
+   programmes: store.programmes };
 
   // Passé : on remonte le solde à partir des validations enregistrées.
   const points = useMemo(() => {
@@ -67,7 +67,7 @@ export default function PrevoirScreen() {
   }, [store]);
 
   const rapportMois = useMemo(
-    () => construireRapport(store.charges, store.validations, store.engagements, store.besoins, 'mois', new Date()),
+    () => construireRapport(store.charges, store.validations, store.engagements, store.besoins, 'mois', new Date(), store.programmes),
     [store],
   );
 

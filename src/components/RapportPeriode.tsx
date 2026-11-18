@@ -37,20 +37,14 @@ export default function RapportPeriode({
 
   const rapport = useMemo(
     () =>
-      construireRapport(
-        store.charges,
-        store.validations,
-        store.engagements,
-        store.besoins,
-        vue,
-        new Date(),
+      construireRapport(store.charges, store.validations, store.engagements, store.besoins, vue, new Date(), store.programmes
       ),
-    [store.charges, store.validations, store.engagements, store.besoins, vue],
+    [store.charges, store.validations, store.engagements, store.besoins, vue, store.programmes],
   );
 
   const prevuReste = useMemo(
-    () => depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date()),
-    [store.charges, store.engagements, store.besoins, vue],
+    () => depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date(), store.programmes),
+    [store.charges, store.engagements, store.besoins, vue, store.programmes],
   );
 
   const capacite = useMemo(
@@ -63,7 +57,7 @@ export default function RapportPeriode({
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial: store.soldeActuel,
-      }),
+       programmes: store.programmes }),
     [store],
   );
 
@@ -74,7 +68,7 @@ export default function RapportPeriode({
     if (!ligneActive) return null;
     const cle = ligneActive.libelle.toLowerCase();
     const somme = (valeur: PeriodeVue, reference = new Date()) =>
-      depensesPrevues(store.charges, store.engagements, store.besoins, valeur, reference)
+      depensesPrevues(store.charges, store.engagements, store.besoins, valeur, reference, store.programmes)
         .items.filter((item) => item.libelle.toLowerCase() === cle)
         .reduce((total, item) => total + item.montant, 0);
 
@@ -86,7 +80,7 @@ export default function RapportPeriode({
     }
 
     return { semaine: somme('semaine'), mois: somme('mois'), annee };
-  }, [ligneActive, store.charges, store.engagements, store.besoins]);
+  }, [ligneActive, store.charges, store.engagements, store.besoins, store.programmes]);
 
   // Replanification (F) : aligner la prévision sur le réel, avec consentement explicite
   const replanifier = () => {

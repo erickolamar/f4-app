@@ -1,3 +1,5 @@
+import {useProgrammesNavigation} from '../programmes/navigation';
+import type {SourceProgramme} from '../programmes/types';
 import Modal from '../jyo/FinancialModal';
 /**
  * Planning des dépenses prévues : filtre jour / semaine / mois / période libre,
@@ -8,7 +10,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
-import { depensesPrevues, bornesPeriode, type PeriodeVue } from '../domain/periode';
+import { depensesPrevues, bornesPeriode, type PeriodeVue, type PrevuItem } from '../domain/periode';
 import { descriptionParametrage } from '../domain/charges';
 import { formaterDate } from '../domain/diagnostic';
 import { formatMontant } from '../utils/finance';
@@ -38,6 +40,7 @@ export default function PrevuPeriode({
   onPeriodeChange?: (periode: PeriodePlan | null) => void;
 } = {}) {
   const store = useAppStore();
+  const navProgrammes=useProgrammesNavigation();
   const grand = estGrandEcran(useBreakpoint());
   const [vueInterne, setVueInterne] = useState<PeriodeVue>('jour');
   const vue = vueControlee ?? vueInterne;
@@ -52,6 +55,7 @@ export default function PrevuPeriode({
     libelle: string;
     total: number;
     chargeId?: string;
+    source?: SourceProgramme;
     items: { dateISO: string; montant: number }[];
   } | null>(null);
   const [studioCharge, setStudioCharge] = useState<string | undefined>(undefined);
@@ -87,18 +91,18 @@ export default function PrevuPeriode({
       if (!Number.isNaN(debut.getTime()) && !Number.isNaN(fin.getTime()) && fin >= debut) {
         const jours = Math.round((fin.getTime() - debut.getTime()) / 86400000) + 1;
         // On s'appuie sur la vue « jour » jour par jour pour une période libre.
-        const items: { dateISO: string; libelle: string; montant: number; chargeId?: string }[] = [];
+        const items: PrevuItem[] = [];
         for (let index = 0; index < jours; index += 1) {
           const jour = new Date(debut);
           jour.setDate(debut.getDate() + index);
-          const jourPrevu = depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', jour);
+          const jourPrevu = depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', jour, store.programmes);
           items.push(...jourPrevu.items);
         }
         return { total: items.reduce((somme, item) => somme + item.montant, 0), items };
       }
     }
-    return depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date());
-  }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins]);
+    return depensesPrevues(store.charges, store.engagements, store.besoins, vue, new Date(), store.programmes);
+  }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins, store.programmes]);
 
   useEffect(() => {
     const debut = new Date(du), fin = new Date(au);
@@ -113,6 +117,7 @@ export default function PrevuPeriode({
         libelle: string;
         total: number;
         chargeId?: string;
+    source?: SourceProgramme;
         occurrences: number;
         dateISO: string;
         items: { dateISO: string; montant: number }[];
@@ -121,14 +126,15 @@ export default function PrevuPeriode({
     for (const item of prevu.items) {
       // Identité du groupe : la charge, jamais le libellé. Deux dépenses de même
       // nom restent deux lignes distinctes.
-      const cle = item.chargeId ?? `libre:${item.libelle.toLowerCase()}`;
+      const cle = item.chargeId ?? item.sourceId ?? `libre:${item.libelle.toLowerCase()}`;
       const groupe = table.get(cle) ?? {
         libelle: item.libelle,
         total: 0,
         chargeId: item.chargeId,
+        source: item.type==='programme'?undefined:{type:item.type,id:item.chargeId||item.sourceId||'',dateISO:item.dateISO},
         occurrences: 0,
         dateISO: item.dateISO,
-        items: [],
+        items: [] as {dateISO:string;montant:number}[],
       };
       groupe.total += item.montant;
       groupe.occurrences += 1;
@@ -249,13 +255,15 @@ export default function PrevuPeriode({
               <TouchableOpacity
                 key={groupe.chargeId ?? groupe.libelle}
                 style={[s.ligne, compact && s.ligneCompact]}
-                activeOpacity={0.8}                onPress={() =>
+                activeOpacity={0.8}                onPress={() => {
+                  if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
                   setGroupeActif({
                     libelle: groupe.libelle,
                     total: groupe.total,
                     chargeId: groupe.chargeId,
+                    source: groupe.source,
                     items: groupe.items,
-                  })
+                  });}
                 }
               >
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -416,6 +424,7 @@ export default function PrevuPeriode({
               </>
             ) : null}
 
+            {groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
             <TouchableOpacity style={s.principal} onPress={payerGroupe}>
               <Text style={s.principalTexte}>Payer maintenant</Text>
             </TouchableOpacity>

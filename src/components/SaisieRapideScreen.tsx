@@ -97,7 +97,7 @@ export default function SaisieRapideScreen({
       if (pills.length >= 5) break;
     }
     return pills;
-  }, [store.charges]);
+  }, [store.charges, store.programmes]);
 
   // ---- État de saisie ----
   const [type, setType] = useState<EntreeType>('sortie');

@@ -1,0 +1,51 @@
+{
+  "url": "http://127.0.0.1:18085/",
+  "checks": [
+    {
+      "name": "U01 Accès depuis le logo en deux actions, plein écran et retour intact",
+      "pass": true
+    },
+    {
+      "name": "U02 Création depuis un besoin sans ressaisie ni duplication",
+      "pass": true
+    },
+    {
+      "name": "U04 Composition et planning de trois dépenses",
+      "pass": true
+    },
+    {
+      "name": "U06 Formulaire utilisable avec un viewport réduit par le clavier",
+      "pass": true
+    },
+    {
+      "name": "Paiement direct et rapprochement avec une échéance",
+      "pass": true
+    },
+    {
+      "name": "Transfert du reste et paiement sans second débit personnel",
+      "pass": true
+    },
+    {
+      "name": "Rapport figé, lisible et exportable",
+      "pass": true
+    },
+    {
+      "name": "Imprévu réel conserve son origine et le rapport antérieur",
+      "pass": true
+    },
+    {
+      "name": "U07 Clôture et restitution, rapport conservé",
+      "pass": true
+    },
+    {
+      "name": "R06 Rechargement sans doublon et sauvegarde locale de référence",
+      "pass": true
+    },
+    {
+      "name": "Mobile, tablette et ordinateur : fenêtres sans débordement",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "fixture": "Navigateur de recette isolé, sans données utilisateur."
+}

@@ -37,8 +37,8 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
   const grand = estGrandEcran(useBreakpoint());
 
   const impayes = useMemo(
-    () => echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date()),
-    [store.charges, store.validations, store.impayesIgnores],
+    () => echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date(), 30, store.programmes),
+    [store.charges, store.validations, store.impayesIgnores, store.programmes],
   );
 
   const total = impayes.reduce((somme, item) => somme + item.montant, 0);

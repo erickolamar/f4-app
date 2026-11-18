@@ -1,3 +1,5 @@
+import {useProgrammesNavigation} from '../programmes/navigation';
+import {diagnosticProgramme} from '../programmes/projection';
 import Modal from '../jyo/FinancialModal';
 import React, { useState } from 'react';
 import {
@@ -144,6 +146,7 @@ function FluxBar({ entrees, sorties }: { entrees: number; sorties: number }) {
 
 export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjustement, onGoAnalyse, onGoSuivi, onRefaireParcours, onGoReglages }: Props) {
   const store = useAppStore();
+  const navProgrammes=useProgrammesNavigation();
   const [showAjustement, setShowAjustement] = useState(false);
   const [ficheSolde, setFicheSolde] = useState(false);
   const [ficheISF, setFicheISF] = useState(false);
@@ -165,7 +168,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
       investissements: store.investissements,
       epargnesRegulieres: store.epargnesRegulieres,
       soldeInitial: store.soldeActuel,
-    },
+     programmes: store.programmes },
     debutMois,
     finMois,
   );
@@ -184,18 +187,13 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
     investissements: store.investissements,
     epargnesRegulieres: store.epargnesRegulieres,
     soldeInitial: store.soldeActuel,
-  });
+   programmes: store.programmes });
 
   // Échéances passées sans règlement
-  const impayes = echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date());
+  const impayes = echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date(), 30, store.programmes);
 
   // Aperçu compact : total prévu aujourd'hui (la liste complète est dans Plan).
-  const totalJour = depensesPrevues(
-    store.charges,
-    store.engagements,
-    store.besoins,
-    'jour',
-    new Date(),
+  const totalJour = depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', new Date(), store.programmes
   ).total;
 
   // Projection à 60 jours pour la fiche du solde (courbe du futur)
@@ -213,7 +211,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial: store.soldeActuel,
-      },
+       programmes: store.programmes },
       debut,
       fin,
     );
@@ -238,7 +236,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
   const projectionMois = totalEntrees - totalSorties;
   // État de présentation uniquement ; le moteur reste inchangé.
   const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins,
-    store.investissements, store.epargnesRegulieres].some(items => items.length > 0);
+    store.investissements, store.epargnesRegulieres, store.programmes].some(items => Array.isArray(items) ? items.length > 0 : items.items.length > 0);
 
 
   // Même projection réelle que la fiche du solde : aucune série décorative.
@@ -290,6 +288,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
           </View>
           <View style={[ux.quotidien, ordi && { flex: 1 }]}>
             <Text style={ux.section}>Mon quotidien</Text>
+            {store.programmes.items.length>0&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Ouvrir mes programmes" onPress={()=>navProgrammes.ouvrir()} style={ux.plan}><View style={{flex:1}}><Text style={ux.etapeTitre}>Mes programmes</Text><Text style={ux.meta}>{store.programmes.items.filter(p=>p.statut!=='termine').length} en cours · {store.programmes.items.filter(p=>p.statut!=='termine'&&diagnosticProgramme(store.programmes,p,store.soldeActuel, undefined, store).dateRisque).length} à surveiller</Text></View><Text style={ux.lien}>Ouvrir ›</Text></TouchableOpacity>}
             <TouchableOpacity style={ux.plan} onPress={onGoConsultation} accessibilityRole="button" activeOpacity={0.85}>
               <View style={{ flex: 1 }}><Text style={ux.meta}>Prévu aujourd'hui</Text><Text style={ux.valeur}>{formatMontant(totalJour)}</Text></View>
               <Text style={ux.lien}>Ouvrir le plan ›</Text>

@@ -5,7 +5,15 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname,'..');
 const digest = file => crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
 const integrity = require('../docs/financial-integrity.json');
-for (const item of integrity) assert.equal(digest(item.file), item.sha256, 'Financial source changed: '+item.file);
+let changes=[];
+const integration=path.join(root,'docs/passe1/integration-financiere.json');
+if(fs.existsSync(integration))changes=JSON.parse(fs.readFileSync(integration,'utf8')).changes;
+for(const item of integrity){
+ const change=changes.find(c=>c.file===item.file);
+ if(change){assert.equal(change.baselineSha256,item.sha256,'Baseline must remain immutable');assert(change.reason,'Financial integration must be explained');assert.equal(digest(item.file),change.sha256,'Untested financial integration change: '+item.file);}
+ else assert.equal(digest(item.file),item.sha256,'Financial source changed: '+item.file);
+}
+if(changes.length){const tests=require('../docs/passe1/recette-programmes.json'),comparison=require('../docs/passe1/non-regression-financiere.json');assert.equal(tests.failed,0);assert(tests.ok>=34);assert.equal(comparison.failed,0);assert(comparison.comparaisons>=300);}
 const source = require('../src/jyo/provenance.json');
 for (const item of source.files) assert.equal(digest(item.target), item.sha256, 'JYO original changed: '+item.target);
 const store = fs.readFileSync(path.join(root,'src/store/useAppStore.ts'),'utf8');
@@ -25,4 +33,4 @@ for (const file of ['design.css','jyo.css','book-reader.css','editorial.css','f4
  assert(html.includes('/jyo/'+file), 'Missing JYO stylesheet: '+file);
  assert(fs.existsSync(path.join(root,'dist/jyo',file)));
 }
-console.log(`${integrity.length} financial source files unchanged; ${source.files.length} JYO originals unchanged; ${fonts.length} public fonts, storage key and web assets verified.`);
+console.log(`${integrity.length-changes.length} financial sources unchanged; ${changes.length} reviewed programme integrations verified; ${source.files.length} JYO originals unchanged; ${fonts.length} public fonts, storage key and web assets verified.`);

@@ -1255,7 +1255,7 @@ export default function AnalyseScreen({ onRetour, onAjustement, onSuivi }: {
     } else {
       debut = new Date(customStartDate); debut.setHours(0, 0, 0, 0); fin = addDays(debut, 6);
     }
-    const proj = genererProjection(debut, fin, store.soldeActuel, store.charges, store.entrees, store.engagements);
+    const proj = genererProjection(debut, fin, store.soldeActuel, store.charges, store.entrees, store.engagements, undefined, undefined, store.programmes);
     setProjection(proj);
     store.setAnalyseEffectuee(true);
     setPhase('projection');

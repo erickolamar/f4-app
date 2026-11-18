@@ -389,13 +389,13 @@ export default function AjustementScreen({ onRetour, integre = false }: { onReto
   const [ajustIndicateur, setAjustIndicateur] = useState<AjustIndicateur>('jours_difficiles');
   const [showIndicateurs, setShowIndicateurs] = useState(false);
   const [detailsOuverts, setDetailsOuverts] = useState(false);
-  const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres].some(items => items.length > 0);
+  const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.programmes].some(items => Array.isArray(items) ? items.length > 0 : items.items.length > 0);
 
   const { debut, fin } = getDatesForPeriode(store.periodeAnalyse.valeur, store.periodeAnalyse.unite);
 
   const projection = useMemo(() =>
-    genererProjection(debut, fin, store.soldeActuel, store.charges, store.entrees, store.engagements),
-    [store.charges, store.entrees, store.engagements, store.soldeActuel, store.periodeAnalyse]
+    genererProjection(debut, fin, store.soldeActuel, store.charges, store.entrees, store.engagements, undefined, undefined, store.programmes),
+    [store.charges, store.entrees, store.engagements, store.soldeActuel, store.periodeAnalyse, store.programmes]
   );
 
   const totalEntrees = store.soldeActuel + store.entrees.reduce((a, e) => a + montantEntreePeriode(e, debut, fin), 0);

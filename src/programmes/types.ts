@@ -1,0 +1,54 @@
+export type SourceProgramme = { type: 'charge' | 'besoin' | 'engagement'; id: string; dateISO: string };
+export type StatutProgramme = 'brouillon' | 'planifie' | 'en_cours' | 'suspendu' | 'termine';
+export type ModeProgramme = 'reserve' | 'transfert' | 'plus_tard';
+export interface Programme {
+ id: string; titre: string; budget: number; debutISO: string; finISO: string;
+ mode: ModeProgramme; statut: StatutProgramme; reserve: number; source?: SourceProgramme;
+ createdAt: string; updatedAt: string;
+}
+export interface LigneProgramme {
+ id: string; programmeId: string; nature: 'depense' | 'entree'; libelle: string; montant: number;
+ dateISO?: string; finISO?: string; frequence: 'Ponctuel' | 'Mensuel' | 'Tous les jours' | 'Hebdomadaire';
+ payeur: 'principal' | 'programme'; certain: boolean; categorie?: string; annulee?: boolean;
+}
+export interface MouvementProgramme {
+ id: string; programmeId: string; nature: 'transfert' | 'apport' | 'restitution';
+ source: 'principal' | 'externe' | string; destination: 'principal' | string;
+ montant: number; dateISO: string; statut: 'prevu' | 'confirme'; certain: boolean; commentaire?: string;
+}
+export interface OperationProgramme {
+ id: string; programmeId: string; nature: 'depense' | 'entree'; compte: 'principal' | 'programme';
+ libelle: string; montant: number; dateISO: string; ligneId?: string; occurrenceISO?: string;
+ soldeOccurrence: boolean; reserveConsommee?: number; imprevuOrigine: boolean; createdAt: string; annulationDe?: string;
+}
+export interface EvenementProgramme {
+ id: string; programmeId: string; dateHeure: string; action: string; commentaire?: string;
+ avant?: unknown; apres?: unknown;
+}
+export interface RapportProgramme {
+ id: string; programmeId: string; generatedAt: string; calculVersion: 1;
+ debutISO: string; finISO: string; snapshot: Record<string, any>; cloture: boolean;
+}
+export interface ProgrammesState {
+ schemaVersion: 1; items: Programme[]; lignes: LigneProgramme[]; mouvements: MouvementProgramme[];
+ operations: OperationProgramme[]; evenements: EvenementProgramme[]; rapports: RapportProgramme[]; commandes: string[];
+}
+export interface OccurrenceProgramme { ligne: LigneProgramme; dateISO: string; prevu: number; paye: number; reste: number; soldee: boolean }
+export type CommandeProgramme = { id: string; programmeId: string; now?: string } & (
+ | { type: 'creer'; titre: string; budget: number; debutISO: string; finISO: string; mode: ModeProgramme; source?: SourceProgramme }
+ | { type: 'modifier'; titre: string; budget: number; debutISO: string; finISO: string }
+ | { type: 'ligne'; ligne: Omit<LigneProgramme, 'programmeId'> }
+ | { type: 'supprimer_ligne'; ligneId: string }
+ | { type: 'mode'; mode: ModeProgramme }
+ | { type: 'reserver'; montant: number }
+ | { type: 'liberer'; montant: number }
+ | { type: 'mouvement'; mouvement: Omit<MouvementProgramme, 'id' | 'programmeId'> }
+ | { type: 'confirmer_mouvement'; mouvementId: string; dateISO: string }
+ | { type: 'supprimer_mouvement'; mouvementId: string }
+ | { type: 'operation'; operation: Omit<OperationProgramme, 'id' | 'programmeId' | 'createdAt'> }
+ | { type: 'annuler_operation'; operationId: string; motif: string }
+ | { type: 'rapport'; debutISO: string; finISO: string }
+ | { type: 'reouvrir' }
+ | { type: 'statut'; statut: StatutProgramme }
+ | { type: 'clore'; confirmerRestants?: boolean; reliquat: 'restituer' | 'garder' | 'reaffecter'; destinationId?: string }
+);

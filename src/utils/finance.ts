@@ -1,3 +1,4 @@
+import type { ProgrammesState } from '../programmes/types';
 /**
  * Adaptateur historique.
  *
@@ -71,9 +72,10 @@ export function genererProjection(
   engagements: Engagement[],
   besoins: Besoin[] = [],
   investissements: Investissement[] = [],
+  programmes?: ProgrammesState,
 ): JourProjection[] {
   const diagnostic = construireDiagnostic(
-    { charges, entrees, engagements, besoins, investissements, soldeInitial },
+    { charges, entrees, engagements, besoins, investissements, soldeInitial, programmes },
     debut,
     fin,
   );

@@ -1,3 +1,6 @@
+import ProgrammesScreen from './src/programmes/ProgrammesScreen';
+import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
+import {programmePourSource} from './src/programmes/finance';
 import JyoFrame from './src/jyo/JyoFrame';
 import JyoHeader from './src/jyo/JyoHeader';
 import React, { useState, useEffect, useRef } from 'react';
@@ -181,6 +184,11 @@ function AppContent() {
   const store = useAppStore();
   const [appState, setAppState] = useState<AppState>('splash');
   const [phase, setPhase] = useState<Phase>('home');
+  const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'}|null>(null);
+  const navigationProgrammes={ouvrir:(id?:string,intention?:'operation')=>setEspaceProgrammes({id,intention}),creer:(brouillon?:BrouillonProgramme)=>{
+    const lie=brouillon?.source?programmePourSource(store.programmes,brouillon.source.type,brouillon.source.id,brouillon.source.dateISO):undefined;
+    setEspaceProgrammes(lie?{id:lie.id}:{brouillon:brouillon||{titre:'',budget:0}});
+  }};
   const [declarationInitiale, setDeclarationInitiale] = useState<'SORTIES' | 'ENTREES'>('SORTIES');
   const ouvrirEntrees = () => { setShowSuiviFullScreen(false); setDeclarationInitiale('ENTREES'); setPhase('declaration'); };
   const [showSuiviFullScreen, setShowSuiviFullScreen] = useState(false);
@@ -246,6 +254,7 @@ function AppContent() {
       case 'accueil':
         return (
           <AccueilGeneralScreen
+            onProgrammes={()=>setEspaceProgrammes({})}
             onParcours={() => setAppState('parcours')}
             onBesoins={() => setPhase('consultation')}
             onEngagements={() => setPhase('consultation')}
@@ -271,7 +280,9 @@ function AppContent() {
 
   // ── Main ──
   return (
-    <View style={[s.safe, { paddingTop: insets.top }, grand && { flexDirection: 'row' }]}>
+    <ProgrammesNavigation.Provider value={navigationProgrammes}>
+    <View style={{flex:1,minHeight:0}}>
+    <View style={[espaceProgrammes&&{display:'none'},s.safe, { paddingTop: insets.top }, grand && { flexDirection: 'row' }]}>
       <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
 
       {grand ? (
@@ -302,6 +313,9 @@ function AppContent() {
         </View>
       )}
     </View>
+    {espaceProgrammes&&<ProgrammesScreen key={espaceProgrammes.id||JSON.stringify(espaceProgrammes.brouillon)||'bibliotheque'} initialId={espaceProgrammes.id} intention={espaceProgrammes.intention} brouillon={espaceProgrammes.brouillon} onClose={()=>setEspaceProgrammes(null)}/>}
+    </View>
+    </ProgrammesNavigation.Provider>
   );
 }
 

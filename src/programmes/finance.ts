@@ -1,0 +1,93 @@
+import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme } from './types';
+import { chargeEstApplicableLeJour } from '../domain/charges';
+export const PROGRAMME_CALCUL_VERSION = 1;
+export function programmesVides(): ProgrammesState { return {schemaVersion:1,items:[],lignes:[],mouvements:[],operations:[],evenements:[],rapports:[],commandes:[]}; }
+export function normaliserProgrammes(value?: Partial<ProgrammesState> | null): ProgrammesState {
+ if (!value) return programmesVides();
+ if (value.schemaVersion && value.schemaVersion !== 1) throw new Error('Version des programmes non prise en charge. Les données sont conservées.');
+ return {...programmesVides(),...value};
+}
+export function jourISO(date = new Date()): string { return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'); }
+export function dateLocale(iso: string): Date { const [y,m,d]=iso.split('-').map(Number); return new Date(y,m-1,d); }
+export function dateValide(iso?: string): boolean { return !!iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) && jourISO(dateLocale(iso))===iso; }
+export function arrondi(n: number): number { return Math.round((n+Number.EPSILON)*100)/100; }
+export function montantValide(n: number): boolean { return Number.isFinite(n) && arrondi(n)>0 && n<=1e12; }
+export function fondsProgramme(state: ProgrammesState, id: string): number {
+ const fonds=state.mouvements.filter(m=>m.statut==='confirme').reduce((n,m)=>n+(m.destination===id?m.montant:0)-(m.source===id?m.montant:0),0);
+ const operations=state.operations.filter(o=>o.programmeId===id&&o.compte==='programme').reduce((n,o)=>n+(o.nature==='entree'?o.montant:-o.montant),0);
+ return arrondi(fonds+operations);
+}
+export function reserveTotale(state: ProgrammesState): number { return arrondi(state.items.reduce((n,p)=>n+p.reserve,0)); }
+export function cleSource(source: Programme['source']): string { return source?source.type+'|'+source.id+'|'+source.dateISO:''; }
+export function programmePourSource(state: ProgrammesState, type: string, id: string, date?: string): Programme | undefined {
+ return state.items.find(p=>p.source?.type===type&&p.source.id===id&&(!date||p.source.dateISO===date));
+}
+export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut = p.debutISO, fin = p.finISO): OccurrenceProgramme[] {
+ const items: OccurrenceProgramme[]=[];
+ if(!dateValide(debut)||!dateValide(fin))return items;
+ const max=dateLocale(fin),start=dateLocale(debut); let count=0;
+ for(let d=new Date(start);d<=max&&count<731;d.setDate(d.getDate()+1),count++){
+  const iso=jourISO(d);
+  for(const ligne of state.lignes.filter(l=>l.programmeId===p.id&&!l.annulee&&l.dateISO)){
+   if(iso<ligne.dateISO!||iso>(ligne.finISO||p.finISO))continue;
+   let applicable=false;
+   if(ligne.frequence==='Hebdomadaire') applicable=Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0;
+   else applicable=chargeEstApplicableLeJour({id:ligne.id,libelle:ligne.libelle,montant:ligne.montant,type:'Fixe',periode:ligne.frequence,jourDuMois:dateLocale(ligne.dateISO!).getDate(),dateSpecifique:ligne.dateISO,dateDebut:ligne.dateISO},d);
+   if(!applicable)continue;
+   const ops=state.operations.filter(o=>o.programmeId===p.id&&o.ligneId===ligne.id&&(o.occurrenceISO||o.dateISO)===iso&&!o.annulationDe);
+   const effectives=ops.filter(o=>!state.operations.some(a=>a.annulationDe===o.id));
+   const paye=arrondi(effectives.reduce((n,o)=>n+o.montant,0));
+   const soldee=effectives.some(o=>o.soldeOccurrence);
+   items.push({ligne,dateISO:iso,prevu:ligne.montant,paye,reste:soldee?0:Math.max(0,arrondi(ligne.montant-paye)),soldee});
+  }
+ }
+ return items.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.ligne.libelle.localeCompare(b.ligne.libelle));
+}
+export function budgetProgramme(state: ProgrammesState,p: Programme) {
+ const occurrences=occurrencesProgramme(state,p);
+ const prevu=arrondi(occurrences.filter(o=>o.ligne.nature==='depense').reduce((n,o)=>n+o.prevu,0));
+ const nonDates=state.lignes.filter(l=>l.programmeId===p.id&&!l.annulee&&!l.dateISO&&l.nature==='depense').reduce((n,l)=>n+l.montant,0);
+ const total=arrondi(prevu+nonDates);
+ const effectives=state.operations.filter(o=>o.programmeId===p.id&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id));
+ const depense=arrondi(effectives.filter(o=>o.nature==='depense').reduce((n,o)=>n+o.montant,0));
+ const imprevus=arrondi(effectives.filter(o=>o.nature==='depense'&&o.imprevuOrigine).reduce((n,o)=>n+o.montant,0));
+ const horsPlan=effectives.filter(o=>o.nature==='depense'&&!o.ligneId).reduce((n,o)=>n+o.montant,0);
+ return {occurrences,prevu:total,depense,imprevus,nonDates,nonVentile:Math.max(0,arrondi(p.budget-total-horsPlan)),depassement:Math.max(0,arrondi(total+horsPlan-p.budget))};
+}
+export interface FluxProgramme { dateISO: string; montant: number; sens: 'entree' | 'sortie'; nature: 'depense' | 'financement'; libelle: string; programmeId: string }
+export interface DonneesPersonnelles { charges: any[]; engagements: any[]; besoins: any[]; entrees: any[]; soldeInitial: number; [key: string]: any }
+/** Source conservée dans le store ; seule l'occurrence pilotée quitte la projection brute. */
+export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inputs:T, namespace?:ProgrammesState):T & {fluxProgrammes?:FluxProgramme[]} {
+ if(!namespace?.items.length)return inputs;
+ const state=normaliserProgrammes(namespace);
+ const sources=state.items.map(p=>p.source).filter(Boolean) as NonNullable<Programme['source']>[];
+ const charges=inputs.charges.map(c=>{
+  const dates=sources.filter(s=>s.type==='charge'&&s.id===c.id).map(s=>s.dateISO);
+  if(!dates.length)return c;
+  return {...c,periodesExclusion:[...(c.periodesExclusion||[]),...dates.map(date=>({id:'programme-'+date,dateDebut:date,dateFin:date,recurrentAnnuel:false}))],echeances:c.echeances?.filter((e:any)=>!dates.includes(e.date.slice(0,10)))};
+ });
+ const engagements=inputs.engagements.flatMap(e=>{
+  const dates=sources.filter(s=>s.type==='engagement'&&s.id===e.id).map(s=>s.dateISO);
+  if(!dates.length)return[e];
+  if(e.echelonne)return[{...e,echeances:e.echeances?.filter((x:any)=>!dates.includes(x.date.slice(0,10)))}];
+  return dates.includes(e.datePrevueRemb?.slice(0,10))?[]:[e];
+ });
+ const besoins=inputs.besoins.filter(b=>!sources.some(s=>s.type==='besoin'&&s.id===b.id));
+ const flux:FluxProgramme[]=[];
+ const add=(p:Programme,dateISO:string,montant:number,libelle:string,nature:'depense'|'financement'='financement')=>{if(montant>0)flux.push({dateISO,montant:arrondi(montant),sens:'sortie',nature,libelle,programmeId:p.id});};
+ for(const p of state.items){
+  if(p.statut==='termine')continue;
+  const b=budgetProgramme(state,p),future=b.occurrences.filter(o=>o.ligne.nature==='depense'&&o.reste>0);
+  for(const o of future.filter(o=>o.ligne.payeur==='principal'))add(p,o.dateISO,o.reste,p.titre+' · '+o.ligne.libelle,'depense');
+  const transfers=state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal');
+  for(const m of transfers)add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre);
+  for(const o of b.occurrences.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain&&o.ligne.payeur==='principal'&&o.reste>0))flux.push({dateISO:o.dateISO,montant:o.reste,sens:'entree',nature:'financement',libelle:p.titre+' · '+o.ligne.libelle,programmeId:p.id});
+  const attendu=state.mouvements.filter(m=>m.destination===p.id&&m.statut==='prevu'&&m.certain&&m.dateISO<=p.finISO).reduce((n,m)=>n+m.montant,0)
+   + b.occurrences.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain&&o.ligne.payeur==='programme').reduce((n,o)=>n+o.reste,0);
+  const aFinancer=future.filter(o=>o.ligne.payeur==='programme').reduce((n,o)=>n+o.reste,0);
+  const manque=Math.max(0,aFinancer+b.nonDates+b.nonVentile-fondsProgramme(state,p.id)-attendu);
+  const date=future.filter(o=>o.ligne.payeur==='programme')[0]?.dateISO||p.finISO;
+  add(p,date,manque,'Reste à financer · '+p.titre);
+ }
+ return {...inputs,charges,engagements,besoins,programmes:undefined,fluxProgrammes:flux};
+}

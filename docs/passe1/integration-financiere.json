@@ -1,0 +1,41 @@
+{
+  "referenceCommit": "e5284978e7159422feb75776822121fb2bfdc153",
+  "changes": [
+    {
+      "file": "src/store/useAppStore.ts",
+      "baselineSha256": "8b067fefaaaf3ca4666986cf7f8d7126b7ce420e7ca55944372d0343df753f7a",
+      "sha256": "61018298e5ef003439527ee7fc9c2127d225f03ea395c14ac4cd55bd5aaba0db",
+      "reason": "Namespace programmes, commandes atomiques, sauvegarde avant migration et protection des sources liées."
+    },
+    {
+      "file": "src/utils/finance.ts",
+      "baselineSha256": "78d73b6e7f5f3bcdfdeb49e1acf9ea192067babae1ae8b91231f2404d4f77015",
+      "sha256": "cf6ee6e9002465e07991936c35e9982b6052ddc7201e0e56b37075a7acd30c5f",
+      "reason": "Transmission optionnelle du périmètre programmes à la projection historique."
+    },
+    {
+      "file": "src/domain/diagnostic.ts",
+      "baselineSha256": "2bd2c19be075dcf122da77e1b034c64085a79fb83ad9d00e27f35e04886cdbe7",
+      "sha256": "fbdfcfbd5d1b59ecbd1ea6ca1a114f58506c408dd8bd524d8372e8846b58f517",
+      "reason": "Préparation optionnelle des programmes et distinction des consommations / financements. Formule ISF personnelle conservée."
+    },
+    {
+      "file": "src/domain/impayes.ts",
+      "baselineSha256": "7042df2656c47269aa45dacb6cd1027bafd86a47fe368964300c972a80eb047f",
+      "sha256": "066a6d691e80f85cdc432b3fbba7b6b724bae276e0ae56c653878cf25b4a8afa",
+      "reason": "Exclure les occurrences déjà pilotées par un programme des impayés personnels."
+    },
+    {
+      "file": "src/domain/periode.ts",
+      "baselineSha256": "2326a4564ce1b8fb94334417f5973873b27e7193ee9fbf9f2d67700977736875",
+      "sha256": "e4c6737f79da3fa756ece4015cfa03ff8052e41ba2a662276f0a1ca3643bb8a8",
+      "reason": "Périmètre programme et identifiants des sources ; échéances personnelles conservées sans programme."
+    },
+    {
+      "file": "src/domain/rapport.ts",
+      "baselineSha256": "cd37add1cf4b476e9be6b0a4f80713d0633c1a946eec77b71622f157dbc1ae25",
+      "sha256": "12415c803bd726bc0b95f917ec54d91221b8c2a4c88c25287c32d51508ace572",
+      "reason": "Consommation des programmes rapprochée une seule fois, transferts exclus."
+    }
+  ]
+}

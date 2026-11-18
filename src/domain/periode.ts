@@ -1,3 +1,5 @@
+import type { ProgrammesState } from '../programmes/types';
+import { preparerProjectionProgrammes } from '../programmes/finance';
 /**
  * Dépenses prévues sur une période (jour, semaine, mois).
  *
@@ -13,7 +15,9 @@ export interface PrevuItem {
   dateISO: string;
   libelle: string;
   montant: number;
-  type: 'charge' | 'engagement' | 'besoin';
+  type: 'charge' | 'engagement' | 'besoin' | 'programme';
+  sourceId?: string;
+  programmeId?: string;
   chargeId?: string;
   moment?: 'matin' | 'midi' | 'soir';
 }
@@ -53,7 +57,10 @@ export function depensesPrevues(
   besoins: Besoin[],
   vue: PeriodeVue,
   reference = new Date(),
+  programmes?: ProgrammesState,
 ): PrevuPeriode {
+  const prepare = preparerProjectionProgrammes({charges, engagements, besoins, entrees:[], soldeInitial:0}, programmes);
+  ({charges, engagements, besoins} = prepare);
   const { debut, fin } = bornesPeriode(vue, reference);
   const items: PrevuItem[] = [];
 
@@ -83,6 +90,7 @@ export function depensesPrevues(
       libelle: engagement.libelle,
       montant: engagement.montant,
       type: 'engagement',
+      sourceId: engagement.id,
     });
   }
 
@@ -91,9 +99,12 @@ export function depensesPrevues(
     const date = parseJourLocal(besoin.datePrevue);
     if (!date) continue;
     if (date < debut || date > fin) continue;
-    items.push({ dateISO: iso(date), libelle: besoin.libelle, montant: besoin.montant, type: 'besoin' });
+    items.push({ dateISO: iso(date), libelle: besoin.libelle, montant: besoin.montant, type: 'besoin', sourceId: besoin.id });
   }
 
+  for(const flux of prepare.fluxProgrammes || []) {
+    if(flux.sens==='sortie' && flux.dateISO>=iso(debut) && flux.dateISO<=iso(fin)) items.push({dateISO:flux.dateISO,libelle:flux.libelle,montant:flux.montant,type:'programme',programmeId:flux.programmeId,chargeId:'@programme:'+flux.programmeId});
+  }
   // Ordre : moment de la journée (matin, midi, soir), puis ceux sans moment,
   // puis la date, puis le montant décroissant.
   const rangMoment = (moment?: 'matin' | 'midi' | 'soir') =>

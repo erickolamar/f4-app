@@ -1,0 +1,1 @@
+Référence financière gelée du commit e5284978e7159422feb75776822121fb2bfdc153, transpilée depuis les sources TypeScript pour comparer les calculs sans programmes. Ces fichiers ne sont jamais importés par l’application.

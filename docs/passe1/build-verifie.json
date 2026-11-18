@@ -1,0 +1,17 @@
+{
+  "sourceReference": "e5284978e7159422feb75776822121fb2bfdc153",
+  "branch": "passe-1/mini-f4",
+  "bundle": "/_expo/static/js/web/index-91e947b17beeaaeda6b8262b37c7f3c0.js",
+  "sha256": "91e947b17beeaaeda6b8262b37c7f3c06aee6404bba755af4fdb4da0fcaaeb4a",
+  "bytes": 2762202,
+  "financialTests": {
+    "existing": 41,
+    "mini": 35,
+    "comparisons": 300
+  },
+  "browserScenarios": {
+    "mini": 14,
+    "personal": 20
+  },
+  "webOnly": true
+}

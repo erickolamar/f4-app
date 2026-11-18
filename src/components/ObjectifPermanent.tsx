@@ -23,12 +23,12 @@ export default function ObjectifPermanent() {
         investissements: store.investissements,
         epargnesRegulieres: store.epargnesRegulieres,
         soldeInitial: store.soldeActuel,
-      }),
-    [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel],
+       programmes: store.programmes }),
+    [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.programmes],
   );
 
   const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins,
-    store.investissements, store.epargnesRegulieres].some(items => items.length > 0);
+    store.investissements, store.epargnesRegulieres, store.programmes].some(items => Array.isArray(items) ? items.length > 0 : items.items.length > 0);
   if (!aDesDonnees) return <View style={s.bandeau}><View style={[s.point, { backgroundColor: Colors.inkMuted }]} /><Text style={s.objectif}>Diagnostic à compléter</Text></View>;
 
   const couleur =

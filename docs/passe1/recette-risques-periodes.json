@@ -1,0 +1,18 @@
+{
+  "checks": [
+    {
+      "name": "U03 Financement personnel impossible : aucun faux feu vert",
+      "pass": true
+    },
+    {
+      "name": "Refus du transfert insuffisant sans mutation partielle",
+      "pass": true
+    },
+    {
+      "name": "Rapports jour et période libre figés indépendamment",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "fixture": "Données isolées de recette"
+}

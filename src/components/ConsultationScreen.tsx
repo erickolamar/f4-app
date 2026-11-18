@@ -1,3 +1,5 @@
+import {useProgrammesNavigation} from '../programmes/navigation';
+import {programmePourSource,jourISO,dateLocale} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
 import React, { useState, useRef } from 'react';
 import {
@@ -9,7 +11,7 @@ import {
   useAppStore, Charge, Engagement, Besoin, EntreeFinanciere,
   Echeance, TrancheHebdo, PeriodeException, PeriodeExclusion,
   Investissement, TypeInvestissement,
-  getMontantChargePourDate, calculerTotalMensuelCharge, // ← nouveau
+  getMontantChargePourDate, chargeEstApplicableLeJour, calculerTotalMensuelCharge, // ← nouveau
 } from '../store/useAppStore';
 import { Button, Input, Card, BottomSheet, SelectPill, Divider, EmptyState, Badge, FAB, Toggle } from '../shared/UI';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
@@ -1391,7 +1393,7 @@ export function InvestissementForm({ initial, onSave, onClose }: {
 }
 
 // ---- Item Row ----
-function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete }: {
+function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgramme }: {
   title: string;
   subtitle?: string;
   date?: string;
@@ -1399,6 +1401,7 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete }: {
   tag?: string;
   onEdit: () => void;
   onDelete: () => void;
+  onProgramme?: () => void;
 }) {
   return (
     <View style={s.itemRow}>
@@ -1408,6 +1411,7 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete }: {
           {tag && <Badge label={tag} />}
         </View>
         {subtitle && <Text style={s.itemSub}>{subtitle}</Text>}
+        {onProgramme&&<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Suivre '+title+' comme programme'} onPress={onProgramme} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:13,color:Colors.accent}}>Suivre comme programme ›</Text></TouchableOpacity>}
         {date && (
           <View style={s.dateBadge}>
             <Text style={s.dateBadgeText}>📅 {date}</Text>
@@ -1462,6 +1466,14 @@ export default function ConsultationScreen({
   initialTab?: MainTab;
 }) {
   const store = useAppStore();
+  const navProgrammes=useProgrammesNavigation();
+  const sourceLiee=(type:string,id:string)=>!!programmePourSource(store.programmes,type,id);
+  const ouvrirProgramme=(type:'charge'|'besoin'|'engagement',item:any)=>{
+    let date=item.dateSpecifique?.slice(0,10)||item.datePrevue?.slice(0,10)||item.datePrevueRemb?.slice(0,10)||'';
+    if(type==='charge'&&!date){for(let i=0;i<370;i++){const d=new Date();d.setDate(d.getDate()+i);if(chargeEstApplicableLeJour(item,d)){date=jourISO(d);break;}}}
+    const lie=programmePourSource(store.programmes,type,item.id,date||undefined);
+    if(lie)navProgrammes.ouvrir(lie.id);else navProgrammes.creer({titre:item.libelle,budget:item.montant,dateISO:date||undefined,source:{type,id:item.id,dateISO:date}});
+  };
   const [mainTab, setMainTab] = useState<MainTab>(initialTab);
   const [activeTab, setActiveTab] = useState<ActiveTab>('TOUTES');
   const [activeSheet, setActiveSheet] = useState<null | 'charge' | 'engagement' | 'besoin' | 'entree' | 'epargne_in' | 'epargne_out' | 'investissement'>(null);
@@ -1507,7 +1519,7 @@ export default function ConsultationScreen({
   };
 
   const diagnosticCharges = construireDiagnostic(
-    { ...baseDiagnostic, charges: store.charges, entrees: [], engagements: [], besoins: [] },
+    { ...baseDiagnostic, charges: store.charges, entrees: [], engagements: [], besoins: [] , programmes: store.programmes },
     debutMoisCourant,
     finMoisCourant,
   );
@@ -1746,7 +1758,7 @@ export default function ConsultationScreen({
                   date={e.dateSpecifique ? formatDateDisplay(e.dateSpecifique) : undefined}
                   amount={e.montant}
                   onEdit={() => openEdit('entree', e)}
-                  onDelete={() => Alert.alert('Supprimer ?', e.libelle, [
+                  onDelete={() => sourceLiee('engagement',e.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', e.libelle, [
                     { text: 'Annuler' },
                     { text: 'Supprimer', onPress: () => store.deleteEntree(e.id), style: 'destructive' },
                   ])}
@@ -1796,7 +1808,8 @@ export default function ConsultationScreen({
                         amount={montantAffiche}
                         tag={c.categorie}
                         onEdit={() => openEdit('charge', c)}
-                        onDelete={() => Alert.alert('Supprimer ?', c.libelle, [
+                        onProgramme={parcours?undefined:()=>ouvrirProgramme('charge',c)}
+                        onDelete={() => sourceLiee('charge',c.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', c.libelle, [
                           { text: 'Annuler' },
                           { text: 'Supprimer', onPress: () => store.deleteCharge(c.id), style: 'destructive' },
                         ])}
@@ -1834,6 +1847,7 @@ export default function ConsultationScreen({
                       date={e.datePrevueRemb ? `Remb. le ${formatDateDisplay(e.datePrevueRemb)}` : undefined}
                       amount={e.montant}
                       onEdit={() => openEdit('engagement', e)}
+                      onProgramme={parcours?undefined:()=>ouvrirProgramme('engagement',e)}
                       onDelete={() => Alert.alert('Supprimer ?', e.libelle, [
                         { text: 'Annuler' },
                         { text: 'Supprimer', onPress: () => store.deleteEngagement(e.id), style: 'destructive' },
@@ -1871,7 +1885,8 @@ export default function ConsultationScreen({
                       date={b.datePrevue ? `Prévu le ${formatDateDisplay(b.datePrevue)}` : undefined}
                       amount={b.montant}
                       onEdit={() => openEdit('besoin', b)}
-                      onDelete={() => Alert.alert('Supprimer ?', b.libelle, [
+                      onProgramme={parcours?undefined:()=>ouvrirProgramme('besoin',b)}
+                      onDelete={() => sourceLiee('besoin',b.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', b.libelle, [
                         { text: 'Annuler' },
                         { text: 'Supprimer', onPress: () => store.deleteBesoin(b.id), style: 'destructive' },
                       ])}

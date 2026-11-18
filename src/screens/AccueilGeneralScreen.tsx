@@ -24,12 +24,14 @@ type Entree = {
 
 export default function AccueilGeneralScreen({
   onParcours,
+  onProgrammes,
   onBesoins,
   onEngagements,
   onFinancement,
   onParametres,
 }: {
   onParcours: () => void;
+  onProgrammes: () => void;
   onBesoins: () => void;
   onEngagements: () => void;
   onFinancement: () => void;
@@ -65,10 +67,9 @@ export default function AccueilGeneralScreen({
     {
       cle: 'programmes',
       titre: 'Mes programmes',
-      sous: 'À venir : passe 1 · Mini-F4',
+      sous: 'Préparer · Financer · Suivre mes projets',
       icone: 'prevoir',
-      onPress: () => {},
-      aVenir: true,
+      onPress: onProgrammes,
     },
     {
       cle: 'financement',

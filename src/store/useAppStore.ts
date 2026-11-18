@@ -1,3 +1,6 @@
+import type { CommandeProgramme, ProgrammesState } from '../programmes/types';
+import { programmesVides, normaliserProgrammes } from '../programmes/finance';
+import { appliquerCommandeProgramme } from '../programmes/commands';
 import { create } from 'zustand';
 import { chargeEstApplicableLeJour, getMontantChargePourDate } from '../domain/charges';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -161,7 +164,7 @@ export interface JournalEntry {
   id: string;
   dateHeure: string;
   typeObjet: 'charge' | 'entree' | 'engagement' | 'besoin' | 'solde' | 'epargne' |
-    'investissement' | 'imprevu' | 'validation';
+    'investissement' | 'imprevu' | 'validation' | 'programme';
   libelle: string;
   ancienneValeur?: any;
   nouvelleValeur?: any;
@@ -183,6 +186,9 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  programmeId?: string;
+  operationProgrammeId?: string;
+  comptePaiement?: 'principal' | 'programme';
   id: string;
   date: string;
   chargeId: string;
@@ -213,6 +219,8 @@ export interface OnboardingData {
 }
 
 interface AppStore {
+  programmes: ProgrammesState;
+  executerProgramme: (commande: CommandeProgramme) => void;
   profile: UserProfile;
   onboardingDone: boolean;
   onboardingData: OnboardingData;
@@ -384,6 +392,8 @@ function tracer(
 export const useAppStore = create<AppStore>()(
   persist(
     (set, get) => ({
+      programmes: programmesVides(),
+      executerProgramme: (commande) => { set((etat) => appliquerCommandeProgramme(etat, commande)); },
       profile: { nom: '', telephone: '' },
       onboardingDone: false,
       onboardingData: defaultOnboardingData,
@@ -553,6 +563,7 @@ export const useAppStore = create<AppStore>()(
       },
 
       deleteCharge: (id) => {
+        if(get().programmes.items.some(p=>p.source?.type==='charge'&&p.source.id===id))throw Error('Cette source est liée à un programme et doit être conservée.');
         const ancienne = get().charges.find((x) => x.id === id);
         set((s) => ({
           charges: s.charges.filter((x) => x.id !== id),
@@ -678,6 +689,7 @@ export const useAppStore = create<AppStore>()(
       },
       updateEngagement: (id, e) => set((s) => ({ engagements: s.engagements.map((x) => x.id === id ? { ...x, ...e } : x) })),
       deleteEngagement: (id) => {
+        if(get().programmes.items.some(p=>p.source?.type==='engagement'&&p.source.id===id))throw Error('Cette source est liée à un programme et doit être conservée.');
         const ancien = get().engagements.find((x) => x.id === id);
         set((s) => ({
           engagements: s.engagements.filter((x) => x.id !== id),
@@ -702,6 +714,7 @@ export const useAppStore = create<AppStore>()(
       },
 
       deleteBesoin: (id) => {
+        if(get().programmes.items.some(p=>p.source?.type==='besoin'&&p.source.id===id))throw Error('Cette source est liée à un programme et doit être conservée.');
         const ancien = get().besoins.find((x) => x.id === id);
         set((s) => ({
           besoins: s.besoins.filter((x) => x.id !== id),
@@ -860,7 +873,21 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: 'miniF4-storage-v2',
-      storage: createJSONStorage(() => AsyncStorage),
+      // Copie locale avant la première écriture de la passe 1, sans changer la clé existante.
+      storage: createJSONStorage(() => ({
+        ...AsyncStorage,
+        getItem: async (key: string) => {
+          const raw = await AsyncStorage.getItem(key);
+          if (raw && !(await AsyncStorage.getItem('miniF4-before-programmes-v1'))) {
+            await AsyncStorage.setItem('miniF4-before-programmes-v1', raw);
+          }
+          return raw;
+        },
+      })),
+      merge: (persisted, current) => {
+        const ancien = (persisted || {}) as Partial<AppStore>;
+        return { ...current, ...ancien, programmes: normaliserProgrammes(ancien.programmes) };
+      },
     }
   )
 );

@@ -1,3 +1,5 @@
+import type {ProgrammesState} from '../programmes/types';
+import {preparerProjectionProgrammes} from '../programmes/finance';
 /**
  * Échéances passées sans règlement.
  *
@@ -30,7 +32,9 @@ export function echeancesEchues(
   ignorees: string[],
   today = new Date(),
   fenetreJours = 30,
+  programmes?: ProgrammesState,
 ): EcheanceEchue[] {
+  charges=preparerProjectionProgrammes({charges,engagements:[],besoins:[],entrees:[],soldeInitial:0},programmes).charges;
   const fin = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   const debut = new Date(fin);
   debut.setDate(fin.getDate() - fenetreJours);

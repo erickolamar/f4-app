@@ -21,7 +21,7 @@ export default function PlanHeader({ vue = 'jour', periodeLibre, onOptions }: {
 
   const donnees = useMemo(() => {
     const aujourdhui = new Date();
-    const prevu = periodeLibre?.total ?? depensesPrevues(store.charges, store.engagements, store.besoins, vue, aujourdhui).total;
+    const prevu = periodeLibre?.total ?? depensesPrevues(store.charges, store.engagements, store.besoins, vue, aujourdhui, store.programmes).total;
 
     const bornes = periodeLibre ?? bornesPeriode(vue, aujourdhui);
     const isoDe = (date: Date) =>

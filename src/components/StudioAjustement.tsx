@@ -42,7 +42,7 @@ export default function StudioAjustement({
   const cible = useMemo(() => {
     if (chargeId) return store.charges.find((charge) => charge.id === chargeId) ?? null;
     return [...store.charges].sort((a, b) => b.montant - a.montant)[0] ?? null;
-  }, [chargeId, store.charges]);
+  }, [chargeId, store.charges, store.programmes]);
 
   const entrees = useMemo(
     () => ({
@@ -53,7 +53,7 @@ export default function StudioAjustement({
       investissements: store.investissements,
       epargnesRegulieres: store.epargnesRegulieres,
       soldeInitial: store.soldeActuel,
-    }),
+     programmes: store.programmes }),
     [store],
   );
 
@@ -67,7 +67,7 @@ export default function StudioAjustement({
         : charge,
     );
     return evaluerCapaciteATenir({ ...entrees, charges: chargesModifiees });
-  }, [avant, cible, entrees, pourcentage, store.charges]);
+  }, [avant, cible, entrees, pourcentage, store.charges, store.programmes]);
 
   const gain = avant.manque - apres.manque;
   const gagneUnJour =
