@@ -35,11 +35,11 @@ Les chiffres suivants sont des données de recette, jamais des valeurs initiales
 
 La clé locale `miniF4-storage-v2`, la copie de sauvegarde avant programmes, les commandes idempotentes, les rapports figés et les corrections par contre-écriture sont conservés. Les anciens projets et leurs modes de paiement restent lisibles. Les configurations F4 de charges variables, périodicités, échéances, besoins et engagements sont conservées dans les lignes du projet ; le planning utilise leurs montants et dates, avec déduction des opérations réelles une seule fois.
 
-Les transferts ne deviennent pas des dépenses de consommation. Les paiements source déjà repris dans une Mini-F4 ne sont pas additionnés une deuxième fois aux dépenses détaillées dans le rapport personnel. Les projets indépendants sont exclus de ce rapport personnel.
+Les transferts ne deviennent pas des dépenses de consommation. Les indicateurs du Plan, du Suivi et des rapports utilisent une vue de consommation qui exclut l’affectation source ; le registre historique et ses montants restent intacts. Les paiements source déjà repris dans une Mini-F4 ne sont pas additionnés une deuxième fois aux dépenses détaillées dans le rapport personnel. Les projets indépendants sont exclus de ce rapport personnel.
 
 ## Vérifications et limites
 
-Résultats : 91 scénarios financiers, 300 comparaisons historiques et 33 scénarios navigateur réussis, sans erreur JavaScript dans ces recettes. Le contrôle de provenance des sept fichiers JYO passe.
+Résultats : 92 scénarios financiers, 300 comparaisons historiques et 33 scénarios navigateur réussis, sans erreur JavaScript dans ces recettes. Le contrôle de provenance des sept fichiers JYO passe.
 
 Les preuves de cette évolution sont dans `docs/contextes/`. Les recettes historiques et les 300 comparaisons du moteur personnel restent dans `docs/passe1/`. Les empreintes de référence financières et les sept fichiers JYO d’origine restent contrôlés ; les modifications financières intentionnelles sont documentées dans `docs/passe1/integration-financiere.json`.
 

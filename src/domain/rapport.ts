@@ -1,4 +1,4 @@
-import {preparerProjectionProgrammes,budgetProgramme} from '../programmes/finance';
+import {preparerProjectionProgrammes,budgetProgramme,validationsConsommation} from '../programmes/finance';
 import type { ProgrammesState } from '../programmes/types';
 /**
  * Rapport de respect du planning sur une période (jour, semaine, mois).
@@ -51,7 +51,7 @@ export function construireRapport(
   }
   prevuPeriode.total=prevuPeriode.items.reduce((n,i)=>n+i.montant,0);
 
-  const validationsPeriode = validations.filter(
+  const validationsPeriode = validationsConsommation(validations,programmes).filter(
     (validation) => validation.date >= debutISO && validation.date <= finISO && !(programmes?.mouvements||[]).some(m=>m.sourceF4&&m.reglementsSource?.includes(validation.id)),
   );
 

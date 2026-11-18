@@ -22,7 +22,7 @@ import { fr } from 'date-fns/locale';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { Icone, type NomIcone } from '../components/Icone';
-import { useAppStore } from '../store/useAppStore';
+import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
 import { construireDiagnostic } from '../domain/diagnostic';
 import AjustementScreen from '../components/AjustementScreen';
 

@@ -1,3 +1,4 @@
+import type {ValidationSuivi} from '../store/useAppStore';
 import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme } from './types';
 import {getMontantChargePourDate} from '../domain/charges';
 import { chargeEstApplicableLeJour } from '../domain/charges';
@@ -102,4 +103,13 @@ export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inpu
   add(p,date,manque,'Reste à financer · '+p.titre);
  }
  return {...inputs,charges,engagements,besoins,programmes:undefined,fluxProgrammes:flux};
+}
+
+/** Vue de consommation : l’affectation garde sa trace, sans devenir un achat. */
+export function validationsConsommation(validations:ValidationSuivi[],state?:ProgrammesState):ValidationSuivi[] {
+ if(!state?.items.length)return validations;
+ const affectations=new Set(state.mouvements.filter(m=>m.sourceF4&&m.statut==='confirme').flatMap(m=>m.reglementsSource||[]));
+ const independants=new Set(state.items.filter(p=>p.liaison==='independant').map(p=>p.id));
+ if(!affectations.size&&!independants.size)return validations;
+ return validations.filter(v=>!affectations.has(v.id)&&(!v.programmeId||!independants.has(v.programmeId)));
 }

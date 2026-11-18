@@ -8,7 +8,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Radius, Spacing, Typography, Weight } from '../constants/theme';
 import { depensesPrevues, bornesPeriode } from '../domain/periode';
 import { formatMontant } from '../utils/finance';
-import { useAppStore } from '../store/useAppStore';
+import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
 
 export type PeriodePlan = { debut: Date; fin: Date; total: number };
 

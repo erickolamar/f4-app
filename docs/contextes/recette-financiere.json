@@ -1,6 +1,6 @@
 {
-  "date": "2026-11-18T12:42:20.083Z",
-  "scenarios": 15,
+  "date": "2026-11-18T12:51:16.800Z",
+  "scenarios": 16,
   "failed": 0,
   "results": [
     {
@@ -76,6 +76,11 @@
     {
       "id": "C15",
       "label": "Paiement source et dépenses détaillées ne doublent pas la consommation",
+      "pass": true
+    },
+    {
+      "id": "C16",
+      "label": "Indicateurs : affectation exclue des achats, historique original conservé",
       "pass": true
     }
   ]

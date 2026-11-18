@@ -6,7 +6,7 @@ import {
   ActivityIndicator, Dimensions,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useAppStore } from '../store/useAppStore';
+import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
 import { Button, Card, ISFIndicator, SelectPill, Divider } from '../shared/UI';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
 import {

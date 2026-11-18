@@ -1,9 +1,9 @@
 {
-  "date": "2026-11-18T12:38:30.070Z",
-  "source": "/_expo/static/js/web/index-6526e20255432b7e2ff51c323371bc6f.js",
-  "sha256": "6526e20255432b7e2ff51c323371bc6f462f03eb9416420fa2025f984417b26e",
-  "bytes": 2773170,
-  "financialScenarios": 91,
+  "date": "2026-11-18T12:54:28.813Z",
+  "source": "/_expo/static/js/web/index-a2bf54a1dc98d179385acf394fc994ab.js",
+  "sha256": "a2bf54a1dc98d179385acf394fc994aba2307be272dd06b8b4fe301071f9a65e",
+  "bytes": 2773983,
+  "financialScenarios": 92,
   "historicalComparisons": 300,
   "version": "contextes-mini-f4"
 }

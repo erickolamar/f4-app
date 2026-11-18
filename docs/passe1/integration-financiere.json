@@ -34,7 +34,7 @@
     {
       "file": "src/domain/rapport.ts",
       "baselineSha256": "cd37add1cf4b476e9be6b0a4f80713d0633c1a946eec77b71622f157dbc1ae25",
-      "sha256": "8cd7ab7cfc785c89002aeb96c11ef2696a55322f87f8f4f77564e67d4000aea5",
+      "sha256": "ff26cce8a3a12a1592168c1fcd83345dd44d203ae426201dbd75141175e0919b",
       "reason": "Consommation des programmes rapprochée une seule fois, transferts exclus. Exclusion des projets indépendants et des affectations source déjà comptabilisées."
     }
   ]

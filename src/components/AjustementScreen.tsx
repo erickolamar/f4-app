@@ -2,7 +2,8 @@ import Modal from '../jyo/FinancialModal';
 import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Platform, Alert, Pressable, TextInput } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useAppStore, Charge, EntreeFinanciere } from '../store/useAppStore';
+import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
+import type {Charge, EntreeFinanciere} from '../store/useAppStore';
 import { Button, Card, ISFIndicator, SelectPill, Input, Divider, BottomSheet } from '../shared/UI';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
 import {

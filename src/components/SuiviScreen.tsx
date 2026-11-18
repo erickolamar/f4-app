@@ -7,7 +7,8 @@ import {
   TextInput, Pressable, AppState, Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAppStore, ValidationSuivi } from '../store/useAppStore';
+import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
+import type {ValidationSuivi} from '../store/useAppStore';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
 import { Icone } from './Icone';
 import StudioAjustement from './StudioAjustement';
