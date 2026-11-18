@@ -1,3 +1,4 @@
+import {donneesDiagnostic,projectionCommune} from '../domain/resultats';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import SyntheseResultats from './SyntheseResultats';
 import {useProgrammesNavigation} from '../programmes/navigation';
@@ -177,7 +178,8 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
   const impayes = mini?[]:echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date(), 30, store.programmes);
 
   // Aperçu compact : total prévu aujourd'hui (la liste complète est dans Plan).
-  const totalJour = (store.previsionsMini?.('jour',new Date())??depensesPrevues(store.charges, store.engagements, store.besoins, 'jour', new Date(), store.programmes
+  const isoJour=format(new Date(),'yyyy-MM-dd'),projectionJour=donneesDiagnostic(store,isoJour,isoJour);
+  const totalJour = (store.previsionsMini?.('jour',new Date())??depensesPrevues(projectionJour.charges, projectionJour.engagements, projectionJour.besoins, 'jour', new Date(), store.programmes
   )).total;
 
   // Projection à 60 jours pour la fiche du solde (courbe du futur)
@@ -186,7 +188,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
     debut.setHours(0, 0, 0, 0);
     const fin = new Date(debut);
     fin.setDate(fin.getDate() + 60);
-    const projection = dm||construireDiagnostic(
+    const projection = dm||projectionCommune(store,
       {
         charges: store.charges,
         entrees: store.entrees,
@@ -275,7 +277,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
             <Text style={ux.section}>{mini?'Mon projet':'Mon quotidien'}</Text>
             {store.programmes.items.length>0&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Ouvrir mes programmes" onPress={()=>navProgrammes.ouvrir()} style={ux.plan}><View style={{flex:1}}><Text style={ux.etapeTitre}>Mes programmes</Text><Text style={ux.meta}>{store.programmes.items.filter(p=>p.statut!=='termine').length} en cours · {store.programmes.items.filter(p=>p.statut!=='termine'&&diagnosticProgramme(store.programmes,p,store.soldeActuel, undefined, store).dateRisque).length} à surveiller</Text></View><Text style={ux.lien}>Ouvrir ›</Text></TouchableOpacity>}
             <TouchableOpacity style={ux.plan} onPress={onGoConsultation} accessibilityRole="button" activeOpacity={0.85}>
-              <View style={{ flex: 1 }}><Text style={ux.meta}>Prévu aujourd'hui</Text><Text style={ux.valeur}>{formatMontant(totalJour)}</Text></View>
+              <View style={{ flex: 1 }}><Text style={ux.meta}>À payer aujourd’hui</Text><Text style={ux.valeur}>{formatMontant(totalJour)}</Text></View>
               <Text style={ux.lien}>Ouvrir le plan ›</Text>
             </TouchableOpacity>
             {impayes.length > 0 ? <TouchableOpacity style={s.impayesCarte} onPress={() => setImpayesOuvert(true)} accessibilityRole="button">
