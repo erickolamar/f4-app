@@ -84,8 +84,8 @@ const kp = StyleSheet.create({
   keyAction: { backgroundColor: Colors.gray100 },
   keyValidate: { backgroundColor: Colors.darkSoft },
   keyValidateDisabled: { backgroundColor: Colors.gray200 },
-  keyText: { fontSize: Typography.lg, fontWeight: '700', color: Colors.black },
+  keyText: { fontSize: Typography.lg, fontWeight: '600', color: Colors.black },
   keyTextOperator: { color: Colors.gray600 },
-  keyTextAction: { fontSize: Typography.sm, color: Colors.blue, fontWeight: '700' },
+  keyTextAction: { fontSize: Typography.sm, color: Colors.blue, fontWeight: '600' },
   keyTextValidate: { color: Colors.white },
 });

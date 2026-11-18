@@ -3,9 +3,9 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 #root{display:flex;flex-direction:column}#root>*{min-width:0;min-height:0;flex:1}#root *{min-width:0}
 .book-reader.f4-immersive{inset:0;display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 85% 3%,#39332d66,transparent 34%),#03121f;color:#f6f5f1;font-family:Inter,Arial,sans-serif;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .f4-immersive>div{min-height:0;min-width:0;flex:1}
-.jyo-header.f4-header{position:relative;flex-shrink:0;height:82px;min-height:64px;padding:10px 24px;background:#04121eea;border-bottom:1px solid #ffffff18;gap:16px;z-index:20}
-.f4-header .jyo-brand{font:800 38px/1 Arial,sans-serif;letter-spacing:-2px;min-height:44px;align-items:flex-start;padding:0!important;color:#fff}
-.f4-header .jyo-brand:first-letter{color:#f1c777}.f4-header .jyo-brand span{font:11px/1.5 Inter,Arial,sans-serif;letter-spacing:0;color:#b6c2ce;white-space:normal;text-align:left;margin-top:6px}
+.jyo-header.f4-header{position:relative;flex-shrink:0;height:68px;min-height:64px;padding:8px 24px;background:#04121eea;border-bottom:1px solid #ffffff18;gap:16px;z-index:20}
+.f4-header .jyo-brand{font:700 28px/1 Inter,Arial,sans-serif;letter-spacing:-1px;min-height:44px;align-items:flex-start;padding:0!important;color:#fff}
+.f4-header .jyo-brand:first-letter{color:#f1c777}.f4-header .jyo-brand span{font:12px/1.5 Inter,Arial,sans-serif;letter-spacing:0;color:#b6c2ce;white-space:normal;text-align:left;margin-top:3px}
 .f4-header .header-tools{gap:4px}.f4-header .header-tools button{border-radius:12px;width:44px;min-height:44px;padding:10px!important}.f4-header .header-tools button:hover{background:#ffffff0c;color:#f1c777}
 .f4-immersive [dir=auto],.f4-modal-host [dir=auto]{font-family:Inter,Arial,sans-serif}
 .f4-immersive input,.f4-immersive textarea,.f4-modal-host input,.f4-modal-host textarea{font:inherit;font-size:16px;scroll-margin-block:24px;min-height:44px;max-width:100%}
@@ -21,7 +21,7 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 .f4-modal-host .book-share-dialog>h2:empty{display:none}.f4-modal-host .dialog-close{z-index:10;border:0!important;padding:0!important;right:8px;top:4px}.f4-modal-host .dialog-handle{flex-shrink:0;width:40px;height:4px;min-height:4px;margin:0 auto 20px;background:#ffffff30;touch-action:pan-y}
 .f4-dialog-body{display:flex;flex-direction:column;min-width:0;min-height:0;max-width:100%;flex:1;overflow:auto;overscroll-behavior:contain}
 .f4-dialog-body>div{min-height:0;flex-shrink:0}.f4-modal-full .book-share-dialog{height:min(900px,100%);max-width:880px;width:100%}.f4-modal-full .f4-dialog-body>div{flex:1;flex-shrink:1}
-@media(max-width:650px){.jyo-header.f4-header{height:72px;padding:8px 16px}.f4-header .jyo-brand{font-size:32px}.f4-header .jyo-brand span{font-size:10px;max-width:215px}.f4-modal-host .book-share-overlay{align-items:flex-end;padding:env(safe-area-inset-top) 0 0}.f4-modal-host .book-share-dialog{border-radius:20px 20px 0 0;border-bottom:0;max-height:100%;padding-bottom:max(20px,env(safe-area-inset-bottom))}.f4-modal-full .book-share-dialog{height:100%;border-radius:0}}
+@media(max-width:650px){.jyo-header.f4-header{height:68px;padding:6px 16px}.f4-header .jyo-brand{font-size:28px}.f4-header .jyo-brand span{font-size:12px;max-width:235px}.f4-modal-host .book-share-overlay{align-items:flex-end;padding:env(safe-area-inset-top) 0 0}.f4-modal-host .book-share-dialog{border-radius:20px 20px 0 0;border-bottom:0;max-height:100%;padding-bottom:max(20px,env(safe-area-inset-bottom))}.f4-modal-full .book-share-dialog{height:100%;border-radius:0}}
 @media(max-height:480px){.jyo-header.f4-header{height:56px;min-height:48px;padding-block:4px}.f4-header .jyo-brand span{display:none}.f4-modal-host .book-share-overlay{align-items:stretch}.f4-modal-host .book-share-dialog{height:100%;border-radius:12px}}
 @media(prefers-reduced-motion:reduce){.f4-immersive *,.f4-modal-host *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{html,body,#root{height:auto!important;overflow:visible!important;background:#fff!important}.f4-immersive{position:static!important;height:auto!important;overflow:visible!important;background:#fff!important}.f4-header{display:none!important}body *{visibility:hidden!important}#feuille-route,#feuille-route *{visibility:visible!important}#feuille-route{position:absolute!important;inset:0 auto auto 0!important;width:100%!important;height:auto!important;overflow:visible!important;color:#111!important;background:#fff!important}}
@@ -33,3 +33,8 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 /* Keep F4 window headers; avoid a second close control and handle around them. */
 .f4-native-close .dialog-close,.f4-native-close .dialog-handle{display:none}
 .f4-native-close .book-share-dialog{padding:0;background:#0c2030}
+
+/* Accompagné : retour tactile discret et chiffres alignés. */
+.f4-immersive [role=button]:active,.f4-modal-host [role=button]:active{filter:brightness(.92)}
+.f4-immersive [dir=auto],.f4-modal-host [dir=auto]{font-variant-numeric:tabular-nums}
+@media(max-width:360px){.f4-header .jyo-brand span{max-width:175px;font-size:12px}.f4-header .header-tools{gap:0}.jyo-header.f4-header{padding-inline:12px;gap:8px}}

@@ -39,6 +39,8 @@ const RED = '#EF4444';
 interface Props {
   onGoConsultation: () => void;
   onGoAnalyse: () => void;
+  onGoDeclaration: () => void;
+  onGoAjustement: () => void;
   onGoSuivi: () => void;
   onRefaireParcours?: () => void;
   onGoReglages?: () => void;
@@ -140,7 +142,7 @@ function FluxBar({ entrees, sorties }: { entrees: number; sorties: number }) {
   );
 }
 
-export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, onRefaireParcours, onGoReglages }: Props) {
+export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjustement, onGoAnalyse, onGoSuivi, onRefaireParcours, onGoReglages }: Props) {
   const store = useAppStore();
   const [showAjustement, setShowAjustement] = useState(false);
   const [ficheSolde, setFicheSolde] = useState(false);
@@ -234,6 +236,10 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
   dateRupture.setDate(dateRupture.getDate() + joursRestants);
 
   const projectionMois = totalEntrees - totalSorties;
+  // État de présentation uniquement ; le moteur reste inchangé.
+  const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins,
+    store.investissements, store.epargnesRegulieres].some(items => items.length > 0);
+
 
   // Même projection réelle que la fiche du solde : aucune série décorative.
   const sparkValues = courbeSolde.filter((_, index) => index % 3 === 0).map(point => point.valeur);
@@ -246,176 +252,68 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
 
   return (
     <View style={{ flex: 1, backgroundColor: Colors.card }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-
-        {/* ── En-tête ── */}
-        <View style={s.headerTop}>
-          <View>
-            <Text style={s.headerSub}>SITUATION ACTUELLE</Text>
-            <Text style={s.headerTitle}>Tableau de bord</Text>
-          </View>
-          <TouchableOpacity style={s.avatarBtn} onPress={() => onGoReglages?.()} accessibilityLabel="Réglages">
-            <Icone nom="reglage" taille={18} couleur={Colors.inkSoft} />
-          </TouchableOpacity>
-        </View>
-
-        {/* ── Carte Solde (interrogeable) ── */}
-        <TouchableOpacity activeOpacity={0.92} onPress={() => setFicheSolde(true)}>
-        <View style={s.soldeCard}>
-          <View style={s.soldeCardTop}>
-            <Text style={s.soldeLabel}>SOLDE DISPONIBLE</Text>
-            <View style={[s.gainBadge, { backgroundColor: projectionMois >= 0 ? Colors.positiveSoft : Colors.negativeSoft }]}>
-              {/* <Text style={s.gainText}>{projectionMois >= 0 ? 'GAIN' : 'PERTE'}</Text> */}
-            </View>
-          </View>
-
-          <Text style={s.solde}>
-            {store.soldeActuel.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-            <Text style={s.soldeCur}> FCFA</Text>
+      <ScrollView contentContainerStyle={ux.contenu} showsVerticalScrollIndicator={false}>
+        <TouchableOpacity style={ux.soldeCarte} onPress={() => setFicheSolde(true)}
+          accessibilityRole="button" accessibilityLabel="Consulter le solde disponible" activeOpacity={0.88}>
+          <View style={ux.ligne}><Text style={ux.meta}>Solde disponible</Text><Icone nom="fleche" taille={18} couleur={Colors.inkSoft} /></View>
+          <Text style={ux.solde} adjustsFontSizeToFit numberOfLines={1}>
+            {store.soldeActuel.toLocaleString('fr-FR', { maximumFractionDigits: 0 })}<Text style={ux.devise}> FCFA</Text>
           </Text>
-
-          <View style={s.porteeRow}>
+          {aDesDonnees ? <View style={ux.capacite}>
             <View style={{ flex: 1 }}>
-              <Text style={s.porteeLabel}>VAIS-JE POUVOIR GÉRER ?</Text>
-              <Text
-                style={[
-                  s.capaciteStatut,
-                  {
-                    color:
-                      capacite.statut === 'rupture'
-                        ? Colors.negative
-                        : capacite.statut === 'fragile'
-                          ? Colors.caution
-                          : Colors.positive,
-                  },
-                ]}
-              >
-                {capacite.statut === 'rupture'
-                  ? `Risque le ${formaterDate(capacite.dateRisqueISO || '')}`
-                  : capacite.statut === 'fragile'
-                    ? 'Marge fragile'
-                    : 'Vous pouvez tenir'}
+              <Text style={[ux.resultat, { color: capacite.statut === 'rupture' ? Colors.negative : capacite.statut === 'fragile' ? Colors.caution : Colors.positive }]}>
+                {capacite.statut === 'rupture' ? 'Risque le ' + formaterDate(capacite.dateRisqueISO || '') : capacite.statut === 'fragile' ? 'Marge fragile' : 'Vous pouvez tenir'}
               </Text>
-              <Text style={s.capaciteDetail}>
-                {capacite.statut === 'rupture'
-                  ? `Manque prévu : ${formatMontant(capacite.manque)}`
-                  : `Solde minimum : ${formatMontant(capacite.soldeMin)}`}
-              </Text>
-              <Text style={s.porteeAlert}>
-                Horizon : {capacite.horizonSource === 'revenu' ? 'prochain revenu sûr' : '90 jours'} ·
-                jusqu'au {formaterDate(capacite.horizonISO)}
-              </Text>
+              <Text style={ux.meta}>{capacite.statut === 'rupture' ? 'Manque prévu : ' + formatMontant(capacite.manque) : 'Solde minimum : ' + formatMontant(capacite.soldeMin)}</Text>
+              <Text style={ux.meta}>Jusqu'au {formaterDate(capacite.horizonISO)} · {capacite.horizonSource === 'revenu' ? 'prochain revenu sûr' : '90 jours'}</Text>
             </View>
             <SparkBars values={sparkValues} />
-          </View>
-        </View>
+          </View> : <Text style={ux.meta}>Déclarez vos revenus et dépenses pour évaluer votre capacité.</Text>}
         </TouchableOpacity>
-
-        {/* ── Grille : prévu à gauche, indicateurs à droite sur grand écran ── */}
-        <View style={ordi ? s.grille : undefined}>
-        <View style={ordi ? s.colonne : undefined}>
-        {/* ── Aperçu du plan (la liste complète vit dans l'onglet Plan) ── */}
-        <TouchableOpacity style={s.prevuCompact} onPress={onGoConsultation} activeOpacity={0.85}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.prevuCompactTitre}>PRÉVU AUJOURD'HUI</Text>
-            <Text style={s.prevuCompactValeur}>{formatMontant(totalJour)}</Text>
+        <View style={[ux.corps, ordi && ux.colonnes]}>
+          <View style={[ux.guide, ordi && { flex: 1 }]} nativeID="f4-focus-guide">
+            <Text style={ux.titre}>Dessiner votre avenir</Text>
+            <Text style={ux.sousTitre}>Un cap clair, une étape à la fois.</Text>
+            {([
+              { numero: '1', titre: 'Déclarer', detail: 'Revenus, dépenses et engagements', action: onGoDeclaration },
+              { numero: '2', titre: 'Comprendre', detail: 'Vos prévisions et votre capacité', action: onGoAnalyse },
+              { numero: '3', titre: 'Ajuster', detail: 'Vos résultats et les actions à mener', action: onGoAjustement },
+            ]).map(etape => <TouchableOpacity key={etape.numero} style={ux.etape} onPress={etape.action}
+              accessibilityRole="button" accessibilityLabel={etape.titre} activeOpacity={0.8}>
+              <View style={ux.numero}><Text style={ux.numeroTexte}>{etape.numero}</Text></View>
+              <View style={{ flex: 1 }}><Text style={ux.etapeTitre}>{etape.titre}</Text><Text style={ux.meta}>{etape.detail}</Text></View>
+              <Icone nom="fleche" taille={18} couleur={Colors.inkMuted} />
+            </TouchableOpacity>)}
+            {onRefaireParcours ? <TouchableOpacity style={ux.principal} onPress={onRefaireParcours} accessibilityRole="button">
+              <Text style={ux.principalTexte}>Faire mon diagnostic</Text><Icone nom="fleche" taille={19} couleur={Colors.canvas} />
+            </TouchableOpacity> : null}
           </View>
-          <Text style={s.prevuCompactLien}>Ouvrir le plan ›</Text>
-        </TouchableOpacity>
-
-        {impayes.length > 0 ? (
-          <TouchableOpacity style={s.impayesCarte} onPress={() => setImpayesOuvert(true)}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.impayesTitre}>
-                {impayes.length} échéance{impayes.length > 1 ? 's' : ''} non réglée
-                {impayes.length > 1 ? 's' : ''}
-              </Text>
-              <Text style={s.impayesSous}>
-                {formatMontant(impayes.reduce((somme, item) => somme + item.montant, 0))} · choisir
-                quoi en faire
-              </Text>
+          <View style={[ux.quotidien, ordi && { flex: 1 }]}>
+            <Text style={ux.section}>Mon quotidien</Text>
+            <TouchableOpacity style={ux.plan} onPress={onGoConsultation} accessibilityRole="button" activeOpacity={0.85}>
+              <View style={{ flex: 1 }}><Text style={ux.meta}>Prévu aujourd'hui</Text><Text style={ux.valeur}>{formatMontant(totalJour)}</Text></View>
+              <Text style={ux.lien}>Ouvrir le plan ›</Text>
+            </TouchableOpacity>
+            {impayes.length > 0 ? <TouchableOpacity style={s.impayesCarte} onPress={() => setImpayesOuvert(true)} accessibilityRole="button">
+              <View style={{ flex: 1 }}><Text style={s.impayesTitre}>{impayes.length} échéance{impayes.length > 1 ? 's' : ''} non réglée{impayes.length > 1 ? 's' : ''}</Text>
+              <Text style={s.impayesSous}>{formatMontant(impayes.reduce((somme, item) => somme + item.montant, 0))}</Text></View>
+              <Text style={s.impayesAction}>Traiter ›</Text>
+            </TouchableOpacity> : null}
+            <View style={ux.indicateurs}>
+              <TouchableOpacity style={ux.indicateur} onPress={() => setFicheISF(true)} accessibilityRole="button" accessibilityLabel="Consulter l'indice de sécurité financière">
+                <Text style={ux.meta}>Sécurité financière</Text><Text style={[ux.valeur, { color: aDesDonnees ? isfColor : Colors.inkSoft }]}>{isf.toFixed(1)} %</Text>
+                <Text style={ux.meta}>{aDesDonnees ? isfLabel : 'À compléter'} · ISF</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={ux.indicateur} onPress={() => setFicheProjection(true)} accessibilityRole="button" accessibilityLabel="Consulter le flux prévu ce mois">
+                <Text style={ux.meta}>Flux du mois</Text><Text style={[ux.valeur, { color: aDesDonnees ? projectionMois >= 0 ? Colors.positive : Colors.negative : Colors.inkSoft }]}>{projectionMois > 0 ? '+' : ''}{projectionMois.toLocaleString('fr-FR')}</Text>
+                <Text style={ux.meta}>FCFA · {aDesDonnees ? 'prévision' : 'À compléter'}</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={s.impayesAction}>Traiter ›</Text>
-          </TouchableOpacity>
-        ) : null}
-        </View>
-
-        <View style={ordi ? s.colonne : undefined}>
-        {/* ── ISF + Projection (interrogeables) ── */}
-        <View style={s.kpiRow}>
-          <TouchableOpacity style={[s.kpiCard, { flex: 1 }]} activeOpacity={0.85} onPress={() => setFicheISF(true)}>
-            <View style={s.kpiDot}>
-              <View style={[s.dot, { backgroundColor: isfColor }]} />
-              <Text style={s.kpiCardSub}>ISF</Text>
-            </View>
-            <Text style={[s.kpiCardVal, { color: isfColor }]}>
-              {isf.toFixed(1)} %
-            </Text>
-            <Text style={s.kpiCardLabel}>ISF · {isfLabel}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[s.kpiCard, { flex: 1 }]} activeOpacity={0.85} onPress={() => setFicheProjection(true)}>
-            <View style={s.kpiDot}>
-              <View style={[s.dot, { backgroundColor: Colors.cautionSoft }]} />
-              <Text style={s.kpiCardSub}>Projection</Text>
-            </View>
-            <Text style={[s.kpiCardVal, { color: projectionMois >= 0 ? Colors.positive : Colors.negative }]}>
-              {projectionMois >= 0 ? '+' : ''}{projectionMois.toLocaleString('fr-FR')}
-            </Text>
-            <Text style={s.kpiCardLabel}>Flux prévu ce mois</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* ── Flux du mois ── */}
-        {/* <View style={s.section}>
-          <View style={s.sectionHeader}>
-            <Text style={s.sectionTitle}>FLUX DU MOIS</Text>
-            <TouchableOpacity onPress={onGoAnalyse}>
-              <Text style={s.sectionLink}>Voir tout →</Text>
+            <TouchableOpacity style={ux.secondaire} onPress={() => setShowAjustement(true)} accessibilityRole="button">
+              <Icone nom="modifier" taille={19} couleur={Colors.inkSoft} /><Text style={ux.secondaireTexte}>Ajuster le solde manuellement</Text>
             </TouchableOpacity>
           </View>
-
-          <View style={s.fluxCard}>
-            <View style={s.fluxRow}>
-              <View style={s.fluxItem}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                  <View style={[s.fluxDot, { backgroundColor: GREEN }]} />
-                  <Text style={s.fluxItemLabel}>Entrées</Text>
-                </View>
-                <Text style={[s.fluxItemVal, { color: GREEN }]}>
-                  {totalEntrees.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} FCFA
-                </Text>
-              </View>
-              <View style={s.fluxSep} />
-              <View style={s.fluxItem}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                  <View style={[s.fluxDot, { backgroundColor: RED }]} />
-                  <Text style={s.fluxItemLabel}>Sorties</Text>
-                </View>
-                <Text style={[s.fluxItemVal, { color: RED }]}>
-                  {totalSorties.toLocaleString('fr-FR', { minimumFractionDigits: 0 })} FCFA
-                </Text>
-              </View>
-            </View>
-            <FluxBar entrees={totalEntrees} sorties={totalSorties} />
-          </View>
-        </View> */}
-
-        {/* ── Bouton ajuster solde ── */}
-        <TouchableOpacity style={s.ajustBtn} onPress={() => setShowAjustement(true)}>
-          <Icone nom="valider" taille={15} couleur={GRAY_500} />
-          <Text style={s.ajustBtnText}>Ajuster le solde manuellement</Text>
-        </TouchableOpacity>
-
-        {onRefaireParcours ? (
-          <TouchableOpacity style={s.parcoursBtn} onPress={onRefaireParcours}>
-          <Icone nom="historique" taille={14} couleur={Colors.blue} />
-            <Text style={s.parcoursBtnText}>Refaire le diagnostic (consultation → ajustement)</Text>
-          </TouchableOpacity>
-        ) : null}
         </View>
-        </View>
-
       </ScrollView>
 
       <FicheInfo
@@ -430,7 +328,7 @@ export default function HomeScreen({ onGoConsultation, onGoAnalyse, onGoSuivi, o
           { label: 'Sorties de la période', valeur: formatMontant(totalSorties), couleur: '#C2334D' },
           { label: 'Épargne constituée', valeur: formatMontant(diagnosticMois.totalEpargne) },
           { label: 'Placements', valeur: formatMontant(diagnosticMois.totalPlacements) },
-          { label: 'Appréciation', valeur: isfLabel, couleur: isfColor },
+          { label: 'Appréciation', valeur: aDesDonnees ? isfLabel : 'À compléter', couleur: aDesDonnees ? isfColor : Colors.inkSoft },
         ]}
       />
 
@@ -487,14 +385,14 @@ const s = StyleSheet.create({
     paddingBottom: 12,
   },
   headerSub: {
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.inkSoft,
     letterSpacing: 1.5,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   headerTitle: {
     fontSize: Typography['2xl'],
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.ink,
     marginTop: 2,
   },
@@ -509,7 +407,7 @@ const s = StyleSheet.create({
   avatarText: {
     color: Colors.ink,
     fontSize: Typography.sm,
-    fontWeight: '800',
+    fontWeight: '600',
   },
 
   // Carte Solde
@@ -527,10 +425,10 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   soldeLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.inkSoft,
     letterSpacing: 1.5,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   gainBadge: {
     paddingHorizontal: 8,
@@ -539,13 +437,13 @@ const s = StyleSheet.create({
   },
   gainText: {
     color: Colors.white,
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '600',
     letterSpacing: 0.5,
   },
   solde: {
     fontSize: 36,
-    fontWeight: '900',
+    fontWeight: '600',
     color: Colors.white,
     letterSpacing: -1,
     marginBottom: 16,
@@ -561,18 +459,18 @@ const s = StyleSheet.create({
     gap: 12,
   },
   porteeLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.inkSoft,
     letterSpacing: 1.5,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   porteeJours: {
     fontSize: Typography.xl,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.positive,
     marginTop: 2,
   },
-  capaciteStatut: { fontSize: Typography.lg, fontWeight: '800', marginTop: 2 },
+  capaciteStatut: { fontSize: Typography.lg, fontWeight: '600', marginTop: 2 },
   capaciteDetail: { fontSize: Typography.xs, color: Colors.white, marginTop: 1 },
   porteeDate: {
     fontSize: Typography.xs,
@@ -580,10 +478,10 @@ const s = StyleSheet.create({
     marginBottom: 2,
   },
   porteeAlert: {
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.inkSoft,
     marginTop: 6,
-    lineHeight: 14,
+    lineHeight: 18,
   },
 
   // KPI Row
@@ -612,17 +510,17 @@ const s = StyleSheet.create({
     borderRadius: 4,
   },
   kpiCardSub: {
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.inkSoft,
     fontWeight: '600',
   },
   kpiCardVal: {
     fontSize: Typography.xl,
-    fontWeight: '900',
+    fontWeight: '600',
     letterSpacing: -0.5,
   },
   kpiCardLabel: {
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.inkSoft,
     marginTop: 2,
   },
@@ -639,15 +537,15 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitle: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: Colors.inkSoft,
     letterSpacing: 1.2,
   },
   sectionLink: {
     fontSize: Typography.xs,
     color: Colors.ink,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 
   // Flux
@@ -684,7 +582,7 @@ const s = StyleSheet.create({
   },
   fluxItemVal: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.ink,
   },
 
@@ -704,9 +602,9 @@ const s = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     paddingVertical: 10,
   },
-  prevuCompactTitre: { fontSize: 9, letterSpacing: 1.1, fontWeight: '800', color: Colors.inkMuted },
-  prevuCompactValeur: { fontSize: Typography.lg, fontWeight: '900', color: Colors.ink, marginTop: 1 },
-  prevuCompactLien: { fontSize: 11, fontWeight: '800', color: Colors.accent },
+  prevuCompactTitre: { fontSize: 12, letterSpacing: 1.1, fontWeight: '600', color: Colors.inkMuted },
+  prevuCompactValeur: { fontSize: Typography.lg, fontWeight: '600', color: Colors.ink, marginTop: 1 },
+  prevuCompactLien: { fontSize: 12, fontWeight: '600', color: Colors.accent },
   impayesCarte: {
     marginHorizontal: Spacing.md,
     marginTop: Spacing.sm,
@@ -719,9 +617,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  impayesTitre: { fontSize: Typography.sm, fontWeight: '800', color: Colors.caution },
-  impayesSous: { fontSize: 10, color: Colors.caution, marginTop: 1 },
-  impayesAction: { fontSize: 11.5, fontWeight: '800', color: Colors.caution },
+  impayesTitre: { fontSize: Typography.sm, fontWeight: '600', color: Colors.caution },
+  impayesSous: { fontSize: 12, color: Colors.caution, marginTop: 1 },
+  impayesAction: { fontSize: 12.5, fontWeight: '600', color: Colors.caution },
 
   ajustBtn: {    marginHorizontal: Spacing.md,
     marginTop: 8,
@@ -758,7 +656,7 @@ const s = StyleSheet.create({
   parcoursBtnText: {
     fontSize: Typography.sm,
     color: Colors.blue,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });
 
@@ -806,7 +704,7 @@ const m = StyleSheet.create({
     padding: Spacing.lg, paddingBottom: 40,
   },
   handle: { width: 40, height: 4, backgroundColor: Colors.card, borderRadius: 2, alignSelf: 'center', marginBottom: Spacing.md },
-  title: { fontSize: Typography.xl, fontWeight: '800', color: Colors.ink, marginBottom: 4 },
+  title: { fontSize: Typography.xl, fontWeight: '600', color: Colors.ink, marginBottom: 4 },
   sub: { fontSize: Typography.sm, color: Colors.inkSoft, marginBottom: Spacing.md },
   label: { fontSize: Typography.sm, fontWeight: '600', color: Colors.ink, marginBottom: 6, marginTop: Spacing.sm },
   input: {
@@ -815,10 +713,38 @@ const m = StyleSheet.create({
     fontSize: Typography.base, color: Colors.ink,
   },
   diffBox: { borderRadius: Radius.md, padding: 10, marginTop: 8 },
-  diffText: { fontSize: Typography.sm, fontWeight: '700' },
+  diffText: { fontSize: Typography.sm, fontWeight: '600' },
   btn: {
     backgroundColor: Colors.darkSoft, borderRadius: Radius.md,
     paddingVertical: 16, alignItems: 'center', marginTop: Spacing.lg,
   },
-  btnText: { color: Colors.white, fontSize: Typography.base, fontWeight: '700' },
+  btnText: { color: Colors.white, fontSize: Typography.base, fontWeight: '600' },
+});
+// Direction Accompagné : présentation seule, fenêtres F4 conservées.
+const ux = StyleSheet.create({
+  contenu: { padding: 16, paddingBottom: 28, gap: 24 },
+  soldeCarte: { padding: 18, backgroundColor: Colors.darkSoft, borderRadius: 20, gap: 7 },
+  ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  meta: { fontSize: 13, lineHeight: 19, color: Colors.inkSoft, fontWeight: '400' },
+  solde: { fontSize: 34, lineHeight: 43, fontWeight: '600', color: Colors.ink, letterSpacing: -1 },
+  devise: { fontSize: 14, fontWeight: '400', letterSpacing: 0, color: Colors.inkSoft },
+  capacite: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  resultat: { fontSize: 16, fontWeight: '500', marginBottom: 4 },
+  corps: { gap: 24 }, colonnes: { flexDirection: 'row', gap: 32 },
+  guide: { minWidth: 0 }, quotidien: { minWidth: 0, gap: 14 },
+  titre: { fontSize: 24, lineHeight: 31, fontWeight: '600', color: Colors.ink, letterSpacing: -0.5 },
+  sousTitre: { fontSize: 15, lineHeight: 22, color: Colors.inkSoft, marginTop: 4, marginBottom: 14 },
+  etape: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 65, paddingVertical: 9 },
+  numero: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: Colors.accentSoft },
+  numeroTexte: { fontSize: 15, fontWeight: '500', color: Colors.accent },
+  etapeTitre: { fontSize: 16, lineHeight: 24, fontWeight: '500', color: Colors.ink },
+  principal: { marginTop: 14, minHeight: 50, borderRadius: 14, backgroundColor: Colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 12 },
+  principalTexte: { fontSize: 16, fontWeight: '600', color: Colors.canvas },
+  section: { fontSize: 18, fontWeight: '600', color: Colors.ink },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 74, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.hairline },
+  valeur: { fontSize: 22, fontWeight: '600', lineHeight: 30, color: Colors.ink },
+  lien: { fontSize: 13, fontWeight: '500', color: Colors.accent },
+  indicateurs: { flexDirection: 'row', gap: 16 }, indicateur: { flex: 1, minHeight: 96, gap: 3, paddingVertical: 6 },
+  secondaire: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  secondaireTexte: { color: Colors.inkSoft, fontSize: 14, flexShrink: 1 },
 });

@@ -200,7 +200,7 @@ function StepSolde({
       )}
       {showDatePicker && Platform.OS === 'ios' && (
         <TouchableOpacity style={m.iosBtn} onPress={() => setShowDatePicker(false)}>
-          <Text style={{ color: Colors.positive, fontWeight: '700' }}>OK</Text>
+          <Text style={{ color: Colors.positive, fontWeight: '600' }}>OK</Text>
         </TouchableOpacity>
       )}
 
@@ -400,7 +400,7 @@ const root = StyleSheet.create({
   backBtn: { padding: Spacing.sm },
   backText: { fontSize: Typography.base, color: Colors.gray500, fontWeight: '500' },
   nextBtn:  { paddingHorizontal: Spacing.lg, paddingVertical: 12 },
-  nextText: { fontSize: Typography.base, color: Colors.positive, fontWeight: '700' },
+  nextText: { fontSize: Typography.base, color: Colors.positive, fontWeight: '600' },
 });
 
 // Step 0 — fond violet sombre
@@ -447,7 +447,7 @@ const p1 = StyleSheet.create({
     borderWidth: 1, borderColor: Colors.gray200,
   },
   soldeInput: {
-    fontSize: Typography['3xl'], fontWeight: '800', color: Colors.black,
+    fontSize: Typography['3xl'], fontWeight: '600', color: Colors.black,
     paddingVertical: Spacing.md, textAlign: 'left',
   },
   periodeBtn: {
@@ -456,7 +456,7 @@ const p1 = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   periodeBtnText: {
-    color: Colors.white, fontWeight: '800',
+    color: Colors.white, fontWeight: '600',
     fontSize: Typography.base, letterSpacing: 1,
   },
   dateRange: {
@@ -477,7 +477,7 @@ const p2 = StyleSheet.create({
   },
   headerDates: {
     fontSize: Typography.xs, color: 'rgba(255,255,255,0.65)',
-    textAlign: 'center', fontWeight: '700',
+    textAlign: 'center', fontWeight: '600',
   },
   content: { padding: Spacing.md, gap: Spacing.sm },
   card: {
@@ -489,9 +489,9 @@ const p2 = StyleSheet.create({
     width: 40, height: 40, borderRadius: 20,
     backgroundColor: Colors.gray100, alignItems: 'center', justifyContent: 'center',
   },
-  cardLabel: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
+  cardLabel: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   cardSub:   { fontSize: Typography.xs,  color: Colors.gray400, marginTop: 2 },
-  cardAmount:{ fontSize: Typography.base, fontWeight: '700', color: Colors.black },
+  cardAmount:{ fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   arrow:     { fontSize: 22, color: Colors.gray400 },
 });
 
@@ -511,7 +511,7 @@ const lc = StyleSheet.create({
   emoji: { fontSize: 40, position: 'absolute', top: '37%' },
   text: {
     color: 'rgba(255,255,255,0.7)', fontSize: Typography.sm,
-    fontWeight: '700', letterSpacing: 3, marginTop: 52,
+    fontWeight: '600', letterSpacing: 3, marginTop: 52,
   },
 });
 
@@ -525,7 +525,7 @@ const m = StyleSheet.create({
     padding: Spacing.lg, paddingBottom: 40,
   },
   title: {
-    fontSize: Typography.lg, fontWeight: '800', color: Colors.black,
+    fontSize: Typography.lg, fontWeight: '600', color: Colors.black,
     marginBottom: Spacing.md,
   },
   option: {
@@ -554,7 +554,7 @@ const m = StyleSheet.create({
     shadowOpacity: 0.15, shadowRadius: 12,
   },
   dialogTitle: {
-    fontSize: Typography.lg, fontWeight: '800', color: Colors.black, marginBottom: Spacing.md,
+    fontSize: Typography.lg, fontWeight: '600', color: Colors.black, marginBottom: Spacing.md,
   },
   dialogInput: {
     borderBottomWidth: 2, borderBottomColor: Colors.positiveSoft,
@@ -562,5 +562,5 @@ const m = StyleSheet.create({
     paddingVertical: 8, marginBottom: Spacing.md,
   },
   dialogBtn: { alignSelf: 'flex-end', paddingVertical: 8, paddingHorizontal: 4 },
-  dialogBtnText: { color: Colors.positive, fontWeight: '800', fontSize: Typography.base, letterSpacing: 1 },
+  dialogBtnText: { color: Colors.positive, fontWeight: '600', fontSize: Typography.base, letterSpacing: 1 },
 });

@@ -210,8 +210,8 @@ export function Echelle({
 const s = StyleSheet.create({
   centre: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   donutValeur: { fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -1 },
-  donutLibelle: { fontSize: 11, color: Colors.caution, fontWeight: Weight.strong, textAlign: 'center' },
-  donutSous: { fontSize: 9, color: Colors.inkMuted, textAlign: 'center' },
+  donutLibelle: { fontSize: 12, color: Colors.caution, fontWeight: Weight.strong, textAlign: 'center' },
+  donutSous: { fontSize: 12, color: Colors.inkMuted, textAlign: 'center' },
 
   repereZone: { height: 22, justifyContent: 'flex-end' },
   repere: {
@@ -223,10 +223,10 @@ const s = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: Colors.darkSoft,
   },
-  repereTexte: { color: Colors.white, fontSize: 10, fontWeight: Weight.heavy },
+  repereTexte: { color: Colors.white, fontSize: 12, fontWeight: Weight.heavy },
 
   barre: { flexDirection: 'row', height: 10, gap: 1 },
   paliers: { flexDirection: 'row', gap: 2, marginTop: 2 },
-  palierLabel: { fontSize: 9, fontWeight: Weight.strong, color: Colors.inkSoft },
-  palierSous: { fontSize: 8, color: Colors.inkMuted },
+  palierLabel: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
+  palierSous: { fontSize: 12, color: Colors.inkMuted },
 });

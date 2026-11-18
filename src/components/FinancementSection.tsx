@@ -109,8 +109,8 @@ const s = StyleSheet.create({
     padding: Spacing.md,
     gap: 8,
   },
-  carteTitre: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  aide: { fontSize: 11, color: Colors.inkMuted, lineHeight: 16 },
+  carteTitre: { fontSize: 12, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  aide: { fontSize: 12, color: Colors.inkMuted, lineHeight: 18 },
 
   duo: { flexDirection: 'row', gap: 8 },
   sousCarte: {
@@ -120,8 +120,8 @@ const s = StyleSheet.create({
     padding: Spacing.sm,
     gap: 2,
   },
-  sousTitre: { fontSize: 9, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  valeur: { fontSize: Typography.base, fontWeight: '900', color: Colors.ink },
+  sousTitre: { fontSize: 12, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  valeur: { fontSize: Typography.base, fontWeight: '600', color: Colors.ink },
 
   actions: { flexDirection: 'row', gap: 8 },
   action: {
@@ -134,7 +134,7 @@ const s = StyleSheet.create({
     borderRadius: Radius.md,
     backgroundColor: Colors.accentSoft,
   },
-  actionTexte: { fontSize: 11, fontWeight: Weight.heavy, color: Colors.accent },
+  actionTexte: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.accent },
 
   actionPleine: {
     flexDirection: 'row',
@@ -145,7 +145,7 @@ const s = StyleSheet.create({
     borderRadius: Radius.md,
     backgroundColor: Colors.darkSoft,
   },
-  actionPleineTexte: { fontSize: 11.5, fontWeight: Weight.heavy, color: Colors.white },
+  actionPleineTexte: { fontSize: 12.5, fontWeight: Weight.heavy, color: Colors.white },
 
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ligneLibelle: { flex: 1, fontSize: Typography.xs, color: Colors.ink },

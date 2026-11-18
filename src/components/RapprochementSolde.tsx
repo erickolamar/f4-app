@@ -384,8 +384,8 @@ export default function RapprochementSolde({
 function LigneRapport({ label, valeur, couleur }: { label: string; valeur: string; couleur?: string }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 }}>
-      <Text style={{ fontSize: 13, color: Colors.inkSoft }}>{label}</Text>
-      <Text style={{ fontSize: 13, fontWeight: '800', color: couleur || Colors.ink }}>{valeur}</Text>
+      <Text style={{ fontSize: 14, color: Colors.inkSoft }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontWeight: '600', color: couleur || Colors.ink }}>{valeur}</Text>
     </View>
   );
 }
@@ -419,10 +419,10 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     justifyContent: 'center',
     backgroundColor: Colors.gray100,
   },
-  fermerTexte: { fontSize: 14, color: Colors.inkSoft, fontWeight: Weight.heavy },
+  fermerTexte: { fontSize: 15, color: Colors.inkSoft, fontWeight: Weight.heavy },
 
   contenu: { padding: Spacing.lg, paddingBottom: 32, gap: Spacing.md },
-  surtitre: { fontSize: 9, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
+  surtitre: { fontSize: 12, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
   titre: { fontSize: 22, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.5, marginTop: -6 },
 
   carte: {
@@ -435,10 +435,10 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     ...Shadow.card,
   },
   label: { fontSize: Typography.xs, color: Colors.inkMuted, fontWeight: Weight.strong },
-  soldeActuel: { fontSize: 24, fontWeight: '900', color: Colors.ink, letterSpacing: -0.6 },
-  ecart: { fontSize: 22, fontWeight: '900', color: Colors.ink, letterSpacing: -0.5 },
-  aide: { fontSize: Typography.xs, color: Colors.inkMuted, lineHeight: 16 },
-  aideCentre: { fontSize: 10, color: Colors.inkMuted, textAlign: 'center' },
+  soldeActuel: { fontSize: 24, fontWeight: '600', color: Colors.ink, letterSpacing: -0.6 },
+  ecart: { fontSize: 22, fontWeight: '600', color: Colors.ink, letterSpacing: -0.5 },
+  aide: { fontSize: Typography.xs, color: Colors.inkMuted, lineHeight: 18 },
+  aideCentre: { fontSize: 12, color: Colors.inkMuted, textAlign: 'center' },
 
   modeCarte: {
     flexDirection: 'row',
@@ -463,7 +463,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
   radioActif: { borderColor: Colors.accent },
   radioPoint: { width: 9, height: 9, borderRadius: 5, backgroundColor: Colors.darkSoft },
   modeTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
-  modeSous: { fontSize: 10, color: Colors.inkMuted },
+  modeSous: { fontSize: 12, color: Colors.inkMuted },
 
   champLabel: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.inkSoft },
   champ: {
@@ -502,9 +502,9 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
   },
   ligneTexte: { flex: 1, fontSize: Typography.sm, color: Colors.ink },
   ligneMontant: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
-  supprimer: { color: Colors.inkMuted, fontSize: 13, paddingHorizontal: 4 },
+  supprimer: { color: Colors.inkMuted, fontSize: 14, paddingHorizontal: 4 },
   ligneBloc: { borderBottomWidth: 1, borderBottomColor: Colors.gray100, paddingBottom: 6, marginBottom: 2 },
-  rattachement: { fontSize: 9.5, color: Colors.inkMuted, marginTop: -2 },
+  rattachement: { fontSize: 12, color: Colors.inkMuted, marginTop: -2 },
   rattachementActif: { color: Colors.accent, fontWeight: Weight.strong },
   typeRow: { flexDirection: 'row', gap: 6, marginTop: 8 },
   typeChip: {
@@ -516,7 +516,7 @@ const s = StyleSheet.create({  racine: { flex: 1, backgroundColor: Colors.canvas
     borderColor: Colors.hairline,
   },
   typeChipActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
-  typeChipTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
+  typeChipTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
   typeChipTexteActif: { color: Colors.white },
 
   saisieLigne: {

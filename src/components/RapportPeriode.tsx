@@ -329,7 +329,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
+  fermerTexte: { fontSize: 14, fontWeight: Weight.heavy, color: Colors.inkSoft },
 
   pastilles: { flexDirection: 'row', gap: 6 },
   pastille: {
@@ -341,7 +341,7 @@ const s = StyleSheet.create({
     borderColor: Colors.hairline,
   },
   pastilleActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
-  pastilleTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
+  pastilleTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
   pastilleTexteActif: { color: Colors.white },
 
   carteRespect: {
@@ -353,9 +353,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-  respectLabel: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  respectValeur: { fontSize: 34, fontWeight: '900', letterSpacing: -1 },
-  respectSous: { fontSize: 10, color: Colors.inkMuted },
+  respectLabel: { fontSize: 12, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  respectValeur: { fontSize: 34, fontWeight: '600', letterSpacing: -1 },
+  respectSous: { fontSize: 12, color: Colors.inkMuted },
 
   carte: {
     backgroundColor: Colors.card,
@@ -365,16 +365,16 @@ const s = StyleSheet.create({
     padding: Spacing.md,
     gap: 6,
   },
-  sectionTitre: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  sectionTitre: { fontSize: 12, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
 
   ligneSimple: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 3 },
   ligneSimpleLabel: { fontSize: Typography.sm, color: Colors.inkSoft },
   ligneSimpleValeur: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
 
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  ligneLibelle: { flex: 1, fontSize: 12, color: Colors.ink },
-  lignePrevu: { width: 74, textAlign: 'right', fontSize: 11, color: Colors.inkMuted },
-  ligneReel: { width: 74, textAlign: 'right', fontSize: 11, fontWeight: Weight.strong },
+  ligneLibelle: { flex: 1, fontSize: 13, color: Colors.ink },
+  lignePrevu: { width: 74, textAlign: 'right', fontSize: 12, color: Colors.inkMuted },
+  ligneReel: { width: 74, textAlign: 'right', fontSize: 12, fontWeight: Weight.strong },
   enteteColonnes: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 },
-  enteteColonne: { width: 74, textAlign: 'right', fontSize: 8, letterSpacing: 1, color: Colors.inkMuted },
+  enteteColonne: { width: 74, textAlign: 'right', fontSize: 12, letterSpacing: 1, color: Colors.inkMuted },
 });

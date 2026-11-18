@@ -63,10 +63,10 @@ export const Colors = {
 
 export const Typography = {
   display: 28,
-  title: 22,
-  xs: 11,
-  sm: 13,
-  base: 15,
+  title: 24,
+  xs: 12,
+  sm: 14,
+  base: 16,
   lg: 17,
   xl: 20,
   '2xl': 24,
@@ -76,18 +76,18 @@ export const Typography = {
 
 /** Graisses autorisées : deux niveaux suffisent pour hiérarchiser. */
 export const Weight = {
-  regular: '500' as const,
-  strong: '700' as const,
-  heavy: '800' as const,
+  regular: '400' as const,
+  strong: '500' as const,
+  heavy: '600' as const,
 };
 
 /** Interlignes associés aux tailles de texte. */
 export const Leading = {
   display: 34,
   title: 28,
-  base: 21,
-  sm: 18,
-  xs: 15,
+  base: 24,
+  sm: 20,
+  xs: 18,
 };
 
 // Échelle d'espacement en points (multiple de 4).

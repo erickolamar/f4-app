@@ -186,8 +186,8 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
-  valeur: { fontSize: 30, fontWeight: '900', color: Colors.ink, letterSpacing: -1 },
+  fermerTexte: { fontSize: 14, fontWeight: Weight.heavy, color: Colors.inkSoft },
+  valeur: { fontSize: 30, fontWeight: '600', color: Colors.ink, letterSpacing: -1 },
   unite: { fontSize: Typography.sm, color: Colors.inkMuted, fontWeight: Weight.strong },
   explication: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 19 },
 
@@ -199,13 +199,13 @@ const s = StyleSheet.create({
     padding: Spacing.md,
     gap: 6,
   },
-  carteTitre: { fontSize: 10, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  carteTitre: { fontSize: 12, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
   ligne: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   ligneLabel: { fontSize: Typography.sm, color: Colors.inkSoft },
   ligneValeur: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink },
 
   courbeLegende: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 2 },
-  courbeLegendeTexte: { fontSize: 9, color: Colors.inkMuted },
+  courbeLegendeTexte: { fontSize: 12, color: Colors.inkMuted },
 
   bouton: {
     backgroundColor: Colors.darkSoft,

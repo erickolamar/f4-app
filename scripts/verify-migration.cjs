@@ -14,6 +14,7 @@ const home = fs.readFileSync(path.join(root,'src/components/HomeScreen.tsx'),'ut
 assert(!home.includes('[0, 2.1, 5.8, 6.0, 0, 3.2, 0]'), 'Static financial chart must not be displayed');
 const html = fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
 assert(html.includes('type="module"'), 'Expo bundle must load as a module');
+assert(html.includes('layer(jyo)'), 'JYO foundation must not override native F4 control classes');
 const script = html.match(/<script[^>]*src="([^"]+)"/)[1];
 const code = fs.readFileSync(path.join(root,'dist',script.replace(/^\//,'')),'utf8');
 assert(!code.includes('/assets/node_modules/'), 'Fonts must use public hosting paths');

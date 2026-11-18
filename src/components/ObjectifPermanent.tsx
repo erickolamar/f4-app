@@ -27,6 +27,10 @@ export default function ObjectifPermanent() {
     [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel],
   );
 
+  const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins,
+    store.investissements, store.epargnesRegulieres].some(items => items.length > 0);
+  if (!aDesDonnees) return <View style={s.bandeau}><View style={[s.point, { backgroundColor: Colors.inkMuted }]} /><Text style={s.objectif}>Diagnostic à compléter</Text></View>;
+
   const couleur =
     capacite.statut === 'rupture'
       ? Colors.negative
@@ -64,7 +68,7 @@ const s = StyleSheet.create({
   bandeau: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8, flexWrap: 'wrap',
     paddingHorizontal: Spacing.md,
     paddingVertical: 7,
     backgroundColor: Colors.card,
@@ -72,8 +76,8 @@ const s = StyleSheet.create({
     borderBottomColor: Colors.hairline,
   },
   point: { width: 7, height: 7, borderRadius: 4 },
-  objectif: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft, flexShrink: 1 },
+  objectif: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft, flexShrink: 1 },
   separateur: { width: 1, height: 10, backgroundColor: Colors.hairline, marginHorizontal: 2 },
-  statut: { fontSize: 11, fontWeight: Weight.heavy, flexShrink: 1 },
-  montant: { marginLeft: 'auto', fontSize: 11, fontWeight: Weight.heavy, color: Colors.ink },
+  statut: { fontSize: 12, fontWeight: Weight.heavy, flexShrink: 1 },
+  montant: { marginLeft: 'auto', fontSize: 12, fontWeight: Weight.heavy, color: Colors.ink },
 });

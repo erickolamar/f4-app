@@ -11,7 +11,7 @@ import { Button, Card, ISFIndicator, SelectPill, Divider } from '../shared/UI';
 import { Colors, Spacing, Typography, Radius } from '../constants/theme';
 import {
   genererProjection, calculerISF, detecterPeriodesDifficiles,
-  getDatesForPeriode, formatMontant, montantChargePeriode, 
+  getDatesForPeriode, formatMontant, montantChargePeriode,
   montantEntreePeriode, JourProjection,
 } from '../utils/finance';
 import { format, parseISO, addDays } from 'date-fns';
@@ -281,7 +281,7 @@ function JoursDifficilesScreen({
         <View style={jds.recommendationList}>
           <Text style={jds.recommendationItem}>
             • Construire une réserve d'urgence de{' '}
-            <Text style={{ fontWeight: '800' }}>
+            <Text style={{ fontWeight: '600' }}>
               {formatMontant(
                 Math.max(...periodesDifficiles.map(p => p.montantNecessaire))
               )}
@@ -997,7 +997,7 @@ function DateRangePicker({
           style={{ alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: Colors.gray200 }}
           onPress={() => setShow(false)}
         >
-          <Text style={{ color: Colors.blue, fontWeight: '700' }}>Confirmer</Text>
+          <Text style={{ color: Colors.blue, fontWeight: '600' }}>Confirmer</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -1421,9 +1421,9 @@ export default function AnalyseScreen({ onRetour, onAjustement, onSuivi }: {
               <Text style={s.previewText}>📅 Période sélectionnée</Text>
               <Text style={[s.previewText, { fontSize: Typography.sm, marginTop: 4 }]}>
                 Du{' '}
-                <Text style={{ fontWeight: '800' }}>{format(previewDates.debut, 'd MMMM yyyy', { locale: fr })}</Text>
+                <Text style={{ fontWeight: '600' }}>{format(previewDates.debut, 'd MMMM yyyy', { locale: fr })}</Text>
                 {' '}au{' '}
-                <Text style={{ fontWeight: '800' }}>{format(previewDates.fin, 'd MMMM yyyy', { locale: fr })}</Text>
+                <Text style={{ fontWeight: '600' }}>{format(previewDates.fin, 'd MMMM yyyy', { locale: fr })}</Text>
               </Text>
             </View>
           )}
@@ -1636,11 +1636,11 @@ const styles = StyleSheet.create({
   closeBtnText: {
     fontSize: Typography.xl,
     color: Colors.white,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   headerTitle: {
     fontSize: Typography.lg,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.white,
     flex: 1,
     textAlign: 'center',
@@ -1693,7 +1693,7 @@ const styles = StyleSheet.create({
   },
   navBtnText: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.white,
   },
   navDots: {
@@ -1723,7 +1723,7 @@ const pfs = StyleSheet.create({
   },
   isfLabel: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.gray600,
     letterSpacing: 0.5,
     marginBottom: Spacing.sm,
@@ -1741,12 +1741,12 @@ const pfs = StyleSheet.create({
   },
   isfValue: {
     fontSize: 48,
-    fontWeight: '900',
+    fontWeight: '600',
     color: Colors.accent,
   },
   isfStatus: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     marginBottom: Spacing.sm,
   },
   isfHint: {
@@ -1762,7 +1762,7 @@ const pfs = StyleSheet.create({
   },
   cardTitle: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -1790,7 +1790,7 @@ const pfs = StyleSheet.create({
   },
   summaryValue: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   flowRow: {
     flexDirection: 'row',
@@ -1809,13 +1809,13 @@ const pfs = StyleSheet.create({
   flowLabel: {
     fontSize: Typography.xs,
     color: Colors.gray600,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: 1,
     marginBottom: 4,
   },
   flowAmount: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   flowDividerV: {
     width: 1,
@@ -1840,7 +1840,7 @@ const pfs = StyleSheet.create({
   },
   chargeAmount: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.danger,
   },
   moreText: {
@@ -1862,7 +1862,7 @@ const pfs = StyleSheet.create({
   },
   alertTitle: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.danger,
   },
   alertText: {
@@ -1881,12 +1881,12 @@ const pfs = StyleSheet.create({
 const jds = StyleSheet.create({
   cardTitle: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     marginBottom: Spacing.md,
   },
   emptyTitle: {
     fontSize: Typography.lg,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -1909,7 +1909,7 @@ const jds = StyleSheet.create({
   },
   summaryDate: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.danger,
     marginTop: 4,
   },
@@ -1924,7 +1924,7 @@ const jds = StyleSheet.create({
   },
   statValue: {
     fontSize: Typography.xl,
-    fontWeight: '900',
+    fontWeight: '600',
     color: Colors.danger,
   },
   statLabel: {
@@ -1940,7 +1940,7 @@ const jds = StyleSheet.create({
   },
   periodNumber: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.gray600,
   },
   periodDates: {
@@ -1951,7 +1951,7 @@ const jds = StyleSheet.create({
   },
   periodAmount: {
     fontSize: Typography.lg,
-    fontWeight: '900',
+    fontWeight: '600',
   },
   periodDetailRow: {
     flexDirection: 'row',
@@ -1972,7 +1972,7 @@ const jds = StyleSheet.create({
   },
   periodDetailValue: {
     fontSize: Typography.sm,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.black,
     marginTop: 4,
   },
@@ -1988,7 +1988,7 @@ const jds = StyleSheet.create({
   },
   adviceTitle: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.caution,
   },
   adviceText: {
@@ -2015,7 +2015,7 @@ const iss = StyleSheet.create({
   },
   gaugeLabel: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -2050,12 +2050,12 @@ const iss = StyleSheet.create({
   },
   gaugeValue: {
     fontSize: 42,
-    fontWeight: '900',
+    fontWeight: '600',
     marginBottom: 4,
   },
   gaugeStatus: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scaleLabels: {
     flexDirection: 'row',
@@ -2071,7 +2071,7 @@ const iss = StyleSheet.create({
   },
   cardTitle: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.md,
   },
@@ -2099,11 +2099,11 @@ const iss = StyleSheet.create({
   },
   detailValue: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   interpretationTitle: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -2130,7 +2130,7 @@ const iss = StyleSheet.create({
   },
   scaleItemLabel: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scaleItemRange: {
     fontSize: Typography.xs,
@@ -2158,36 +2158,36 @@ const s = StyleSheet.create({
   },
   backBtn: { marginBottom: 8 },
   backBtnText: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.75)', fontWeight: '500' },
-  headerTitle: { fontSize: Typography['2xl'], fontWeight: '900', color: Colors.white, letterSpacing: -0.5, marginBottom: 4 },
+  headerTitle: { fontSize: Typography['2xl'], fontWeight: '600', color: Colors.white, letterSpacing: -0.5, marginBottom: 4 },
   headerSub: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.65)' },
-  cardTitle: { fontSize: Typography.base, fontWeight: '700', color: Colors.black, marginBottom: Spacing.sm },
+  cardTitle: { fontSize: Typography.base, fontWeight: '600', color: Colors.black, marginBottom: Spacing.sm },
   previewBox: { backgroundColor: Colors.blueLight, borderRadius: Radius.md, padding: Spacing.md, marginTop: Spacing.md },
   previewText: { fontSize: Typography.base, color: Colors.blue, textAlign: 'center' },
   flowRow: { flexDirection: 'row', gap: Spacing.sm, marginVertical: Spacing.sm },
   flowCard: { flex: 1, backgroundColor: Colors.gray100, borderRadius: Radius.lg, padding: Spacing.md, alignItems: 'center' },
-  flowLabel: { fontSize: Typography.xs, fontWeight: '700', color: Colors.gray500, letterSpacing: 1.5, marginBottom: 4 },
-  flowVal: { fontSize: Typography.base, fontWeight: '800', marginBottom: 2 },
+  flowLabel: { fontSize: Typography.xs, fontWeight: '600', color: Colors.gray500, letterSpacing: 1.5, marginBottom: 4 },
+  flowVal: { fontSize: Typography.base, fontWeight: '600', marginBottom: 2 },
   flowHint: { fontSize: Typography.xs, color: Colors.gray400 },
   indicRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Colors.gray100,
   },
   indicLabel: { fontSize: Typography.sm, color: Colors.gray600, flex: 1 },
-  indicVal: { fontSize: Typography.sm, fontWeight: '700' },
+  indicVal: { fontSize: Typography.sm, fontWeight: '600' },
   diffRow: { flexDirection: 'row', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.gray100, gap: 8 },
-  diffNum: { fontSize: Typography.base, fontWeight: '700', color: Colors.danger },
+  diffNum: { fontSize: Typography.base, fontWeight: '600', color: Colors.danger },
   diffDates: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   diffDetail: { fontSize: Typography.xs, color: Colors.gray500, marginTop: 2 },
   ficheHeader: { flexDirection: 'row', paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: Colors.black, marginBottom: 4 },
-  ficheCol: { fontSize: Typography.xs, fontWeight: '700', color: Colors.gray500, letterSpacing: 0.5, flex: 1 },
+  ficheCol: { fontSize: Typography.xs, fontWeight: '600', color: Colors.gray500, letterSpacing: 0.5, flex: 1 },
   ficheRow: { flexDirection: 'row', paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: Colors.gray100 },
   ficheCell: { fontSize: Typography.sm, color: Colors.black, flex: 1 },
   ficheSolde: {
     flexDirection: 'row', justifyContent: 'space-between', paddingTop: Spacing.sm,
     marginTop: Spacing.sm, borderTopWidth: 2, borderTopColor: Colors.black,
   },
-  ficheSoldeLabel: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
-  ficheSoldeVal: { fontSize: Typography.base, fontWeight: '800' },
+  ficheSoldeLabel: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
+  ficheSoldeVal: { fontSize: Typography.base, fontWeight: '600' },
   footer: {
     flexDirection: 'row', gap: Spacing.sm,
     position: 'absolute', bottom: 0, left: 0, right: 0,
@@ -2199,8 +2199,8 @@ const s = StyleSheet.create({
 const an = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.accentSoft, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
   logo: { width: 80, height: 80, backgroundColor: Colors.card, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.xl },
-  logoText: { fontSize: Typography['2xl'], fontWeight: '900', color: Colors.accent },
-  title: { fontSize: Typography['2xl'], fontWeight: '800', color: Colors.white, marginBottom: Spacing.sm },
+  logoText: { fontSize: Typography['2xl'], fontWeight: '600', color: Colors.accent },
+  title: { fontSize: Typography['2xl'], fontWeight: '600', color: Colors.white, marginBottom: Spacing.sm },
   step: { fontSize: Typography.base, color: 'rgba(255,255,255,0.7)', marginBottom: Spacing.xl, textAlign: 'center' },
   bar: { width: '100%', height: 4, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 2, overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: Colors.card, borderRadius: 2 },
@@ -2214,11 +2214,11 @@ const dm = StyleSheet.create({
     padding: Spacing.lg, paddingBottom: 40,
   },
   handle: { width: 40, height: 4, backgroundColor: Colors.gray300, borderRadius: 2, alignSelf: 'center', marginBottom: Spacing.md },
-  title: { fontSize: Typography.xl, fontWeight: '800', color: Colors.black, marginBottom: 4 },
-  total: { fontSize: Typography['2xl'], fontWeight: '800', color: Colors.black, marginBottom: Spacing.md },
+  title: { fontSize: Typography.xl, fontWeight: '600', color: Colors.black, marginBottom: 4 },
+  total: { fontSize: Typography['2xl'], fontWeight: '600', color: Colors.black, marginBottom: Spacing.md },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.gray100 },
   label: { fontSize: Typography.base, color: Colors.gray700, flex: 1 },
-  amount: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
+  amount: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
 });
 
 const mds = StyleSheet.create({
@@ -2228,7 +2228,7 @@ const mds = StyleSheet.create({
   },
   btnActive: { backgroundColor: Colors.blueLight, borderColor: Colors.blue },
   btnText: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray600 },
-  btnTextActive: { color: Colors.blue, fontWeight: '700' },
+  btnTextActive: { color: Colors.blue, fontWeight: '600' },
 });
 
 const dr = StyleSheet.create({
@@ -2246,7 +2246,7 @@ const dl = StyleSheet.create({
     borderRadius: Radius.lg, padding: Spacing.md,
   },
   icon: { fontSize: 28 },
-  label: { fontSize: Typography.base, fontWeight: '700', color: Colors.white },
+  label: { fontSize: Typography.base, fontWeight: '600', color: Colors.white },
   sub: { fontSize: Typography.xs, color: 'rgba(255,255,255,0.6)', marginTop: 2 },
 });
 
@@ -2256,15 +2256,15 @@ const pvrs = StyleSheet.create({
     paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Colors.gray100,
   },
   label: { fontSize: Typography.sm, color: Colors.gray600, flex: 1 },
-  val: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  val: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   totalRow: {
     marginTop: 6, paddingTop: 8, borderTopWidth: 2, borderTopColor: Colors.blue,
     borderBottomWidth: 0,
   },
-  totalLabel: { fontSize: Typography.base, fontWeight: '800', color: Colors.black, flex: 1 },
-  totalVal: { fontSize: Typography.lg, fontWeight: '900' },
+  totalLabel: { fontSize: Typography.base, fontWeight: '600', color: Colors.black, flex: 1 },
+  totalVal: { fontSize: Typography.lg, fontWeight: '600' },
   hint: { fontSize: Typography.sm, fontWeight: '600', marginTop: 8 },
-  sub: { fontSize: Typography.xs, color: Colors.gray400, marginTop: 4, lineHeight: 16 },
+  sub: { fontSize: Typography.xs, color: Colors.gray400, marginTop: 4, lineHeight: 18 },
 });
 
 const gr = StyleSheet.create({
@@ -2278,8 +2278,8 @@ const gr = StyleSheet.create({
   libelle: { fontSize: Typography.sm, color: Colors.black, flex: 1 },
   count: { fontSize: Typography.xs, color: Colors.gray400 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  total: { fontSize: Typography.sm, fontWeight: '700' },
-  expandIcon: { fontSize: 10, color: Colors.gray400 },
+  total: { fontSize: Typography.sm, fontWeight: '600' },
+  expandIcon: { fontSize: 12, color: Colors.gray400 },
   detail: { backgroundColor: Colors.gray100, borderRadius: Radius.sm, marginBottom: 8, padding: 8 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   detailDate: { fontSize: Typography.xs, color: Colors.gray600 },
@@ -2287,7 +2287,7 @@ const gr = StyleSheet.create({
   summaryRow: { flexDirection: 'row', gap: Spacing.md, marginBottom: Spacing.sm },
   summaryItem: { flex: 1, backgroundColor: Colors.gray100, borderRadius: Radius.md, padding: 10, alignItems: 'center' },
   summaryLabel: { fontSize: Typography.xs, color: Colors.gray500, fontWeight: '600', letterSpacing: 0.5 },
-  summaryVal: { fontSize: Typography.base, fontWeight: '800', marginTop: 2 },
-  groupTitle: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black, marginBottom: 2 },
+  summaryVal: { fontSize: Typography.base, fontWeight: '600', marginTop: 2 },
+  groupTitle: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black, marginBottom: 2 },
   groupHint: { fontSize: Typography.xs, color: Colors.gray400, fontStyle: 'italic', marginBottom: Spacing.sm },
 });

@@ -272,7 +272,7 @@ function JoursDifficlesScreen({
         <View style={jds.recommendationList}>
           <Text style={jds.recommendationItem}>
             • Construire une réserve d'urgence de{' '}
-            <Text style={{ fontWeight: '800' }}>
+            <Text style={{ fontWeight: '600' }}>
               {formatMontant(
                 Math.max(...periodesDifficiles.map(p => p.montantNecessaire))
               )}
@@ -618,11 +618,11 @@ const styles = StyleSheet.create({
   closeBtnText: {
     fontSize: Typography.xl,
     color: Colors.white,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   headerTitle: {
     fontSize: Typography.lg,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.white,
     flex: 1,
     textAlign: 'center',
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
   },
   navBtnText: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.white,
   },
   navDots: {
@@ -705,7 +705,7 @@ const pfs = StyleSheet.create({
   },
   isfLabel: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.gray600,
     letterSpacing: 0.5,
     marginBottom: Spacing.sm,
@@ -723,12 +723,12 @@ const pfs = StyleSheet.create({
   },
   isfValue: {
     fontSize: 48,
-    fontWeight: '900',
+    fontWeight: '600',
     color: Colors.accent,
   },
   isfStatus: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     marginBottom: Spacing.sm,
   },
   isfHint: {
@@ -744,7 +744,7 @@ const pfs = StyleSheet.create({
   },
   cardTitle: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -772,7 +772,7 @@ const pfs = StyleSheet.create({
   },
   summaryValue: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   flowRow: {
     flexDirection: 'row',
@@ -791,13 +791,13 @@ const pfs = StyleSheet.create({
   flowLabel: {
     fontSize: Typography.xs,
     color: Colors.gray600,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: 1,
     marginBottom: 4,
   },
   flowAmount: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   flowDividerV: {
     width: 1,
@@ -822,7 +822,7 @@ const pfs = StyleSheet.create({
   },
   chargeAmount: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.danger,
   },
   moreText: {
@@ -844,7 +844,7 @@ const pfs = StyleSheet.create({
   },
   alertTitle: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.danger,
   },
   alertText: {
@@ -863,12 +863,12 @@ const pfs = StyleSheet.create({
 const jds = StyleSheet.create({
   cardTitle: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     marginBottom: Spacing.md,
   },
   emptyTitle: {
     fontSize: Typography.lg,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -891,7 +891,7 @@ const jds = StyleSheet.create({
   },
   summaryDate: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.danger,
     marginTop: 4,
   },
@@ -906,7 +906,7 @@ const jds = StyleSheet.create({
   },
   statValue: {
     fontSize: Typography.xl,
-    fontWeight: '900',
+    fontWeight: '600',
     color: Colors.danger,
   },
   statLabel: {
@@ -922,7 +922,7 @@ const jds = StyleSheet.create({
   },
   periodNumber: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.gray600,
   },
   periodDates: {
@@ -933,7 +933,7 @@ const jds = StyleSheet.create({
   },
   periodAmount: {
     fontSize: Typography.lg,
-    fontWeight: '900',
+    fontWeight: '600',
   },
   periodDetailRow: {
     flexDirection: 'row',
@@ -954,7 +954,7 @@ const jds = StyleSheet.create({
   },
   periodDetailValue: {
     fontSize: Typography.sm,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.black,
     marginTop: 4,
   },
@@ -970,7 +970,7 @@ const jds = StyleSheet.create({
   },
   adviceTitle: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.caution,
   },
   adviceText: {
@@ -997,7 +997,7 @@ const iss = StyleSheet.create({
   },
   gaugeLabel: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -1032,12 +1032,12 @@ const iss = StyleSheet.create({
   },
   gaugeValue: {
     fontSize: 42,
-    fontWeight: '900',
+    fontWeight: '600',
     marginBottom: 4,
   },
   gaugeStatus: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scaleLabels: {
     flexDirection: 'row',
@@ -1053,7 +1053,7 @@ const iss = StyleSheet.create({
   },
   cardTitle: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.md,
   },
@@ -1081,11 +1081,11 @@ const iss = StyleSheet.create({
   },
   detailValue: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
   },
   interpretationTitle: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.black,
     marginBottom: Spacing.sm,
   },
@@ -1112,7 +1112,7 @@ const iss = StyleSheet.create({
   },
   scaleItemLabel: {
     fontSize: Typography.sm,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   scaleItemRange: {
     fontSize: Typography.xs,

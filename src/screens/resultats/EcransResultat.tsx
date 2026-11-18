@@ -560,7 +560,7 @@ export function EcranRecap({
 const s = StyleSheet.create({
   contenu: { padding: Spacing.md, paddingBottom: 32, gap: Spacing.md },
   entete: { gap: 4, marginBottom: 4 },
-  surtitre: { fontSize: 9, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
+  surtitre: { fontSize: 12, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
   titre: { fontSize: 22, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.5 },
   sousTitre: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 18 },
 
@@ -575,19 +575,19 @@ const s = StyleSheet.create({
   },
   carteTitre: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink },
   carteTitreCentre: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink, textAlign: 'center' },
-  carteSousTitreCentre: { fontSize: 11, color: Colors.inkMuted, textAlign: 'center' },
+  carteSousTitreCentre: { fontSize: 12, color: Colors.inkMuted, textAlign: 'center' },
   sectionTitre: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.inkSoft },
 
   donutZone: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   donutCote: { flex: 1, alignItems: 'center', gap: 1 },
   point: { width: 8, height: 8, borderRadius: 4 },
   coteValeur: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink },
-  coteLabel: { fontSize: 10, color: Colors.inkMuted, textAlign: 'center' },
-  coteMontant: { fontSize: 10, color: Colors.inkSoft, textAlign: 'center' },
+  coteLabel: { fontSize: 12, color: Colors.inkMuted, textAlign: 'center' },
+  coteMontant: { fontSize: 12, color: Colors.inkSoft, textAlign: 'center' },
 
   bandeau: { borderRadius: Radius.md, borderWidth: 1, padding: Spacing.md, gap: 3, width: '100%' },
   bandeauTitre: { fontSize: Typography.sm, fontWeight: Weight.heavy },
-  bandeauTexte: { fontSize: Typography.xs, color: Colors.inkSoft, lineHeight: 17, flex: 1 },
+  bandeauTexte: { fontSize: Typography.xs, color: Colors.inkSoft, lineHeight: 18, flex: 1 },
 
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   ligneIcone: {
@@ -599,10 +599,10 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   ligneTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
-  ligneSousTitre: { fontSize: 10, color: Colors.inkMuted },
+  ligneSousTitre: { fontSize: 12, color: Colors.inkMuted },
   ligneValeur: { fontSize: Typography.sm, fontWeight: Weight.heavy },
 
-  grandChiffre: { fontSize: 40, fontWeight: '900', color: Colors.accent, letterSpacing: -1.5, marginTop: -6 },
+  grandChiffre: { fontSize: 40, fontWeight: '600', color: Colors.accent, letterSpacing: -1.5, marginTop: -6 },
   badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: Radius.full },
   badgeTexte: { fontSize: Typography.xs, fontWeight: Weight.heavy },
   centreTexte: { fontSize: Typography.sm, color: Colors.inkSoft, textAlign: 'center' },
@@ -611,11 +611,11 @@ const s = StyleSheet.create({
   trio: { flexDirection: 'row', alignItems: 'flex-start' },
   trioItem: { flex: 1, alignItems: 'center', gap: 2 },
   trioIcone: { fontSize: 16 },
-  trioLabel: { fontSize: 10, color: Colors.inkMuted },
+  trioLabel: { fontSize: 12, color: Colors.inkMuted },
   trioValeur: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink },
-  trioUnite: { fontSize: 9, color: Colors.inkMuted },
+  trioUnite: { fontSize: 12, color: Colors.inkMuted },
 
-  dateGeante: { fontSize: 26, fontWeight: '900', color: Colors.ink, marginTop: 4 },
+  dateGeante: { fontSize: 26, fontWeight: '600', color: Colors.ink, marginTop: 4 },
 
   boutonLigne: {
     borderRadius: Radius.lg,
@@ -630,14 +630,14 @@ const s = StyleSheet.create({
   periodeLigne: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   periodeBarre: { width: 4, height: 28, borderRadius: 2 },
   periodeDate: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
-  periodeLibelle: { fontSize: 10, color: Colors.inkMuted },
+  periodeLibelle: { fontSize: 12, color: Colors.inkMuted },
   periodeMontant: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.negative },
-  periodeSous: { fontSize: 9, color: Colors.inkMuted },
+  periodeSous: { fontSize: 12, color: Colors.inkMuted },
 
-  surtitreSombre: { fontSize: 9, letterSpacing: 1.4, fontWeight: Weight.heavy, color: 'rgba(255,255,255,0.55)' },
+  surtitreSombre: { fontSize: 12, letterSpacing: 1.4, fontWeight: Weight.heavy, color: 'rgba(255,255,255,0.55)' },
   recapChiffres: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  recapGrandTexte: { fontSize: 28, fontWeight: '900', color: Colors.white, letterSpacing: -1 },
-  recapSousTexte: { fontSize: 10, color: 'rgba(255,255,255,0.6)' },
+  recapGrandTexte: { fontSize: 28, fontWeight: '600', color: Colors.white, letterSpacing: -1 },
+  recapSousTexte: { fontSize: 12, color: 'rgba(255,255,255,0.6)' },
 
   actionEntete: { flexDirection: 'row', gap: 6, alignItems: 'baseline' },
   actionNumero: { fontSize: Typography.sm, fontWeight: Weight.heavy },
@@ -653,12 +653,12 @@ const s = StyleSheet.create({
   },
   actionCercleTexte: { fontSize: 15, fontWeight: Weight.heavy },
   statutPastille: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  statutTexte: { fontSize: 9, fontWeight: Weight.heavy, letterSpacing: 0.4 },
-  actionDescription: { fontSize: 11, color: Colors.inkSoft, marginTop: 4, lineHeight: 15 },
+  statutTexte: { fontSize: 12, fontWeight: Weight.heavy, letterSpacing: 0.4 },
+  actionDescription: { fontSize: 12, color: Colors.inkSoft, marginTop: 4, lineHeight: 18 },
   actionPied: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  actionLevier: { fontSize: 10, color: Colors.inkMuted, flex: 1 },
+  actionLevier: { fontSize: 12, color: Colors.inkMuted, flex: 1 },
   actionBouton: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: Radius.md },
-  actionBoutonTexte: { color: Colors.white, fontSize: 11, fontWeight: Weight.heavy },
+  actionBoutonTexte: { color: Colors.white, fontSize: 12, fontWeight: Weight.heavy },
 
   pied: { padding: Spacing.md, paddingTop: 0, paddingBottom: 20 },
   bouton: {

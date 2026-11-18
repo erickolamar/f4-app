@@ -89,8 +89,8 @@ const s = StyleSheet.create({
   },
   feuilleTitre: { fontSize: 15, fontWeight: Weight.heavy, color: Colors.ink, marginBottom: 6 },
   option: { paddingVertical: 12, borderTopWidth: 1, borderTopColor: Colors.hairline },
-  optionTitre: { fontSize: 13, fontWeight: Weight.strong, color: Colors.ink },
-  optionSous: { fontSize: 10.5, color: Colors.inkMuted, marginTop: 1 },
+  optionTitre: { fontSize: 14, fontWeight: Weight.strong, color: Colors.ink },
+  optionSous: { fontSize: 12, color: Colors.inkMuted, marginTop: 1 },
   fermer: { alignItems: 'center', paddingTop: 12 },
-  fermerTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
+  fermerTexte: { fontSize: 13, fontWeight: Weight.strong, color: Colors.inkSoft },
 });

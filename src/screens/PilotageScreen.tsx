@@ -552,7 +552,7 @@ export default function PilotageScreen() {
   return (
     <View style={s.racine}>
       <View style={s.barre}>
-        <Text style={s.barreTitre}>Pilotage</Text>
+        <Text style={s.barreTitre}>Rapports</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.onglets}>
           {ONGLETS.map((item) => (
             <TouchableOpacity
@@ -566,7 +566,7 @@ export default function PilotageScreen() {
         </ScrollView>
       </View>
 
-      {onglet === 'Ajustement' ? <AjustementScreen onRetour={() => setOnglet('Journal')} /> : null}
+      {onglet === 'Ajustement' ? <AjustementScreen integre onRetour={() => setOnglet('Journal')} /> : null}
       {onglet === 'Journal' ? <JournalPanneau /> : null}
       {onglet === 'Imprévus' ? <ImprevusPanneau /> : null}
       {onglet === 'Économies' ? <EconomiesPanneau /> : null}
@@ -598,7 +598,7 @@ const s = StyleSheet.create({
 
   contenu: { padding: Spacing.lg, paddingBottom: 40, gap: Spacing.md },
   entete: { gap: 6 },
-  surtitre: { fontSize: 10, letterSpacing: 1.6, fontWeight: Weight.heavy, color: Colors.accent },
+  surtitre: { fontSize: 12, letterSpacing: 1.6, fontWeight: Weight.heavy, color: Colors.accent },
   titre: { fontSize: 24, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.6 },
   sousTitre: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 19 },
 
@@ -612,11 +612,11 @@ const s = StyleSheet.create({
     ...Shadow.card,
   },
   carteTitre: { flex: 1, fontSize: Typography.base, fontWeight: Weight.strong, color: Colors.ink },
-  carteDate: { fontSize: 10, color: Colors.inkMuted },
+  carteDate: { fontSize: 12, color: Colors.inkMuted },
   ligneEntete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   icone: { fontSize: 15 },
   detail: { fontSize: Typography.sm, color: Colors.inkSoft },
-  commentaire: { fontSize: Typography.xs, color: Colors.inkMuted, lineHeight: 16 },
+  commentaire: { fontSize: Typography.xs, color: Colors.inkMuted, lineHeight: 18 },
 
   vide: {
     alignItems: 'center',
@@ -639,7 +639,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   duoItem: { flex: 1, alignItems: 'center', gap: 3 },
-  duoLabel: { fontSize: 9, letterSpacing: 1, fontWeight: Weight.heavy, color: 'rgba(255,255,255,0.55)' },
+  duoLabel: { fontSize: 12, letterSpacing: 1, fontWeight: Weight.heavy, color: 'rgba(255,255,255,0.55)' },
   duoValeur: { fontSize: Typography.lg, fontWeight: Weight.heavy, color: Colors.white },
   duoSep: { width: 1, height: 26, backgroundColor: 'rgba(255,255,255,0.14)' },
 
@@ -674,7 +674,7 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   lienBtn: { paddingVertical: 6 },
   lienTexte: { fontSize: Typography.sm, color: Colors.accent, fontWeight: Weight.strong },
-  badge: { fontSize: 10, color: Colors.positive, fontWeight: Weight.strong },
+  badge: { fontSize: 12, color: Colors.positive, fontWeight: Weight.strong },
 
   champ: {
     borderWidth: 1.5,

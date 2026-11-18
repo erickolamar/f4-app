@@ -1598,9 +1598,9 @@ function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
             )}
 
             <View style={[c.tableLigne, c.tableTotal]}>
-              <Text style={[c.tableNom, { width: LARGEUR_NOM, fontWeight: '800' }]}>TOTAL</Text>
+              <Text style={[c.tableNom, { width: LARGEUR_NOM, fontWeight: '600' }]}>TOTAL</Text>
               {totalParJour.map((total, index) => (
-                <Text key={index} style={[c.tableCellule, c.tableMontant, { fontWeight: '800' }]}>
+                <Text key={index} style={[c.tableCellule, c.tableMontant, { fontWeight: '600' }]}>
                   {Math.round(total).toLocaleString('fr-FR')}
                 </Text>
               ))}
@@ -1876,7 +1876,7 @@ const c = StyleSheet.create({
     borderColor: Colors.gray200,
   },
   boutonRetourTexte: { fontSize: 20, color: Colors.gray700, lineHeight: 22, marginTop: -2 },
-  barreCompteur: { fontSize: 10, fontWeight: '700', color: Colors.gray500, minWidth: 34, textAlign: 'right' },
+  barreCompteur: { fontSize: 12, fontWeight: '600', color: Colors.gray500, minWidth: 34, textAlign: 'right' },
   barrePiste: {
     flex: 1,
     flexDirection: 'row',
@@ -1890,7 +1890,7 @@ const c = StyleSheet.create({
   contenu: { padding: Spacing.md, paddingBottom: 40, gap: Spacing.md },
 
   entete: { gap: 6, marginBottom: Spacing.xs },
-  enteteSurtitre: { fontSize: 10, letterSpacing: 1.6, fontWeight: Weight.heavy, color: BLUE },
+  enteteSurtitre: { fontSize: 12, letterSpacing: 1.6, fontWeight: Weight.heavy, color: BLUE },
   enteteTitre: {
     fontSize: 25,
     fontWeight: Weight.heavy,
@@ -1921,9 +1921,9 @@ const c = StyleSheet.create({
   ligneGauche: { flex: 1, minWidth: 0 },
   ligneTitre: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   ligneSousTitre: { fontSize: Typography.xs, color: Colors.gray500, marginTop: 2 },
-  ligneMontant: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  ligneMontant: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   supprimer: { paddingHorizontal: 6, paddingVertical: 2 },
-  supprimerTexte: { color: Colors.gray400, fontSize: 14 },
+  supprimerTexte: { color: Colors.gray400, fontSize: 15 },
 
   apercu: {
     flexDirection: 'row',
@@ -1934,8 +1934,8 @@ const c = StyleSheet.create({
     ...Shadow.card,
   },
   apercuItem: { flex: 1, alignItems: 'center', gap: 2 },
-  apercuLabel: { fontSize: 9, letterSpacing: 1, fontWeight: '700', color: 'rgba(255,255,255,0.55)' },
-  apercuValeur: { fontSize: 17, fontWeight: '800', color: Colors.white },
+  apercuLabel: { fontSize: 12, letterSpacing: 1, fontWeight: '600', color: 'rgba(255,255,255,0.55)' },
+  apercuValeur: { fontSize: 17, fontWeight: '600', color: Colors.white },
   apercuSep: { width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.12)' },
 
   vide: {
@@ -1962,7 +1962,7 @@ const c = StyleSheet.create({
     color: Colors.black,
     backgroundColor: Colors.card,
   },
-  aide: { fontSize: Typography.xs, color: Colors.gray500, lineHeight: 17 },
+  aide: { fontSize: Typography.xs, color: Colors.gray500, lineHeight: 18 },
 
   introLigne: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 6 },
   introNum: {
@@ -1973,7 +1973,7 @@ const c = StyleSheet.create({
     color: Colors.accent,
     textAlign: 'center',
     lineHeight: 24,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: Weight.heavy,
     overflow: 'hidden',
   },
@@ -1990,7 +1990,7 @@ const c = StyleSheet.create({
   },
   composerChips: { flexDirection: 'row', gap: 8, paddingHorizontal: 2 },
   miniChip: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
-  miniCle: { fontSize: 9, fontWeight: Weight.heavy, color: Colors.inkMuted, letterSpacing: 0.4 },
+  miniCle: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.inkMuted, letterSpacing: 0.4 },
   miniVal: { fontSize: Typography.xs, fontWeight: Weight.strong, color: Colors.accent },
   composerLigne: {
     flexDirection: 'row',
@@ -2052,7 +2052,7 @@ const c = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.hairline,
   },
-  chipCle: { fontSize: 9, letterSpacing: 0.6, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  chipCle: { fontSize: 12, letterSpacing: 0.6, fontWeight: Weight.heavy, color: Colors.inkMuted },
   chipVal: { fontSize: Typography.xs, fontWeight: Weight.strong, color: Colors.ink },
 
   reglageFond: { flex: 1, backgroundColor: 'rgba(11,18,32,0.45)', justifyContent: 'flex-end' },
@@ -2113,8 +2113,8 @@ const c = StyleSheet.create({
     padding: Spacing.md,
   },
   tripletItem: { flex: 1, alignItems: 'center', gap: 2 },
-  tripletLabel: { fontSize: 9, letterSpacing: 1, fontWeight: '700', color: Colors.gray500 },
-  tripletValeur: { fontSize: 16, fontWeight: '800', color: Colors.black },
+  tripletLabel: { fontSize: 12, letterSpacing: 1, fontWeight: '600', color: Colors.gray500 },
+  tripletValeur: { fontSize: 16, fontWeight: '600', color: Colors.black },
 
   filtres: { flexDirection: 'row', gap: 6 },
   onglets: { flexDirection: 'row', gap: 6 },
@@ -2141,10 +2141,10 @@ const c = StyleSheet.create({
   filtreTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray600 },
   filtreTexteActif: { color: Colors.white },
 
-  sectionTitre: { fontSize: Typography.sm, fontWeight: '800', color: Colors.gray700, letterSpacing: 0.3 },
+  sectionTitre: { fontSize: Typography.sm, fontWeight: '600', color: Colors.gray700, letterSpacing: 0.3 },
   groupeEntete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  groupeNom: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
-  groupeMontant: { fontSize: Typography.sm, fontWeight: '800', color: Colors.black },
+  groupeNom: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
+  groupeMontant: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   sousLigne: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -2166,9 +2166,9 @@ const c = StyleSheet.create({
     gap: 2,
   },
   segmentActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.hairline },
-  segmentTexte: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
+  segmentTexte: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   segmentTexteActif: { color: Colors.white },
-  segmentNote: { fontSize: 10, color: Colors.gray500 },
+  segmentNote: { fontSize: 12, color: Colors.gray500 },
   puces: { flexDirection: 'row', gap: 8, marginBottom: Spacing.sm },
   puce: {
     paddingHorizontal: 16,
@@ -2197,16 +2197,16 @@ const c = StyleSheet.create({
     borderTopColor: Colors.white,
     marginBottom: Spacing.md,
   },
-  diagnosticTitre: { fontSize: 20, fontWeight: '800', color: Colors.white },
+  diagnosticTitre: { fontSize: 20, fontWeight: '600', color: Colors.white },
   diagnosticTexte: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)', textAlign: 'center' },
   diagnosticBarres: { flexDirection: 'row', gap: 8, height: 48, alignItems: 'flex-end', marginTop: Spacing.lg },
   diagnosticBarre: { width: 8, height: 44, borderRadius: 4, backgroundColor: Colors.card, opacity: 0.85 },
 
   resumeEntete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  resumeLabel: { fontSize: 9, letterSpacing: 1.1, fontWeight: '700', color: Colors.gray500, flex: 1 },
-  resumeBadge: { fontSize: Typography.xs, fontWeight: '800' },
-  resumeValeur: { fontSize: 34, fontWeight: '900', letterSpacing: -1, marginTop: 2 },
-  resumeLegende: { fontSize: Typography.xs, color: Colors.gray500, lineHeight: 16 },
+  resumeLabel: { fontSize: 12, letterSpacing: 1.1, fontWeight: '600', color: Colors.gray500, flex: 1 },
+  resumeBadge: { fontSize: Typography.xs, fontWeight: '600' },
+  resumeValeur: { fontSize: 34, fontWeight: '600', letterSpacing: -1, marginTop: 2 },
+  resumeLegende: { fontSize: Typography.xs, color: Colors.gray500, lineHeight: 18 },
   resumeDetail: {
     fontSize: Typography.sm,
     color: Colors.gray700,
@@ -2220,7 +2220,7 @@ const c = StyleSheet.create({
   recapLabel: { fontSize: Typography.sm, color: Colors.gray600, flex: 1 },
   recapEntete: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   recapDetail: { fontSize: Typography.sm, color: Colors.gray700, lineHeight: 19 },
-  recapValeur: { fontSize: 20, fontWeight: '800', color: Colors.black },
+  recapValeur: { fontSize: 20, fontWeight: '600', color: Colors.black },
   recapNote: { fontSize: Typography.xs, color: Colors.gray500 },
 
   objectifs: { flexDirection: 'row', gap: 6 },
@@ -2234,9 +2234,9 @@ const c = StyleSheet.create({
     gap: 2,
   },
   objectifActif: { borderColor: BLUE, backgroundColor: Colors.card },
-  objectifTexte: { fontSize: 11, fontWeight: '700', color: Colors.gray700 },
+  objectifTexte: { fontSize: 12, fontWeight: '600', color: Colors.gray700 },
   objectifTexteActif: { color: BLUE },
-  objectifNote: { fontSize: 15, fontWeight: '900', color: Colors.gray900 },
+  objectifNote: { fontSize: 15, fontWeight: '600', color: Colors.gray900 },
   objectifNoteActif: { color: BLUE },
 
   impact: {
@@ -2246,16 +2246,16 @@ const c = StyleSheet.create({
     gap: Spacing.sm,
     ...Shadow.card,
   },
-  impactTitre: { fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.7)', letterSpacing: 0.6 },
+  impactTitre: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.7)', letterSpacing: 0.6 },
   impactGrille: { gap: 8 },
   impactNote: { fontSize: Typography.xs, color: 'rgba(255,255,255,0.65)' },
 
   deltaItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  deltaLabel: { fontSize: 9, letterSpacing: 1, fontWeight: '700', color: 'rgba(255,255,255,0.55)', flex: 1 },
+  deltaLabel: { fontSize: 12, letterSpacing: 1, fontWeight: '600', color: 'rgba(255,255,255,0.55)', flex: 1 },
   deltaValeurs: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   deltaAvant: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)' },
   deltaFleche: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.4)' },
-  deltaApres: { fontSize: Typography.base, fontWeight: '800', color: Colors.white },
+  deltaApres: { fontSize: Typography.base, fontWeight: '600', color: Colors.white },
 
   ligneAjustable: {
     flexDirection: 'row',
@@ -2285,9 +2285,9 @@ const c = StyleSheet.create({
     borderBottomColor: Colors.gray100,
   },
   tableEntete: { backgroundColor: Colors.gray50 },
-  tableEnteteTexte: { fontSize: 9, fontWeight: '800', color: Colors.gray500, letterSpacing: 0.6 },
-  tableNom: { fontSize: 12, fontWeight: '600', color: Colors.black, paddingRight: 6 },
-  tableCellule: { width: LARGEUR_JOUR, textAlign: 'right', fontSize: 12 },
+  tableEnteteTexte: { fontSize: 12, fontWeight: '600', color: Colors.gray500, letterSpacing: 0.6 },
+  tableNom: { fontSize: 13, fontWeight: '600', color: Colors.black, paddingRight: 6 },
+  tableCellule: { width: LARGEUR_JOUR, textAlign: 'right', fontSize: 13 },
   tableMontant: { color: Colors.gray700 },
   tableEcart: {
     width: LARGEUR_ECART,
@@ -2297,11 +2297,11 @@ const c = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 4,
     textAlign: 'right',
-    fontSize: 12,
+    fontSize: 13,
     color: Colors.black,
   },
   tableTotal: { backgroundColor: Colors.gray50, borderBottomWidth: 0 },
-  tableVide: { fontSize: 12, color: Colors.gray500, paddingVertical: 8 },
+  tableVide: { fontSize: 13, color: Colors.gray500, paddingVertical: 8 },
 
   pastille: {
     paddingHorizontal: 8,
@@ -2310,7 +2310,7 @@ const c = StyleSheet.create({
     backgroundColor: Colors.gray100,
   },
   pastilleActive: { backgroundColor: Colors.positiveSoft },
-  pastilleTexte: { fontSize: 10, fontWeight: '700', color: Colors.gray600 },
+  pastilleTexte: { fontSize: 12, fontWeight: '600', color: Colors.gray600 },
   pastilleTexteActif: { color: Colors.positive },
 
   case: {
@@ -2323,7 +2323,7 @@ const c = StyleSheet.create({
     justifyContent: 'center',
   },
   caseActive: { backgroundColor: Colors.darkSoft, borderColor: BLUE },
-  caseCoche: { color: Colors.white, fontSize: 13, fontWeight: '900' },
+  caseCoche: { color: Colors.white, fontSize: 14, fontWeight: '600' },
 
   bienvenue: {
     flex: 1,
@@ -2342,8 +2342,8 @@ const c = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing.lg,
   },
-  bienvenueLogoNum: { color: Colors.dark, fontSize: 44, fontWeight: '900' },
-  bienvenueTitre: { fontSize: 26, fontWeight: '900', color: Colors.white, marginBottom: 8, textAlign: 'center' },
+  bienvenueLogoNum: { color: Colors.dark, fontSize: 44, fontWeight: '600' },
+  bienvenueTitre: { fontSize: 26, fontWeight: '600', color: Colors.white, marginBottom: 8, textAlign: 'center' },
   bienvenueTexte: {
     fontSize: Typography.base,
     color: 'rgba(255,255,255,0.7)',
@@ -2352,7 +2352,7 @@ const c = StyleSheet.create({
     maxWidth: 340,
     marginBottom: Spacing.xl,
   },
-  bienvenueNote: { fontSize: 10, color: 'rgba(255,255,255,0.45)', marginTop: Spacing.md, textAlign: 'center' },
+  bienvenueNote: { fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: Spacing.md, textAlign: 'center' },
 
   modal: {
     flex: 1,

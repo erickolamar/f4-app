@@ -283,7 +283,7 @@ function DatePickerField({
       )}
       {show && Platform.OS === 'ios' && (
         <TouchableOpacity style={dpf.iosConfirm} onPress={() => setShow(false)}>
-          <Text style={{ color: Colors.blue, fontWeight: '700' }}>Confirmer</Text>
+          <Text style={{ color: Colors.blue, fontWeight: '600' }}>Confirmer</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -379,7 +379,7 @@ function EcheancesEditor({
           <Text style={ech.rowDate}>{format(new Date(e.date), 'd MMM yyyy', { locale: fr })}</Text>
           <Text style={ech.rowMontant}>{formatMontant(e.montant)}</Text>
           <TouchableOpacity onPress={() => onRemove(e.id)}>
-            <Text style={{ fontSize: 14 }}>🗑️</Text>
+            <Text style={{ fontSize: 15 }}>🗑️</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -444,12 +444,12 @@ function TranchesEditor({ tranches, onChange }: { tranches: TrancheHebdo[]; onCh
           <Text style={ech.rowDate}>{t.jours}</Text>
           <Text style={ech.rowMontant}>{formatMontant(t.montant)}</Text>
           <TouchableOpacity onPress={() => remove(t.id)}>
-            <Text style={{ fontSize: 14 }}>🗑️</Text>
+            <Text style={{ fontSize: 15 }}>🗑️</Text>
           </TouchableOpacity>
         </View>
       ))}
       {chevauchement && (
-        <Text style={{ fontSize: 11, color: Colors.caution, marginBottom: 6 }}>
+        <Text style={{ fontSize: 12, color: Colors.caution, marginBottom: 6 }}>
           ⚠ Deux tranches couvrent les mêmes jours : leurs montants s'additionneraient.
         </Text>
       )}
@@ -503,7 +503,7 @@ function PeriodesExceptionEditor({
             <Text key={t.id} style={pex.cardLine}>{t.jours} : {formatMontant(t.montant)}</Text>
           ))}
           <TouchableOpacity onPress={() => onRemove(p.id)} style={{ marginTop: 4 }}>
-            <Text style={{ color: Colors.negative, fontSize: 12, fontWeight: '600' }}>Supprimer cette exception</Text>
+            <Text style={{ color: Colors.negative, fontSize: 13, fontWeight: '600' }}>Supprimer cette exception</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -545,7 +545,7 @@ function PeriodesExclusionEditor({
             {p.recurrentAnnuel ? ' (chaque année)' : ''}
           </Text>
           <TouchableOpacity onPress={() => onRemove(p.id)} style={{ marginTop: 4 }}>
-            <Text style={{ color: Colors.negative, fontSize: 12, fontWeight: '600' }}>Supprimer cette exclusion</Text>
+            <Text style={{ color: Colors.negative, fontSize: 13, fontWeight: '600' }}>Supprimer cette exclusion</Text>
           </TouchableOpacity>
         </View>
       ))}
@@ -1454,13 +1454,15 @@ function getChargeDate(c: Charge): string | undefined {
 export default function ConsultationScreen({
   onTerminer,
   parcours = false,
+  initialTab = 'SORTIES',
 }: {
   onTerminer: () => void;
   /** Mode parcours guidé : bandeau compact + deux phases (sorties puis entrées). */
   parcours?: boolean;
+  initialTab?: MainTab;
 }) {
   const store = useAppStore();
-  const [mainTab, setMainTab] = useState<MainTab>('SORTIES');
+  const [mainTab, setMainTab] = useState<MainTab>(initialTab);
   const [activeTab, setActiveTab] = useState<ActiveTab>('TOUTES');
   const [activeSheet, setActiveSheet] = useState<null | 'charge' | 'engagement' | 'besoin' | 'entree' | 'epargne_in' | 'epargne_out' | 'investissement'>(null);
   const [editItem, setEditItem] = useState<any>(null);
@@ -1966,17 +1968,17 @@ export default function ConsultationScreen({
                                 ]
                               )}
                             >
-                              <Text style={{ color: Colors.blue, fontWeight: '700', fontSize: 12 }}>✓ Encaisser le retour</Text>
+                              <Text style={{ color: Colors.blue, fontWeight: '600', fontSize: 13 }}>✓ Encaisser le retour</Text>
                             </TouchableOpacity>
                           )}
                           <TouchableOpacity onPress={() => openEdit('investissement', inv)}>
-                            <Text style={{ fontSize: 12, color: Colors.gray500 }}>✏️ Modifier</Text>
+                            <Text style={{ fontSize: 13, color: Colors.gray500 }}>✏️ Modifier</Text>
                           </TouchableOpacity>
                           <TouchableOpacity onPress={() => Alert.alert('Supprimer ?', inv.libelle, [
                             { text: 'Annuler' },
                             { text: 'Supprimer', onPress: () => store.deleteInvestissement(inv.id), style: 'destructive' },
                           ])}>
-                            <Text style={{ fontSize: 12, color: Colors.negative }}>🗑️ Supprimer</Text>
+                            <Text style={{ fontSize: 13, color: Colors.negative }}>🗑️ Supprimer</Text>
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -2115,10 +2117,10 @@ const s = StyleSheet.create({
     padding: Spacing.md,
     gap: 8,
   },
-  resumeTitre: { fontSize: 9, letterSpacing: 1.2, fontWeight: '800', color: Colors.inkMuted },
+  resumeTitre: { fontSize: 12, letterSpacing: 1.2, fontWeight: '600', color: Colors.inkMuted },
   resumeLigne: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   resumeLabel: { fontSize: Typography.xs, color: Colors.inkSoft },
-  resumeValeur: { fontSize: Typography.sm, fontWeight: '800', color: Colors.ink },
+  resumeValeur: { fontSize: Typography.sm, fontWeight: '600', color: Colors.ink },
 
   bandeau: {    flexDirection: 'row',
     alignItems: 'center',
@@ -2129,20 +2131,20 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.hairline,
   },
-  bandeauEtape: { fontSize: 9, letterSpacing: 1.2, fontWeight: '800', color: Colors.inkMuted },
-  bandeauMontant: { fontSize: Typography.lg, fontWeight: '800', color: Colors.ink, marginTop: 1 },
+  bandeauEtape: { fontSize: 12, letterSpacing: 1.2, fontWeight: '600', color: Colors.inkMuted },
+  bandeauMontant: { fontSize: Typography.lg, fontWeight: '600', color: Colors.ink, marginTop: 1 },
   bandeauAction: {
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: Radius.full,
     backgroundColor: Colors.accentSoft,
   },
-  bandeauActionTexte: { fontSize: Typography.sm, fontWeight: '800', color: Colors.accent },
+  bandeauActionTexte: { fontSize: Typography.sm, fontWeight: '600', color: Colors.accent },
   headerTop: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4,
   },
   headerTitle: {
-    fontSize: Typography['2xl'], fontWeight: '800', color: Colors.white, letterSpacing: -0.5,
+    fontSize: Typography['2xl'], fontWeight: '600', color: Colors.white, letterSpacing: -0.5,
   },
   headerSub: {
     fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)', marginTop: 4, lineHeight: 18,
@@ -2150,12 +2152,12 @@ const s = StyleSheet.create({
   terminerBtn: {
     backgroundColor: Colors.darkSoft, paddingHorizontal: 14, paddingVertical: 6, borderRadius: Radius.full,
   },
-  terminerText: { color: Colors.white, fontWeight: '700', fontSize: Typography.sm },
+  terminerText: { color: Colors.white, fontWeight: '600', fontSize: Typography.sm },
   tabAmountLabel: {
-    fontSize: Typography.xs, color: 'rgba(255,255,255,0.5)', textAlign: 'center', letterSpacing: 1.5, fontWeight: '700', marginTop: 12,
+    fontSize: Typography.xs, color: 'rgba(255,255,255,0.5)', textAlign: 'center', letterSpacing: 1.5, fontWeight: '600', marginTop: 12,
   },
   totalAmount: {
-    fontSize: 40, fontWeight: '900', color: Colors.white, textAlign: 'center', letterSpacing: -1, lineHeight: 46, marginTop: 2,
+    fontSize: 40, fontWeight: '600', color: Colors.white, textAlign: 'center', letterSpacing: -1, lineHeight: 46, marginTop: 2,
   },
   totalCurrency: {
     fontSize: Typography.base, color: 'rgba(255,255,255,0.6)', textAlign: 'center', marginBottom: 12, fontWeight: '600',
@@ -2175,7 +2177,7 @@ const s = StyleSheet.create({
     backgroundColor: Colors.card, borderBottomWidth: 3, borderBottomColor: Colors.blue,
   },
   mainTabText: {
-    fontSize: 12, fontWeight: '700', color: Colors.gray500, letterSpacing: 0.5,
+    fontSize: 13, fontWeight: '600', color: Colors.gray500, letterSpacing: 0.5,
   },
   mainTabTextActive: {
     color: Colors.blue,
@@ -2185,20 +2187,20 @@ const s = StyleSheet.create({
     flexGrow: 0, height: 44,
   },
   tabItem: { alignItems: 'center', justifyContent: 'center', height: 44, paddingHorizontal: 14, position: 'relative' },
-  tabText: { fontSize: 10, fontWeight: '600', color: Colors.gray400, letterSpacing: 0.3 },
-  tabTextActive: { color: Colors.blue, fontWeight: '700' },
+  tabText: { fontSize: 12, fontWeight: '600', color: Colors.gray400, letterSpacing: 0.3 },
+  tabTextActive: { color: Colors.blue, fontWeight: '600' },
   tabIndicator: {
     position: 'absolute', bottom: 0, left: '20%', right: '20%', height: 2, backgroundColor: Colors.darkSoft,
   },
   groupLabel: {
-    fontSize: 11, fontWeight: '700', color: Colors.gray400, marginTop: 16, marginBottom: 4, letterSpacing: 1,
+    fontSize: 12, fontWeight: '600', color: Colors.gray400, marginTop: 16, marginBottom: 4, letterSpacing: 1,
   },
   itemRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.gray100,
   },
   itemTitle: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   itemSub: { fontSize: Typography.xs, color: Colors.gray400, marginTop: 2 },
-  itemAmount: { fontSize: Typography.base, fontWeight: '700', color: Colors.black, marginRight: 12 },
+  itemAmount: { fontSize: Typography.base, fontWeight: '600', color: Colors.black, marginRight: 12 },
   itemActions: { flexDirection: 'row', gap: 8 },
   actionBtn: { padding: 4, backgroundColor: Colors.gray100, borderRadius: Radius.sm },
   emptyWrap: { alignItems: 'center', paddingVertical: 40 },
@@ -2207,7 +2209,7 @@ const s = StyleSheet.create({
   dateBadge: {
     alignSelf: 'flex-start', backgroundColor: Colors.gray100, paddingHorizontal: 6, paddingVertical: 2, borderRadius: Radius.sm, marginTop: 4,
   },
-  dateBadgeText: { fontSize: 10, color: Colors.gray500, fontWeight: '500' },
+  dateBadgeText: { fontSize: 12, color: Colors.gray500, fontWeight: '500' },
   fabWrap: { position: 'absolute', bottom: 24, right: 24, zIndex: 99 },
 });
 
@@ -2226,23 +2228,23 @@ const wpv = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: 4 },
   day: { alignItems: 'center', padding: 6, borderRadius: Radius.sm, backgroundColor: Colors.gray100, flex: 1, marginHorizontal: 2 },
   dayActive: { backgroundColor: Colors.card },
-  dayLabel: { fontSize: 10, color: Colors.gray400 },
-  dayLabelActive: { color: Colors.blue, fontWeight: '700' },
+  dayLabel: { fontSize: 12, color: Colors.gray400 },
+  dayLabelActive: { color: Colors.blue, fontWeight: '600' },
   dayNum: { fontSize: Typography.sm, color: Colors.gray500, marginTop: 2 },
-  dayNumActive: { color: Colors.blue, fontWeight: '700' },
+  dayNumActive: { color: Colors.blue, fontWeight: '600' },
 });
 
 const fh = StyleSheet.create({
   container: { alignItems: 'center', marginBottom: Spacing.md },
   emoji: { fontSize: 36, marginBottom: 4 },
-  title: { fontSize: Typography.lg, fontWeight: '700', color: Colors.black },
+  title: { fontSize: Typography.lg, fontWeight: '600', color: Colors.black },
   subtitle: { fontSize: Typography.xs, color: Colors.gray400, textAlign: 'center', marginTop: 2 },
 });
 
 const sf = StyleSheet.create({
   fieldLabel: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black, marginBottom: 6, marginTop: Spacing.sm },
   input: { backgroundColor: Colors.gray100, padding: 12, borderRadius: Radius.md, fontSize: Typography.base, color: Colors.black },
-  bigMontant: { fontSize: Typography.xl, fontWeight: '700' },
+  bigMontant: { fontSize: Typography.xl, fontWeight: '600' },
   catBtn: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: Colors.gray100, padding: 12, borderRadius: Radius.md },
   catBtnText: { fontSize: Typography.base },
   catList: { backgroundColor: Colors.gray50, borderRadius: Radius.md, marginTop: 4, padding: 4, borderWidth: 1, borderColor: Colors.gray200 },
@@ -2254,34 +2256,34 @@ const ech = StyleSheet.create({
   wrap: { marginTop: Spacing.sm, marginBottom: Spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.gray100, gap: 10 },
   rowDate: { flex: 1, fontSize: Typography.sm, color: Colors.black },
-  rowMontant: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  rowMontant: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   addRow: { marginTop: Spacing.sm },
   resume: { fontSize: Typography.xs, color: Colors.gray500, marginTop: 6, fontWeight: '600' },
 });
 
 const pex = StyleSheet.create({
   card: { backgroundColor: Colors.gray50, borderRadius: Radius.md, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: Colors.gray200 },
-  cardTitle: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  cardTitle: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   cardLine: { fontSize: Typography.xs, color: Colors.gray500, marginTop: 2 },
 });
 
 const advance = StyleSheet.create({
   toggleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Colors.card, padding: 12, borderRadius: Radius.md },
-  toggleText: { fontSize: Typography.sm, fontWeight: '700', color: Colors.blue },
-  toggleIcon: { color: Colors.blue, fontWeight: '700' },
+  toggleText: { fontSize: Typography.sm, fontWeight: '600', color: Colors.blue },
+  toggleIcon: { color: Colors.blue, fontWeight: '600' },
 });
 
 const imp = StyleSheet.create({
   box: { backgroundColor: Colors.card, borderRadius: Radius.md, padding: 10, marginBottom: Spacing.sm, borderWidth: 1, borderColor: Colors.cautionSoft },
-  title: { fontSize: 11, fontWeight: '700', color: Colors.caution, marginBottom: 2 },
+  title: { fontSize: 12, fontWeight: '600', color: Colors.caution, marginBottom: 2 },
   line: { fontSize: Typography.xs, color: Colors.caution },
-  diff: { fontSize: Typography.xs, fontWeight: '700', marginTop: 2 },
+  diff: { fontSize: Typography.xs, fontWeight: '600', marginTop: 2 },
 });
 
 const epa = StyleSheet.create({
   dashboard: { flexDirection: 'row', backgroundColor: Colors.gray50, borderRadius: Radius.md, padding: 14, marginBottom: Spacing.sm, justifyContent: 'space-around' },
   dashItem: { alignItems: 'center' },
-  dashVal: { fontSize: Typography.lg, fontWeight: '800', color: Colors.black },
+  dashVal: { fontSize: Typography.lg, fontWeight: '600', color: Colors.black },
   dashLabel: { fontSize: Typography.xs, color: Colors.gray400, marginTop: 2 },
 });
 
@@ -2310,7 +2312,7 @@ const qa = StyleSheet.create({
     width: 30, height: 30, borderRadius: 15,
     alignItems: 'center', justifyContent: 'center',
   },
-  addBtnText: { color: Colors.white, fontSize: 16, fontWeight: '800', lineHeight: 18 },
+  addBtnText: { color: Colors.white, fontSize: 16, fontWeight: '600', lineHeight: 18 },
 });
 
 // ---- Wizard styles ----
@@ -2335,10 +2337,10 @@ const wiz = StyleSheet.create({
   dotDone: {
     backgroundColor: Colors.accentSoft, borderColor: Colors.blue,
   },
-  dotText: { fontSize: 11, fontWeight: '700', color: Colors.gray400 },
+  dotText: { fontSize: 12, fontWeight: '600', color: Colors.gray400 },
   dotTextActive: { color: Colors.blue },
   dotLabel: {
-    fontSize: 9, color: Colors.gray400, marginTop: 4, textAlign: 'center', fontWeight: '600',
+    fontSize: 12, color: Colors.gray400, marginTop: 4, textAlign: 'center', fontWeight: '600',
   },
   dotLabelActive: { color: Colors.blue },
   connector: {
@@ -2367,7 +2369,7 @@ const wiz = StyleSheet.create({
   },
   backBtnText: {
     fontSize: Typography.base,
-    fontWeight: '700',
+    fontWeight: '600',
     color: Colors.gray500,
   },
 
@@ -2406,7 +2408,7 @@ const wiz = StyleSheet.create({
   },
   nextBtnText: {
     fontSize: Typography.base,
-    fontWeight: '800',
+    fontWeight: '600',
     color: Colors.white,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
@@ -2416,23 +2418,23 @@ const wiz = StyleSheet.create({
   },
   nextBtnIcon: {
     fontSize: Typography.lg,
-    fontWeight: '900',
+    fontWeight: '600',
     color: Colors.white,
   },
 
   recapHeaderWrap: { alignItems: 'center', marginBottom: Spacing.md },
   recapHeaderEmoji: { fontSize: 36, marginBottom: 4 },
-  recapHeaderMontant: { fontSize: 32, fontWeight: '900', color: Colors.black, letterSpacing: -0.5 },
+  recapHeaderMontant: { fontSize: 32, fontWeight: '600', color: Colors.black, letterSpacing: -0.5 },
   recapHeaderSub: { fontSize: Typography.sm, color: Colors.gray400, marginTop: 2, textAlign: 'center' },
   recapBanner: {
     backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.positiveSoft,
     borderRadius: Radius.full, paddingHorizontal: 12, paddingVertical: 6, marginTop: 10,
   },
-  recapBannerText: { fontSize: 11, fontWeight: '700', color: Colors.positive },
+  recapBannerText: { fontSize: 12, fontWeight: '600', color: Colors.positive },
 
   recapSection: { marginBottom: Spacing.sm },
   recapSectionTitle: {
-    fontSize: 11, fontWeight: '700', color: Colors.gray400, letterSpacing: 1, marginBottom: 6, marginLeft: 2,
+    fontSize: 12, fontWeight: '600', color: Colors.gray400, letterSpacing: 1, marginBottom: 6, marginLeft: 2,
   },
   recapCard: {
     backgroundColor: Colors.gray50, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.gray200,
@@ -2444,6 +2446,6 @@ const wiz = StyleSheet.create({
   },
   recapLabel: { fontSize: Typography.sm, color: Colors.gray500, flexShrink: 1, marginRight: 8 },
   recapValue: { fontSize: Typography.sm, color: Colors.black, fontWeight: '600', textAlign: 'right' },
-  recapValueHighlight: { fontSize: Typography.base, fontWeight: '800', color: Colors.blue },
-  recapSub: { fontSize: 10, color: Colors.gray400, marginTop: 1 },
+  recapValueHighlight: { fontSize: Typography.base, fontWeight: '600', color: Colors.blue },
+  recapSub: { fontSize: 12, color: Colors.gray400, marginTop: 1 },
 });

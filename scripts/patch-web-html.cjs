@@ -108,8 +108,12 @@ for (const name of visualFiles) {
  const target = name.replace('vendor/','');
  fs.copyFileSync(path.join(__dirname,'../src/jyo',name),path.join(distDir,'jyo',target));
 }
+// Put the original JYO cascade in a layer: native F4 control classes must
+// retain their own backgrounds, layout and spacing, even on semantic buttons.
 html = html.replace(/<link[^>]*data-f4-jyo[^>]*>/g, '');
-html = html.replace('</head>', visualFiles.map(name=>'<link data-f4-jyo rel="stylesheet" href="/jyo/'+name.replace('vendor/','')+'">').join('\n')+'\n</head>');
+html = html.replace(/<style data-f4-jyo>[\s\S]*?<\/style>/g, '');
+const foundation = '<style data-f4-jyo>@layer jyo;' + visualFiles.filter(name=>name.startsWith('vendor/')).map(name=>'@import url("/jyo/'+name.replace('vendor/','')+'") layer(jyo);').join('') + '</style>';
+html = html.replace('</head>', foundation+'<link data-f4-jyo rel="stylesheet" href="/jyo/f4.css">\n</head>');
 html = html.replace(/<title>[^<]*<\/title>/, '<title>F4 — Dessinons le futur de vos finances.</title>');
 html = html.replace(/<html([^>]*)>/, '<html lang="fr">');
 html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">');

@@ -256,7 +256,7 @@ const s = StyleSheet.create({
   contenu: { flex: 1, padding: Spacing.md, gap: Spacing.sm },
   contenuLarge: { maxWidth: 900, width: '100%', alignSelf: 'center' },
   entete: { gap: 2 },
-  surtitre: { fontSize: 9, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
+  surtitre: { fontSize: 12, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
   titre: { fontSize: 22, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.5 },
 
   segments: { flexDirection: 'row', gap: 6, marginBottom: 4 },
@@ -269,7 +269,7 @@ const s = StyleSheet.create({
     borderColor: Colors.hairline,
   },
   segmentActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
-  segmentTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
+  segmentTexte: { fontSize: 13, fontWeight: Weight.strong, color: Colors.inkSoft },
   segmentTexteActif: { color: Colors.white },
 
   carte: {
@@ -292,24 +292,24 @@ const s = StyleSheet.create({
     ...Shadow.card,
   },
   duo: { flexDirection: 'row', gap: 10 },
-  carteTitre: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  grandChiffre: { fontSize: Typography.lg, fontWeight: '900', color: Colors.ink, letterSpacing: -0.4 },
+  carteTitre: { fontSize: 12, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  grandChiffre: { fontSize: Typography.lg, fontWeight: '600', color: Colors.ink, letterSpacing: -0.4 },
 
   legende: { flexDirection: 'row', gap: 14, justifyContent: 'center', marginTop: 2 },
   legendeItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendeTrait: { width: 14, height: 3, borderRadius: 2 },
-  legendeTexte: { fontSize: 9, color: Colors.inkMuted },
+  legendeTexte: { fontSize: 12, color: Colors.inkMuted },
 
   ligne: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
   ligneLabel: { fontSize: Typography.xs, color: Colors.inkSoft },
   ligneValeur: { fontSize: Typography.xs, fontWeight: Weight.heavy, color: Colors.ink },
 
   voirPlus: { alignItems: 'center', paddingVertical: 6 },
-  voirPlusTexte: { fontSize: 11.5, fontWeight: Weight.strong, color: Colors.accent },
+  voirPlusTexte: { fontSize: 12.5, fontWeight: Weight.strong, color: Colors.accent },
   vide: { fontSize: Typography.xs, color: Colors.inkMuted },
 
   decision: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   decisionLibelle: { fontSize: Typography.xs, color: Colors.ink },
-  decisionDate: { fontSize: 9, color: Colors.inkMuted },
-  decisionType: { fontSize: 9, color: Colors.inkMuted, textTransform: 'uppercase' },
+  decisionDate: { fontSize: 12, color: Colors.inkMuted },
+  decisionType: { fontSize: 12, color: Colors.inkMuted, textTransform: 'uppercase' },
 });

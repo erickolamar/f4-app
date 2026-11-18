@@ -239,7 +239,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
+  fermerTexte: { fontSize: 14, fontWeight: Weight.heavy, color: Colors.inkSoft },
   intro: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 19 },
 
   pastilles: { flexDirection: 'row', gap: 6 },
@@ -253,7 +253,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
   },
   pastilleActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.accent },
-  pastilleTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
+  pastilleTexte: { fontSize: 13, fontWeight: Weight.strong, color: Colors.inkSoft },
   pastilleTexteActif: { color: Colors.white },
 
   comparaison: {
@@ -267,13 +267,13 @@ const s = StyleSheet.create({
     padding: Spacing.md,
   },
   colonne: { flex: 1, alignItems: 'center', gap: 2 },
-  colonneTitre: { fontSize: 9, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  colonneValeur: { fontSize: Typography.base, fontWeight: '900', color: Colors.ink },
-  colonneSous: { fontSize: 10, color: Colors.inkMuted, textAlign: 'center' },
+  colonneTitre: { fontSize: 12, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  colonneValeur: { fontSize: Typography.base, fontWeight: '600', color: Colors.ink },
+  colonneSous: { fontSize: 12, color: Colors.inkMuted, textAlign: 'center' },
   fleche: { fontSize: 16, color: Colors.inkMuted },
 
   resultat: { backgroundColor: Colors.accentSoft, borderRadius: Radius.md, padding: Spacing.md },
-  resultatTexte: { fontSize: Typography.xs, color: Colors.accent, fontWeight: Weight.strong, lineHeight: 17 },
+  resultatTexte: { fontSize: Typography.xs, color: Colors.accent, fontWeight: Weight.strong, lineHeight: 18 },
 
   principal: {
     backgroundColor: Colors.darkSoft,

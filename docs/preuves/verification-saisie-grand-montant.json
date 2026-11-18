@@ -1,0 +1,16 @@
+{
+  "pass": true,
+  "viewport": {
+    "width": 320,
+    "height": 700
+  },
+  "saisie": "9 999 999,99",
+  "scrollWidth": 215,
+  "clientWidth": 215,
+  "box": {
+    "x": 52.703125,
+    "width": 214.578125
+  },
+  "fixture": "Données de recette isolées ; aucune mutation financière effectuée.",
+  "verifiedAt": "2026-11-18T04:17:53.790Z"
+}

@@ -37,13 +37,13 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
       disabled={disabled || loading}
       activeOpacity={0.8}
       style={[{
-        backgroundColor: bg, borderRadius: Radius.md, alignItems: 'center',
+        backgroundColor: bg, borderRadius: Radius.md, alignItems: 'center', minHeight: 44, justifyContent: 'center',
         borderWidth: 1, borderColor, opacity: disabled ? 0.5 : 1,
       }, pad, style]}
     >
       {loading
         ? <ActivityIndicator color={color} size="small" />
-        : <Text style={{ color, fontSize, fontWeight: '700', letterSpacing: 0.3 }}>{label}</Text>}
+        : <Text style={{ color, fontSize, fontWeight: '600', letterSpacing: 0.3 }}>{label}</Text>}
     </TouchableOpacity>
   );
 }
@@ -129,9 +129,9 @@ export function BottomSheet({ visible, onClose, title, children, fullScreen }: {
 }
 
 // ---- ISF Indicator ----
-export function ISFIndicator({ isf }: { isf: number }) {
-  const color = isf >= 20 ? Colors.success : isf >= 0 ? Colors.warning : Colors.danger;
-  const label = isf >= 20 ? 'BON' : isf >= 0 ? 'FAIBLE' : 'INSUFFISANT';
+export function ISFIndicator({ isf, aCompleter = false }: { isf: number; aCompleter?: boolean }) {
+  const color = aCompleter ? Colors.inkSoft : isf >= 20 ? Colors.success : isf >= 0 ? Colors.warning : Colors.danger;
+  const label = aCompleter ? 'À compléter' : isf >= 20 ? 'Bon' : isf >= 0 ? 'Faible' : 'Insuffisant';
   return (
     <View style={[s.isfBox, { borderColor: color }]}>
       <Text style={[s.isfValue, { color }]}>{isf.toFixed(1)}%</Text>
@@ -221,10 +221,10 @@ const s = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', marginBottom: Spacing.sm, marginTop: Spacing.md,
   },
-  sectionTitle: { fontSize: Typography.base, fontWeight: '700', color: Colors.black, letterSpacing: -0.3 },
+  sectionTitle: { fontSize: Typography.base, fontWeight: '600', color: Colors.black, letterSpacing: -0.3 },
   sectionAction: { fontSize: Typography.sm, color: Colors.blue, fontWeight: '600' },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.full },
-  badgeText: { fontSize: Typography.xs, fontWeight: '700', letterSpacing: 0.3 },
+  badgeText: { fontSize: Typography.xs, fontWeight: '600', letterSpacing: 0.3 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
     backgroundColor: Colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24,
@@ -241,17 +241,17 @@ const s = StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', marginBottom: Spacing.md,
   },
-  sheetTitle: { fontSize: Typography.lg, fontWeight: '800', color: Colors.black },
+  sheetTitle: { fontSize: Typography.lg, fontWeight: '600', color: Colors.black },
   closeBtn: {
-    width: 30, height: 30, alignItems: 'center', justifyContent: 'center',
+    width: 44, height: 44, alignItems: 'center', justifyContent: 'center',
     backgroundColor: Colors.gray100, borderRadius: 15,
   },
   closeBtnText: { fontSize: Typography.sm, color: Colors.gray600 },
   isfBox: {
-    alignItems: 'center', borderWidth: 2, borderRadius: Radius.lg,
+    alignItems: 'center', borderWidth: 0, backgroundColor: Colors.darkSoft, borderRadius: Radius.lg,
     padding: Spacing.md, marginVertical: Spacing.sm,
   },
-  isfValue: { fontSize: Typography['3xl'], fontWeight: '800', letterSpacing: -1 },
+  isfValue: { fontSize: Typography['3xl'], fontWeight: '600', letterSpacing: -1 },
   isfLabel: { fontSize: Typography.sm, fontWeight: '600', marginTop: 4, letterSpacing: 1 },
   emptyState: { alignItems: 'center', paddingVertical: Spacing['2xl'] },
   emptyIcon: { fontSize: 40, marginBottom: Spacing.sm },
@@ -274,7 +274,7 @@ const s = StyleSheet.create({
   radioCircleActive: { borderColor: Colors.blue },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.darkSoft },
   toggleText: { fontSize: Typography.base, color: Colors.gray600, fontWeight: '500' },
-  toggleTextActive: { color: Colors.black, fontWeight: '700' },
+  toggleTextActive: { color: Colors.black, fontWeight: '600' },
   // FAB
   fab: {
     width: 56, height: 56, borderRadius: 28,

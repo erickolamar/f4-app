@@ -145,7 +145,7 @@ const s = StyleSheet.create({
   contenu: { padding: Spacing.md, gap: Spacing.md, paddingBottom: 32 },
   contenuLarge: { maxWidth: 760, width: '100%', alignSelf: 'center' },
   entete: { gap: 2 },
-  surtitre: { fontSize: 9, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
+  surtitre: { fontSize: 12, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
   titre: { fontSize: 22, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.5 },
 
   carte: {
@@ -157,9 +157,9 @@ const s = StyleSheet.create({
     gap: 8,
     ...Shadow.card,
   },
-  carteTitre: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  aide: { fontSize: 11, color: Colors.inkMuted, lineHeight: 16 },
-  label: { fontSize: 10, fontWeight: Weight.strong, color: Colors.inkSoft, marginTop: 2 },
+  carteTitre: { fontSize: 12, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  aide: { fontSize: 12, color: Colors.inkMuted, lineHeight: 18 },
+  label: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft, marginTop: 2 },
   champ: {
     borderWidth: 1,
     borderColor: Colors.hairline,
@@ -190,7 +190,7 @@ const s = StyleSheet.create({
   radioActif: { borderColor: Colors.accent },
   radioPoint: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.darkSoft },
   choixTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
-  choixSous: { fontSize: 10, color: Colors.inkMuted, lineHeight: 14 },
+  choixSous: { fontSize: 12, color: Colors.inkMuted, lineHeight: 18 },
 
   boutonSecondaire: {
     marginTop: 4,
@@ -199,5 +199,5 @@ const s = StyleSheet.create({
     backgroundColor: Colors.accentSoft,
     alignItems: 'center',
   },
-  boutonSecondaireTexte: { fontSize: 11.5, fontWeight: Weight.heavy, color: Colors.accent },
+  boutonSecondaireTexte: { fontSize: 12.5, fontWeight: Weight.heavy, color: Colors.accent },
 });

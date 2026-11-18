@@ -124,7 +124,7 @@ function TabBar({ active, onChange, onSuiviPress }: {
       {PHASES.map((p) => {
         const isActive = active === p.key;
         const isCenter = p.key === 'suivi';
-        
+
         return (
           <TouchableOpacity
             key={p.key}
@@ -147,9 +147,12 @@ function TabBar({ active, onChange, onSuiviPress }: {
           >
             {isCenter ? (
               // Suivi avec icône "+" au centre (fond bleu)
+              <>
               <View style={tb.centerIconContainer}>
                 {getIcon(p.key, isActive)}
               </View>
+              <Text style={tb.label}>Saisir</Text>
+              </>
             ) : (
               // Autres onglets avec icône et label
               <>
@@ -178,6 +181,8 @@ function AppContent() {
   const store = useAppStore();
   const [appState, setAppState] = useState<AppState>('splash');
   const [phase, setPhase] = useState<Phase>('home');
+  const [declarationInitiale, setDeclarationInitiale] = useState<'SORTIES' | 'ENTREES'>('SORTIES');
+  const ouvrirEntrees = () => { setShowSuiviFullScreen(false); setDeclarationInitiale('ENTREES'); setPhase('declaration'); };
   const [showSuiviFullScreen, setShowSuiviFullScreen] = useState(false);
   const insets = useSafeAreaInsets();
   const bp = useBreakpoint();
@@ -211,6 +216,8 @@ function AppContent() {
         return (
           <HomeScreen
             onGoConsultation={() => setPhase('consultation')}
+            onGoDeclaration={() => { setDeclarationInitiale('SORTIES'); setPhase('declaration'); }}
+            onGoAjustement={() => setPhase('ajustement')}
             onGoAnalyse={() => setPhase('analyse')}
             onGoSuivi={() => setPhase('suivi')}
             onGoReglages={() => setPhase('reglages')}
@@ -221,14 +228,14 @@ function AppContent() {
         return <PlanScreen onGerer={() => setPhase('declaration')} />;
       case 'declaration':
         // La déclaration des charges et revenus vit dans les réglages.
-        return <ConsultationScreen onTerminer={() => setPhase('consultation')} />;
+        return <ConsultationScreen key={declarationInitiale} initialTab={declarationInitiale} onTerminer={() => setPhase('consultation')} />;
       case 'analyse':
         return <PrevoirScreen />;
       case 'ajustement':
         return <PilotageScreen />;
       case 'suivi':
         // Suivi = Validation des dépenses (mais on utilise le mode plein écran)
-        return <SuiviScreen onRetour={handleSuiviClose} />;
+        return <SuiviScreen onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />;
       case 'reglages':
         return (
           <ReglagesScreen
@@ -291,7 +298,7 @@ function AppContent() {
       {/* Suivi en plein écran (couvre tout, y compris la bottom bar) */}
       {showSuiviFullScreen && (
         <View style={styles.suiviFullScreen}>
-          <SuiviScreen onRetour={handleSuiviClose} />
+          <SuiviScreen onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />
         </View>
       )}
     </View>
@@ -339,7 +346,7 @@ function Sidebar({
                   style={[
                     sb.label,
                     actif && sb.labelActif,
-                    estAjout && { color: Colors.white, fontWeight: '700' },
+                    estAjout && { color: Colors.white, fontWeight: '600' },
                   ]}
                 >
                   {estAjout ? 'Saisir' : item.label}
@@ -364,7 +371,7 @@ const sb = StyleSheet.create({
   },
   marque: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '600',
     color: Colors.ink,
     letterSpacing: -0.5,
     paddingLeft: 6,
@@ -380,8 +387,8 @@ const sb = StyleSheet.create({
   },
   itemActif: { backgroundColor: Colors.accentSoft },
   itemAjout: { backgroundColor: Colors.darkSoft, marginBottom: 6 },
-  label: { fontSize: 13, fontWeight: '600', color: Colors.inkSoft },
-  labelActif: { color: Colors.accent, fontWeight: '800' },
+  label: { fontSize: 14, fontWeight: '600', color: Colors.inkSoft },
+  labelActif: { color: Colors.accent, fontWeight: '600' },
 });
 
 // ─── App ─────────────────────────────────────────────────────────────────────
@@ -417,7 +424,7 @@ const sp = StyleSheet.create({
   },
   ringGap: {},
   logoNum: {
-    fontSize: 80, fontWeight: '900', color: Colors.success,
+    fontSize: 80, fontWeight: '600', color: Colors.success,
     letterSpacing: -4, lineHeight: 90, fontStyle: 'italic',
   },
   tagline: {
@@ -444,8 +451,8 @@ const s = StyleSheet.create({
     width: 32, height: 32, backgroundColor: Colors.darkSoft,
     borderRadius: 8, alignItems: 'center', justifyContent: 'center',
   },
-  logoText: { color: Colors.white, fontSize: Typography.sm, fontWeight: '900' },
-  appName: { fontSize: Typography.lg, fontWeight: '800', color: Colors.black, letterSpacing: -0.5 },
+  logoText: { color: Colors.white, fontSize: Typography.sm, fontWeight: '600' },
+  appName: { fontSize: Typography.lg, fontWeight: '600', color: Colors.black, letterSpacing: -0.5 },
   tagline: { fontSize: Typography.xs, color: Colors.gray400, flex: 1, textAlign: 'right' },
 });
 
@@ -484,12 +491,12 @@ const tb = StyleSheet.create({
   centerIconContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -8,
+    marginTop: 0,
   },
   centerIconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 38,
+    height: 38,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -497,7 +504,7 @@ const tb = StyleSheet.create({
     backgroundColor: Colors.blue,
     shadowColor: Colors.blue,
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 8,
   },
@@ -508,14 +515,14 @@ const tb = StyleSheet.create({
   },
   // Labels
   label: {
-    fontSize: 10,
+    fontSize: 12,
     color: Colors.gray400,
     fontWeight: '500',
     textAlign: 'center',
   },
   labelActive: {
     color: Colors.blue,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });
 

@@ -131,7 +131,7 @@ const s = StyleSheet.create({
   racine: { flex: 1, backgroundColor: Colors.canvas },
   contenu: { padding: Spacing.md, gap: Spacing.sm, paddingBottom: 32 },
   contenuLarge: { maxWidth: 760, width: '100%', alignSelf: 'center' },
-  surtitre: { fontSize: 9, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
+  surtitre: { fontSize: 12, letterSpacing: 1.5, fontWeight: Weight.heavy, color: Colors.accent },
   titre: { fontSize: 24, fontWeight: Weight.heavy, color: Colors.ink, letterSpacing: -0.6 },
 
   reprendre: {
@@ -145,7 +145,7 @@ const s = StyleSheet.create({
     ...Shadow.card,
   },
   reprendreTitre: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.white },
-  reprendreSous: { fontSize: 10, color: 'rgba(255,255,255,0.65)', marginTop: 1 },
+  reprendreSous: { fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 1 },
 
   entree: {
     flexDirection: 'row',
@@ -166,6 +166,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   entreeTitre: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink },
-  entreeSous: { fontSize: 10, color: Colors.inkMuted, marginTop: 1 },
+  entreeSous: { fontSize: 12, color: Colors.inkMuted, marginTop: 1 },
   entreeValeur: { fontSize: Typography.xs, fontWeight: Weight.heavy, color: Colors.inkSoft },
 });

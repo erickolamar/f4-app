@@ -220,7 +220,7 @@ const s = StyleSheet.create({
   },
   pastilles: { flexDirection: 'row', gap: 12, paddingHorizontal: 2 },
   pastille: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
-  pastilleCle: { fontSize: 9, fontWeight: Weight.heavy, color: Colors.inkMuted, letterSpacing: 0.4 },
+  pastilleCle: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.inkMuted, letterSpacing: 0.4 },
   pastilleVal: { fontSize: Typography.xs, fontWeight: Weight.strong, color: Colors.accent },
 
   ligne: {

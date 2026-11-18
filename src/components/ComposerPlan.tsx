@@ -187,11 +187,11 @@ const s = StyleSheet.create({
     borderColor: Colors.hairline,
   },
   modeActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
-  modeTexte: { fontSize: 11, fontWeight: Weight.strong, color: Colors.inkSoft },
+  modeTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
   modeTexteActif: { color: Colors.white },
-  confirmation: { flex: 1, fontSize: 10, color: Colors.positive, textAlign: 'right' },
+  confirmation: { flex: 1, fontSize: 12, color: Colors.positive, textAlign: 'right' },
   reduire: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  reduireTexte: { fontSize: 14, color: Colors.inkMuted },
+  reduireTexte: { fontSize: 15, color: Colors.inkMuted },
   replie: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -202,7 +202,7 @@ const s = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.hairline,
   },
-  repliePlus: { fontSize: 18, fontWeight: '800', color: Colors.accent },
+  repliePlus: { fontSize: 18, fontWeight: '600', color: Colors.accent },
   replieTexte: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.accent },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dateChip: {
@@ -214,8 +214,8 @@ const s = StyleSheet.create({
     borderRadius: Radius.full,
     backgroundColor: Colors.accentSoft,
   },
-  dateChipCle: { fontSize: 9, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  dateChipVal: { fontSize: 10.5, fontWeight: Weight.heavy, color: Colors.accent },
+  dateChipCle: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  dateChipVal: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.accent },
   dateOptions: { flexDirection: 'row', gap: 5 },
   dateOption: {
     paddingHorizontal: 8,
@@ -225,7 +225,7 @@ const s = StyleSheet.create({
     borderColor: Colors.hairline,
     backgroundColor: Colors.canvas,
   },
-  dateOptionTexte: { fontSize: 10, fontWeight: Weight.strong, color: Colors.inkSoft },
+  dateOptionTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
 
   ligne: {
     flexDirection: 'row',

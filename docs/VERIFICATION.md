@@ -1,53 +1,53 @@
-# Vérifications de la version F4 / JYO
+# Vérifications F4 / JYO — direction Accompagné
 
-## Résultat
-- TypeScript : aucune erreur sur les sources finales.
+Version du 18 novembre 2026, branche design/ux-accompagne.
+
+## Résultat local
+
+- TypeScript : aucune erreur sur les sources finales. Diff Git sans erreur d’espacement.
 - Recette financière fournie : **41 scénarios réussis, 0 échec**.
-- Intégrité : **9 fichiers financiers inchangés octet pour octet**, y compris le store, la projection, les règles de charges, les rapports et le suivi.
-- Provenance : **7 sources JYO originales inchangées** ; source JYO et archive F4 d’origine toujours identiques à leurs empreintes initiales.
-- Export Expo web : réussi. Bundle : index-63e0c0b469db40c4cd730c7c6ad782cf.js ; 2679752 octets ; SHA-256 63e0c0b469db40c4cd730c7c6ad782cf3980381d9737fe70f87d0e086711a04e.
-- Assemblage HTML/CSS et manifeste : validés par scripts/verify-migration.cjs.
-- **15 contrôles navigateur de la migration initiale réussis** ; aucune erreur JavaScript détectée dans ces sessions de recette.
+- Intégrité : **9 fichiers financiers inchangés octet pour octet** ; **7 sources JYO originales inchangées**. Clé de stockage miniF4-storage-v2 conservée.
+- Export Expo web réussi, puis assemblage JYO, chargement ES module et chemins publics des 19 polices vérifiés.
+- Bundle : /_expo/static/js/web/index-29e4a2772dfab0249fa14c402931a835.js ; 2684604 octets ; SHA-256 29e4a2772dfab0249fa14c402931a8351f49e342dea626ef6404d2d49443b407.
+- **20 contrôles navigateur ciblés réussis** : 8 Accompagné, 8 Plan, 3 écritures/annulation/persistance, 1 grand montant. Aucune exception JavaScript dans les sessions de recette.
 
-## Parcours réellement testés dans Edge isolé
-1. Bienvenue → accès au cockpit Focus, avec l’état initial vide de F4.
-2. Appui sur le solde → fiche réelle avec courbe, détails et action de mise à jour.
-3. Boucle de navigation au clavier dans la fenêtre, fermeture par Échap.
-4. Activation du **plein écran système** : document.fullscreenElement devient effectivement actif, puis sortie du plein écran.
-5. Plan → options (accès à la gestion des charges/revenus visible) et fermeture de la fenêtre.
-6. Saisie plein écran : clavier numérique F4 et retour vers Focus.
-7. Accès aux écrans Suivi, Rapports et Réglages.
-8. Stockage conservé après rechargement.
-9. Focus à **390×844, 820×1180 et 1440×900** : aucune largeur de document supérieure à celle du viewport ; cadre mobile à la hauteur du viewport.
-10. Comparaison visuelle du JYO Lecture publié, une fois son interface chargée, aux **mêmes trois dimensions**. Captures dans docs/preuves. Les familles de couleurs, contours, surfaces et habillage proviennent des feuilles réelles ; F4 conserve son organisation financière.
-11. Rapprochement réel dans une session de test : 0 → 100 000 FCFA, entrée justifiée, journal enregistré, **un seul ajustement de solde**. Aucun initialiseur de données de démonstration n’est livré à l’utilisateur.
-12. Saisie de 95 000 puis annulation : **stockage strictement inchangé**.
-13. Rechargement : solde, entrée et journal de test conservés.
+## Parcours vérifiés
 
-La valeur de test est saisie par les formulaires dans un navigateur isolé. Elle ne correspond pas aux finances de l’utilisateur et ne figure pas dans l’état initial de l’application livrée.
+1. Focus Accompagné : solde issu du stockage, diagnostic À compléter sans plan déclaré, données inchangées par consultation.
+2. Solde, indice de sécurité et flux mensuel : fiches réelles conservées, fermeture Échap et retour du focus.
+3. Déclarer, Comprendre et Ajuster : accès aux fenêtres existantes ; détails du diagnostic repliables ; journal accessible.
+4. Diagnostic guidé toujours accessible, sans suppression des données financières.
+5. Entrée depuis la saisie : ouverture de la déclaration existante, revenu de recette enregistré par le vrai formulaire, disponible non modifié artificiellement.
+6. Plein écran système : document.fullscreenElement réellement actif, puis sortie. Préférence de mouvement réduit respectée.
+7. Rechargement conservant le revenu et le solde.
+8. Focus, Plan, Suivi et Rapports à 320, 390, 820 et 1 440 px : aucune largeur de document supérieure au viewport ; aucun texte visible inférieur à 12 px hors icônes.
+9. Plan : synthèse unique, liste utile avec 0, 1 et 8 dépenses, filtres et période libre, rapport détaillé, paiement et ajout de dépense. À 390×844 avec une ligne : début de liste à 270 px, hauteur 434 px ; première ligne à 283 px.
+10. Paiement de recette : disponible de 10 000 à 8 500 FCFA, règlement et validation réels enregistrés.
+11. Rapprochement de recette : 0 à 100 000 FCFA avec entrée justifiée et journal ; annulation suivante strictement sans mutation ; données conservées après rechargement.
+12. Grand montant saisi au clavier F4 : 9 999 999,99 entièrement visible à 320×700. Largeur du texte et du conteneur : 215 px.
 
-## Comparaison visuelle
-JYO de référence : https://arcanum-recits.clark-banaken.chatgpt.site/ . La première tentative n’avait capturé que son écran d’ouverture ; la comparaison finale attend sa disparition et utilise l’interface chargée. Captures de référence : jyo-reference-390.png, jyo-reference-820.png et jyo-reference-1440.png.
-Les vues F4 et JYO restent différentes par leur fonction : aucune couverture, bibliothèque ou autre contenu de lecture n’a été introduit dans F4.
+Les montants ci-dessus sont exclusivement des données de recette dans des contextes navigateur isolés. Ils ne sont pas livrés comme données initiales et ne modifient pas les finances de l’utilisateur.
 
-## Limites pratiques
-- Aucun test physique sur iPhone/Safari ni sur Android natif. Clavier système iOS, zones sûres réelles, installation depuis Safari, changement d’orientation et gestes sur appareil restent à valider.
-- Les écrans ont été exercés et une écriture financière complète a été testée ; tous les formulaires, toutes les mutations et toutes les combinaisons métier n’ont pas fait l’objet d’une recette exhaustive.
-- L’archive F4 possède déjà des fonctions partielles décrites dans l’audit. Cette migration ne les présente pas comme terminées.
-- Les données des sites F4 existants ne sont pas présentes dans l’archive et n’ont pas été importées dans cette nouvelle origine locale. Aucune donnée existante n’a été effacée.
-- Aucune publication ni modification des sites F4/JYO existants n’a été faite.
+## Provenance et présentation
+
+Les sources réelles de JYO sont conservées dans src/jyo/vendor. Leur cascade est chargée dans une couche CSS pour préserver les styles des contrôles F4. L’application JYO originale et l’archive F4 d’origine ne sont pas modifiées.
+
+La comparaison initiale avec JYO Lecture aux mêmes dimensions reste disponible dans docs/preuves. Aucun contenu de lecture n’est introduit dans F4. La direction approuvée et ses adaptations sont décrites dans UX-ACCOMPAGNE.md.
+
+## Publication et limites
+
+Projet dédié : f4-jyo-premium. Adresse conservée : https://f4-jyo-premium.vercel.app/ . Les projets mini-f4 et mini-f4-stable restent inchangés. La vérification de la publication figure dans verification-publication.json : HTTP 200, empreintes du bundle, styles et police, ouverture des fenêtres et absence d’exception JavaScript.
+
+Aucun test physique sur iPhone/Safari ou Android natif. Les contrôles navigateur ne constituent pas une recette exhaustive de toutes les combinaisons métier. Les fonctions partielles de l’archive d’origine restent décrites dans l’audit ; cette mise à jour ne les présente pas comme terminées.
+
+Les données restent dans le navigateur, sur la même origine et avec la même clé ; aucun transfert depuis les anciennes adresses F4 n’a été effectué.
 
 ## Reproduction
+
 - pnpm typecheck
 - pnpm recette
 - pnpm build:web
 - pnpm verify:migration
 - node scripts/serve-web.cjs 18085
 
-Le dépôt et l’archive contiennent les sources, le build web, la provenance, les preuves et un historique Git exporté. La validation finale sur le téléphone habituel de l’utilisateur reste nécessaire avant d’en faire sa version quotidienne.
-
-## Export pour publication Vercel
-Les 19 références de polices Expo ont été déplacées de /assets/node_modules/ vers /assets/fonts/ après constat d’erreurs 404 sur le premier déploiement. Une comparaison du JavaScript avant/après confirme que seules ces URL ont changé. Le script de vérification contrôle leur présence, et le nom du bundle porte sa nouvelle empreinte. Le moteur financier et les sources JYO restent intacts.
-
-## Optimisation suivante de Plan
-Voir OPTIMISATION-PLAN.md : huit contrôles ciblés supplémentaires, titre et montant redondants retirés, liste conservant une hauteur utile même avec une seule dépense.
+Les preuves ciblées sont conservées dans docs/preuves et dans les livrables de vérification. Les sources, le build web et l’historique Git sont inclus dans l’archive de livraison.

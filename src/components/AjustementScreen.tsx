@@ -29,24 +29,24 @@ function TrainDeVieIndicator({ charges, entrees }: {
 
   return (
     <Card style={{ borderWidth: 1.5, borderColor: color, marginBottom: Spacing.sm }}>
-      <Text style={{ fontSize: Typography.sm, fontWeight: '700', color, marginBottom: Spacing.sm }}>
+      <Text style={{ fontSize: Typography.sm, fontWeight: '600', color, marginBottom: Spacing.sm }}>
         🚆 Train de vie vs Revenu
       </Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
         <View style={{ alignItems: 'center', flex: 1 }}>
           <Text style={{ fontSize: Typography.xs, color: Colors.gray500, fontWeight: '600' }}>CHARGES RÉG.</Text>
-          <Text style={{ fontSize: Typography.base, fontWeight: '800', color: Colors.danger }}>{formatMontant(totalChargesReg)}</Text>
+          <Text style={{ fontSize: Typography.base, fontWeight: '600', color: Colors.danger }}>{formatMontant(totalChargesReg)}</Text>
         </View>
         <View style={{ alignItems: 'center', flex: 1 }}>
           <Text style={{ fontSize: Typography.xs, color: Colors.gray500, fontWeight: '600' }}>REVENUS RÉG.</Text>
-          <Text style={{ fontSize: Typography.base, fontWeight: '800', color: Colors.success }}>{formatMontant(totalEntreesReg)}</Text>
+          <Text style={{ fontSize: Typography.base, fontWeight: '600', color: Colors.success }}>{formatMontant(totalEntreesReg)}</Text>
         </View>
       </View>
       <View style={{ backgroundColor: Colors.gray100, borderRadius: Radius.full, height: 8, overflow: 'hidden' }}>
         <View style={{ width: `${Math.min(ratio, 100)}%`, height: '100%', backgroundColor: color, borderRadius: Radius.full }} />
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-        <Text style={{ fontSize: Typography.sm, fontWeight: '700', color }}>{ratio.toFixed(1)}%</Text>
+        <Text style={{ fontSize: Typography.sm, fontWeight: '600', color }}>{ratio.toFixed(1)}%</Text>
         <Text style={{ fontSize: Typography.sm, fontWeight: '600', color }}>{label}</Text>
       </View>
       <Text style={{ fontSize: Typography.xs, color: Colors.gray400, marginTop: 4 }}>
@@ -77,7 +77,7 @@ function PVRCardAjust({ debut, fin }: { debut: Date; fin: Date }) {
   const econo = prevu - reel;
   return (
     <Card style={{ borderColor: Colors.blue, borderWidth: 1.5, marginBottom: Spacing.sm }}>
-      <Text style={{ fontSize: Typography.base, fontWeight: '700', color: Colors.blue, marginBottom: Spacing.sm }}>📊 PV/R — Prévision vs Réel</Text>
+      <Text style={{ fontSize: Typography.base, fontWeight: '600', color: Colors.blue, marginBottom: Spacing.sm }}>📊 PV/R — Prévision vs Réel</Text>
       <View style={pvrs.row}>
         <Text style={pvrs.label}>Prévu</Text>
         <Text style={pvrs.val}>{formatMontant(prevu)}</Text>
@@ -87,8 +87,8 @@ function PVRCardAjust({ debut, fin }: { debut: Date; fin: Date }) {
         <Text style={[pvrs.val, { color: reel > prevu ? Colors.danger : Colors.success }]}>{formatMontant(reel)}</Text>
       </View>
       <View style={[pvrs.row, { borderTopWidth: 2, borderTopColor: Colors.blue, marginTop: 6, paddingTop: 8, borderBottomWidth: 0 }]}>
-        <Text style={{ fontSize: Typography.base, fontWeight: '800', color: Colors.black, flex: 1 }}>Ratio PV/R</Text>
-        <Text style={{ fontSize: Typography.lg, fontWeight: '900', color: ratio <= 1 ? Colors.success : Colors.danger }}>
+        <Text style={{ fontSize: Typography.base, fontWeight: '600', color: Colors.black, flex: 1 }}>Ratio PV/R</Text>
+        <Text style={{ fontSize: Typography.lg, fontWeight: '600', color: ratio <= 1 ? Colors.success : Colors.danger }}>
           {(ratio * 100).toFixed(1)}%
         </Text>
       </View>
@@ -285,7 +285,7 @@ function DatePickerField({ label, value, onChange }: {
       {show && <DateTimePicker value={date} mode="date" display={Platform.OS === 'ios' ? 'spinner' : 'default'} onChange={onPickerChange} locale="fr-FR" />}
       {show && Platform.OS === 'ios' && (
         <TouchableOpacity style={{ alignItems: 'center', paddingVertical: 10 }} onPress={() => setShow(false)}>
-          <Text style={{ color: Colors.blue, fontWeight: '700' }}>Confirmer</Text>
+          <Text style={{ color: Colors.blue, fontWeight: '600' }}>Confirmer</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -360,7 +360,7 @@ function AjustIndicateurSelector({ value, onChange }: {
   ];
   return (
     <View style={{ marginBottom: Spacing.md }}>
-      <Text style={{ fontSize: Typography.sm, fontWeight: '700', color: Colors.black, marginBottom: 8 }}>
+      <Text style={{ fontSize: Typography.sm, fontWeight: '600', color: Colors.black, marginBottom: 8 }}>
         Objectif d'ajustement
       </Text>
       {options.map(opt => (
@@ -371,7 +371,7 @@ function AjustIndicateurSelector({ value, onChange }: {
             <Text style={[ai.optLabel, value === opt.key && { color: Colors.blue }]}>{opt.label}</Text>
             <Text style={ai.optDesc}>{opt.desc}</Text>
           </View>
-          {value === opt.key && <Text style={{ color: Colors.blue, fontWeight: '700' }}>✓</Text>}
+          {value === opt.key && <Text style={{ color: Colors.blue, fontWeight: '600' }}>✓</Text>}
         </TouchableOpacity>
       ))}
     </View>
@@ -379,7 +379,7 @@ function AjustIndicateurSelector({ value, onChange }: {
 }
 
 // ─── Main Screen ─────────────────────────────────────────────
-export default function AjustementScreen({ onRetour }: { onRetour: () => void }) {
+export default function AjustementScreen({ onRetour, integre = false }: { onRetour: () => void; integre?: boolean }) {
   const store = useAppStore();
   const [editCharge, setEditCharge] = useState<Charge | null>(null);
   const [editEntree, setEditEntree] = useState<EntreeFinanciere | null>(null);
@@ -388,6 +388,8 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
   const [activeTab, setActiveTab] = useState<'sorties' | 'entrees'>('sorties');
   const [ajustIndicateur, setAjustIndicateur] = useState<AjustIndicateur>('jours_difficiles');
   const [showIndicateurs, setShowIndicateurs] = useState(false);
+  const [detailsOuverts, setDetailsOuverts] = useState(false);
+  const aDesDonnees = [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres].some(items => items.length > 0);
 
   const { debut, fin } = getDatesForPeriode(store.periodeAnalyse.valeur, store.periodeAnalyse.unite);
 
@@ -447,17 +449,21 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
 
   return (
     <View style={{ flex: 1, backgroundColor: Colors.card }}>
-      <View style={s.header}>
+      {!integre && <View style={s.header}>
         <TouchableOpacity onPress={onRetour} style={s.backBtn}>
           <Text style={s.backBtnText}>← Analyse</Text>
         </TouchableOpacity>
         <Text style={s.headerTitle}>Ajustement</Text>
         <Text style={s.headerSub}>Modifie tes données pour améliorer tes indicateurs.</Text>
-      </View>
+      </View>}
 
       <ScrollView contentContainerStyle={{ padding: Spacing.md, paddingBottom: 60 }}>
         {/* ISF */}
-        <ISFIndicator isf={isf} />
+        <ISFIndicator isf={isf} aCompleter={!aDesDonnees} />
+        <TouchableOpacity onPress={() => setDetailsOuverts(!detailsOuverts)} accessibilityRole="button" accessibilityState={{ expanded: detailsOuverts }} style={{ minHeight: 48, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 8 }}>
+          <Text style={{ color: Colors.inkSoft, fontSize: 15 }}>Détails du diagnostic</Text><Text style={{ color: Colors.accent }}>{detailsOuverts ? '−' : '+'}</Text>
+        </TouchableOpacity>
+        {detailsOuverts && <View>
 
         {/* Stats */}
         <View style={{ flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.md }}>
@@ -477,11 +483,13 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
         {/* PV/R */}
         <PVRCardAjust debut={debut} fin={fin} />
 
+        </View>}
+
         {/* Ajustement par indicateur */}
         <TouchableOpacity onPress={() => setShowIndicateurs(!showIndicateurs)}
           style={[ai.header, { marginBottom: showIndicateurs ? 0 : Spacing.md }]}>
           <Text style={ai.headerTitle}>🎯 Objectif d'ajustement</Text>
-          <Text style={{ color: Colors.blue, fontWeight: '700' }}>{showIndicateurs ? '▲' : '▼'}</Text>
+          <Text style={{ color: Colors.blue, fontWeight: '600' }}>{showIndicateurs ? '▲' : '▼'}</Text>
         </TouchableOpacity>
         {showIndicateurs && (
           <View style={{ marginBottom: Spacing.md }}>
@@ -497,12 +505,12 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
             : isf < 20 ? Colors.warning : Colors.success,
           borderWidth: 1,
         }]}>
-          <Text style={{ fontSize: Typography.sm, color: Colors.black, lineHeight: 20 }}>{getConseil()}</Text>
+          <Text style={{ fontSize: Typography.sm, color: Colors.black, lineHeight: 20 }}>{aDesDonnees ? getConseil() : 'Déclarez vos revenus et dépenses pour établir votre diagnostic.'}</Text>
         </View>
 
         {/* Fiche éditable */}
         <View style={{ marginTop: Spacing.md, marginBottom: Spacing.sm }}>
-          <Text style={{ fontSize: Typography.base, fontWeight: '700', color: Colors.black, marginBottom: 8 }}>
+          <Text style={{ fontSize: Typography.base, fontWeight: '600', color: Colors.black, marginBottom: 8 }}>
             📋 Fiche de prévision éditable
           </Text>
           <SelectPill options={['jour', 'semaine', 'mois', 'annee']} value={ficheMode} onChange={(v) => setFicheMode(v as any)} />
@@ -626,9 +634,9 @@ export default function AjustementScreen({ onRetour }: { onRetour: () => void })
         )}
 
         {/* Conseil ISF */}
-        {isf < 20 && (
+        {aDesDonnees && isf < 20 && (
           <Card style={{ backgroundColor: Colors.blueLight, borderColor: Colors.blue, marginTop: Spacing.md }}>
-            <Text style={{ fontSize: Typography.sm, fontWeight: '700', color: Colors.blue, marginBottom: 4 }}>
+            <Text style={{ fontSize: Typography.sm, fontWeight: '600', color: Colors.blue, marginBottom: 4 }}>
               💡 Conseil ISF
             </Text>
             <Text style={{ fontSize: Typography.sm, color: Colors.gray700, lineHeight: 20 }}>
@@ -658,12 +666,12 @@ const s = StyleSheet.create({
   header: { backgroundColor: Colors.darkSoft, paddingTop: 16, paddingBottom: 20, paddingHorizontal: Spacing.md },
   backBtn: { marginBottom: 8 },
   backBtnText: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
-  headerTitle: { fontSize: Typography['2xl'], fontWeight: '900', color: Colors.white, letterSpacing: -0.5, marginBottom: 4 },
+  headerTitle: { fontSize: Typography['2xl'], fontWeight: '600', color: Colors.white, letterSpacing: -0.5, marginBottom: 4 },
   headerSub: { fontSize: Typography.sm, color: 'rgba(255,255,255,0.6)' },
-  cardTitle: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
+  cardTitle: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   miniStat: { flex: 1, backgroundColor: Colors.gray100, borderRadius: Radius.md, padding: Spacing.sm, alignItems: 'center' },
-  miniStatLabel: { fontSize: Typography.xs, color: Colors.gray500, fontWeight: '700', letterSpacing: 1 },
-  miniStatVal: { fontSize: Typography.sm, fontWeight: '800', marginTop: 2 },
+  miniStatLabel: { fontSize: Typography.xs, color: Colors.gray500, fontWeight: '600', letterSpacing: 1 },
+  miniStatVal: { fontSize: Typography.sm, fontWeight: '600', marginTop: 2 },
   alertBox: { backgroundColor: Colors.cautionSoft, borderRadius: Radius.md, padding: Spacing.sm, marginBottom: Spacing.md },
   tabs: { flexDirection: 'row', backgroundColor: Colors.gray100, borderRadius: Radius.md, padding: 4, marginTop: Spacing.md, marginBottom: Spacing.sm },
   tab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: Radius.sm },
@@ -674,46 +682,46 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.gray100, gap: 8 },
   rowTitle: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   rowSub: { fontSize: Typography.xs, color: Colors.gray400, marginTop: 2 },
-  rowTotal: { fontSize: Typography.base, fontWeight: '800', color: Colors.black },
+  rowTotal: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
   editIcon: { fontSize: 20, color: Colors.gray400, marginLeft: 4 },
   datePill: { marginTop: 4, alignSelf: 'flex-start', backgroundColor: Colors.blueLight, borderRadius: Radius.sm, paddingHorizontal: 6, paddingVertical: 2 },
   datePillText: { fontSize: Typography.xs, color: Colors.blue, fontWeight: '600' },
   diffRow: { flexDirection: 'row', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: Colors.gray100, gap: 8 },
-  diffNum: { fontSize: Typography.base, fontWeight: '700', color: Colors.danger },
+  diffNum: { fontSize: Typography.base, fontWeight: '600', color: Colors.danger },
   diffDates: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   diffDetail: { fontSize: Typography.xs, color: Colors.gray500, marginTop: 2 },
 });
 
 const fe = StyleSheet.create({
   navBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.gray100, alignItems: 'center', justifyContent: 'center' },
-  navBtnText: { fontSize: 20, color: Colors.blue, fontWeight: '700' },
-  ficheTitle: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black, flex: 1, textAlign: 'center' },
+  navBtnText: { fontSize: 20, color: Colors.blue, fontWeight: '600' },
+  ficheTitle: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black, flex: 1, textAlign: 'center' },
   summaryRow: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.sm },
   summaryItem: { flex: 1, backgroundColor: Colors.gray100, borderRadius: Radius.md, padding: 8, alignItems: 'center' },
-  summaryLabel: { fontSize: 9, color: Colors.gray500, fontWeight: '700', letterSpacing: 0.5 },
-  summaryVal: { fontSize: Typography.sm, fontWeight: '800', marginTop: 2 },
+  summaryLabel: { fontSize: 12, color: Colors.gray500, fontWeight: '600', letterSpacing: 0.5 },
+  summaryVal: { fontSize: Typography.sm, fontWeight: '600', marginTop: 2 },
   detailRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.gray100, borderRadius: Radius.sm, paddingHorizontal: 4 },
   detailLibelle: { fontSize: Typography.sm, color: Colors.black, fontWeight: '500' },
-  detailMontant: { fontSize: Typography.sm, fontWeight: '700', marginRight: 8 },
+  detailMontant: { fontSize: Typography.sm, fontWeight: '600', marginRight: 8 },
   editBtn: { paddingHorizontal: 6, paddingVertical: 4, marginLeft: 4 },
-  editHint: { fontSize: 14 },
+  editHint: { fontSize: 15 },
   soldeRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: Spacing.sm, marginTop: Spacing.sm, borderTopWidth: 2 },
-  soldeLabel: { fontSize: Typography.base, fontWeight: '700', color: Colors.black },
-  soldeVal: { fontSize: Typography.base, fontWeight: '800' },
+  soldeLabel: { fontSize: Typography.base, fontWeight: '600', color: Colors.black },
+  soldeVal: { fontSize: Typography.base, fontWeight: '600' },
 });
 
 const pvrs = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: Colors.gray100 },
   label: { fontSize: Typography.sm, color: Colors.gray600, flex: 1 },
-  val: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  val: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
 });
 
 const ai = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Colors.gray100, padding: Spacing.sm, borderRadius: Radius.md },
-  headerTitle: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  headerTitle: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   optBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: Spacing.sm, borderRadius: Radius.md, borderWidth: 1.5, borderColor: Colors.gray200, backgroundColor: Colors.card, marginBottom: 8 },
   optBtnActive: { borderColor: Colors.blue, backgroundColor: Colors.card },
   optEmoji: { fontSize: 22 },
-  optLabel: { fontSize: Typography.sm, fontWeight: '700', color: Colors.black },
+  optLabel: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   optDesc: { fontSize: Typography.xs, color: Colors.gray400, marginTop: 2 },
 });

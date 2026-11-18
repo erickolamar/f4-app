@@ -189,7 +189,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fermerTexte: { fontSize: 13, fontWeight: Weight.heavy, color: Colors.inkSoft },
+  fermerTexte: { fontSize: 14, fontWeight: Weight.heavy, color: Colors.inkSoft },
   resume: { fontSize: Typography.xs, color: Colors.inkSoft },
 
   carte: {
@@ -200,7 +200,7 @@ const s = StyleSheet.create({
     padding: Spacing.md,
     gap: 8,
   },
-  sectionTitre: { fontSize: 9, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
+  sectionTitre: { fontSize: 12, letterSpacing: 1.2, fontWeight: Weight.heavy, color: Colors.inkMuted },
   politique: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   politiqueActive: {},
   radio: {
@@ -216,7 +216,7 @@ const s = StyleSheet.create({
   radioActif: { borderColor: Colors.accent },
   radioPoint: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.darkSoft },
   politiqueTitre: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
-  politiqueSous: { fontSize: 10, color: Colors.inkMuted, lineHeight: 14 },
+  politiqueSous: { fontSize: 12, color: Colors.inkMuted, lineHeight: 18 },
   appliquerTous: {
     marginTop: 4,
     paddingVertical: 9,
@@ -224,7 +224,7 @@ const s = StyleSheet.create({
     backgroundColor: Colors.accentSoft,
     alignItems: 'center',
   },
-  appliquerTousTexte: { fontSize: 11.5, fontWeight: Weight.heavy, color: Colors.accent },
+  appliquerTousTexte: { fontSize: 12.5, fontWeight: Weight.heavy, color: Colors.accent },
 
   ligne: {
     backgroundColor: Colors.card,
@@ -235,7 +235,7 @@ const s = StyleSheet.create({
     gap: 6,
   },
   ligneLibelle: { fontSize: Typography.sm, fontWeight: Weight.strong, color: Colors.ink },
-  ligneDate: { fontSize: 10, color: Colors.inkMuted },
+  ligneDate: { fontSize: 12, color: Colors.inkMuted },
   ligneMontant: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink },
   actions: { flexDirection: 'row', gap: 6, marginTop: 2 },
   action: {
@@ -245,7 +245,7 @@ const s = StyleSheet.create({
     backgroundColor: Colors.accentSoft,
     alignItems: 'center',
   },
-  actionTexte: { fontSize: 10.5, fontWeight: Weight.heavy, color: Colors.accent },
+  actionTexte: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.accent },
   actionNeutre: {
     flex: 1,
     paddingVertical: 7,
@@ -253,5 +253,5 @@ const s = StyleSheet.create({
     backgroundColor: Colors.canvas,
     alignItems: 'center',
   },
-  actionNeutreTexte: { fontSize: 10.5, fontWeight: Weight.strong, color: Colors.inkMuted },
+  actionNeutreTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkMuted },
 });
