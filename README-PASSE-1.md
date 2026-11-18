@@ -1,5 +1,9 @@
 # F4 Programmes / Mini-F4 — passe 1
 
+[Ouvrir la version de validation Mini-F4](https://f4-mini-validation.vercel.app/)
+
+Publication vérifiée, code 45b7b625bd8fcfbca13b864a5e2597c7cf1bc670, déploiement dpl_4yMJv7sc11mun7fbK3YbRdF3EfBV.
+
 Version de validation du 18 novembre 2026. Branche : passe-1/mini-f4. Référence personnelle conservée : e5284978e7159422feb75776822121fb2bfdc153, branche design/ux-accompagne.
 
 Le module est intégré dans le véritable cadre JYO existant. La publication de validation utilise un projet distinct ; l’adresse quotidienne f4-jyo-premium.vercel.app reste sur la version précédente. Le reçu de publication donne l’URL effectivement déployée et vérifiée.
