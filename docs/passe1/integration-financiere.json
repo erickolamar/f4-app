@@ -4,13 +4,18 @@
     {
       "file": "src/store/useAppStore.ts",
       "baselineSha256": "8b067fefaaaf3ca4666986cf7f8d7126b7ce420e7ca55944372d0343df753f7a",
-      "sha256": "2712458c479d208fa0e3be04a7b9365453a6f0489e5c4cd82501c49f84840ee4",
+      "sha256": "8cf46ae82927f8af53831a17811604f66fc27a2ef575e4e2ce48ad0320b5753d",
       "reason": "Programmes et contextes conservés. Registre versionné, sauvegarde préalable, écritures financières atomiques et idempotentes, réceptions partielles et corrections tracées ; avances copiées sans mutation du passé.",
       "reviews": [
         {
           "previousSha256": "77c602464a7381454b4f2215a9354ddab48acd154398cf62ac13ed2352f5e6db",
           "reason": "Focus : conservation explicite du mode de période, réglage indépendant par mini F4 et sauvegarde avant première écriture. Les commandes financières existantes sont conservées.",
           "tests": "docs/focus/recette-financiere.json"
+        },
+        {
+          "previousSha256": "2712458c479d208fa0e3be04a7b9365453a6f0489e5c4cd82501c49f84840ee4",
+          "reason": "Explication progressive : plans et rapports conservés dans la clé existante, avec sauvegarde préalable. Les opérations financières existantes restent intactes ; les nouvelles confirmations de prévisions sont atomiques.",
+          "tests": "docs/exploration/recette-financiere.json"
         }
       ]
     },

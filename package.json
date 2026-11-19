@@ -17,7 +17,9 @@
     "recette:contextes": "tsc -p tsconfig.recette.json && node scripts/recette-contextes.cjs",
     "recette:resultats": "tsc -p tsconfig.recette.json && node scripts/recette-resultats.cjs",
     "recette:focus": "tsc -p tsconfig.recette.json && node scripts/recette-focus.cjs",
-    "recette:focus:web": "node scripts/recette-focus-web.cjs"
+    "recette:focus:web": "node scripts/recette-focus-web.cjs",
+    "recette:exploration": "tsc -p tsconfig.recette.json && node scripts/recette-exploration.cjs",
+    "recette:exploration:web": "node scripts/recette-exploration-web.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

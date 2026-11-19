@@ -5,7 +5,7 @@ import Modal from '../jyo/FinancialModal';
  * Un appui sur une valeur ouvre cette fiche : ce qu'elle mesure, son évolution,
  * et les actions possibles. Aucune valeur affichée ne doit rester muette.
  */
-import React from 'react';
+import React,{useEffect,useRef} from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
@@ -25,7 +25,7 @@ export default function FicheInfo({
   courbe,
   courbeTitre,
   details,
-  actions,
+  actions,contenuAvant,contenuApres,onRetour,cleContenu,positionDefilement=0,onDefilement,fixerEntete=false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -37,22 +37,26 @@ export default function FicheInfo({
   courbeTitre?: string;
   details?: { label: string; valeur: string; couleur?: string; onPress?:()=>void }[];
   actions?: ActionFiche[];
+  fixerEntete?:boolean;
+  contenuAvant?:React.ReactNode;contenuApres?:React.ReactNode;onRetour?:()=>void;cleContenu?:string;positionDefilement?:number;onDefilement?:(y:number)=>void;
 }) {
   const grand = estGrandEcran(useBreakpoint());
+  const defilement=useRef<ScrollView>(null);
+  useEffect(()=>{if(visible&&cleContenu!==undefined){const id=requestAnimationFrame(()=>defilement.current?.scrollTo({y:positionDefilement,animated:false}));return()=>cancelAnimationFrame(id);}},[visible,cleContenu]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.fond} onPress={onClose} />
       <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
       <View style={[s.feuille, grand && s.feuilleCentre]}>
         <View style={s.poignee} />
-        <View style={s.entete}>
+        <View testID={fixerEntete||cleContenu!==undefined?'f4-progressif-header':undefined} style={s.entete}>{onRetour?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Revenir au niveau précédent" onPress={onRetour} style={{minWidth:48,minHeight:48,justifyContent:'center'}}><Text style={{fontSize:24,color:Colors.accent}}>‹</Text></TouchableOpacity>:null}
           <Text style={s.titre}>{titre}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={s.fermer}>
             <Text style={s.fermerTexte}>✕</Text>
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
+        <ScrollView ref={defilement} scrollEventThrottle={100} onScroll={e=>onDefilement?.(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>{contenuAvant}
           <View testID="f4-key-row" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Text testID="f4-key-value" style={s.valeur}>{valeur}</Text>
             <Text style={s.unite}>{unite}</Text>
@@ -76,6 +80,7 @@ export default function FicheInfo({
             </View>
           ) : null}
 
+          {contenuApres}
           {actions && actions.length > 0 ? (
             <View style={{ gap: 8 }}>
               {actions.map((action, index) => (

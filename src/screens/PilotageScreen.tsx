@@ -1,3 +1,4 @@
+import {HistoriqueAjustements} from '../components/EspaceExplication';
 import {Champ,Action,Message} from '../programmes/ui';
 import {construireBilan} from '../domain/bilan';
 import {jourISO} from '../programmes/finance';
@@ -578,6 +579,7 @@ export default function PilotageScreen() {
         </ScrollView>
       </View>
 
+      <View style={{paddingHorizontal:16,paddingVertical:8}}><HistoriqueAjustements/></View>
       {onglet === 'Ajustement' ? <AjustementScreen integre onRetour={() => setOnglet('Journal')} /> : null}
       {onglet === 'Journal' ? <JournalPanneau /> : null}
       {onglet === 'Imprévus' ? <ImprevusPanneau /> : null}

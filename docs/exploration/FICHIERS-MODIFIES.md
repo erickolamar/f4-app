@@ -1,0 +1,18 @@
+# Modifications ciblées
+- domain/exploration.ts : regrouper les mouvements datés, rapprocher les totaux et conserver leurs archives compactes.
+- domain/ajustements.ts : préparer les essais sans paiement, vérifier la référence et confirmer le plan avec son rapport.
+- hooks/usePlanAjustement.ts : conserver les essais par contexte et partager le calcul entre les fenêtres.
+- components/FicheInfo.tsx : réutiliser la fenêtre existante avec retour, position de lecture et en-tête accessible.
+- components/ExplorationFinanciere.tsx : progression par groupes et filtres jour/semaine/mois/période.
+- components/PlanAjustementFenetre.tsx : objectifs, essais cumulés, comparaison et confirmation.
+- components/EspaceExplication.tsx : navigation entre explications, échéances et rapports sans perdre le contexte.
+- components/FocusEssentiel.tsx et HomeScreen.tsx : raccorder les valeurs aux explications progressives.
+- components/StudioAjustement.tsx : raccorder les anciens raccourcis au plan et au rapport communs.
+- components/PrevuPeriode.tsx : éviter le doublon avec l’ancien résumé après le rapport complet.
+- components/SyntheseResultats.tsx : ouvrir la même explication de l’ISF depuis les autres écrans.
+- screens/ParcoursScreen.tsx : terminer les ajustements guidés avec le même rapport.
+- screens/PilotageScreen.tsx et programmes/EspaceMiniF4.tsx : retrouver les plans et rapports dans leur contexte.
+- store/useAppStore.ts : conserver les plans dans les données existantes et faire une copie préalable.
+- jyo/f4.css : retouches mobiles commentées pour les cibles tactiles et les commandes de retour.
+- scripts/recette-exploration*.cjs : contrôles financiers et parcours navigateur reproductibles.
+- docs/exploration : preuves, captures de recette et compte rendu.

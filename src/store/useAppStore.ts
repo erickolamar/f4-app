@@ -1,3 +1,4 @@
+import type {PlanAjustement} from '../domain/ajustements';
 import type {HorizonAnalyse} from '../domain/horizon';
 import type {CommandeFinanciere,RegistreResultats} from '../domain/resultatsTypes';
 import {normaliserRegistre,registreVide} from '../domain/resultatsTypes';
@@ -235,6 +236,7 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
+  plansAjustement?:PlanAjustement[];
   horizonResultats?:HorizonAnalyse;
   setHorizonResultats:(horizon:HorizonAnalyse)=>void;
   horizonsMini?:Record<string,HorizonAnalyse>;
@@ -424,6 +426,7 @@ function tracer(
 const usePersonalStore = create<AppStore>()(
   persist(
     (set, get) => ({
+      plansAjustement:[],
       horizonResultats:{mode:'mobile',mois:1},
       horizonsMini:{},
       setHorizonMini:(id,horizon)=>set(s=>({horizonsMini:{...s.horizonsMini,[id]:horizon}})),
@@ -923,6 +926,7 @@ const usePersonalStore = create<AppStore>()(
           if (raw && !(await AsyncStorage.getItem('miniF4-before-programmes-v1'))) {
             await AsyncStorage.setItem('miniF4-before-programmes-v1', raw);
           }
+          if(raw&&!(await AsyncStorage.getItem('miniF4-before-exploration-v1')))await AsyncStorage.setItem('miniF4-before-exploration-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-focus-v1')))await AsyncStorage.setItem('miniF4-before-focus-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-resultats-v1')))await AsyncStorage.setItem('miniF4-before-resultats-v1',raw);
           return raw;

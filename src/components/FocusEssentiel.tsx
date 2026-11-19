@@ -10,15 +10,21 @@ import type {ResultatsFinanciers} from '../domain/resultats';
 import {diagnosticProgramme} from '../programmes/projection';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import FicheInfo from './FicheInfo';
+import EspaceExplication,{HistoriqueAjustements} from './EspaceExplication';
+import type {RacineExplication} from './ExplorationFinanciere';
+import usePlanAjustement from '../hooks/usePlanAjustement';
 import BilanEcheances from './BilanEcheances';
 import RapprochementSolde from './RapprochementSolde';
 import StudioAjustement from './StudioAjustement';
 import Modal from '../jyo/FinancialModal';
+import {Action} from '../programmes/ui';
 import {EtapePeriode} from '../screens/ParcoursScreen';
 type Props={resultats:ResultatsFinanciers;onGoConsultation:()=>void;onGoDeclaration:()=>void;onGoAnalyse:()=>void;onGoAjustement:()=>void;onGoSuivi:()=>void;onRefaireParcours?:()=>void};
 type Detail='isf'|'projection'|'solde'|'jours'|'imprevus'|'economies'|'facteurs'|'court'|null;
 /** Composition Essentiel : les fenêtres et les opérations F4 restent les mêmes. */
 export default function FocusEssentiel({resultats:r,...actions}:Props){
+ const h=usePlanAjustement();
+ const [exploration,setExploration]=useState<RacineExplication>();
  const store=useAppStore(),nav=useProgrammesNavigation(),mini=store.contexteMini,d=r.diagnostic,a=r.analyse;
  const [periode,setPeriode]=useState(false),[detail,setDetail]=useState<Detail>(null),[jour,setJour]=useState<string>(),[plan,setPlan]=useState(false),[cle,setCle]=useState<string>(),[rapprocher,setRapprocher]=useState(false),[ajuster,setAjuster]=useState(false);
  const manquePremier=a.manquePremier,risque=!!a.dateRisqueISO,complet=a.etat!=='incomplet';
@@ -34,8 +40,8 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
  const economies=economiePeriode.reduce((n,e)=>n+e.economie,0);
  const imprevus=store.suiviFinancier.observation;
  const observation=imprevus?formaterDate(imprevus.debutISO)+' → '+formaterDate(imprevus.finISO):'Historique enregistré jusqu’au '+formaterDate(r.referenceISO);
- const ouvrirPlan=(selection?:string)=>{setCle(selection);setPlan(true);};
- const ajustement=()=>{if(store.charges.length)setAjuster(true);else actions.onGoAjustement();};
+ const ouvrirPlan=(selection?:string)=>{if(selection){setCle(selection);setPlan(true);}else setExploration('reste');};
+ const ajustement=()=>setAjuster(true);
  const chargeCause=store.charges.find(c=>r.causes.some(x=>x.libelle===c.libelle))?.id;
  const titre:Record<Exclude<Detail,null>,string>={isf:'Indice de sécurité financière',projection:'Solde projeté',solde:'Solde disponible',jours:'Jours difficiles',imprevus:'Résistance aux imprévus',economies:'Économies confirmées',facteurs:'Facteurs de la projection',court:'Tenue à court terme'};
  const lignes=!detail?[]:detail==='isf'?[
@@ -49,9 +55,9 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
  ]:detail==='solde'||detail==='projection'?[
   {label:'Période de projection',valeur:plage},{label:'Solde disponible aujourd’hui',valeur:formatMontant(store.soldeActuel)},
   ...(mini?[{label:'Réserve F4 mobilisable',valeur:formatMontant(Math.max(0,d.soldeInitial-store.soldeActuel))}]:[]),
-  {label:'Entrées certaines restantes',valeur:formatMontant(d.totalEntrees)},
-  {label:'Dépenses restantes',valeur:formatMontant(d.totalSorties)},
-  {label:'Épargne et placements prévus',valeur:formatMontant(d.totalEpargne+d.totalPlacements)},
+  {label:'Entrées certaines restantes',valeur:formatMontant(d.totalEntrees),onPress:()=>setExploration('entrees')},
+  {label:'Dépenses restantes',valeur:formatMontant(d.totalSorties),onPress:()=>setExploration('depenses')},
+  {label:'Épargne prévue',valeur:formatMontant(d.totalEpargne),onPress:()=>setExploration('epargne')},{label:'Placements prévus',valeur:formatMontant(d.totalPlacements),onPress:()=>setExploration('placements')},
   {label:'Solde projeté au '+fin,valeur:formatMontant(soldeFinal)},
   {label:'Solde minimum sur la période',valeur:formatMontant(d.soldeMin)},
   ...(mini?[{label:'Enveloppe fixée du projet',valeur:formatMontant(d.budgetMini||0)},{label:'Dépenses réalisées du projet',valeur:formatMontant(d.depensesMini||0)},{label:'Reste de l’enveloppe',valeur:formatMontant((d.budgetMini||0)-(d.depensesMini||0))}]:[]),
@@ -92,6 +98,7 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Comprendre la situation sur la période" style={s.verdict} onPress={()=>setDetail(risque?'jours':'isf')}><Text nativeID="f4-focus-verdict" style={[s.verdictTexte,{color:couleur}]}>{cloturee?'Période terminée · à actualiser':risque?'Risque le '+formaterDate(a.dateRisqueISO!)+(manquePremier>0?' · manque '+formatMontant(manquePremier):' · financement à sécuriser'):a.conclusion}</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={cloturee&&!mini?'Actualiser la période':complet?'Ajuster mon plan':'Compléter mes informations'} onPress={cloturee&&!mini?()=>setPeriode(true):complet?ajustement:actions.onGoDeclaration} style={s.action}><Text style={s.actionTexte}>{cloturee&&!mini?'Actualiser la période':!complet?'Compléter mes informations':risque?'Corriger mon plan':a.etat==='fragile'?'Renforcer ma marge':'Ajuster mon plan'}</Text><Icone nom="fleche" couleur={Colors.canvas}/></TouchableOpacity>
    </View>
+   {h.plan?<Action secondaire label={'Reprendre mes '+h.plan.modifications.length+' ajustement(s) simulé(s)'} onPress={ajustement}/>:null}
    <View nativeID="f4-focus-kpis" style={s.indicateurs}>
     {carte('Reste à payer',formatMontant(r.plan.resteDu),'finances',()=>ouvrirPlan(),'Détailler le reste à payer','Sur la période')}
     {carte('Sécurité · ISF',isfTexte,'epargne',()=>setDetail('isf'),"Consulter l'indice de sécurité financière",d.isfCalculable===false?'À compléter':risque?'Risque daté à traiter':d.isf>=20?'Marge favorable':'Marge à renforcer')}
@@ -111,15 +118,17 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
     {r.qualite.map((q,i)=><TouchableOpacity key={i} accessibilityRole="button" style={s.ligne} onPress={actions.onGoDeclaration}><Text style={s.texte}>{q} ›</Text></TouchableOpacity>)}
    </View>
    {!mini&&store.programmes.items.length>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Ouvrir mes programmes" onPress={()=>nav.ouvrir()} style={s.ligne}><View style={{flex:1}}><Text style={s.texte}>Mes programmes</Text><Text style={s.petit}>{store.programmes.items.filter(p=>p.statut!=='termine').length} en cours · {store.programmes.items.filter(p=>p.statut!=='termine'&&diagnosticProgramme(store.programmes,p,store.soldeActuel,undefined,store).dateRisque).length} à surveiller</Text></View><Icone nom="fleche"/></TouchableOpacity>:null}
+   <HistoriqueAjustements/>
    <View style={s.guide}>{[{label:'1 Déclarer',onPress:actions.onGoDeclaration},{label:'2 Comprendre',onPress:actions.onGoAnalyse},{label:'3 Ajuster',onPress:ajustement}].map(x=><TouchableOpacity key={x.label} accessibilityRole="button" onPress={x.onPress} style={s.etape}><Text style={s.lien}>{x.label}</Text></TouchableOpacity>)}</View>
    {actions.onRefaireParcours?<TouchableOpacity accessibilityRole="button" onPress={actions.onRefaireParcours} style={s.ligne}><Text style={s.texte}>Revoir ma consultation ›</Text></TouchableOpacity>:null}
   </ScrollView>
   <Modal visible={periode} transparent animationType="slide" onRequestClose={()=>setPeriode(false)}><EtapePeriode compact onRetour={()=>setPeriode(false)} onLancer={(_debut,_fin,horizon)=>{store.setHorizonResultats(horizon);setPeriode(false);}}/></Modal>
-  <FicheInfo visible={!!detail} onClose={()=>setDetail(null)} titre={detail?titre[detail]:''} valeur={detail==='isf'?isfTexte:detail==='solde'?formatMontant(store.soldeActuel):detail==='projection'?formatMontant(soldeFinal):detail==='economies'?formatMontant(economies):detail==='jours'?a.conclusion:detail==='court'?r.tenue.conclusion:detail==='imprevus'?r.imprevus.fiable?'Hypothèses distinctes du plan':'Risque indéterminé':'Sur la période analysée'} unite="" explication={detail==='isf'?'Le score conserve la formule F4. Une marge globale favorable peut coexister avec une difficulté de trésorerie à une date précise.':detail==='solde'?'Votre argent disponible aujourd’hui. La projection utilise ensuite les mouvements certains et datés ; elle ne reconstitue pas un ancien solde.':detail==='imprevus'?r.imprevus.message+' Les événements constatés appartiennent à l’historique indiqué ; les scénarios futurs couvrent la période analysée.':detail==='economies'?'Seuls les montants explicitement confirmés comme non dus sont retenus. Les impayés et reports ne sont pas des économies.':detail==='court'?'Ce repère court terme est distinct de la période principale affichée en haut du Focus.':'Résultat calculé à partir des informations déclarées, pour '+plage+'.'} details={lignes} courbe={detail==='solde'||detail==='projection'?d.serie.filter((_,i)=>i%Math.max(1,Math.floor(d.serie.length/90))===0||i===d.serie.length-1).map(j=>({iso:j.iso.slice(5),valeur:j.solde})):undefined} courbeTitre={'Projection jusqu’au '+fin} actions={detail==='solde'?[{label:mini?'Enregistrer une opération':'Mettre à jour mon solde',onPress:()=>mini?actions.onGoSuivi():setRapprocher(true),principale:true}]:detail==='jours'||detail==='court'?[{label:'Ajuster mon plan',onPress:ajustement,principale:true}]:undefined}/>
+  <FicheInfo visible={!!detail&&!['isf','projection','facteurs'].includes(detail)&&!exploration} onClose={()=>setDetail(null)} titre={detail?titre[detail]:''} valeur={detail==='isf'?isfTexte:detail==='solde'?formatMontant(store.soldeActuel):detail==='projection'?formatMontant(soldeFinal):detail==='economies'?formatMontant(economies):detail==='jours'?a.conclusion:detail==='court'?r.tenue.conclusion:detail==='imprevus'?r.imprevus.fiable?'Hypothèses distinctes du plan':'Risque indéterminé':'Sur la période analysée'} unite="" explication={detail==='isf'?'Le score conserve la formule F4. Une marge globale favorable peut coexister avec une difficulté de trésorerie à une date précise.':detail==='solde'?'Votre argent disponible aujourd’hui. La projection utilise ensuite les mouvements certains et datés ; elle ne reconstitue pas un ancien solde.':detail==='imprevus'?r.imprevus.message+' Les événements constatés appartiennent à l’historique indiqué ; les scénarios futurs couvrent la période analysée.':detail==='economies'?'Seuls les montants explicitement confirmés comme non dus sont retenus. Les impayés et reports ne sont pas des économies.':detail==='court'?'Ce repère court terme est distinct de la période principale affichée en haut du Focus.':'Résultat calculé à partir des informations déclarées, pour '+plage+'.'} details={lignes} courbe={detail==='solde'||detail==='projection'?d.serie.filter((_,i)=>i%Math.max(1,Math.floor(d.serie.length/90))===0||i===d.serie.length-1).map(j=>({iso:j.iso.slice(5),valeur:j.solde})):undefined} courbeTitre={'Projection jusqu’au '+fin} actions={detail==='solde'?[{label:mini?'Enregistrer une opération':'Mettre à jour mon solde',onPress:()=>mini?actions.onGoSuivi():setRapprocher(true),principale:true}]:detail==='jours'||detail==='court'?[{label:'Ajuster mon plan',onPress:ajustement,principale:true}]:undefined}/>
   <FicheInfo visible={!!jour} onClose={()=>setJour(undefined)} titre={'Difficulté du '+(jour?formaterDate(jour):'')} valeur={j&&j.solde<0?formatMontant(-j.solde):'Financement à vérifier'} unite="" explication="Le manque est celui de cette date. Le manque maximal de l’épisode peut être plus élevé. Les mouvements ci-dessous expliquent les entrées et sorties du jour." details={detailsJour} actions={[{label:'Ajuster mon plan',onPress:ajustement,principale:true}]}/>
+  {(exploration||detail&&['isf','projection','facteurs'].includes(detail))?<EspaceExplication key={exploration||detail} initial={exploration||(detail==='isf'?'isf':detail==='projection'?'projection':'tous')} onClose={()=>exploration?setExploration(undefined):setDetail(null)}/>:null}
   <BilanEcheances visible={plan} onClose={()=>setPlan(false)} echeances={r.plan.echeances} initialCle={cle} periodeLabel={plage}/>
   {rapprocher?<RapprochementSolde visible onClose={()=>setRapprocher(false)}/>:null}
-  {ajuster?<StudioAjustement chargeId={chargeCause} visible onClose={()=>setAjuster(false)}/>:null}
+  {ajuster?<StudioAjustement chargeId={h.plan?undefined:chargeCause} visible onClose={()=>setAjuster(false)}/>:null}
  </View>;
 }
 const s=StyleSheet.create({

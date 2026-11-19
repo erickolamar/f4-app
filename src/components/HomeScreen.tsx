@@ -1,3 +1,4 @@
+import EspaceExplication from './EspaceExplication';
 import FocusEssentiel from './FocusEssentiel';
 import {useWindowDimensions,Platform} from 'react-native';
 import {donneesDiagnostic,projectionCommune} from '../domain/resultats';
@@ -307,21 +308,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
         </View>
       </ScrollView>
 
-      <FicheInfo
-        visible={ficheISF}
-        onClose={() => setFicheISF(false)}
-        titre="Indice de sécurité financière"
-        valeur={diagnosticMois.isfCalculable===false?'Non calculable':isf.toFixed(1)}
-        unite="%"
-        explication={mini?'Part des ressources du projet restant après les dépenses prévues. Les ressources comprennent le solde disponible et les entrées certaines attendues.':'Part de vos revenus qui reste après toutes vos sorties (dépenses, épargne, placements). Sous 20 %, un imprévu passe mal.'}
-        details={[
-          { label: mini?'Ressources du projet':'Entrées de la période', valeur: formatMontant(dm?.ressourcesMini??totalEntrees) },
-          { label: 'Sorties de la période', valeur: formatMontant(totalSorties), couleur: '#C2334D' },
-          { label: 'Épargne constituée', valeur: formatMontant(diagnosticMois.totalEpargne) },
-          { label: 'Placements', valeur: formatMontant(diagnosticMois.totalPlacements) },
-          { label: 'Appréciation', valeur: aDesDonnees ? isfLabel : 'À compléter', couleur: aDesDonnees ? isfColor : Colors.inkSoft },
-        ]}
-      />
+      {ficheISF?<EspaceExplication initial="isf" onClose={()=>setFicheISF(false)}/>:null}
 
       <FicheInfo
         visible={ficheProjection}

@@ -1,3 +1,4 @@
+import EspaceExplication from '../components/EspaceExplication';
 import {modeHorizon,resoudreHorizon,type HorizonAnalyse} from '../domain/horizon';
 import {dateValide,dateLocale} from '../programmes/finance';
 import BilanEcheances from '../components/BilanEcheances';
@@ -1809,14 +1810,8 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
           />
         );
       case 'ajustement':
-        return diagnostic && periode ? (
-          <EtapeAjustement
-            diagnostic={diagnostic}
-            periode={periode}
-            onSortie={sortieAjustement}
-            onRetour={() => setEtape('recap')}
-          />
-        ) : null;
+        // Le parcours guidé et les raccourcis partagent le même départ, les essais et le rapport.
+        return <EspaceExplication mode="plan" onClose={()=>setEtape('recap')} onTermine={()=>setEtape('route')}/>;
       case 'rapport':
         return diagnostic && diagnosticApres && scenario ? (
           <EtapeRapport

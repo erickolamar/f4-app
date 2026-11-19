@@ -1,0 +1,67 @@
+{
+  "checks": [
+    {
+      "label": "Commencer",
+      "pass": true
+    },
+    {
+      "label": "Reprendre la saisie",
+      "pass": true
+    },
+    {
+      "label": "Entrées ›",
+      "pass": true
+    },
+    {
+      "label": "Terminer",
+      "pass": true
+    },
+    {
+      "label": "Lancer le diagnostic",
+      "pass": true
+    },
+    {
+      "label": "Lancer le diagnostic",
+      "pass": true
+    },
+    {
+      "label": "Continuer",
+      "pass": true
+    },
+    {
+      "label": "Continuer",
+      "pass": true
+    },
+    {
+      "label": "Continuer",
+      "pass": true
+    },
+    {
+      "label": "Dessiner mes ajustements",
+      "pass": true
+    },
+    {
+      "label": "Ajouter à ma simulation",
+      "pass": true
+    },
+    {
+      "label": "Terminer et examiner le rapport",
+      "pass": true
+    },
+    {
+      "label": "Confirmer et appliquer ce plan",
+      "pass": true
+    },
+    {
+      "label": "Fermer le rapport confirmé termine aussi le parcours",
+      "pass": true
+    },
+    {
+      "label": "Terminer",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "fixture": "Données de recette dans un contexte isolé.",
+  "complete": true
+}

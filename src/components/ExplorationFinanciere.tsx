@@ -1,0 +1,66 @@
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
+import {Colors} from '../constants/theme';
+import FicheInfo from './FicheInfo';
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import usePlanAjustement from '../hooks/usePlanAjustement';
+import {arbreExplication,fluxExplication,fluxReste,lireArchiveFlux,fenetreExploration,type CibleAjustement,type NoeudExplication} from '../domain/exploration';
+import {type PlanAjustement} from '../domain/ajustements';
+import {dateLocale,jourISO} from '../programmes/finance';
+import {formaterDate} from '../domain/diagnostic';
+import {formatMontant} from '../utils/finance';
+import {Action,u} from '../programmes/ui';
+export type RacineExplication='isf'|'depenses'|'entrees'|'epargne'|'placements'|'tous'|'projection'|'reste';
+export type ArchiveExplication={plan:PlanAjustement;cote:'avant'|'apres'};
+export default function ExplorationFinanciere({visible=true,initial='isf',archive,onClose,onSimuler,onEcheance,onProgramme}:{visible?:boolean;initial?:RacineExplication;archive?:ArchiveExplication;onClose:()=>void;onSimuler:(cible?:CibleAjustement)=>void;onEcheance:(cle:string)=>void;onProgramme:(id:string)=>void}){
+ const live=useResultatsFinanciers(),h=usePlanAjustement(),r=h.simulation?.resultats||live,vue=h.simulation?.vue||h.vueReelle;
+ const [racine,setRacine]=useState<RacineExplication>(initial),[chemin,setChemin]=useState<string[]>([]),[filtre,setFiltre]=useState<'jour'|'semaine'|'mois'|'periode'>('periode'),[reference,setReference]=useState(archive?.plan.debutISO||r.referenceISO);
+ const positions=useRef<Record<string,number>>({});
+ const periode=archive?{referenceISO:archive.plan.debutISO,finISO:archive.plan.finISO}:r;
+ useEffect(()=>{if(!archive)setReference(ref=>ref<periode.referenceISO?periode.referenceISO:ref>periode.finISO?periode.finISO:ref);},[periode.referenceISO,periode.finISO]);
+ const mesures=archive?(archive.cote==='avant'?archive.plan.avant:archive.plan.rapport!.apres):undefined;
+ const flux=useMemo(()=>archive?lireArchiveFlux(archive.cote==='avant'?archive.plan.composition:archive.plan.rapport!.composition):initial==='reste'?fluxReste(vue,r):fluxExplication(vue,r),[archive,vue,r,initial]);
+ const bornes=fenetreExploration(filtre,reference,periode),selection=flux.filter(f=>f.dateISO>=bornes.debutISO&&f.dateISO<=bornes.finISO);
+ const type=racine==='isf'||racine==='projection'?'tous':racine==='reste'?'depenses':racine;
+ const arbre=arbreExplication(selection,type);if(racine==='reste')arbre.titre='Reste à payer';let noeud:NoeudExplication=arbre;for(const id of chemin){const n=noeud.enfants.find(n=>n.id===id);if(n)noeud=n;else break;}
+ const sommet=!chemin.length&&(racine==='isf'||racine==='projection');
+ const isf=mesures?mesures.isf:r.diagnostic.isfCalculable===false?null:r.diagnostic.isf;
+ const titre=sommet?(racine==='isf'?'Indice de sécurité financière':'Solde projeté') :!noeud.enfants.length&&noeud.flux[0]?formaterDate(noeud.flux[0].dateISO):noeud.titre;
+ const cle=racine+'|'+chemin.join('/')+'|'+filtre+'|'+reference;
+ const aller=(type:RacineExplication)=>{setRacine(type);setChemin([]);};
+ const ouvrir=(n:NoeudExplication)=>{setChemin([...chemin,n.id]);};
+ const avance=(sens:number)=>{const d=dateLocale(reference);if(filtre==='mois')d.setMonth(d.getMonth()+sens,1);else d.setDate(d.getDate()+sens*(filtre==='semaine'?7:1));const iso=jourISO(d);const cible=iso<periode.referenceISO?periode.referenceISO:iso;if(cible<=periode.finISO)setReference(cible);};
+ const expliquer=(label:string,valeur:number,type:RacineExplication)=>({label,valeur:formatMontant(valeur),onPress:()=>aller(type)});
+ const sommes=(type:RacineExplication)=>arbreExplication(selection,type==='isf'||type==='projection'?'tous':type==='reste'?'depenses':type).montant;
+ const soldes=mesures?.soldesJournaliers||r.diagnostic.serie.map(j=>[j.iso,j.solde] as [string,number]);
+ const rangJour=soldes.findIndex(([iso])=>iso===reference),soldeDebut=rangJour>0?soldes[rangJour-1][1]:mesures?.soldeInitial??r.diagnostic.soldeInitial;
+ const projet=archive?archive.plan.contexte!=='personnel':!!vue.contexteMini;
+ const details=(sommet?[
+  ...(racine==='projection'?[{label:'Solde minimum sur toute la période',valeur:formatMontant(mesures?.minimum??r.diagnostic.soldeMin)},...soldes.filter(([iso,solde])=>solde<0&&iso>=bornes.debutISO&&iso<=bornes.finISO).map(([iso,solde])=>({label:'Difficulté du '+formaterDate(iso),valeur:formatMontant(solde),onPress:()=>{setFiltre('jour');setReference(iso);aller('tous');}}))]:[]),
+  expliquer('Dépenses',sommes('depenses'),'depenses'),expliquer('Entrées certaines',sommes('entrees'),'entrees'),expliquer('Épargne prévue',sommes('epargne'),'epargne'),expliquer('Placements et financements',sommes('placements'),'placements'),
+  {label:'Solde au départ de la projection',valeur:formatMontant(mesures?.soldeInitial??r.diagnostic.soldeInitial),onPress:()=>aller('tous')},
+ ]:noeud.enfants.length?noeud.enfants.map(n=>({label:n.enfants.length?n.titre+(noeud.montant>0?' · '+(100*n.montant/noeud.montant).toFixed(1)+' % du groupe':''):formaterDate(n.flux[0].dateISO),valeur:formatMontant(n.montant),onPress:()=>ouvrir(n)})):[
+  {label:'Origine du montant',valeur:noeud.flux[0]?.libelle||'Poste déclaré'},
+  {label:'Date prévue',valeur:noeud.flux[0]?formaterDate(noeud.flux[0].dateISO):'Voir la période'},
+  {label:'Nature',valeur:noeud.flux[0]?.sens==='entree'?'Entrée attendue':'Dépense prévue'},
+ ]).concat(filtre==='jour'&&rangJour>=0?[{label:'Solde au début du jour',valeur:formatMontant(soldeDebut),...(rangJour>0?{onPress:()=>{setReference(soldes[rangJour-1][0]);aller('tous');}}:{})},{label:'Solde à la fin du jour',valeur:formatMontant(soldes[rangJour][1])}]:[]);
+ const source=noeud.source,feuille=!sommet&&!noeud.enfants.length;
+ const cheminTexte=(racine!==initial?(initial==='isf'?'ISF › ':initial==='projection'?'Projection › ':''):'')+(racine==='isf'?'ISF':racine==='projection'?'Projection':arbre.titre)+(chemin.length?' › '+chemin.map(id=>{const chercher=(n:NoeudExplication):string|undefined=>n.id===id?n.titre:n.enfants.map(chercher).find(Boolean);return chercher(arbre)||id;}).join(' › '):'');
+ return <FicheInfo visible={visible} onClose={onClose} onRetour={chemin.length?()=>setChemin(chemin.slice(0,-1)):racine!==initial?()=>aller(initial):undefined} cleContenu={cle} positionDefilement={positions.current[cle]||0} onDefilement={y=>positions.current[cle]=y}
+  titre={titre} valeur={sommet?racine==='isf'?isf===null?'Non calculable':isf.toFixed(1)+' %':formatMontant(mesures?.soldeFinal??r.diagnostic.soldeFinal):formatMontant(noeud.montant)} unite=""
+  explication={sommet?racine==='isf'?projet?'L’ISF du projet compare les dépenses prévues au solde mobilisable et aux entrées certaines. Un bon score ne supprime pas une difficulté à une date précise.':'L’ISF mesure la part des entrées certaines restant après les dépenses, l’épargne et les placements sur toute la période. Le solde disponible et le calendrier se vérifient séparément.':'Le solde projeté résulte du solde de départ, des entrées et des sorties datées.':feuille?noeud.flux[0]?.explication||'Détail du mouvement daté.':'Touchez un groupe pour comprendre sa composition, puis un poste pour retrouver ses échéances.'}
+  details={details} contenuAvant={<View style={{gap:12}}>
+   {chemin.length||racine!==initial?<Text style={u.meta}>{cheminTexte.replace(/\d{4}-\d{2}-\d{2}/g,d=>formaterDate(d))}</Text>:null}<Text style={u.meta}>{archive?'Rapport figé · '+archive.cote:'Période globale'} : {formaterDate(periode.referenceISO)} → {formaterDate(periode.finISO)}</Text>
+   {!archive&&h.plan?<View style={s.bandeau}><Text style={u.texte}>{h.erreur?'Essais à actualiser':'Simulation en cours'} · {h.plan.modifications.length} ajustement(s)</Text><Action secondaire label="Voir mon plan d’ajustement" onPress={()=>onSimuler()}/></View>:null}
+   <View style={u.wrap}>{(['jour','semaine','mois','periode'] as const).map(v=><TouchableOpacity key={v} accessibilityRole="button" accessibilityLabel={'Filtrer par '+v} accessibilityState={{selected:filtre===v}} aria-pressed={filtre===v} onPress={()=>{setFiltre(v);}} style={[s.filtre,filtre===v&&s.actif]}><Text style={s.filtreTexte}>{v==='periode'?'Période':v[0].toUpperCase()+v.slice(1)}</Text></TouchableOpacity>)}</View>
+   {filtre!=='periode'?<View style={u.ligne}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Période précédente" onPress={()=>avance(-1)} style={s.fleche}><Text style={u.texte}>‹</Text></TouchableOpacity><Text style={[u.meta,{flex:1,textAlign:'center'}]}>{bornes.debutISO===bornes.finISO?formaterDate(bornes.debutISO):formaterDate(bornes.debutISO)+' → '+formaterDate(bornes.finISO)}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Période suivante" onPress={()=>avance(1)} style={s.fleche}><Text style={u.texte}>›</Text></TouchableOpacity></View>:null}
+  </View>} contenuApres={<View style={{gap:12}}>
+   {!sommet&&noeud.enfants.length>0?<Text style={u.meta}>Total expliqué : {noeud.enfants.length} groupe(s) · {formatMontant(noeud.enfants.reduce((n,x)=>n+x.montant,0))}</Text>:null}
+   {!selection.length?<Text style={u.texte}>Aucun mouvement daté dans cette partie de la période.</Text>:null}
+   {archive?<Text style={u.meta}>Valeurs conservées à la fin du plan. Les finances actuelles ne remplacent pas cet historique.</Text>:<>
+    {source?.type==='programme'?<Action label="Ouvrir la Mini F4 concernée" onPress={()=>onProgramme(source.id)}/>:<Action label={source?'Tester un ajustement sur ce poste':'Commencer ou reprendre un ajustement'} onPress={()=>onSimuler(source)}/>}
+    {feuille&&noeud.cleEcheance?<Action secondaire label="Voir les opérations et actions de cette échéance" onPress={()=>onEcheance(noeud.cleEcheance!)}/>:null}
+   </>}
+  </View>}/>;
+}
+const s=StyleSheet.create({bandeau:{backgroundColor:Colors.accentSoft,borderRadius:12,padding:12,gap:8},filtre:{minHeight:48,paddingHorizontal:12,justifyContent:'center',borderRadius:24,borderWidth:1,borderColor:Colors.hairline},actif:{backgroundColor:Colors.accentSoft,borderColor:Colors.accent},filtreTexte:{fontSize:14,color:Colors.ink},fleche:{minWidth:48,minHeight:48,alignItems:'center',justifyContent:'center'}});

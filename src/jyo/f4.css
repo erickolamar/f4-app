@@ -88,3 +88,13 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
  #f4-focus-balance{overflow-wrap:anywhere}
  #f4-focus-scroll{min-height:0;overscroll-behavior:contain}
 }
+
+@media(max-width:480px){
+ /* ergo mobile: objectifs et commandes de simulation accessibles au pouce sans changer les fenêtres existantes. */
+ .f4-modal-host [data-testid=f4-adjustment-controls] [role=button]{min-height:48px}
+}
+
+@media(max-width:480px){
+ /* ergo mobile: garder le retour et la fermeture accessibles dans les nouvelles explications longues. */
+ .f4-modal-host [data-testid=f4-progressif-header]{position:sticky;top:0;z-index:4;background:inherit}
+}

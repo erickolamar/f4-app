@@ -1,0 +1,60 @@
+{
+  "url": "http://127.0.0.1:18087/",
+  "checks": [
+    {
+      "name": "E01 ISF → dépenses → rubrique → catégorie → poste → échéance, sans écriture",
+      "pass": true
+    },
+    {
+      "name": "E02 Les filtres expliquent les montants datés sans recalculer un ISF quotidien",
+      "pass": true
+    },
+    {
+      "name": "E03 Le reste à payer s’explore avant les opérations",
+      "pass": true
+    },
+    {
+      "name": "E04 Deux ajustements cumulés restent virtuels avant confirmation",
+      "pass": true
+    },
+    {
+      "name": "E05 Rechargement : reprise des essais avec les finances conservées",
+      "pass": true
+    },
+    {
+      "name": "E06 Confirmation : prévisions appliquées une fois et rapport conservé",
+      "pass": true
+    },
+    {
+      "name": "E07 Rapport historique : valeurs figées et détail toujours accessible",
+      "pass": true
+    },
+    {
+      "name": "E08 Menu fixé et fenêtres lisibles aux largeurs 320 / 375 / 414",
+      "pass": true
+    },
+    {
+      "name": "E09 Mini F4 indépendante : essais et rapport isolés du personnel",
+      "pass": true
+    },
+    {
+      "name": "E10 Terminer sans appliquer conserve le rapport et les prévisions initiales",
+      "pass": true
+    },
+    {
+      "name": "E11 Texte à 200 % et hauteur réduite : explication défilante sans débordement",
+      "pass": true
+    },
+    {
+      "name": "E12 Paiement réel du Plan préservé après l’intégration des simulations",
+      "pass": true
+    },
+    {
+      "name": "E13 Desktop : affichage conservé, explication progressive de l’ISF disponible",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "fixture": "Contextes de navigateur isolés : aucune donnée utilisateur.",
+  "complete": true
+}

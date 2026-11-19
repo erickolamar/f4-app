@@ -527,7 +527,6 @@ export default function PrevuPeriode({
         visible={studioCharge !== undefined}
         onClose={() => setStudioCharge(undefined)}
         chargeId={studioCharge}
-        onTermine={setRapportAjustement}
       />
 
       <Modal
