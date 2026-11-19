@@ -3,6 +3,7 @@ export type SourceProgramme = { type: 'charge' | 'besoin' | 'engagement'; id: st
 export type StatutProgramme = 'brouillon' | 'planifie' | 'en_cours' | 'suspendu' | 'termine';
 export type ModeProgramme = 'reserve' | 'transfert' | 'plus_tard';
 export interface Programme {
+ observation?:{debutISO:string;finISO:string};
  id: string; titre: string; budget: number; debutISO: string; finISO: string;
  mode: ModeProgramme; statut: StatutProgramme; reserve: number; source?: SourceProgramme;
  liaison?: 'lie' | 'independant'; interfaceF4?: boolean;
@@ -21,6 +22,9 @@ export interface MouvementProgramme {
  sourceF4?: boolean; reglementsSource?: string[];
 }
 export interface OperationProgramme {
+ qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
+ qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
+ correctionDe?:string;
  id: string; programmeId: string; nature: 'depense' | 'entree'; compte: 'principal' | 'programme';
  libelle: string; montant: number; dateISO: string; ligneId?: string; occurrenceISO?: string;
  soldeOccurrence: boolean; reserveConsommee?: number; imprevuOrigine: boolean; createdAt: string; annulationDe?: string;
@@ -53,6 +57,9 @@ export type CommandeProgramme = { id: string; programmeId: string; now?: string 
  | { type: 'supprimer_mouvement'; mouvementId: string }
  | { type: 'operation'; operation: Omit<OperationProgramme, 'id' | 'programmeId' | 'createdAt'> }
  | { type: 'annuler_operation'; operationId: string; motif: string }
+ | { type: 'corriger_operation'; operationId:string; montant:number; dateISO:string; libelle:string; motif:string }
+ | { type: 'requalifier_historique'; operationIds:string[]; ligneId:string; plafond:number; motif:string }
+ | { type: 'observer'; debutISO:string; finISO:string }
  | { type: 'rapport'; debutISO: string; finISO: string }
  | { type: 'reouvrir' }
  | { type: 'statut'; statut: StatutProgramme }

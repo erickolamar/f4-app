@@ -5,10 +5,14 @@ import {simulerCommande} from '../domain/resultats';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import {programmePourSource} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
-import React, { useState, useMemo, useEffect } from 'react';
+import FicheInfo from './FicheInfo';
+import FichePaiement from './FichePaiement';
+import type {ReferenceEcheance} from '../domain/resultatsTypes';
+import {Action,u} from '../programmes/ui';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  TextInput, Pressable, AppState, Platform,
+  TextInput, Pressable, AppState, Platform, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
@@ -115,6 +119,9 @@ function iconePourLibelle(libelle: string): string {
 
 export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => void; onEntree?: () => void }) {
   const store = useAppStore();
+  const mobile=useWindowDimensions().width<=480;
+  const sourceSelectionnee=useRef<ReferenceEcheance|undefined>(undefined);
+  const [rapprochements,setRapprochements]=useState<ReturnType<typeof enumererEcheances>>([]),[historiqueVisible,setHistoriqueVisible]=useState(false),[paiementOuvert,setPaiementOuvert]=useState<string>(),[retourSaisie,setRetourSaisie]=useState('');
   const resultats=useResultatsFinanciers();
   const {proposer,confirmation}=useValidationFinanciere();
   const navProgrammes=useProgrammesNavigation();
@@ -271,6 +278,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   };
   const backspace = () => setSaisie(prev => prev.slice(0, -1));
   const clearSaisie = () => {
+    sourceSelectionnee.current=undefined;
     setSaisie('');
     setLibelleActif(null);
     setCategorieActive(undefined);
@@ -315,73 +323,23 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
     soumettre(libelleActif, categorieActive, chargeIdActif, montantNum);
   };
 
-  const soumettre = (
-    libelle: string,
-    categorie: string | undefined,
-    chargeId: string | undefined,
-    montant: number,
-  ) => {
-    const imprevu = estImprevu({ libelle, charges: store.charges, today: TODAY_DATE });
-
-    if (imprevu) {
-      const impact=simulerCommande(store,{id:'simulation',type:'payer',libelle,montant,dateISO:TODAY,imprevuOrigine:true},resultats.finISO);
-      if(!impact.significative){enregistrerDefinitivement(libelle,chargeId,montant,true);return;}
-      const isfAvant=impact.avant.diagnostic.isf,isfApres=impact.apres.diagnostic.isf;
-      const jdApres={label:impact.apres.analyse.dateRisqueISO?'Risque le '+formaterDate(impact.apres.analyse.dateRisqueISO):'Aucun jour difficile projeté'};
-      const capaciteAvant={statut:impact.avant.analyse.etat==='risque'?'rupture':impact.avant.analyse.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.avant.analyse.dateRisqueISO,manque:impact.avant.analyse.manque};
-      const capaciteApres={statut:impact.apres.analyse.etat==='risque'?'rupture':impact.apres.analyse.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.apres.analyse.dateRisqueISO,manque:impact.apres.analyse.manque};
-
-      setAlerte({
-        type: 'imprevu',
-        libelle, categorie, montant, chargeId,
-        isfAvant, isfApres,
-        jdAvantLabel: jd.label,
-        jdApresLabel: jdApres.label,
-        capaciteAvant: {
-          statut: capaciteAvant.statut,
-          date: capaciteAvant.dateRisqueISO,
-          manque: capaciteAvant.manque,
-        },
-        capaciteApres: {
-          statut: capaciteApres.statut,
-          date: capaciteApres.dateRisqueISO,
-          manque: capaciteApres.manque,
-        },
-      });
-      return;
+  const soumettre = (libelle:string,categorie:string|undefined,chargeId:string|undefined,montant:number,forcee?:ReferenceEcheance) => {
+    const occurrences=resultats.plan.echeances.filter(e=>e.reste>0&&e.dateISO<=TODAY&&(forcee?e.source.id===forcee.id&&e.source.type===forcee.type:e.libelle.toLocaleLowerCase()===libelle.toLocaleLowerCase()));
+    if(occurrences.length>1&&!forcee){setRapprochements(occurrences);return;}
+    const e=occurrences[0];sourceSelectionnee.current=e?.source;setRapprochements([]);
+    const lie=e?programmePourSource(store.programmes,e.source.type,e.source.id,e.source.dateISO):undefined;if(lie){navProgrammes.ouvrir(lie.id,'operation');return;}
+    if(!e){enregistrerDefinitivement(libelle,undefined,montant,true);return;}
+    const charge=e.source.type==='charge'?store.charges.find(c=>c.id===e.source.id):undefined;
+    if(montant>e.reste&&charge?.type==='Fixe'&&charge.periode!=='Ponctuel'){
+      setAlerte({type:'superieure',libelle,categorie,montant,montantHabituel:e.reste,chargeId:charge.id});return;
     }
-
-    const montantHabituel = getMontantHabituel({ libelle, charges: store.charges, validations: store.validations });
-    if (estDepenseSuperieure(montant, montantHabituel)) {
-      setAlerte({
-        type: 'superieure',
-        libelle, categorie, montant, montantHabituel, chargeId,
-      });
-      return;
-    }
-
-    // Dépense nettement inférieure à l'habitude : paiement partiel ou économie réelle.
-    if (montantHabituel > 0 && montant < montantHabituel * 0.9) {
-      const source=chargeId?enumererEcheances(store,TODAY,TODAY).find(e=>e.source.id===chargeId&&e.reste>0)?.source:undefined;
-      const impact=simulerCommande(store,{id:'simulation-partiel',type:'payer',libelle,montant,dateISO:TODAY,source},resultats.finISO);
-      const isfApres=impact.apres.diagnostic.isf;
-      const jdApres={label:impact.apres.analyse.dateRisqueISO?'Risque le '+formaterDate(impact.apres.analyse.dateRisqueISO):'Aucun jour difficile projeté'};
-
-      setAlerte({
-        type: 'inferieure',
-        libelle, categorie, montant, montantHabituel, chargeId,
-        isfAvant: isf, isfApres,
-        jdApresLabel: jdApres.label,
-      });
-      return;
-    }
-
-    enregistrerDefinitivement(libelle, chargeId, montant, false);
+    if(montant<e.reste){setAlerte({type:'inferieure',libelle,categorie,montant,montantHabituel:e.reste,chargeId:charge?.id,isfAvant:isf,isfApres:isf,jdApresLabel:jd.label});return;}
+    enregistrerDefinitivement(libelle,charge?.id,montant,false);
   };
 
   const enregistrerDefinitivement = (libelle:string,chargeId:string|undefined,montant:number,imprevu:boolean,soldeOccurrence=false,avancerSurplus=false) => {
-    const source=chargeId?enumererEcheances(store,TODAY,TODAY).find(e=>e.source.id===chargeId&&e.reste>0)?.source:undefined;
-    proposer([{id:'saisie-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'payer',dateISO:TODAY,libelle,montant,source,imprevuOrigine:imprevu,soldeOccurrence,avancerSurplus}],()=>{clearSaisie();setAlerte({type:'none'});},alerte.type!=='none');
+    const source=sourceSelectionnee.current;
+    proposer([{id:'saisie-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'payer',dateISO:TODAY,libelle,montant,source,imprevuOrigine:imprevu,soldeOccurrence,avancerSurplus}],()=>{setRetourSaisie('Enregistré · '+formatMontant(montant)+(source&&!soldeOccurrence?' · reste dû '+formatMontant(Math.max(0,(resultats.plan.echeances.find(e=>e.source.id===source.id&&e.source.type===source.type&&e.source.dateISO===source.dateISO)?.reste||0)-montant)):''));clearSaisie();setAlerte({type:'none'});},false);
   };
 
   const confirmerImprevu = () => {
@@ -470,7 +428,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   };
 
   const renderTransaction = (t: any) => (
-    <View key={t.id} style={styles.transRow}>
+    <TouchableOpacity key={t.id} accessibilityRole="button" accessibilityLabel={'Consulter le paiement '+t.libelle} onPress={()=>setPaiementOuvert(t.id)} style={styles.transRow}>
       <View style={{ flex: 1 }}>
         <Text style={styles.transLibelleLine}>
           <Text style={styles.transHeure}>{t.heure} : </Text>
@@ -498,7 +456,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
           </Text>
         </Text>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   return (
@@ -506,12 +464,12 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
       {confirmation}
       <View testID="f4-saisie-status" style={styles.topBar}>
         {onRetour ? <TouchableOpacity onPress={onRetour} accessibilityRole="button" accessibilityLabel="Fermer la saisie" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 26, color: Colors.ink }}>‹</Text></TouchableOpacity> : null}
-        <Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf.toFixed(1)}%</Text>
+        {!mobile?<Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf.toFixed(1)}%</Text>:<Text style={styles.isf}>Saisir</Text>}
         <Text style={styles.solde}>Solde : {formatPoints(store.soldeActuel)}</Text>
-        <Text accessibilityLabel={jd.label} style={styles.jd}>{resultats.analyse.dateRisqueISO?'Risque le '+formaterDate(resultats.analyse.dateRisqueISO):'JD : aucun'}</Text>
+        {!mobile?<Text accessibilityLabel={jd.label} style={styles.jd}>{resultats.analyse.dateRisqueISO?'Risque le '+formaterDate(resultats.analyse.dateRisqueISO):'JD : aucun'}</Text>:null}
       </View>
 
-      <View style={styles.periodeBar}>
+      {!mobile?<View style={styles.periodeBar}>
         {(['jour', 'semaine', 'mois'] as const).map((valeur) => (
           <TouchableOpacity
             key={valeur}
@@ -533,8 +491,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
             Reste {formatPoints(periodeSuivi.reste)} sur {formatPoints(periodeSuivi.prevu)}
           </Text>
         ) : null}
-      </View>
-
+      </View>:null}
       {store.programmes.items.some(p=>p.statut!=='termine')&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Affecter une opération à un programme" onPress={()=>navProgrammes.ouvrir(undefined,'operation')} style={{minHeight:44,padding:12}}><Text style={{fontSize:14,color:Colors.accent}}>Opération d’un programme ›</Text></TouchableOpacity>}
       <View style={styles.saisieBar}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
@@ -548,8 +505,10 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         </View>
       </View>
 
+      {retourSaisie?<Text accessibilityLiveRegion="polite" style={{fontSize:16,lineHeight:24,color:Colors.ink,paddingHorizontal:16}}>{retourSaisie}</Text>:null}
       <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.section}>
+        {mobile?<Action secondaire label={historiqueVisible?'Masquer les dernières opérations':'Voir les dernières opérations'} onPress={()=>setHistoriqueVisible(!historiqueVisible)}/>:null}
+        {(!mobile||historiqueVisible)?<View style={styles.section}>
           <Text style={styles.sectionTitle}>Dernières transactions</Text>
 
           <View style={styles.transCard}>
@@ -576,8 +535,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
               </TouchableOpacity>
             )}
           </View>
-        </View>
-
+        </View>:null}
         <View style={styles.section}>
           <View style={styles.pillsGrid}>
             {raccourcisVisibles.map(r => {
@@ -867,148 +825,10 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         </View>
       </Modal>
 
-      {/* MODALE : Alerte Montant Supérieur */}
-      <Modal visible={alerte.type === 'superieure'} transparent animationType="fade" onRequestClose={annulerAlerte}>
-        <View style={styles.alertOverlay}>
-          <TouchableOpacity
-            style={styles.closeFloatingBtnAlert}
-            onPress={annulerAlerte}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.closeFloatingIcon}>✕</Text>
-          </TouchableOpacity>
-          <View style={styles.alertCard}>
-            <Text style={styles.alertIcon}>⚠️</Text>
-            <Text style={styles.alertTitleSmall}>Dépense supérieure habituelle</Text>
-            {alerte.type === 'superieure' && (
-              <>
-                <Text style={styles.alertBody}>
-                  Vous avez saisi une dépense de{' '}
-                  <Text style={{ fontWeight: '600' }}>{formatMontant(alerte.montant)}</Text> pour{' '}
-                  <Text style={{ fontWeight: '600' }}>
-                    {alerte.libelle}{alerte.categorie ? ` - ${alerte.categorie}` : ''}
-                  </Text>
-                  , alors que le montant habituel est de{' '}
-                  <Text style={{ fontWeight: '600' }}>{formatMontant(alerte.montantHabituel)}</Text>.
-                </Text>
-
-                <View style={styles.choiceRow}>
-                  <View style={styles.radioOuter} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.choiceTitle}>Un paiement par avance</Text>
-                    <Text style={styles.choiceSub}>Les prochaines échéances ne seront pas payées</Text>
-                  </View>
-                </View>
-
-                <View style={styles.choiceRow}>
-                  <View style={[styles.radioOuter, styles.radioOuterActive]}>
-                    <View style={styles.radioInner} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.choiceTitle}>Une dépense <Text style={{ color: Colors.danger }}>exceptionnelle</Text></Text>
-                    <Text style={styles.choiceSub}>Le surplus sera considéré comme imprévu</Text>
-                  </View>
-                </View>
-
-                <Text style={styles.alertFootnote}>
-                  Si vous choisissez "Dépense exceptionnelle", votre ISF diminuera et votre solde s'épuisera plus tôt.
-                </Text>
-              </>
-            )}
-
-            <View style={styles.alertActionsRow}>
-              <TouchableOpacity style={styles.alertBtnCancel} onPress={annulerAlerte}>
-                <Text style={styles.alertBtnCancelText}>Annuler</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.alertBtnAvance} onPress={choisirPaiementAvance}>
-                <Text style={styles.alertBtnConfirmText}>Paiement par avance</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.alertBtnExcept} onPress={choisirDepenseExceptionnelle}>
-                <Text style={styles.alertBtnConfirmText}>Dépense exceptionnelle</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* MODALE : Alerte Montant Inférieur */}
-      <Modal visible={alerte.type === 'inferieure'} transparent animationType="fade" onRequestClose={annulerAlerte}>
-        <View style={styles.alertOverlay}>
-          <TouchableOpacity
-            style={styles.closeFloatingBtnAlert}
-            onPress={annulerAlerte}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.closeFloatingIcon}>✕</Text>
-          </TouchableOpacity>
-          <View style={styles.alertCard}>
-            <View style={{ alignItems: 'center' }}>
-              <Icone nom="succes" taille={34} couleur="#15803D" />
-            </View>
-            <Text style={[styles.alertTitleSmall, { color: Colors.positive }]}>Dépense inférieure habituelle</Text>
-            {alerte.type === 'inferieure' && (
-              <>
-                <Text style={styles.alertBody}>
-                  Vous avez saisi{' '}
-                  <Text style={{ fontWeight: '600' }}>{formatMontant(alerte.montant)}</Text> pour{' '}
-                  <Text style={{ fontWeight: '600' }}>
-                    {alerte.libelle}{alerte.categorie ? ` - ${alerte.categorie}` : ''}
-                  </Text>
-                  , alors que le montant habituel est de{' '}
-                  <Text style={{ fontWeight: '600' }}>{formatMontant(alerte.montantHabituel)}</Text>.
-                </Text>
-
-                <View style={styles.choiceRow}>
-                  <View style={styles.radioOuter} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.choiceTitle}>Un paiement partiel</Text>
-                    <Text style={styles.choiceSub}>
-                      Le reste demeure dû sur cette échéance. Aucune dette supplémentaire n’est créée.
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.choiceRow}>
-                  <View style={[styles.radioOuter, styles.radioOuterActive]}>
-                    <View style={styles.radioInner} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.choiceTitle}>
-                      Un reste <Text style={{ color: Colors.positive }}>définitivement non dû</Text>
-                    </Text>
-                    <Text style={styles.choiceSub}>Une économie sera confirmée uniquement si vous choisissez « Économie ».</Text>
-                  </View>
-                </View>
-
-                <Text style={styles.alertFootnote}>
-                  Simulation pour un paiement partiel : ISF {alerte.isfAvant >= 0 ? '+' : ''}
-                  {alerte.isfAvant.toFixed(1)}% à {alerte.isfApres >= 0 ? '+' : ''}
-                  {alerte.isfApres.toFixed(1)}% · {alerte.jdApresLabel}.
-                </Text>
-              </>
-            )}
-
-            <View style={styles.alertActionsRow}>
-              <TouchableOpacity style={styles.alertBtnCancel} onPress={annulerAlerte}>
-                <Text style={styles.alertBtnCancelText}>Annuler</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.alertBtnAvance} onPress={choisirPaiementPartiel}>
-                <Text style={styles.alertBtnConfirmText}>Paiement partiel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.alertBtnAvance, { backgroundColor: Colors.positiveSoft }]}
-                onPress={choisirEconomie}
-              >
-                <Text style={styles.alertBtnConfirmText}>Économie</Text>
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity style={styles.lienNeutre} onPress={annulerAlerte}>
-              <Text style={styles.lienNeutreTexte}>Annuler et revenir à la saisie</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <FicheInfo visible={alerte.type==='superieure'} onClose={annulerAlerte} titre="Surplus ou avance ?" valeur={alerte.type==='superieure'?formatMontant(alerte.montant):''} unite="" explication="Le montant dépasse le reste de cette échéance. Précisez uniquement son affectation." details={alerte.type==='superieure'?[{label:'Encore dû',valeur:formatMontant(alerte.montantHabituel)},{label:'Surplus',valeur:formatMontant(alerte.montant-alerte.montantHabituel)}]:undefined} contenuApres={<View style={{gap:12}}><Action label="Dépassement réel" onPress={choisirDepenseExceptionnelle}/><Action secondaire label="Avance sur les prochaines échéances" onPress={choisirPaiementAvance}/></View>}/>
+      <FicheInfo visible={alerte.type==='inferieure'} onClose={annulerAlerte} titre="Reste à payer" valeur={alerte.type==='inferieure'?formatMontant(alerte.montantHabituel-alerte.montant):''} unite="" explication="Ce montant reste dû, sauf si l’obligation est définitivement réduite." contenuApres={<View style={{gap:12}}><Action label="Enregistrer le paiement partiel" onPress={choisirPaiementPartiel}/><Action secondaire label="Le reste n’est plus dû : confirmer l’économie" onPress={choisirEconomie}/></View>}/>
+      <FicheInfo visible={rapprochements.length>0} onClose={()=>setRapprochements([])} titre="À quelle échéance affecter ce paiement ?" valeur={formatMontant(montantNum)} unite="" explication="Plusieurs prévisions correspondent. Choisissez la bonne source." details={rapprochements.map((e,index)=>({label:'Prévision '+(index+1)+' · '+e.libelle+' · '+e.source.type+' · '+formaterDate(e.dateInitialeISO),valeur:formatMontant(e.reste),onPress:()=>soumettre(libelleActif||e.libelle,categorieActive,undefined,montantNum,e.source)}))}/>
+      {paiementOuvert?<FichePaiement id={paiementOuvert} onClose={()=>setPaiementOuvert(undefined)}/>:null}
     </SafeAreaView>
   );
 }

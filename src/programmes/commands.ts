@@ -10,6 +10,15 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
  const initial=normaliserProgrammes(root.programmes);
  if(initial.commandes.includes(c.id))return {};
  exige(c.id&&c.programmeId,'Référence de commande manquante.');
+ if(c.type==='corriger_operation'){
+  const avant=initial.operations.find(o=>o.id===c.operationId&&o.programmeId===c.programmeId);
+  exige(avant,'Opération introuvable.');
+  const intermediaire={...root,...appliquerCommandeProgramme(root,{id:c.id+'-annulation',programmeId:c.programmeId,now:c.now,type:'annuler_operation',operationId:avant.id,motif:c.motif})};
+  const nouveau=appliquerCommandeProgramme(intermediaire,{id:c.id+'-operation',programmeId:c.programmeId,now:c.now,type:'operation',operation:{nature:avant.nature,compte:avant.compte,ligneId:avant.ligneId,occurrenceISO:avant.occurrenceISO||avant.dateISO,soldeOccurrence:avant.soldeOccurrence,imprevuOrigine:avant.imprevuOrigine,montant:c.montant,dateISO:c.dateISO,libelle:c.libelle}});
+  const programmes={...nouveau.programmes!,commandes:[...nouveau.programmes!.commandes,c.id],operations:nouveau.programmes!.operations.map(o=>o.id!==c.id+'-operation'?o:{...o,correctionDe:avant.id,qualificationCourante:avant.qualificationCourante?{...avant.qualificationCourante,dateDecision:o.createdAt,affectations:avant.qualificationCourante.affectations.map(a=>({...a,montant:c.montant}))}:undefined,qualificationInitiale:avant.qualificationInitiale?{...avant.qualificationInitiale,dateDecision:o.createdAt,affectations:avant.qualificationInitiale.affectations.map(a=>({...a,montant:c.montant}))}:o.qualificationInitiale})};
+  const corrigee=programmes.operations.find(o=>o.id===c.id+'-operation'),q=corrigee?.qualificationInitiale;
+  return {...nouveau,programmes,validations:nouveau.validations!.map(v=>v.id===c.id+'-operation'?{...v,correctionDe:avant.id,qualificationInitiale:q,qualificationCourante:corrigee?.qualificationCourante}:v)};
+ }
  const state:ProgrammesState={...initial,items:initial.items.map(p=>({...p})),lignes:[...initial.lignes],mouvements:[...initial.mouvements],operations:[...initial.operations],rapports:[...initial.rapports],evenements:[...initial.evenements],commandes:[...initial.commandes,c.id]};
  let solde=root.soldeActuel;let validations=[...root.validations],imprevus=[...root.imprevus];
  let charges=root.charges,besoins=root.besoins,engagements=root.engagements,reglements=root.reglements,entrees=root.entrees;
@@ -50,7 +59,7 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
     exige(c.titre.trim()&&montantValide(c.budget),'Nom et budget valides requis.');exige(dateValide(c.debutISO)&&dateValide(c.finISO)&&c.finISO>=c.debutISO,'Dates invalides.');
     Object.assign(p,{titre:c.titre.trim(),budget:arrondi(c.budget),debutISO:c.debutISO,finISO:c.finISO});break;
    case 'ligne':{
-    const l=c.ligne;const variable=l.rubrique==='charge'&&(l.configuration as Charge|undefined)?.type==='Variable'&&((l.configuration as Charge).tranchesHebdo||[]).some(t=>montantValide(t.montant));exige(l.libelle.trim()&&(montantValide(l.montant)||l.montant===0&&variable),'Indiquez un libellé et un montant positif.');
+    const l=c.ligne;const variable=l.rubrique==='charge'&&(l.configuration as Charge|undefined)?.type==='Variable'&&((l.configuration as Charge).tranchesHebdo||[]).some(t=>montantValide(t.montant));exige(l.libelle.trim()&&(montantValide(l.montant)||l.montant===0&&(variable||!!l.configuration&&state.lignes.some(x=>x.id===l.id&&x.programmeId===p!.id))),'Indiquez un libellé et un montant positif.');
     exige(!l.dateISO||dateValide(l.dateISO)&&l.dateISO>=p.debutISO&&l.dateISO<=p.finISO,'La date doit appartenir au programme.');exige(!l.finISO||dateValide(l.finISO)&&l.finISO>= (l.dateISO||p.debutISO)&&l.finISO<=p.finISO,'La fin de répétition doit appartenir au programme.');
     const existante=state.lignes.find(x=>x.id===l.id);exige(!existante||existante.programmeId===p.id,'Ligne d’un autre programme.');
     state.lignes=state.lignes.filter(x=>x.id!==l.id);state.lignes.push({...l,programmeId:p.id,libelle:l.libelle.trim(),montant:arrondi(l.montant)});
@@ -82,15 +91,17 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
    case 'operation':{
     const o=c.operation;exige(montantValide(o.montant)&&o.libelle.trim()&&dateValide(o.dateISO),'Libellé, montant et date valides requis.');exige(o.dateISO<=today,'Une opération future doit être planifiée, pas enregistrée comme réalisée.');
     exige(o.dateISO>=p.debutISO&&o.dateISO<=p.finISO,'La date de l’opération doit appartenir au programme. Ajustez sa période si nécessaire.');
-    if(o.ligneId){const l=state.lignes.find(l=>l.id===o.ligneId&&l.programmeId===p!.id);exige(l&&l.nature===o.nature,'Ligne planifiée introuvable.');const occurrence=occurrencesProgramme(state,p).find(x=>x.ligne.id===o.ligneId&&x.dateISO===(o.occurrenceISO||o.dateISO));exige(occurrence&&!occurrence.soldee&&occurrence.reste>0,'Cette échéance est déjà soldée ou n’existe pas.');}
+    const occurrence=o.ligneId?occurrencesProgramme(state,p).find(x=>x.ligne.id===o.ligneId&&x.dateISO===(o.occurrenceISO||o.dateISO)):undefined;
+    if(o.ligneId){const l=state.lignes.find(l=>l.id===o.ligneId&&l.programmeId===p!.id);exige(l&&l.nature===o.nature,'Ligne planifiée introuvable.');exige(occurrence&&!occurrence.soldee&&occurrence.reste>0,'Cette échéance est déjà soldée ou n’existe pas.');}
     const reserveConsommee=o.nature==='depense'&&o.compte==='principal'?Math.min(p.reserve,o.montant):0;
     if(o.nature==='depense'){if(o.compte==='principal')debitPrincipal(o.montant);else exige(o.montant<=fondsProgramme(state,p.id),'Fonds détenus insuffisants. Transférez les fonds ou choisissez un paiement depuis F4.');}
     else if(o.compte==='principal'){solde=arrondi(solde+o.montant);p.reserve=arrondi(p.reserve+o.montant);}
-    const operation={...o,id:c.id,programmeId:p.id,createdAt:now,reserveConsommee,libelle:o.libelle.trim(),imprevuOrigine:o.nature==='depense'&&!o.ligneId?true:o.imprevuOrigine};
+    const qualificationInitiale:import('../domain/ecarts').QualificationPaiement={version:1,origine:occurrence?'prevu':'hors_plan',dateDecision:now,affectations:occurrence?[{source:{type:occurrence.ligne.rubrique==='engagement'?'engagement':occurrence.ligne.rubrique==='besoin'?'besoin':'charge',id:occurrence.ligne.id,dateISO:occurrence.dateISO},plafond:occurrence.prevu,montant:o.montant}]:[]};
+    const operation={...o,id:c.id,programmeId:p.id,createdAt:now,reserveConsommee,libelle:o.libelle.trim(),imprevuOrigine:o.nature==='depense'&&!o.ligneId,qualificationInitiale};
     state.operations.push(operation);p.statut='en_cours';
     if(o.nature==='depense'&&p.liaison!=='independant'){
      const ligne=state.lignes.find(l=>l.id===o.ligneId);
-     validations.push({id:c.id,date:o.dateISO,chargeId:'programme:'+p.id,libelle:p.titre+' · '+o.libelle,montantPrevu:ligne?.montant||0,montantReel:o.montant,imprévu:operation.imprevuOrigine,programmeId:p.id,operationProgrammeId:c.id,comptePaiement:o.compte});
+     validations.push({id:c.id,qualificationInitiale,date:o.dateISO,chargeId:'programme:'+p.id,libelle:p.titre+' · '+o.libelle,montantPrevu:occurrence?.prevu||ligne?.montant||0,montantReel:o.montant,imprévu:operation.imprevuOrigine,programmeId:p.id,operationProgrammeId:c.id,comptePaiement:o.compte});
      if(operation.imprevuOrigine)imprevus.push({id:c.id,date:o.dateISO,libelle:p.titre+' · '+o.libelle,montant:o.montant});
     }
     break;
@@ -102,6 +113,23 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
     state.operations.push({...o,id:c.id,nature:o.nature==='depense'?'entree':'depense',ligneId:undefined,soldeOccurrence:false,annulationDe:o.id,createdAt:now});
     validations=validations.filter(v=>v.operationProgrammeId!==o.id);imprevus=imprevus.filter(i=>i.id!==o.id);break;
    }
+   case 'requalifier_historique':{
+    const l=state.lignes.find(l=>l.id===c.ligneId&&l.programmeId===p!.id),cfg=l?.configuration as Charge|undefined;
+    exige(l&&l.nature==='depense'&&cfg?.origineImprevuId&&dateValide(cfg.dateEffet)&&c.motif.trim(),'Prévision future et motif requis.');
+    exige(c.operationIds.length&&new Set(c.operationIds).size===c.operationIds.length&&Number.isFinite(c.plafond)&&c.plafond>=0,'Sélection et plafond valides requis.');
+    for(const id of c.operationIds){
+     const o=state.operations.find(o=>o.id===id&&o.programmeId===p!.id&&o.nature==='depense'&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id));
+     exige(o&&o.dateISO<cfg!.dateEffet!,'Le paiement doit précéder la prévision future.');
+     const qualification:import('../domain/ecarts').QualificationPaiement={version:1,origine:'prevu',dateDecision:now,affectations:[{source:{type:'charge',id:l.id,dateISO:o.dateISO},plafond:c.plafond,montant:o.montant}]};
+     const initiale=o.qualificationInitiale||{version:1 as const,origine:o.imprevuOrigine?'hors_plan' as const:'indetermine' as const,dateDecision:o.createdAt,affectations:[]};
+     state.operations=state.operations.map(x=>x.id===id?{...x,qualificationInitiale:initiale,qualificationCourante:qualification}:x);
+     validations=validations.map(v=>v.operationProgrammeId===id?{...v,qualificationInitiale:initiale,qualificationCourante:qualification}:v);
+    }
+    break;
+   }
+   case 'observer':
+    exige(dateValide(c.debutISO)&&dateValide(c.finISO)&&c.debutISO>=p.debutISO&&c.finISO<=p.finISO&&c.finISO<=today&&c.finISO>=c.debutISO,'La période complète doit être passée et appartenir au projet.');
+    p.observation={debutISO:c.debutISO,finISO:c.finISO};break;
    case 'rapport':
     exige(dateValide(c.debutISO)&&dateValide(c.finISO)&&c.finISO>=c.debutISO,'Période du rapport invalide.');
     state.rapports.push({id:c.id,programmeId:p.id,generatedAt:now,calculVersion:1,debutISO:c.debutISO,finISO:c.finISO,snapshot:snapshotRapport(state,p,solde,c.debutISO,c.finISO,root),cloture:false});break;
@@ -124,7 +152,7 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
   }
  }
  p!.updatedAt=now;
- state.evenements.push({id:c.id,programmeId:p!.id,dateHeure:now,action:c.type,commentaire:c.type==='annuler_operation'?c.motif:undefined,avant,apres:{...p!,fonds:fondsProgramme(state,p!.id)}});
- const journal=[...root.journal,{id:c.id,dateHeure:now,typeObjet:'programme' as const,libelle:p!.titre+' · '+c.type,ancienneValeur:avant,nouvelleValeur:{...p!,fonds:fondsProgramme(state,p!.id)},differenceEstimee:arrondi(solde-root.soldeActuel)}];
+ state.evenements.push({id:c.id,programmeId:p!.id,dateHeure:now,action:c.type,commentaire:c.type==='annuler_operation'||c.type==='requalifier_historique'?c.motif:undefined,avant,apres:{...p!,fonds:fondsProgramme(state,p!.id),commande:c}});
+ const journal=[...root.journal,{id:c.id,dateHeure:now,typeObjet:'programme' as const,libelle:p!.titre+' · '+c.type,ancienneValeur:avant,nouvelleValeur:{...p!,fonds:fondsProgramme(state,p!.id),commande:c},commentaire:c.type==='annuler_operation'||c.type==='requalifier_historique'?c.motif:undefined,differenceEstimee:arrondi(solde-root.soldeActuel)}];
  return {programmes:state,soldeActuel:solde,journal,validations,imprevus,charges,besoins,engagements,...(reglements?{reglements}:{}),...(entrees?{entrees}:{})};
 }

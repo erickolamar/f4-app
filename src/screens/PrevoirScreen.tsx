@@ -11,7 +11,10 @@ import Svg, { Line, Path, Rect } from 'react-native-svg';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { construireDiagnostic, formaterDate } from '../domain/diagnostic';
-import { construireRapport } from '../domain/rapport';
+import {construireBilan} from '../domain/bilan';
+import EspaceExplication from '../components/EspaceExplication';
+import {Action} from '../programmes/ui';
+import {jourISO} from '../programmes/finance';
 import { formatMontant } from '../utils/finance';
 import { useAppStore } from '../store/useAppStore';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
@@ -24,6 +27,7 @@ export default function PrevoirScreen() {
   const resultats=useResultatsFinanciers();
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<Vue>('projection');
+  const [ecartsOuverts,setEcartsOuverts]=useState(false);
   const [detail, setDetail] = useState(false);
 
   const entrees = {
@@ -40,7 +44,7 @@ export default function PrevoirScreen() {
   const points={passe:[] as {jour:number;valeur:number}[],futur:resultats.diagnostic.serie.map((j,index)=>({jour:index,valeur:j.solde})),indexAujourdhui:0};
 
   const rapportMois = useMemo(
-    () => construireRapport(store.charges, store.validations, store.engagements, store.besoins, 'mois', new Date(), store.programmes),
+    () => construireBilan(store,jourISO(new Date(new Date().getFullYear(),new Date().getMonth(),1)),jourISO()),
     [store],
   );
 
@@ -53,6 +57,7 @@ export default function PrevoirScreen() {
 
   return (
     <View style={s.racine}>
+      {ecartsOuverts?<EspaceExplication initial="imprevus" periodeEcarts={{debutISO:rapportMois.debutISO,finISO:rapportMois.finISO}} onClose={()=>setEcartsOuverts(false)}/>:null}
       <View style={[s.contenu, grand && s.contenuLarge]}>
         <View style={s.entete}>
           <Text style={s.surtitre}>SUIVI</Text>
@@ -140,7 +145,7 @@ export default function PrevoirScreen() {
               <Text style={s.carteTitre}>RAPPORT DU MOIS</Text>
               <Ligne label="Ratio des montants réalisés / prévus" valeur={`${rapportMois.tauxRespect} %`} />
               <Ligne label="Écart" valeur={formatMontant(rapportMois.ecart)} />
-              <Ligne label="Imprévus" valeur={`${rapportMois.nbImprevus} · ${formatMontant(rapportMois.montantImprevus)}`} />
+              <Ligne label="Imprévus" valeur={`${rapportMois.nbImprevus} · ${formatMontant(rapportMois.montantImprevus)}`} /><Action secondaire label="Comprendre les écarts réels" onPress={()=>setEcartsOuverts(true)}/>
             </View>
 
             <View style={s.carte}>

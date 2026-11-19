@@ -3,8 +3,9 @@ import type {CommandeFinanciere,ReferenceEcheance} from './resultatsTypes';
 import {normaliserRegistre} from './resultatsTypes';
 import {chargeEstApplicableLeJour,getMontantChargePourDate} from './charges';
 import {dateLocale} from '../programmes/finance';
-import {montantInitialSource,etatEcheance,cleEcheance} from './echeances';
+import {montantInitialSource,etatEcheance,cleEcheance,configurationChargePourDate} from './echeances';
 import {arrondi,dateValide,jourISO,montantValide,programmePourSource} from '../programmes/finance';
+import type {QualificationPaiement} from './ecarts';
 function exige(ok:unknown,message:string):asserts ok {if(!ok)throw Error(message);}
 /** Écriture atomique et rejouable : aucune simulation ne passe par cette fonction. */
 export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):Partial<AppStore> {
@@ -12,6 +13,20 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
  exige(c.id,'Référence de l’opération manquante.');
  const registre={...initial,commandes:[...initial.commandes,c.id],decisions:initial.decisions.map(x=>({...x})),encaissements:initial.encaissements.map(x=>({...x}))};
  const now=c.now||new Date().toISOString(),today=jourISO(new Date(now));
+ if(c.type==='corriger_paiement'){
+  const avant=root.validations.find(v=>v.id===c.validationId);
+  exige(avant&&!avant.annulePar&&!avant.annulationDe&&!avant.programmeId,'Paiement actif introuvable.');
+  exige(c.motif.trim(),'Précisez le motif de correction.');
+  const source=c.horsPlan?undefined:c.source||(avant.typeSource&&avant.occurrenceISO?{type:avant.typeSource,id:avant.typeSource==='charge'?avant.chargeId:avant.chargeId.slice(avant.typeSource.length+1),dateISO:avant.occurrenceISO}:undefined);
+  const annulation=appliquerCommandeFinanciere(root,{id:c.id+'-annulation',now,type:'annuler_paiement',validationId:avant.id,motif:c.motif});
+  const intermediaire={...root,...annulation};
+  const soldee=c.soldeOccurrence??initial.decisions.some(d=>d.id===avant.id&&!d.annulePar&&d.type==='soldee');
+  const avance=c.avancerSurplus??!!avant.affectations?.some(a=>source&&cleEcheance(a.source)!==cleEcheance(source));
+  const nouveau=appliquerCommandeFinanciere(intermediaire,{id:c.id+'-paiement',now,type:'payer',libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,source,soldeOccurrence:soldee,avancerSurplus:avance});
+  const memeSource=source&&avant.qualificationInitiale?.affectations.find(a=>cleEcheance(a.source)===cleEcheance(source));
+  const validations=nouveau.validations!.map(v=>v.id!==c.id+'-paiement'?v:{...v,correctionDe:avant.id,qualificationCourante:!c.source&&!c.horsPlan&&avant.qualificationCourante?{...avant.qualificationCourante,dateDecision:now,affectations:avant.qualificationCourante.affectations.map(a=>({...a,montant:c.montant}))}:undefined,qualificationInitiale:memeSource&&v.qualificationInitiale?{...v.qualificationInitiale,affectations:v.qualificationInitiale.affectations.map(a=>({...a,plafond:avant.qualificationInitiale!.affectations.find(x=>cleEcheance(x.source)===cleEcheance(a.source))?.plafond??a.plafond}))}:v.qualificationInitiale});
+  return {...nouveau,validations,suiviFinancier:{...nouveau.suiviFinancier!,commandes:[...nouveau.suiviFinancier!.commandes,c.id]},journal:[...nouveau.journal!,{id:c.id,dateHeure:now,typeObjet:'validation',libelle:'Modification du paiement · '+c.libelle,ancienneValeur:avant,nouvelleValeur:{...c,paiementId:c.id+'-paiement'},commentaire:'Résumé de correction : les contre-écritures portent la variation du solde.'}]};
+ }
  let solde=root.soldeActuel,charges=root.charges,engagements=root.engagements,besoins=root.besoins,entrees=root.entrees,validations=[...root.validations],reglements=[...root.reglements],imprevus=[...root.imprevus];
  const objet=(s:ReferenceEcheance)=>s.type==='charge'?charges.find(x=>x.id===s.id):s.type==='besoin'?besoins.find(x=>x.id===s.id):engagements.find(x=>x.id===s.id);
  const repartir=(echeances:NonNullable<Charge['echeances']>,date:string,montant:number)=>{
@@ -23,16 +38,39 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   else if(s.type==='engagement')engagements=engagements.map(x=>x.id!==s.id?x:x.echelonne?{...x,echeances:repartir(x.echeances||[],s.dateISO,montant)}:{...x,montantInitial:x.montantInitial??x.montant,montant:Math.max(0,arrondi(x.montant-montant))});
   else besoins=besoins.map(x=>x.id!==s.id?x:{...x,montantInitial:x.montantInitial??x.montant,montant:Math.max(0,arrondi(x.montant-montant)),realise:x.montant-montant<=0});
  };
- const verifierSource=(s:ReferenceEcheance)=>{exige(dateValide(s.dateISO)&&objet(s),'Échéance introuvable ou date invalide.');exige(!programmePourSource(root.programmes,s.type,s.id,s.dateISO),'Cette ligne finance une Mini-F4. Ouvrez son détail pour affecter les fonds.');if(s.type==='charge'){const charge=charges.find(x=>x.id===s.id)!;exige(charge.echelonne?charge.echeances?.some(e=>e.date.slice(0,10)===s.dateISO):chargeEstApplicableLeJour(charge,dateLocale(s.dateISO)),'Cette charge n’a pas d’échéance à cette date.');}else if(s.type==='engagement'){const e=engagements.find(x=>x.id===s.id)!;exige(e.echelonne?e.echeances?.some(x=>x.date.slice(0,10)===s.dateISO):e.datePrevueRemb?.slice(0,10)===s.dateISO,'Date de l’engagement incorrecte.');}else exige(besoins.find(x=>x.id===s.id)?.datePrevue?.slice(0,10)===s.dateISO,'Date du besoin incorrecte.');const montant=montantInitialSource(root,s),etat=etatEcheance(root,s,objet(s)!.libelle,montant,today);exige(montant>0&&etat.reste>0,'Cette échéance est déjà réglée, soldée ou annulée.');const o=objet(s)!;const residuel='echelonne' in o&&o.echelonne?(o.echeances||[]).filter(e=>e.date.slice(0,10)===s.dateISO&&!e.payee).reduce((n,e)=>n+e.montant,0):s.type==='charge'?getMontantChargePourDate(o as Charge,dateLocale(s.dateISO)):o.montant;if(residuel>etat.reste)credit(s,arrondi(residuel-etat.reste));return etat;};
- if(c.type==='payer'){
+ const verifierSource=(s:ReferenceEcheance)=>{exige(dateValide(s.dateISO)&&objet(s),'Échéance introuvable ou date invalide.');exige(!programmePourSource(root.programmes,s.type,s.id,s.dateISO),'Cette ligne finance une Mini-F4. Ouvrez son détail pour affecter les fonds.');if(s.type==='charge'){const charge=configurationChargePourDate({...root,charges},s.id,s.dateISO)!;exige(charge.echelonne?charge.echeances?.some(e=>e.date.slice(0,10)===s.dateISO):chargeEstApplicableLeJour(charge,dateLocale(s.dateISO)),'Cette charge n’a pas d’échéance à cette date.');}else if(s.type==='engagement'){const e=engagements.find(x=>x.id===s.id)!;exige(e.echelonne?e.echeances?.some(x=>x.date.slice(0,10)===s.dateISO):e.datePrevueRemb?.slice(0,10)===s.dateISO,'Date de l’engagement incorrecte.');}else exige(besoins.find(x=>x.id===s.id)?.datePrevue?.slice(0,10)===s.dateISO,'Date du besoin incorrecte.');const montant=montantInitialSource(root,s),etat=etatEcheance(root,s,objet(s)!.libelle,montant,today);exige(montant>0&&etat.reste>0,'Cette échéance est déjà réglée, soldée ou annulée.');const o=objet(s)!;const residuel='echelonne' in o&&o.echelonne?(o.echeances||[]).filter(e=>e.date.slice(0,10)===s.dateISO&&!e.payee).reduce((n,e)=>n+e.montant,0):s.type==='charge'?getMontantChargePourDate(o as Charge,dateLocale(s.dateISO)):o.montant;if(residuel>etat.reste)credit(s,arrondi(residuel-etat.reste));return etat;};
+ if(c.type==='prevoir_depense'){
+  const v=c.validationId?validations.find(v=>v.id===c.validationId&&!v.annulePar&&!v.annulationDe&&!v.programmeId):undefined;
+  const i=c.imprevuId?imprevus.find(i=>i.id===c.imprevuId):undefined;
+  exige(v||i,'Dépense d’origine introuvable.');
+  exige(c.charge.id&&!charges.some(x=>x.id===c.charge.id)&&c.charge.libelle.trim()&&montantValide(c.charge.montant),'Prévision invalide.');
+  exige(dateValide(c.charge.dateEffet)&&c.charge.dateEffet!>today,'La prévision doit prendre effet à une date future.');
+  exige(!c.charge.avances?.length&&!c.charge.echeances?.some(e=>e.payee),'Une prévision ne crée aucun paiement passé.');
+  const origine=v?.id||i!.id;
+  charges=[...charges,{...c.charge,imprevuOrigine:false,origineImprevuId:origine}];
+  imprevus=imprevus.map(x=>x.id===(i?.id||v?.id)?{...x,converti:true}:x);
+ }else if(c.type==='requalifier_historique'){
+  const v=validations.find(v=>v.id===c.validationId&&!v.annulePar&&!v.annulationDe&&!v.programmeId);
+  exige(v&&c.motif.trim(),'Paiement actif et motif requis.');
+  const charge=c.source.type==='charge'?charges.find(x=>x.id===c.source.id):undefined;
+  exige(charge?.origineImprevuId&&charge.dateEffet&&c.source.dateISO<charge.dateEffet&&c.source.dateISO===v.date,'La requalification historique concerne une prévision future issue d’une dépense et la date de ce paiement.');
+  exige(Number.isFinite(c.plafond)&&c.plafond>=0,'Plafond de référence invalide.');
+  const qualification:QualificationPaiement={version:1,origine:'prevu',dateDecision:now,affectations:[{source:c.source,plafond:arrondi(c.plafond),montant:v.montantReel}]};
+  // Qualification uniquement : aucun crédit de trésorerie, aucune nouvelle obligation passée.
+  validations=validations.map(x=>x.id===v.id?{...x,qualificationInitiale:x.qualificationInitiale||{version:1,origine:x.imprévu?'hors_plan':'indetermine',dateDecision:now,affectations:[]},qualificationCourante:qualification}:x);
+ }else if(c.type==='payer'){
+  exige(!c.avancerSurplus||c.source?.type==='charge','Une avance doit être affectée à une charge et à ses échéances.');
+  exige(!c.soldeOccurrence||!!c.source,'Choisissez une obligation avant de confirmer un reste non dû.');
   exige(montantValide(c.montant)&&c.libelle.trim()&&dateValide(c.dateISO)&&c.dateISO<=today,'Libellé, montant et date réelle valides requis.');
   const etat=c.source?verifierSource(c.source):undefined;
-  const imprevu=!!c.imprevuOrigine||!!(c.source&&objet(c.source)&&'imprevuOrigine' in objet(c.source)!&&(objet(c.source) as Charge).imprevuOrigine);
+  const imprevu=!c.source;
   const credite=etat?c.soldeOccurrence?etat.reste:Math.min(c.montant,etat.reste):0;
   const affectations=c.source?[{source:c.source,montant:Math.min(c.montant,etat!.reste)}]:[];
   if(c.source){credit(c.source,credite);reglements.push({id:c.id,chargeId:c.source.type==='charge'?c.source.id:c.source.type+':'+c.source.id,libelle:c.libelle,dateISO:c.source.dateISO,montant:Math.min(c.montant,etat!.reste),regleLe:now});}
   if(c.source?.type==='charge'&&c.avancerSurplus&&c.montant>etat!.reste){let surplus=arrondi(c.montant-etat!.reste);const charge=charges.find(x=>x.id===c.source!.id)!;const d=dateLocale(c.source.dateISO);for(let n=1;n<=420&&surplus>0;n++){d.setDate(d.getDate()+1);const date=jourISO(d);if(!chargeEstApplicableLeJour(charge,d))continue;const du=getMontantChargePourDate(charges.find(x=>x.id===charge.id)!,d);const partie=Math.min(surplus,du);if(partie>0){const s={type:'charge' as const,id:charge.id,dateISO:date};credit(s,partie);affectations.push({source:s,montant:partie});reglements.push({id:c.id+'-avance-'+date,chargeId:charge.id,libelle:c.libelle,dateISO:date,montant:partie,regleLe:now});surplus=arrondi(surplus-partie);}}exige(surplus===0,'L’avance ne trouve pas d’échéance dans les 420 prochains jours.');}
-  validations.push({id:c.id,affectations:affectations.length?affectations:undefined,date:c.dateISO,chargeId:c.source?(c.source.type==='charge'?c.source.id:c.source.type+':'+c.source.id):'libre-'+c.id,libelle:c.libelle.trim(),montantPrevu:etat?.reste||0,montantReel:arrondi(c.montant),imprévu:imprevu,typeSource:c.source?.type,occurrenceISO:c.source?.dateISO,montantCredite:credite});
+  const reference:QualificationPaiement={version:1,origine:c.source?'prevu':'hors_plan',dateDecision:now,affectations:affectations.map(a=>({...a,plafond:montantInitialSource(root,a.source)}))};
+  if(c.source&&!c.avancerSurplus)reference.affectations[0].montant=arrondi(c.montant);
+  validations.push({id:c.id,qualificationInitiale:reference,affectations:affectations.length?affectations:undefined,date:c.dateISO,chargeId:c.source?(c.source.type==='charge'?c.source.id:c.source.type+':'+c.source.id):'libre-'+c.id,libelle:c.libelle.trim(),montantPrevu:etat?.reste||0,montantReel:arrondi(c.montant),imprévu:imprevu,typeSource:c.source?.type,occurrenceISO:c.source?.dateISO,montantCredite:credite});
   solde=arrondi(solde-c.montant);
   if(imprevu)imprevus.push({id:c.id,date:c.dateISO,libelle:c.libelle.trim(),montant:c.montant});
   if(c.source&&c.soldeOccurrence)registre.decisions.push({id:c.id,source:c.source,type:'soldee',dateHeure:now,montantAvant:etat!.reste,montantPaye:c.montant,economieConfirmee:Math.max(0,arrondi(etat!.reste-c.montant)),motif:'Reste définitivement non dû, confirmé lors du paiement'});

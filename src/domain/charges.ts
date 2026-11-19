@@ -92,6 +92,13 @@ function montantBrutCharge(charge: Charge, date: Date): number {
 
 /** La charge tombe-t-elle ce jour-là (au sens de la périodicité) ? */
 export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
+  if(charge.dateEffet&&toISODate(date)<charge.dateEffet.slice(0,10))return false;
+  if((charge.periodesExclusion||[]).some(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel)))return false;
+  const exception=(charge.periodesException||[]).find(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel));
+  if(exception){
+    const jour=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'][date.getDay()];
+    return exception.tranches.some(t=>t.jours==='Tous les jours'||t.jours===jour||t.jours==='Lun-Ven'&&date.getDay()>=1&&date.getDay()<=5||t.jours==='Sam-Dim'&&(date.getDay()===0||date.getDay()===6));
+  }
   const dow = date.getDay();
   switch (charge.periode) {
     case 'Tous les jours':
@@ -102,6 +109,10 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
       return dow === 0 || dow === 6;
     case 'Mensuel':
       return charge.jourDuMois === date.getDate();
+    case 'Hebdomadaire': {
+      const debut=charge.dateDebut?.slice(0,10)||charge.dateSpecifique;
+      return !!debut&&toISODate(date)>=debut&&Math.round((date.getTime()-new Date(debut+'T00:00:00').getTime())/86400000)%7===0;
+    }
     case 'Ponctuel': {
       if (!charge.dateSpecifique) return false;
       const y = date.getFullYear();

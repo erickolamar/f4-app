@@ -201,6 +201,9 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
+  qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
+  correctionDe?:string;
   affectations?:{source:import('../domain/resultatsTypes').ReferenceEcheance;montant:number}[];
   typeSource?:import('../domain/resultatsTypes').TypeSourceFinanciere; occurrenceISO?:string; montantCredite?:number; annulePar?:string; annulationDe?:string;
   programmeId?: string;
@@ -873,19 +876,10 @@ const usePersonalStore = create<AppStore>()(
       updateImprevu: (id, imp) => set((s) => ({ imprevus: s.imprevus.map((x) => x.id === id ? { ...x, ...imp } : x) })),
       deleteImprevu: (id) => set((s) => ({ imprevus: s.imprevus.filter((x) => x.id !== id) })),
       convertirImprevuEnCharge: (id) => {
-        const { imprevus } = get();
-        const imp = imprevus.find(x => x.id === id);
-        if (!imp) return;
-        const charge: Charge = {
-          id: uid(), libelle: imp.libelle,
-          montant: imp.montant, type: 'Variable', imprevuOrigine:true,origineImprevuId:imp.id,
-          periode: 'Ponctuel', dateSpecifique: imp.date,
-          categorie: imp.categorie,
-        };
-        set((s) => ({
-          charges: [...s.charges, charge],
-          imprevus: s.imprevus.map(x => x.id === id ? { ...x, converti: true } : x),
-        }));
+        const imp=get().imprevus.find(x=>x.id===id);if(!imp)return;
+        const lendemain=new Date();lendemain.setDate(lendemain.getDate()+1);
+        const date=lendemain.getFullYear()+'-'+String(lendemain.getMonth()+1).padStart(2,'0')+'-'+String(lendemain.getDate()).padStart(2,'0');
+        set(etat=>appliquerCommandeFinanciere(etat,{id:uid(),type:'prevoir_depense',imprevuId:id,charge:{id:uid(),libelle:imp.libelle,montant:imp.montant,type:'Variable',periode:'Ponctuel',dateSpecifique:date,dateEffet:date,categorie:imp.categorie}}));
       },
 
       addJournalEntry: (entry) => set((s) => ({
@@ -912,7 +906,13 @@ const usePersonalStore = create<AppStore>()(
             ]
           : s.imprevus,
       })),
-      updateValidation: (id, v) => set((s) => ({ validations: s.validations.map((x) => x.id === id ? { ...x, ...v } : x) })),
+      // Une correction réelle passe aussi par le solde, les affectations et le journal.
+      updateValidation: (id, v) => set(s=>{
+        const avant=s.validations.find(x=>x.id===id);if(!avant)throw Error('Paiement introuvable.');
+        const autorises=['montantReel','date','libelle'];
+        if(Object.keys(v).some(k=>!autorises.includes(k)))throw Error('Ouvrez la fiche du paiement pour modifier son affectation ou sa qualification.');
+        return appliquerCommandeFinanciere(s,{id:uid(),type:'corriger_paiement',validationId:id,montant:v.montantReel??avant.montantReel,dateISO:v.date??avant.date,libelle:v.libelle??avant.libelle,motif:'Correction depuis la fiche du paiement'});
+      }),
 
       setPhase: (phase) => set({ phaseActuelle: phase }),
     }),
@@ -927,6 +927,7 @@ const usePersonalStore = create<AppStore>()(
             await AsyncStorage.setItem('miniF4-before-programmes-v1', raw);
           }
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-exploration-v1')))await AsyncStorage.setItem('miniF4-before-exploration-v1',raw);
+          if(raw&&!(await AsyncStorage.getItem('miniF4-before-ecarts-v1')))await AsyncStorage.setItem('miniF4-before-ecarts-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-focus-v1')))await AsyncStorage.setItem('miniF4-before-focus-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-resultats-v1')))await AsyncStorage.setItem('miniF4-before-resultats-v1',raw);
           return raw;

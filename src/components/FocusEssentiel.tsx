@@ -24,20 +24,21 @@ type Detail='isf'|'projection'|'solde'|'jours'|'imprevus'|'economies'|'facteurs'
 /** Composition Essentiel : les fenêtres et les opérations F4 restent les mêmes. */
 export default function FocusEssentiel({resultats:r,...actions}:Props){
  const h=usePlanAjustement();
- const [exploration,setExploration]=useState<RacineExplication>();
+ const [detailsVisibles,setDetailsVisibles]=useState(false);
+ const [exploration,setExploration]=useState<RacineExplication|'imprevus'|'economies-reelles'>();
  const store=useAppStore(),nav=useProgrammesNavigation(),mini=store.contexteMini,d=r.diagnostic,a=r.analyse;
  const [periode,setPeriode]=useState(false),[detail,setDetail]=useState<Detail>(null),[jour,setJour]=useState<string>(),[plan,setPlan]=useState(false),[cle,setCle]=useState<string>(),[rapprocher,setRapprocher]=useState(false),[ajuster,setAjuster]=useState(false);
  const manquePremier=a.manquePremier,risque=!!a.dateRisqueISO,complet=a.etat!=='incomplet';
  const couleur=risque?Colors.negative:a.etat==='fragile'?Colors.caution:a.etat==='incomplet'?Colors.inkSoft:Colors.positive;
  const fin=formaterDate(r.finISO),plage=formaterDate(r.referenceISO)+' → '+fin;
  const jours=d.joursDifficiles,soldeFinal=d.soldeFinal;
- const reste=r.plan.echeances.filter(e=>e.reste>0),enRisque=reste.filter(e=>a.dateRisqueISO&&e.dateISO>=a.dateRisqueISO);
+ const reste=r.plan.echeances.filter(e=>e.reste>0),enRisque=reste.filter(e=>e.statut==='impayee'||d.serie.some(j=>j.iso===e.dateISO&&j.solde<0));
  const mode=store.horizonResultats?modeHorizon(store.horizonResultats):mini?'fixe':'mobile';
  const cloturee=!!(store.horizonResultats?.finISO&&store.horizonResultats.finISO<r.referenceISO||mini&&mini.finISO<r.referenceISO);
  const isfTexte=d.isfCalculable===false?'Non calculable':d.isf.toFixed(1)+' %';
  const appreciation=d.isfCalculable===false?'Sans ressources prévues':d.isf>=20?'Marge globale favorable':d.isf>=5?'Marge globale limitée':'Marge globale faible';
  const economiePeriode=r.plan.echeances.filter(e=>e.dateISO>=r.referenceISO&&e.dateISO<=r.finISO&&e.economie>0);
- const economies=economiePeriode.reduce((n,e)=>n+e.economie,0);
+ const economies=r.imprevus.ecarts.economiesConfirmees;
  const imprevus=store.suiviFinancier.observation;
  const observation=imprevus?formaterDate(imprevus.debutISO)+' → '+formaterDate(imprevus.finISO):'Historique enregistré jusqu’au '+formaterDate(r.referenceISO);
  const ouvrirPlan=(selection?:string)=>{if(selection){setCle(selection);setPlan(true);}else setExploration('reste');};
@@ -106,12 +107,15 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
    </View>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Consulter la tenue du plan" onPress={()=>ouvrirPlan()} style={s.ligne}><View style={{flex:1}}><Text style={s.texte}>Tenue du plan</Text><Text style={s.petit}>{r.plan.conclusion}{enRisque.length?' · '+enRisque.length+' échéance(s) à examiner':''}</Text></View><Icone nom="fleche"/></TouchableOpacity>
    {cloturee?<Text style={s.texte}>La date de fin enregistrée est passée. Actualisez la période pour une nouvelle projection.</Text>:null}
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Explorer les imprévus et économies" onPress={()=>setExploration('imprevus')} style={s.ligne}><Text style={s.petit}>Imprévus {formatMontant(r.imprevus.montant)} · économies {formatMontant(economies)} · historique observé</Text><Icone nom="fleche"/></TouchableOpacity>
+   <Action secondaire label={detailsVisibles?'Réduire les détails du Focus':'Explorer les jours difficiles et les facteurs'} onPress={()=>setDetailsVisibles(!detailsVisibles)}/>
+   {detailsVisibles?<>
    <View style={s.section}><View style={s.entete}><Text style={s.titre}>Jours difficiles</Text><TouchableOpacity accessibilityRole="button" onPress={()=>setDetail('jours')} style={s.voir}><Text style={s.lien}>Tout voir ›</Text></TouchableOpacity></View>
     {jours.length?jours.slice(0,3).map(g=><TouchableOpacity key={g.debutISO} accessibilityRole="button" accessibilityLabel={'Détailler le jour difficile du '+formaterDate(g.debutISO)} onPress={()=>setJour(g.debutISO)} style={s.ligne}><View style={{flex:1}}><Text style={s.texte}>{formaterDate(g.debutISO)}{g.finISO!==g.debutISO?' → '+formaterDate(g.finISO):''}</Text><Text style={s.petit}>{g.libelle||'Solde négatif'} · {g.jours} jour(s)</Text></View><Text style={[s.montant,{color:Colors.negative}]}>{formatMontant(g.montantNecessaire)} ›</Text></TouchableOpacity>):<TouchableOpacity accessibilityRole="button" onPress={()=>setDetail('jours')} style={s.ligne}><Text style={s.texte}>{risque?'Financement à sécuriser : voir le détail ›':'Aucun solde négatif projeté sur la période ›'}</Text></TouchableOpacity>}
    </View>
    <View style={s.section}><Text style={s.titre}>Imprévus et économies</Text>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Détailler les imprévus et leurs hypothèses" onPress={()=>setDetail('imprevus')} style={s.ligne}><View style={{flex:1}}><Text style={s.texte}>Résistance aux imprévus</Text><Text style={s.petit}>{r.imprevus.fiable?'Scénarios sur la période analysée':'Historique insuffisant pour conclure'}</Text></View><Icone nom="fleche"/></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Détailler les économies confirmées" onPress={()=>setDetail('economies')} style={s.ligne}><View style={{flex:1}}><Text style={s.texte}>Économies confirmées</Text><Text style={s.petit}>Échéances de la période · un reste impayé n’est pas une économie</Text></View><Text style={s.montant}>{formatMontant(economies)} ›</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Détailler les imprévus et leurs hypothèses" onPress={()=>setExploration('imprevus')} style={s.ligne}><View style={{flex:1}}><Text style={s.texte}>Imprévus constatés · {formatMontant(r.imprevus.ecarts.imprevusGlobaux)}</Text><Text style={s.petit}>Hors plan et dépassements · historique observé</Text></View><Icone nom="fleche"/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Détailler les économies confirmées" onPress={()=>setExploration('economies-reelles')} style={s.ligne}><View style={{flex:1}}><Text style={s.texte}>Économies confirmées</Text><Text style={s.petit}>Décisions confirmées · historique observé</Text></View><Text style={s.montant}>{formatMontant(economies)} ›</Text></TouchableOpacity>
    </View>
    <View style={s.section}><Text style={s.titre}>Ce qui influence le résultat</Text><TouchableOpacity accessibilityRole="button" onPress={()=>setDetail('facteurs')} style={s.ligne}><Text style={[s.texte,{flex:1}]}>Entrées attendues, épargne et placements</Text><Icone nom="fleche"/></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" onPress={()=>setDetail('court')} style={s.ligne}><Text style={[s.texte,{flex:1}]}>Tenir {r.tenue.revenuConnu?'jusqu’au prochain revenu':'à court terme'}</Text><Icone nom="fleche"/></TouchableOpacity>
@@ -121,6 +125,7 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
    <HistoriqueAjustements/>
    <View style={s.guide}>{[{label:'1 Déclarer',onPress:actions.onGoDeclaration},{label:'2 Comprendre',onPress:actions.onGoAnalyse},{label:'3 Ajuster',onPress:ajustement}].map(x=><TouchableOpacity key={x.label} accessibilityRole="button" onPress={x.onPress} style={s.etape}><Text style={s.lien}>{x.label}</Text></TouchableOpacity>)}</View>
    {actions.onRefaireParcours?<TouchableOpacity accessibilityRole="button" onPress={actions.onRefaireParcours} style={s.ligne}><Text style={s.texte}>Revoir ma consultation ›</Text></TouchableOpacity>:null}
+   </>:null}
   </ScrollView>
   <Modal visible={periode} transparent animationType="slide" onRequestClose={()=>setPeriode(false)}><EtapePeriode compact onRetour={()=>setPeriode(false)} onLancer={(_debut,_fin,horizon)=>{store.setHorizonResultats(horizon);setPeriode(false);}}/></Modal>
   <FicheInfo visible={!!detail&&!['isf','projection','facteurs'].includes(detail)&&!exploration} onClose={()=>setDetail(null)} titre={detail?titre[detail]:''} valeur={detail==='isf'?isfTexte:detail==='solde'?formatMontant(store.soldeActuel):detail==='projection'?formatMontant(soldeFinal):detail==='economies'?formatMontant(economies):detail==='jours'?a.conclusion:detail==='court'?r.tenue.conclusion:detail==='imprevus'?r.imprevus.fiable?'Hypothèses distinctes du plan':'Risque indéterminé':'Sur la période analysée'} unite="" explication={detail==='isf'?'Le score conserve la formule F4. Une marge globale favorable peut coexister avec une difficulté de trésorerie à une date précise.':detail==='solde'?'Votre argent disponible aujourd’hui. La projection utilise ensuite les mouvements certains et datés ; elle ne reconstitue pas un ancien solde.':detail==='imprevus'?r.imprevus.message+' Les événements constatés appartiennent à l’historique indiqué ; les scénarios futurs couvrent la période analysée.':detail==='economies'?'Seuls les montants explicitement confirmés comme non dus sont retenus. Les impayés et reports ne sont pas des économies.':detail==='court'?'Ce repère court terme est distinct de la période principale affichée en haut du Focus.':'Résultat calculé à partir des informations déclarées, pour '+plage+'.'} details={lignes} courbe={detail==='solde'||detail==='projection'?d.serie.filter((_,i)=>i%Math.max(1,Math.floor(d.serie.length/90))===0||i===d.serie.length-1).map(j=>({iso:j.iso.slice(5),valeur:j.solde})):undefined} courbeTitre={'Projection jusqu’au '+fin} actions={detail==='solde'?[{label:mini?'Enregistrer une opération':'Mettre à jour mon solde',onPress:()=>mini?actions.onGoSuivi():setRapprocher(true),principale:true}]:detail==='jours'||detail==='court'?[{label:'Ajuster mon plan',onPress:ajustement,principale:true}]:undefined}/>

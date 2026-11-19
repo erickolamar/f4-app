@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:18086/",
+  "url": "http://127.0.0.1:18089/",
   "fixture": "Données de recette dans des contextes navigateur isolés ; aucune donnée de l’utilisateur.",
   "checks": [
     {
@@ -142,5 +142,8 @@
     }
   ],
   "errors": [],
+  "bundles": [
+    "/_expo/static/js/web/index-94a4ea53ddefae46d465c42a208b1537.js"
+  ],
   "complete": true
 }

@@ -1,6 +1,10 @@
 import {construireBilan} from '../domain/bilan';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import BilanEcheances from './BilanEcheances';
+import EspaceExplication from './EspaceExplication';
+import FichePaiement from './FichePaiement';
+import type {CibleAjustement} from '../domain/exploration';
+import {Action} from '../programmes/ui';
 import {bornesPeriode} from '../domain/periode';
 import {jourISO,dateValide} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
@@ -36,11 +40,13 @@ export default function RapportPeriode({
   vueInitiale?: PeriodeVue;periodeInitiale?:{du:string;au:string};
 }) {
   const store = useAppStore();
+  const [ajustement,setAjustement]=useState<CibleAjustement>(),[paiement,setPaiement]=useState<string>();
+  const [ecartsOuverts,setEcartsOuverts]=useState<'imprevus'|'economies-reelles'>();
   const resultat=useResultatsFinanciers();
   const [libre,setLibre]=useState(!!periodeInitiale),[du,setDu]=useState(periodeInitiale?.du||''),[au,setAu]=useState(periodeInitiale?.au||''),[composition,setComposition]=useState(false);
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<PeriodeVue>(vueInitiale);
-  const [ligneActive, setLigneActive] = useState<{ libelle: string; prevu: number; reel: number } | null>(null);
+  const [ligneActive, setLigneActive] = useState<ReturnType<typeof construireBilan>['lignes'][number] | null>(null);
 
   const bornes=bornesPeriode(vue,new Date());
   const rapport=construireBilan(store,libre&&dateValide(du)?du:jourISO(bornes.debut),libre&&dateValide(au)&&au>=du?au:jourISO(bornes.fin));
@@ -56,11 +62,11 @@ export default function RapportPeriode({
 
   // Montants semaine / mois / année pour la ligne interrogée (E)
   const montantsLigne = useMemo(() => {
-    if (!ligneActive) return null;
-    const cle = ligneActive.libelle.toLowerCase();
+    if (!ligneActive?.source) return null;
+    const source=ligneActive.source;
     const somme = (valeur: PeriodeVue, reference = new Date()) =>
       depensesPrevues(store.charges, store.engagements, store.besoins, valeur, reference, store.programmes)
-        .items.filter((item) => item.libelle.toLowerCase() === cle)
+        .items.filter(item=>item.type===source.type&&(item.sourceId||item.chargeId)===source.id)
         .reduce((total, item) => total + item.montant, 0);
 
     let annee = 0;
@@ -74,19 +80,12 @@ export default function RapportPeriode({
   }, [ligneActive, store.charges, store.engagements, store.besoins, store.programmes]);
 
   // Replanification (F) : aligner la prévision sur le réel, avec consentement explicite
-  const replanifier = () => {
-    if (!ligneActive) return;
-    const cle = ligneActive.libelle.toLowerCase();
-    const charge = store.charges.find((item) => item.libelle.toLowerCase() === cle);
-    if (charge && ligneActive.reel > 0) {
-      store.updateCharge(charge.id, { montant: ligneActive.reel });
-    }
-    setLigneActive(null);
-  };  const couleurEcart =
+  const replanifier=()=>{if(ligneActive?.source)setAjustement(ligneActive.source);setLigneActive(null);};
+  const couleurEcart =
     rapport.ecart === 0 ? Colors.positive : ecartPositif ? Colors.negative : Colors.positive;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <><Modal visible={visible&&!ecartsOuverts&&!ajustement&&!paiement} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.fond} onPress={onClose} />
       <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
       <View style={[s.feuille, grand && s.feuilleCentre]}>
@@ -135,7 +134,7 @@ export default function RapportPeriode({
 
           <View style={s.carte}>
             <Ligne label="Prévu" valeur={formatMontant(rapport.prevu)} />
-            <Ligne label="Économies confirmées" valeur={formatMontant(rapport.economies)} />
+            <Ligne label="Économies confirmées" valeur={formatMontant(rapport.economies)} /><Action secondaire label="Expliquer ces économies" onPress={()=>setEcartsOuverts('economies-reelles')}/>
             <Ligne label="Encore dû" valeur={formatMontant(rapport.reste)} /><Ligne label="Occurrences" valeur={String(rapport.echeances.length)}/>
             <Ligne label="Dont impayés" valeur={formatMontant(rapport.impayes)} />
             <TouchableOpacity accessibilityRole="button" style={{minHeight:48,justifyContent:'center'}} onPress={()=>setComposition(true)}><Text style={s.sectionTitre}>Détailler les échéances et agir ›</Text></TouchableOpacity>
@@ -153,6 +152,7 @@ export default function RapportPeriode({
             />
           </View>
 
+          <Action secondaire label="Expliquer les imprévus de cette période" onPress={()=>setEcartsOuverts('imprevus')}/>
           <View style={s.carte}>
             <Text style={s.sectionTitre}>CE QUI RESTE À VENIR</Text>
             <Ligne label="Encore prévu sur la période" valeur={formatMontant(rapport.reste)} />
@@ -180,7 +180,7 @@ export default function RapportPeriode({
                 <TouchableOpacity
                   key={`${ligne.libelle}-${index}`}
                   style={s.ligne}
-                  onPress={() => setLigneActive({ libelle: ligne.libelle, prevu: ligne.prevu, reel: ligne.reel })}
+                  onPress={() => setLigneActive(ligne)}
                 >
                   <Text style={s.ligneLibelle} numberOfLines={1}>
                     {ligne.libelle}
@@ -213,10 +213,10 @@ export default function RapportPeriode({
 
         <BilanEcheances visible={composition} onClose={()=>setComposition(false)} echeances={rapport.echeances}/>
         <FicheInfo
-          visible={ligneActive !== null}
+          visible={ligneActive !== null&&!paiement&&!ajustement}
           onClose={() => setLigneActive(null)}
           titre={ligneActive?.libelle || ''}
-          valeur={formatMontant(ligneActive?.reel || 0)}
+          valeur={formatMontant(ligneActive?.reel || 0)} unite=""
           explication="Ce que vous avez réellement dépensé pour cette ligne, comparé à ce qui était prévu."
           details={
             montantsLigne
@@ -229,14 +229,12 @@ export default function RapportPeriode({
                 ]
               : undefined
           }
+          contenuApres={<View style={{gap:8}}>{ligneActive?.validationIds?.map(id=><Action key={id} secondaire label="Consulter le paiement source" onPress={()=>setPaiement(id)}/>)}</View>}
           actions={
-            ligneActive && ligneActive.reel > 0 && ligneActive.reel !== ligneActive.prevu
+            ligneActive?.source && ligneActive.reel > 0 && ligneActive.reel !== ligneActive.prevu
               ? [
                   {
-                    label:
-                      ligneActive.reel > ligneActive.prevu
-                        ? `Revoir la prévision à la hausse (${formatMontant(ligneActive.reel)})`
-                        : `Revoir la prévision à la baisse (${formatMontant(ligneActive.reel)})`,
+                    label:'Ajuster les prévisions de ce poste',
                     onPress: replanifier,
                     principale: true,
                   },
@@ -246,7 +244,7 @@ export default function RapportPeriode({
         />
       </View>
       </View>
-    </Modal>
+    </Modal>{ecartsOuverts?<EspaceExplication initial={ecartsOuverts} periodeEcarts={{debutISO:rapport.debutISO,finISO:rapport.finISO}} onClose={()=>setEcartsOuverts(undefined)}/>:null}{ajustement?<EspaceExplication mode="plan" cible={ajustement} onClose={()=>setAjustement(undefined)}/>:null}{paiement?<FichePaiement id={paiement} onClose={()=>setPaiement(undefined)}/>:null}</>
   );
 }
 

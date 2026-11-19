@@ -98,3 +98,16 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
  /* ergo mobile: garder le retour et la fermeture accessibles dans les nouvelles explications longues. */
  .f4-modal-host [data-testid=f4-progressif-header]{position:sticky;top:0;z-index:4;background:inherit}
 }
+
+@media(max-width:480px){
+ /* ergo mobile: les libellés des champs restent lisibles avant la saisie. */
+ .f4-modal-host [data-testid=f4-field-label]{font-size:16px!important;line-height:1.5!important}
+ /* ergo mobile: les choix de qualification et de calendrier atteignent 48 px au toucher. */
+ .f4-modal-host [data-testid=f4-option]{min-height:48px;min-width:48px}
+}
+
+@media(max-width:480px){
+ /* ergo mobile: garder les filtres discrets sur une ligne sans réduire leur zone tactile. */
+ #f4-ecarts-filters [role=button]{padding-inline:10px;min-height:48px}
+ #f4-ecarts-filters [dir=auto]{font-size:14px!important;line-height:1.4!important}
+}

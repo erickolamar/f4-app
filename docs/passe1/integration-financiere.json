@@ -4,7 +4,7 @@
     {
       "file": "src/store/useAppStore.ts",
       "baselineSha256": "8b067fefaaaf3ca4666986cf7f8d7126b7ce420e7ca55944372d0343df753f7a",
-      "sha256": "8cf46ae82927f8af53831a17811604f66fc27a2ef575e4e2ce48ad0320b5753d",
+      "sha256": "a0c12057519fc503b8aee98f3da76b3a7393d484b54cce73da0246648bc16c18",
       "reason": "Programmes et contextes conservés. Registre versionné, sauvegarde préalable, écritures financières atomiques et idempotentes, réceptions partielles et corrections tracées ; avances copiées sans mutation du passé.",
       "reviews": [
         {
@@ -16,6 +16,11 @@
           "previousSha256": "2712458c479d208fa0e3be04a7b9365453a6f0489e5c4cd82501c49f84840ee4",
           "reason": "Explication progressive : plans et rapports conservés dans la clé existante, avec sauvegarde préalable. Les opérations financières existantes restent intactes ; les nouvelles confirmations de prévisions sont atomiques.",
           "tests": "docs/exploration/recette-financiere.json"
+        },
+        {
+          "previousSha256": "8cf46ae82927f8af53831a17811604f66fc27a2ef575e4e2ce48ad0320b5753d",
+          "reason": "Écarts : qualification initiale et courante, référence de plan, corrections atomiques, prévisions futures sans réécriture du passé, sauvegarde avant première écriture ; méthodes existantes réutilisées.",
+          "tests": "docs/ecarts/recette-financiere.json"
         }
       ]
     },
@@ -48,6 +53,13 @@
       "baselineSha256": "cd37add1cf4b476e9be6b0a4f80713d0633c1a946eec77b71622f157dbc1ae25",
       "sha256": "ff26cce8a3a12a1592168c1fcd83345dd44d203ae426201dbd75141175e0919b",
       "reason": "Consommation des programmes rapprochée une seule fois, transferts exclus. Exclusion des projets indépendants et des affectations source déjà comptabilisées."
+    },
+    {
+      "file": "src/domain/charges.ts",
+      "baselineSha256": "cc278c77c548fe27c311314c1060b8342efbe4390741a79eedb561d0a915c292",
+      "sha256": "0b35cf216845b072c13f490519245305e799b011c0d5f5bbf341f82706e6c10b",
+      "reason": "Calendrier daté : exclusions prioritaires, exceptions modifiant les jours, périodicité hebdomadaire et dates d’effet ISO normalisées. Formule ISF conservée ; nouveaux scénarios datés et comparaisons de référence.",
+      "tests": "docs/ecarts/recette-financiere.json"
     }
   ]
 }

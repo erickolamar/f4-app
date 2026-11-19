@@ -46,9 +46,18 @@ export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut
    const ops=state.operations.filter(o=>o.programmeId===p.id&&o.ligneId===ligne.id&&(o.occurrenceISO||o.dateISO)===iso&&!o.annulationDe);
    const effectives=ops.filter(o=>!state.operations.some(a=>a.annulationDe===o.id));
    const paye=arrondi(effectives.reduce((n,o)=>n+o.montant,0));
+   const reference=effectives.flatMap(o=>o.qualificationInitiale?.affectations||[]).find(a=>a.source.id===ligne.id&&a.source.dateISO===iso);if(reference)brut=reference.plafond;
    const soldee=effectives.some(o=>o.soldeOccurrence);
    items.push({ligne,dateISO:iso,prevu:brut,paye,reste:soldee?0:Math.max(0,arrondi(brut-paye)),soldee});
   }
+ }
+ // Une nouvelle date de configuration ne réécrit pas une obligation déjà partiellement exécutée.
+ const actives=state.operations.filter(o=>o.programmeId===p.id&&o.nature==='depense'&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id));
+ for(const op of actives)for(const a of op.qualificationInitiale?.affectations||[]){
+  const dateISO=a.source.dateISO,ligne=state.lignes.find(l=>l.id===a.source.id&&l.programmeId===p.id);
+  if(!ligne||dateISO<debut||dateISO>fin||items.some(x=>x.ligne.id===ligne.id&&x.dateISO===dateISO))continue;
+  const ops=actives.filter(o=>o.ligneId===ligne.id&&(o.occurrenceISO||o.dateISO)===dateISO),paye=arrondi(ops.reduce((n,o)=>n+o.montant,0)),soldee=ops.some(o=>o.soldeOccurrence);
+  items.push({ligne,dateISO,prevu:a.plafond,paye,reste:soldee?0:Math.max(0,arrondi(a.plafond-paye)),soldee});
  }
  return items.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.ligne.libelle.localeCompare(b.ligne.libelle));
 }

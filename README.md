@@ -1,3 +1,5 @@
+> Version actuelle du 19 novembre 2026 : écarts fiables et expérience Essentiel. Branche `evolution/ecarts-fiables-ux-v3`. Voir le [compte rendu actuel](docs/ecarts/IMPLEMENTATION.md), les recettes et les preuves de construction dans `docs/ecarts`. Les rapports ci-dessous décrivent les étapes précédentes.
+
 > Migration visuelle JYO : voir [LIRE-AVANT-OUVRIR.md](LIRE-AVANT-OUVRIR.md), [audit](docs/AUDIT-MIGRATION-JYO.md) et [vérifications](docs/VERIFICATION.md). Travail isolé dans la branche migration/f4-jyo-premium.
 
 # Mini-f4 — application de gestion financière personnelle (FCFA)

@@ -8,9 +8,9 @@ import {dateValide,jourISO,arrondi} from '../programmes/finance';
 import {resoudreHorizon} from './horizon';
 export type ContexteAjustement='personnel'|string;
 export interface MesuresAjustement {minimumPrudent:number|null;soldesJournaliers:[string,number][];soldeInitial:number;isf:number|null;joursDifficiles:number;premierRisque:string|null;manque:number;minimum:number;soldeFinal:number;depenses:number;epargne:number;placements:number;entrees:number;etat:string}
-export interface ModificationPlan {id:string;cible:CibleAjustement;libelle:string;montant:number;nouvelleDateISO?:string;motif:string}
+export interface ModificationPlan {id:string;cible:CibleAjustement;libelle:string;montant:number;nouvelleDateISO?:string;motif:string;regle?:{type:'exclusion'|'exception';debutISO:string;finISO:string;jours?:import('../store/useAppStore').TrancheHebdo['jours'];sansObligation?:boolean};fractions?:{dateISO:string;montant:number}[]}
 export interface RapportAjustement {composition:ArchiveFlux;date:string;avant:MesuresAjustement;apres:MesuresAjustement;economiesEnvisagees:number;conclusion:string}
-export interface PlanAjustement {composition:ArchiveFlux;id:string;contexte:ContexteAjustement;titre:string;objectif:'isf'|'jours'|'economies'|'imprevus';debutISO:string;finISO:string;commenceLe:string;actualiseLe:string;empreinte:string;phase:'brouillon'|'applique'|'abandonne';modifications:ModificationPlan[];avant:MesuresAjustement;rapport?:RapportAjustement}
+export interface PlanAjustement {calculVersion?:2;composition:ArchiveFlux;id:string;contexte:ContexteAjustement;titre:string;objectif:'isf'|'jours'|'economies'|'imprevus';debutISO:string;finISO:string;commenceLe:string;actualiseLe:string;empreinte:string;phase:'brouillon'|'applique'|'abandonne';modifications:ModificationPlan[];avant:MesuresAjustement;rapport?:RapportAjustement}
 function exige(ok:unknown,message:string):asserts ok{if(!ok)throw Error(message);}
 const copie=<T,>(x:T):T=>JSON.parse(JSON.stringify(x));
 export function vueAjustement(root:AppStore,contexte:ContexteAjustement):AppStore{if(contexte==='personnel')return root;const p=root.programmes.items.find(p=>p.id===contexte);exige(p,'Ce projet n’existe plus.');return creerVueF4(root,p,message=>{throw Error(message);},()=>{});}
@@ -21,21 +21,43 @@ export function empreinteAjustement(root:AppStore,contexte:ContexteAjustement):s
 export function mesuresAjustement(r:ResultatsFinanciers):MesuresAjustement{return{minimumPrudent:r.imprevus.scenarios.find(s=>s.nom==='Prudent')?.soldeMinimum??null,soldesJournaliers:r.diagnostic.serie.map(j=>[j.iso,j.solde]),soldeInitial:r.diagnostic.soldeInitial,isf:r.diagnostic.isfCalculable===false?null:r.diagnostic.isf,joursDifficiles:r.diagnostic.serie.filter(j=>j.solde<0).length,premierRisque:r.analyse.dateRisqueISO,manque:r.analyse.manque,minimum:r.diagnostic.soldeMin,soldeFinal:r.diagnostic.soldeFinal,depenses:r.diagnostic.totalSorties,epargne:r.diagnostic.totalEpargne,placements:r.diagnostic.totalPlacements,entrees:r.diagnostic.totalEntrees,etat:r.analyse.etat};}
 export function commencerAjustement(root:AppStore,contexte:ContexteAjustement,id:string,now=new Date().toISOString(),objectif:PlanAjustement['objectif']='isf'):PlanAjustement{
  const vue=vueAjustement(root,contexte),reference=jourISO(new Date(now)),fin=resoudreHorizon(vue.horizonResultats,reference,vue.contexteMini?.finISO),r=calculerResultats(vue,fin,reference);
- return{composition:archiverFlux(fluxExplication(vue,r)),id,contexte,titre:contexte==='personnel'?'Mon F4':vue.contexteMini!.titre,objectif,debutISO:reference,finISO:r.finISO,commenceLe:now,actualiseLe:now,empreinte:empreinteAjustement(root,contexte),phase:'brouillon',modifications:[],avant:mesuresAjustement(r)};
+ return{calculVersion:2,composition:archiverFlux(fluxExplication(vue,r)),id,contexte,titre:contexte==='personnel'?'Mon F4':vue.contexteMini!.titre,objectif,debutISO:reference,finISO:r.finISO,commenceLe:now,actualiseLe:now,empreinte:empreinteAjustement(root,contexte),phase:'brouillon',modifications:[],avant:mesuresAjustement(r)};
 }
 export function cibleConfig(vue:AppStore,c:CibleAjustement):any{return(c.type==='charge'?vue.charges:c.type==='engagement'?vue.engagements:c.type==='besoin'?vue.besoins:c.type==='entree'?vue.entrees:c.type==='epargne'?vue.epargnesRegulieres:c.type==='investissement'?vue.investissements:[]).find(x=>x.id===c.id);}
-function verifierActualite(root:AppStore,p:PlanAjustement,now:string){exige(p.phase==='brouillon','Ce plan est déjà terminé.');exige(jourISO(new Date(now))===p.debutISO,'Le jour a changé. Actualisez le départ du plan avant de confirmer.');exige(empreinteAjustement(root,p.contexte)===p.empreinte,'Vos finances ont changé. Actualisez le départ du plan pour comparer les mêmes informations.');const vue=vueAjustement(root,p.contexte);exige(resoudreHorizon(vue.horizonResultats,p.debutISO,vue.contexteMini?.finISO)===p.finISO,'La période a changé. Actualisez le départ du plan.');}
+function verifierActualite(root:AppStore,p:PlanAjustement,now:string){exige(p.phase==='brouillon','Ce plan est déjà terminé.');exige(p.calculVersion===2,'Le calcul des écarts a évolué. Actualisez le départ du plan avant de comparer ou confirmer.');exige(jourISO(new Date(now))===p.debutISO,'Le jour a changé. Actualisez le départ du plan avant de confirmer.');exige(empreinteAjustement(root,p.contexte)===p.empreinte,'Vos finances ont changé. Actualisez le départ du plan pour comparer les mêmes informations.');const vue=vueAjustement(root,p.contexte);exige(resoudreHorizon(vue.horizonResultats,p.debutISO,vue.contexteMini?.finISO)===p.finISO,'La période a changé. Actualisez le départ du plan.');}
 function corrigerFractions(cfg:Charge|Engagement,date:string,montant:number,nouvelleDate:string){const cible=(cfg.echeances||[]).filter(e=>e.date.slice(0,10)===date&&!e.payee);exige(cible.length,'Échéance introuvable.');let reste=montant,total=cible.reduce((n,e)=>n+e.montant,0),index=0;return{...cfg,echeances:(cfg.echeances||[]).map(e=>{if(!cible.includes(e))return e;const n=++index===cible.length?reste:arrondi(montant*e.montant/total);reste=arrondi(reste-n);return{...e,date:nouvelleDate,montant:n,montantInitial:n};})};}
 function exceptionCharge(cfg:Charge,m:ModificationPlan,date:string):Charge{return{...cfg,periodesException:[{id:'ajustement-'+m.id,dateDebut:date,dateFin:date,recurrentAnnuel:false,tranches:[{id:m.id,jours:'Tous les jours',montant:m.montant}]},...(cfg.periodesException||[])]};}
 /** Prévisions seules : aucun paiement, aucune réception ni économie réalisée ne sont créés. */
 export function preparerAjustements(root:AppStore,p:PlanAjustement,now=p.actualiseLe):AppStore{
  let travail=root;
  const vueInitiale=vueAjustement(root,p.contexte),original=calculerResultats(vueInitiale,p.finISO,p.debutISO);
- const developpees=p.modifications.flatMap(m=>{if(m.cible.type!=='charge'||m.cible.dateISO)return[m];const es=original.plan.echeances.filter(e=>e.source.type==='charge'&&e.source.id===m.cible.id&&e.dateISO>=p.debutISO&&e.reste>0&&e.paye===0);exige(es.length,'Aucune échéance future sans paiement à ajuster pour ce poste.');return es.map(e=>({...m,id:m.id+'-'+e.source.dateISO,cible:{...m.cible,dateISO:e.source.dateISO}}));});
+ const developpees=p.modifications.flatMap(m=>{if(m.regle||m.fractions||m.cible.type!=='charge'||m.cible.dateISO)return[m];const es=original.plan.echeances.filter(e=>e.source.type==='charge'&&e.source.id===m.cible.id&&e.dateISO>=p.debutISO&&e.reste>0&&e.paye===0);exige(es.length,'Aucune échéance future sans paiement à ajuster pour ce poste.');return es.map(e=>({...m,id:m.id+'-'+e.source.dateISO,cible:{...m.cible,dateISO:e.source.dateISO}}));});
+ let numeroCalendrier=0;
+ const sauver=(type:CibleAjustement['type'],config:any,id:string,payeur?:'principal'|'programme')=>{
+  if(p.contexte==='personnel'){
+   const cle=type==='charge'?'charges':type==='engagement'?'engagements':'besoins';
+   const liste=travail[cle] as any[];travail={...travail,[cle]:liste.some(x=>x.id===id)?liste.map(x=>x.id===id?config:x):[...liste,config]};
+  }else{
+   const pr=travail.programmes.items.find(x=>x.id===p.contexte)!;
+   const ligne=ligneDepuisF4(pr,type as any,{...config,id});
+   travail={...travail,...appliquerCommandeProgramme(travail,{id:p.id+'-calendrier-'+(++numeroCalendrier)+'-'+id,programmeId:pr.id,type:'ligne',ligne:{...ligne,payeur:payeur||'programme'},now})};
+  }
+ };
  for(const [index,m] of developpees.entries()){
   exige(Number.isFinite(m.montant)&&m.montant>=0&&m.motif.trim(),'Montant positif ou nul et raison de l’ajustement requis.');
   const ligneCourante=p.contexte!=='personnel'?travail.programmes.lignes.find(l=>l.id===m.cible.id&&l.programmeId===p.contexte):undefined;
   const cfg=p.contexte==='personnel'?cibleConfig(travail,m.cible):ligneCourante?.configuration||cibleConfig(vueInitiale,m.cible);exige(cfg,'Le poste à ajuster n’existe plus.');
+  if(m.regle){
+   const g=m.regle;
+   exige(m.cible.type==='charge'&&!cfg.echelonne,'Une règle de période concerne une charge récurrente sans échéancier.');
+   exige(dateValide(g.debutISO)&&dateValide(g.finISO)&&g.debutISO>=p.debutISO&&g.finISO<=p.finISO&&g.finISO>=g.debutISO,'La règle doit être bornée dans la période du plan.');
+   const concernees=original.plan.echeances.filter(e=>e.source.type==='charge'&&e.source.id===cfg.id&&e.dateInitialeISO>=g.debutISO&&e.dateInitialeISO<=g.finISO);
+   exige(!concernees.some(e=>e.paye>0||e.statut==='impayee'),'Une règle de période ne peut effacer un paiement ou une obligation échue.');
+   exige(g.type!=='exclusion'||g.sansObligation,'Confirmez qu’aucune obligation ne subsiste sur la période suspendue.');
+   if(p.contexte==='personnel')exige(!root.programmes.items.some(pr=>pr.source?.type==='charge'&&pr.source.id===cfg.id&&pr.source.dateISO>=g.debutISO&&pr.source.dateISO<=g.finISO),'Une occurrence de cette charge finance une Mini F4. Ajustez son projet.');
+   const nouveau=g.type==='exclusion'?{...cfg,periodesExclusion:[{id:'exclusion-'+m.id,dateDebut:g.debutISO,dateFin:g.finISO,recurrentAnnuel:false},...(cfg.periodesExclusion||[])]}:{...cfg,periodesException:[{id:'exception-'+m.id,dateDebut:g.debutISO,dateFin:g.finISO,recurrentAnnuel:false,tranches:[{id:m.id,jours:g.jours||'Tous les jours',montant:m.montant}]},...(cfg.periodesException||[])]};
+   sauver('charge',nouveau,cfg.id,ligneCourante?.payeur);continue;
+  }
   const date=m.cible.dateISO||p.debutISO,nouvelleDate=m.nouvelleDateISO||date;
   exige(dateValide(date)&&date>=p.debutISO&&date<=p.finISO,'Choisissez une échéance à venir dans la période du plan.');
   exige(dateValide(nouvelleDate)&&nouvelleDate>=p.debutISO&&nouvelleDate<=p.finISO,'La nouvelle date doit appartenir à la période du plan.');
@@ -43,6 +65,20 @@ export function preparerAjustements(root:AppStore,p:PlanAjustement,now=p.actuali
   const e=original.plan.echeances.find(correspond)||(m.cible.type==='charge'||m.cible.type==='besoin'||m.cible.type==='engagement'?calculerResultats(vueAjustement(travail,p.contexte),p.finISO,p.debutISO).plan.echeances.find(correspond):undefined);
   if(['charge','besoin','engagement'].includes(m.cible.type)){exige(e&&e.reste>0,'Cette échéance n’est plus à payer.');exige(e.paye===0,'Cette échéance possède déjà des paiements. Utilisez son détail pour préserver le règlement et le reste dû.');}
   if(p.contexte==='personnel'&&e)exige(!root.programmes.items.some(pr=>pr.source?.type===e.source.type&&pr.source.id===e.source.id&&pr.source.dateISO===date),'Cette ligne est gérée dans sa Mini F4. Ouvrez le projet pour l’ajuster.');
+  if(m.fractions){
+   exige(e&&m.fractions.length>=2&&m.fractions.every(f=>dateValide(f.dateISO)&&f.dateISO>=p.debutISO&&f.dateISO<=p.finISO&&Number.isFinite(f.montant)&&f.montant>0),'Précisez au moins deux échéances positives dans la période.');
+   exige(arrondi(m.fractions.reduce((n,f)=>n+f.montant,0))===arrondi(e.reste),'Le fractionnement doit conserver la totalité du montant dû.');
+   const fractions=m.fractions.map((f,i)=>({id:m.id+'-'+i,date:f.dateISO,montant:f.montant,montantInitial:f.montant}));
+   if(cfg.echelonne&&['charge','engagement'].includes(m.cible.type)){
+    sauver(m.cible.type,{...cfg,echeances:[...(cfg.echeances||[]).filter((x:any)=>x.date.slice(0,10)!==date||x.payee),...fractions]},cfg.id,ligneCourante?.payeur);
+   }else{
+    const original=m.cible.type==='charge'?exceptionCharge(cfg,{...m,montant:0},date):{...cfg,montant:0,montantInitial:0};
+    sauver(m.cible.type,original,cfg.id,ligneCourante?.payeur);
+    const id='fraction-'+p.id+'-'+m.id;
+    sauver('charge',{id,libelle:cfg.libelle+' · échéancier',montant:e.reste,type:'Fixe',periode:'Ponctuel',dateSpecifique:date,echelonne:true,echeances:fractions,reportDe:e.source},id,ligneCourante?.payeur);
+   }
+   continue;
+  }
   let nouveau:any={...cfg};
   if(m.cible.type==='charge'){nouveau=cfg.echelonne?corrigerFractions(cfg,date,m.montant,nouvelleDate):exceptionCharge(cfg,m,date);}
   else if(m.cible.type==='engagement'){nouveau=cfg.echelonne?corrigerFractions(cfg,date,m.montant,nouvelleDate):{...cfg,montant:m.montant,montantInitial:m.montant,datePrevueRemb:nouvelleDate};}
@@ -77,4 +113,4 @@ export function terminerAjustement(root:AppStore,id:string,appliquer:boolean,now
  const propose=simulation?simulation.propose:root;
  return{...propose,plansAjustement:plans.map(x=>x.id===id?termine:x),journal:[...propose.journal,{id:'rapport-'+id,dateHeure:now,typeObjet:'validation',libelle:'Rapport d’ajustement · '+p.titre,ancienneValeur:p.avant,nouvelleValeur:rapport,commentaire:appliquer?'Prévisions confirmées ; aucun paiement créé.':'Simulation non appliquée.'}]};
 }
-export function ajouterModificationPlan(p:PlanAjustement,m:ModificationPlan):PlanAjustement{const cle=(x:ModificationPlan)=>x.cible.type+'|'+x.cible.id+'|'+x.cible.dateISO;return{...p,modifications:[...p.modifications.filter(x=>cle(x)!==cle(m)),copie(m)]};}
+export function ajouterModificationPlan(p:PlanAjustement,m:ModificationPlan):PlanAjustement{const cle=(x:ModificationPlan)=>x.cible.type+'|'+x.cible.id+'|'+x.cible.dateISO+(x.regle?'|'+x.regle.type+'|'+x.regle.debutISO+'|'+x.regle.finISO:'');return{...p,modifications:[...p.modifications.filter(x=>x.id!==m.id&&cle(x)!==cle(m)),copie(m)]};}

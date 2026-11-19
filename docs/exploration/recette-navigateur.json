@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:18087/",
+  "url": "http://127.0.0.1:18089/",
   "checks": [
     {
       "name": "E01 ISF → dépenses → rubrique → catégorie → poste → échéance, sans écriture",
@@ -56,5 +56,8 @@
   ],
   "errors": [],
   "fixture": "Contextes de navigateur isolés : aucune donnée utilisateur.",
+  "bundles": [
+    "/_expo/static/js/web/index-94a4ea53ddefae46d465c42a208b1537.js"
+  ],
   "complete": true
 }

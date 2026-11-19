@@ -1,3 +1,7 @@
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import {calculerEcartsPeriode} from '../domain/ecarts';
+import EspaceExplication from '../components/EspaceExplication';
+import FichePaiement from '../components/FichePaiement';
 import {HistoriqueAjustements} from '../components/EspaceExplication';
 import {Champ,Action,Message} from '../programmes/ui';
 import {construireBilan} from '../domain/bilan';
@@ -154,11 +158,9 @@ function ImprevusPanneau() {
   const [ouvert, setOuvert] = useState(false);
   const [qualifier,setQualifier]=useState(false),[debutObservation,setDebutObservation]=useState(''),[finObservation,setFinObservation]=useState(''),[erreurObservation,setErreurObservation]=useState('');
 
-  const moisCourant = format(new Date(), 'yyyy-MM');
-  const totalMois = store.imprevus
-    .filter((i) => i.date.slice(0, 7) === moisCourant)
-    .reduce((a, i) => a + i.montant, 0);
-  const totalGlobal = store.imprevus.reduce((a, i) => a + i.montant, 0);
+  const resultats=useResultatsFinanciers(),[explorer,setExplorer]=useState(false),[paiement,setPaiement]=useState<string>();
+  const ecartsMois=calculerEcartsPeriode(store,jourISO().slice(0,8)+'01',jourISO());
+  const totalMois=ecartsMois.imprevusGlobaux,totalGlobal=resultats.imprevus.montant;
 
   const ajouter = () => {
     const valeur = parseFloat(montant.replace(/\s/g, '').replace(',', '.'));
@@ -175,14 +177,15 @@ function ImprevusPanneau() {
 
   return (
     <ScrollView contentContainerStyle={s.contenu} showsVerticalScrollIndicator={false}>
-      <SyntheseResultats/>
+      {explorer?<EspaceExplication initial="imprevus" onClose={()=>setExplorer(false)}/>:null}{paiement?<FichePaiement id={paiement} onClose={()=>setPaiement(undefined)}/>:null}
+      <Action label="Explorer les imprévus constatés" onPress={()=>setExplorer(true)}/>
       <TouchableOpacity accessibilityRole="button" onPress={()=>setQualifier(!qualifier)} style={{minHeight:48,justifyContent:'center'}}><Text style={s.boutonSecondaireTexte}>Préciser la période d’historique complète ›</Text></TouchableOpacity>
       {qualifier&&<View style={s.carte}><Text style={s.detail}>Confirmez uniquement une période passée dont toutes les dépenses sont renseignées. Les hypothèses demandent au moins 28 jours et 4 imprévus ; elles restent indicatives.</Text><Champ label="Début observé (AAAA-MM-JJ)" value={debutObservation} onChange={setDebutObservation}/><Champ label="Fin observée (AAAA-MM-JJ)" value={finObservation} onChange={setFinObservation}/>{erreurObservation?<Message erreur texte={erreurObservation}/>:null}<Action label="Confirmer cette période complète" onPress={()=>{try{store.executerFinancier({id:'observation-'+Date.now(),type:'observer',debutISO:debutObservation,finISO:finObservation});setErreurObservation('');setQualifier(false);}catch(e){setErreurObservation((e as Error).message);}}}/></View>}
       <View style={s.entete}>
         <Text style={s.surtitre}>SUIVI DÉDIÉ</Text>
         <Text style={s.titre}>Imprévus</Text>
         <Text style={s.sousTitre}>
-          Les dépenses non planifiées, isolées du reste pour mesurer ce qui échappe au budget. Les déclarations historiques ci-dessous ne débitent pas le solde : utilisez Saisir pour enregistrer un nouveau paiement.
+          Les dépenses hors plan et les dépassements constatés sont consolidés sans double compte. Les déclarations historiques ci-dessous ne débitent pas le solde : utilisez Saisir pour enregistrer un nouveau paiement.
         </Text>
       </View>
 
@@ -193,7 +196,7 @@ function ImprevusPanneau() {
         </View>
         <View style={s.duoSep} />
         <View style={s.duoItem}>
-          <Text style={s.duoLabel}>DEPUIS LE DÉBUT</Text>
+          <Text style={s.duoLabel}>HISTORIQUE OBSERVÉ</Text>
           <Text style={s.duoValeur}>{formatMontant(totalGlobal)}</Text>
         </View>
       </View>
@@ -234,8 +237,8 @@ function ImprevusPanneau() {
 
       {store.imprevus.length === 0 ? (
         <View style={s.vide}>
-          <Text style={s.videTitre}>Aucun imprévu</Text>
-          <Text style={s.videTexte}>Tant que rien n'échappe au plan, il n'y a rien à déclarer.</Text>
+          <Text style={s.videTitre}>Aucune déclaration historique</Text>
+          <Text style={s.videTexte}>Les paiements et dépassements sont accessibles dans l’exploration ci-dessus.</Text>
         </View>
       ) : (
         [...store.imprevus]
@@ -252,8 +255,8 @@ function ImprevusPanneau() {
                 {imprevu.converti ? (
                   <Text style={s.badge}>Converti en charge</Text>
                 ) : (
-                  <TouchableOpacity onPress={() => store.convertirImprevuEnCharge(imprevu.id)} style={s.lienBtn}>
-                    <Text style={s.lienTexte}>Convertir en dépense récurrente</Text>
+                  <TouchableOpacity onPress={() => setPaiement(imprevu.id)} style={s.lienBtn}>
+                    <Text style={s.lienTexte}>Prévoir à l’avenir</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity onPress={() => store.deleteImprevu(imprevu.id)} style={s.lienBtn}>
@@ -273,6 +276,7 @@ function ImprevusPanneau() {
 
 function EconomiesPanneau() {
   const store = useAppStore();
+  const [explorer,setExplorer]=useState(false);
   const [mois, setMois] = useState(1);
 
   const analyse = useMemo(() => {
@@ -295,26 +299,9 @@ function EconomiesPanneau() {
       fin,
     );
 
-    const validations = store.validations.filter((v) => {
-      const date = v.date.slice(0, 10);
-      return date >= format(debut, 'yyyy-MM-dd') && date <= format(fin, 'yyyy-MM-dd');
-    });
-    const reel = validations.reduce((a, v) => a + v.montantReel, 0);
-
-    const parCategorie = new Map<string, { prevu: number; reel: number }>();
-    for (const charge of store.charges) {
-      const categorie = charge.categorie?.trim() || 'Sans catégorie';
-      const entree = parCategorie.get(categorie) || { prevu: 0, reel: 0 };
-      entree.prevu += 0;
-      parCategorie.set(categorie, entree);
-    }
-    for (const validation of validations) {
-      const charge = store.charges.find((c) => c.id === validation.chargeId);
-      const categorie = charge?.categorie?.trim() || 'Divers';
-      const entree = parCategorie.get(categorie) || { prevu: 0, reel: 0 };
-      entree.reel += validation.montantReel;
-      parCategorie.set(categorie, entree);
-    }
+    const bilan=construireBilan(store,jourISO(debut),jourISO(fin)),reel=bilan.reel;
+    const parCategorie=new Map<string,{prevu:number;reel:number}>();
+    for(const o of bilan.ecarts.observations){const valeur=parCategorie.get(o.categorie)||{prevu:0,reel:0};valeur.reel+=o.montant;parCategorie.set(o.categorie,valeur);}
 
     const epargnePure = store.epargne.transferts
       .filter((t) => t.type === 'epargne_pure' && t.sens === 'vers_epargne')
@@ -324,22 +311,22 @@ function EconomiesPanneau() {
       .reduce((a, t) => a + t.montant, 0);
 
     return {
-      prevu:construireBilan(store,jourISO(debut),jourISO(fin)).prevu,
+      prevu:bilan.prevu,
       reel,
-      ecart:construireBilan(store,jourISO(debut),jourISO(fin)).prevu-reel,
-      economies:construireBilan(store,jourISO(debut),jourISO(fin)).economies,
-      impayes:construireBilan(store,jourISO(debut),jourISO(fin)).impayes,
+      ecart:bilan.prevu-reel,
+      economies:bilan.economies,
+      impayes:bilan.impayes,
       categories: Array.from(parCategorie.entries()).filter(([, v]) => v.reel > 0),
       epargnePure,
       investi,
     };
-  }, [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.validations, store.epargne, mois, store.programmes,store.suiviFinancier]);
+  }, [store.charges, store.entrees, store.engagements, store.besoins, store.investissements, store.epargnesRegulieres, store.soldeActuel, store.validations, store.epargne, mois, store.programmes,store.suiviFinancier,store.imprevus]);
 
   return (
     <ScrollView contentContainerStyle={s.contenu} showsVerticalScrollIndicator={false}>
       <View style={s.entete}>
         <Text style={s.surtitre}>COMPARAISON</Text>
-        <Text style={s.titre}>Économies réalisées</Text>
+        <Text style={s.titre}>Économies confirmées</Text>
         <Text style={s.sousTitre}>
           Les économies confirmées sont séparées des montants encore dus ou reportés.
         </Text>
@@ -391,6 +378,8 @@ function EconomiesPanneau() {
         </Text>
       </View>
 
+      {explorer?<EspaceExplication initial="economies-reelles" periodeEcarts={{debutISO:jourISO(new Date(new Date().getFullYear(),new Date().getMonth()-mois+1,1)),finISO:jourISO()}} onClose={()=>setExplorer(false)}/>:null}
+      <Action secondaire label="Expliquer les économies confirmées" onPress={()=>setExplorer(true)}/>
       <Text style={s.sectionTitre}>Détail par catégorie (réalisé)</Text>
       {analyse.categories.length === 0 ? (
         <View style={s.vide}>

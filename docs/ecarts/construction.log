@@ -1,0 +1,75 @@
+
+Starting Metro Bundler
+Web .\index.ts ░░░░░░░░░░░░░░░░  0.0% (0/1)
+| (node:23364) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+Web .\index.ts ░░░░░░░░░░░░░░░░  0.0% (0/1)
+| (Use `node --trace-warnings ...` to show where the warning was created)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓░░░░░░░ 57.5% (47/63)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 70.7% (58/70)
+| (node:19728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+| (Use `node --trace-warnings ...` to show where the warning was created)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 61/108)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 70/118)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 96/171)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (101/183)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (116/200)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (151/241)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (158/243)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (164/342)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (178/590)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (185/611)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (225/635)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% (301/889)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 455/1105)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 543/1108)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 590/1113)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 598/1125)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 602/1141)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 645/1172)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 738/1181)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 852/1181)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓░░░░░ 71.0% ( 947/1181)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░ 83.5% (1079/1181)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░ 87.7% (1108/1212)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░ 89.7% (1171/1250)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░ 93.6% (1216/1261)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 95.5% (1241/1270)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 96.9% (1253/1284)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 99.4% (1295/1307)
+Web Bundled 127365ms index.ts (1309 modules)
+
+› Assets (19):
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\AntDesign.3f78af31cca60105799838a1a7a59fbd.ttf (130 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Entypo.31b5ffea3daddc69dd01a1f3d6cf63c5.ttf (66.2 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\EvilIcons.140c53a7643ea949007aa9a282153849.ttf (13.5 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Feather.ca4b48e04dc1ce10bfbddb262c8b835f.ttf (55.6 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\FontAwesome.b06871f281fee6b241d60582ae9369b9.ttf (166 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\FontAwesome5_Brands.3b89dd103490708d19a95adcae52210e.ttf (134 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\FontAwesome5_Regular.1f77739ca9ff2188b539c36f30ffa2be.ttf (33.7 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\FontAwesome5_Solid.605ed7926cf39a2ad5ec2d1f9d391d3d.ttf (203 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\FontAwesome6_Brands.56c8d80832e37783f12c05db7c8849e2.ttf (209 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\FontAwesome6_Regular.370dd5af19f8364907b6e2c41f45dbbf.ttf (68 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\FontAwesome6_Solid.adec7d6f310bc577f05e8fe06a5daccf.ttf (424 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Fontisto.b49ae8ab2dbccb02c4d11caaacf09eab.ttf (314 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Foundation.e20945d7c929279ef7a6f1db184a4470.ttf (57 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf (390 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\MaterialCommunityIcons.6e435534bd35da5fef04168860a9b8fa.ttf (1.31 MB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\MaterialIcons.4e85bc9ebe07e0340c9c4fc2f6c38908.ttf (357 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Octicons.871378c6eab492a3e689a9385dc45a12.ttf (69.4 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\SimpleLineIcons.d2285965fe34b05465047401b8595dd0.ttf (54.1 kB)
+node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Zocial.1681f34aaca71b8dfb70756bca331eb2.ttf (25.8 kB)
+
+› web bundles (1):
+_expo/static/js/web/index-349adf977e272464f783ef4eb4cca74c.js (2.94 MB)
+
+› Files (3):
+favicon.ico (14.5 kB)
+index.html (1.21 kB)
+metadata.json (49 B)
+
+Exported: dist
+
+Bundle : chemins publics des polices et empreinte actualisés.
+index.html : bundle chargé en module ES (correction import.meta).
+index.html : reset CSS du body et de #root appliqué (débordement web corrigé).
+

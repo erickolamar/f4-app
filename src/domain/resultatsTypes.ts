@@ -9,6 +9,9 @@ export type CommandeFinanciere={id:string;now?:string}&(
  |{type:'payer';libelle:string;montant:number;dateISO:string;source?:ReferenceEcheance;soldeOccurrence?:boolean;imprevuOrigine?:boolean;avancerSurplus?:boolean}
  |{type:'encaisser';libelle:string;montant:number;dateISO:string;entreeId?:string;occurrenceISO?:string;soldeOccurrence?:boolean}
  |{type:'annuler_paiement';validationId:string;motif:string}
+ |{type:'corriger_paiement';validationId:string;montant:number;dateISO:string;libelle:string;motif:string;source?:ReferenceEcheance;horsPlan?:boolean;avancerSurplus?:boolean;soldeOccurrence?:boolean}
+ |{type:'prevoir_depense';validationId?:string;imprevuId?:string;charge:import('../store/useAppStore').Charge}
+ |{type:'requalifier_historique';validationId:string;source:ReferenceEcheance;plafond:number;motif:string}
  |{type:'annuler_encaissement';encaissementId:string;motif:string}
  |{type:'annuler_echeance';source:ReferenceEcheance;motif:string}
  |{type:'reporter_echeance';source:ReferenceEcheance;nouvelleDateISO:string;motif:string}

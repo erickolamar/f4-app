@@ -8,15 +8,20 @@ import {type CibleAjustement} from '../domain/exploration';
 import ExplorationFinanciere,{type RacineExplication,type ArchiveExplication} from './ExplorationFinanciere';
 import PlanAjustementFenetre from './PlanAjustementFenetre';
 import BilanEcheances from './BilanEcheances';
+import ExplorationEcarts from './ExplorationEcarts';
+import FichePaiement from './FichePaiement';
+import type {NatureEcart} from '../domain/ecarts';
 import {Action} from '../programmes/ui';
-type Ecran={mode:'exploration';initial:RacineExplication;archive?:ArchiveExplication}|{mode:'plan';cible?:CibleAjustement;planId?:string;rapport?:boolean}|{mode:'historique'}|{mode:'echeance';cle:string};
-export default function EspaceExplication({initial='isf',mode='exploration',cible,onClose,onTermine}:{initial?:RacineExplication;mode?:'exploration'|'plan'|'historique';cible?:CibleAjustement;onClose:()=>void;onTermine?:(plan:PlanAjustement)=>void}){
- const [pile,setPile]=useState<Ecran[]>([{mode,initial,cible} as Ecran]),h=usePlanAjustement(),r=useResultatsFinanciers(),nav=useProgrammesNavigation();
+type Ecran={mode:'ecarts';initial:NatureEcart;periode?:{debutISO:string;finISO:string}}|{mode:'paiement';id:string}|{mode:'exploration';initial:RacineExplication;archive?:ArchiveExplication}|{mode:'plan';cible?:CibleAjustement;planId?:string;rapport?:boolean}|{mode:'historique'}|{mode:'echeance';cle:string};
+export default function EspaceExplication({initial='isf',mode='exploration',cible,onClose,onTermine,periodeEcarts}:{periodeEcarts?:{debutISO:string;finISO:string};initial?:RacineExplication|'imprevus'|'economies-reelles'|'depenses-reelles';mode?:'exploration'|'plan'|'historique';cible?:CibleAjustement;onClose:()=>void;onTermine?:(plan:PlanAjustement)=>void}){
+ const [pile,setPile]=useState<Ecran[]>([mode==='exploration'&&['imprevus','economies-reelles','depenses-reelles'].includes(initial)?{mode:'ecarts',periode:periodeEcarts,initial:initial==='economies-reelles'?'economies':initial==='depenses-reelles'?'depenses':'imprevus'}:{mode,initial,cible} as Ecran]),h=usePlanAjustement(),r=useResultatsFinanciers(),nav=useProgrammesNavigation();
  const courant=pile[pile.length-1],push=(e:Ecran)=>setPile(p=>[...p,e]);
  const fermer=()=>{const p=courant.mode==='plan'?useAppStore.getState().plansAjustement?.find(p=>p.id===courant.planId):undefined;if(p?.phase==='applique'&&onTermine){onClose();onTermine(p);return;}if(pile.length>1)setPile(p=>p.slice(0,-1));else onClose();};
  const rapport=(id:string)=>{const p=h.plans.find(p=>p.id===id);setPile(xs=>[...(xs[xs.length-1].mode==='historique'?xs:xs.slice(0,-1)),{mode:'plan',planId:id||undefined,rapport:id?true:false}]);};
  const terminer=()=>{if(courant.mode==='plan'){const p=useAppStore.getState().plansAjustement?.find(p=>p.id===courant.planId);if(p&&p.phase==='applique'){onClose();onTermine?.(p);return;}}fermer();};
  return <>{pile.map((ecran,index)=>{const visible=index===pile.length-1;
+  if(ecran.mode==='ecarts')return <ExplorationEcarts key={index+'|ecarts'} visible={visible} initial={ecran.initial} periode={ecran.periode} onClose={fermer} onPaiement={id=>push({mode:'paiement',id})} onAjuster={cible=>push({mode:'plan',cible})} onEcheance={cle=>push({mode:'echeance',cle})}/>;
+  if(ecran.mode==='paiement')return <FichePaiement key={index+'|paiement'} visible={visible} id={ecran.id} onClose={fermer} onAjuster={cible=>push({mode:'plan',cible})}/>;
   if(ecran.mode==='echeance')return <BilanEcheances key={index+'|echeance'} visible={visible} echeances={r.plan.echeances} initialCle={ecran.cle} onClose={fermer}/>;
   if(ecran.mode==='exploration')return <ExplorationFinanciere key={index+'|exploration'} visible={visible} initial={ecran.initial} archive={ecran.archive} onClose={fermer} onSimuler={cible=>push({mode:'plan',cible})} onEcheance={cle=>push({mode:'echeance',cle})} onProgramme={id=>{onClose();nav.ouvrir(id);}}/>;
   return <PlanAjustementFenetre key={index+'|'+ecran.mode} visible={visible} historique={ecran.mode==='historique'} cible={ecran.mode==='plan'?ecran.cible:undefined} planId={ecran.mode==='plan'?ecran.planId:undefined} rapport={ecran.mode==='plan'&&ecran.rapport} onClose={fermer} onRapport={rapport} onExplorer={(initial,archive)=>push({mode:'exploration',initial,archive})} onTermine={terminer}/>;

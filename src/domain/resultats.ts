@@ -1,14 +1,15 @@
 import type {AppStore,EntreeFinanciere,Charge} from '../store/useAppStore';
 import {construireDiagnostic,detecterJoursDifficiles,type Diagnostic,type EntreesDiagnostic} from './diagnostic';
-import {enumererEcheances,type EcheanceResultat} from './echeances';
+import {enumererEcheances,referencesPlan,configurationChargePourDate,cleEcheance,type EcheanceResultat} from './echeances';
 import {arrondi,jourISO,dateLocale,dateValide,validationsConsommation} from '../programmes/finance';
-import {getMontantChargePourDate} from './charges';
+import {getMontantChargePourDate,chargeEstApplicableLeJour} from './charges';
 import type {CommandeFinanciere} from './resultatsTypes';
 import {appliquerCommandeFinanciere} from './operations';
 import {registreVide} from './resultatsTypes';
+import {calculerEcartsPeriode,type EcartsPeriode} from './ecarts';
 export type EtatResultat='couvert'|'fragile'|'risque'|'incomplet';
-export interface ScenarioImprevus {nom:'Favorable'|'Central'|'Prudent';montant:number;soldeMinimum:number;premierRisqueISO:string|null;hypotheses:{dateISO:string;montant:number}[]}
-export interface RisquesImprevus {observations:{dateISO:string;libelle:string;montant:number}[];nombre:number;montant:number;joursObserves:number;fiable:boolean;message:string;scenarios:ScenarioImprevus[];poids:number|null;economies:number;degradationNette:number}
+export interface ScenarioImprevus {nom:'Favorable'|'Central'|'Prudent';montant:number;soldeMinimum:number;premierRisqueISO:string|null;hypotheses:{dateISO:string;montant:number;sourceId?:string;libelle?:string;observationDateISO?:string;montantObserve?:number;couvert?:number;facteur?:number}[]}
+export interface RisquesImprevus {observationStatistique?:{debutISO:string;finISO:string;nombre:number;montant:number};ecarts:EcartsPeriode;observations:{dateISO:string;libelle:string;montant:number}[];nombre:number;montant:number;joursObserves:number;fiable:boolean;message:string;scenarios:ScenarioImprevus[];poids:number|null;economies:number;degradationNette:number}
 export interface ResultatsFinanciers {referenceISO:string;finISO:string;perimetre:string;diagnostic:Diagnostic;analyse:{etat:EtatResultat;conclusion:string;dateRisqueISO:string|null;manquePremier:number;manque:number;soldeMinimum:number};tenue:{etat:EtatResultat;conclusion:string;horizonISO:string;revenuConnu:boolean;soldeMinimum:number;dateRisqueISO:string|null;manque:number};sante:{etat:EtatResultat;conclusion:string};imprevus:RisquesImprevus;plan:{etat:EtatResultat;conclusion:string;echeances:EcheanceResultat[];resteDu:number;impayes:number;economies:number;reports:number;payes:number};causes:{libelle:string;montant:number;dateISO:string}[];action:string;qualite:string[]}
 type Source=AppStore;
 const joursEntre=(a:string,b:string)=>Math.round((dateLocale(b).getTime()-dateLocale(a).getTime())/86400000)+1;
@@ -16,9 +17,15 @@ const decaler=(iso:string,n:number)=>{const d=dateLocale(iso);d.setDate(d.getDat
 export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string):EntreesDiagnostic {
  const es=debutISO&&finISO&&!root.contexteMini?enumererEcheances(root,debutISO,finISO,debutISO):[];
  const adapterEcheances=(liste:NonNullable<Charge['echeances']>,propres:EcheanceResultat[])=>{const cibles=new Map(propres.map(e=>[e.dateInitialeISO,e.reste]));return liste.map(x=>{const cle=x.date.slice(0,10),cible=cibles.get(cle);if(cible===undefined)return x;const montant=Math.min(x.payee?0:x.montant,cible);cibles.set(cle,arrondi(cible-montant));return {...x,montant,payee:montant<=0};});};
- const charges=root.charges.map(c=>{const propres=es.filter(e=>e.source.type==='charge'&&e.source.id===c.id);if(c.echelonne)return {...c,echeances:adapterEcheances(c.echeances||[],propres)};const avances=[...(c.avances||[])];for(const e of propres){const residuel=getMontantChargePourDate(c,dateLocale(e.dateInitialeISO)),reduction=Math.max(0,arrondi(residuel-e.reste));if(reduction>0)avances.push({date:e.dateInitialeISO,montant:reduction});}return {...c,avances};});
+ const charges:Charge[]=root.charges.map(c=>{const propres=es.filter(e=>e.source.type==='charge'&&e.source.id===c.id);if(c.echelonne)return {...c,echeances:adapterEcheances(c.echeances||[],propres)};const avances=[...(c.avances||[])];for(const e of propres){const residuel=getMontantChargePourDate(c,dateLocale(e.dateInitialeISO)),reduction=Math.max(0,arrondi(residuel-e.reste));if(reduction>0)avances.push({date:e.dateInitialeISO,montant:reduction});}return {...c,avances};});
  const engagements=root.engagements.map(x=>{const propres=es.filter(e=>e.source.type==='engagement'&&e.source.id===x.id);if(x.echelonne)return {...x,echeances:adapterEcheances(x.echeances||[],propres)};const e=propres[0];return e?{...x,montant:Math.min(x.montant,e.reste)}:x;});
  const besoins=root.besoins.map(x=>{const e=es.find(e=>e.source.type==='besoin'&&e.source.id===x.id);return e?{...x,montant:Math.min(x.montant,e.reste),realise:e.reste===0}:x;});
+ const references=referencesPlan(root);
+ for(const e of es){const historique=e.source.type==='charge'?configurationChargePourDate(root,e.source.id,e.source.dateISO):undefined;if(e.reste<=0||!references.has(e.cle)&&(!historique||historique===root.charges.find(c=>c.id===e.source.id)))continue;
+  const date=dateLocale(e.dateInitialeISO),c=charges.find(c=>c.id===e.source.id),eng=engagements.find(x=>x.id===e.source.id),bes=besoins.find(x=>x.id===e.source.id);
+  const disponible=e.source.type==='charge'?c?.echelonne?(c.echeances||[]).filter(x=>x.date.slice(0,10)===e.dateInitialeISO&&!x.payee).reduce((n,x)=>n+x.montant,0):c&&chargeEstApplicableLeJour(c,date)?getMontantChargePourDate(c,date):0:e.source.type==='engagement'?eng?.echelonne?(eng.echeances||[]).filter(x=>x.date.slice(0,10)===e.dateInitialeISO&&!x.payee).reduce((n,x)=>n+x.montant,0):eng?.datePrevueRemb===e.dateInitialeISO?eng.montant:0:bes?.datePrevue===e.dateInitialeISO&&!bes.realise?bes.montant:0;
+  if(disponible<e.reste)charges.push({id:'reste-reference:'+e.cle,libelle:e.libelle,montant:arrondi(e.reste-disponible),type:'Fixe',periode:'Ponctuel',dateSpecifique:e.dateInitialeISO});
+ }
  return {charges,entrees:root.entrees,engagements,besoins,investissements:root.investissements,epargnesRegulieres:root.epargnesRegulieres,soldeInitial:root.soldeActuel,programmes:root.programmes};
 }
 
@@ -32,38 +39,40 @@ export function prochaineEntreeCertaine(entrees:EntreeFinanciere[],referenceISO:
 function etatDiagnostic(d:Diagnostic,complet=true):EtatResultat {return d.soldeMin<0||d.serie.some(j=>j.solde<0)||!!d.dateRisqueMini?'risque':!complet?'incomplet':d.isfCalculable!==false&&d.isf<20?'fragile':'couvert';}
 export function analyserImprevus(root:Source,diagnostic:Diagnostic,referenceISO:string,finISO:string):RisquesImprevus {
  const ns=root.suiviFinancier||registreVide(),observation=ns.observation;
- const historiques=validationsConsommation(root.validations,root.programmes).filter(v=>v.imprévu&&v.date<=referenceISO&&(!observation||v.date>=observation.debutISO&&v.date<=observation.finISO));
- const miroirsUtilises=new Set<number>();
- const standalone=root.imprevus.filter(i=>i.date<=referenceISO&&(!observation||i.date>=observation.debutISO&&i.date<=observation.finISO)&&(()=>{const index=historiques.findIndex((v,index)=>!miroirsUtilises.has(index)&&(v.id===i.id||v.date===i.date&&v.libelle===i.libelle&&v.montantReel===i.montant));if(index<0)return true;miroirsUtilises.add(index);return false;})());
- const items=[...historiques.map(v=>({id:v.id,date:v.date,montant:v.montantReel,libelle:v.libelle})),...standalone];
- const montant=arrondi(items.reduce((n,i)=>n+i.montant,0)),joursObserves=observation?joursEntre(observation.debutISO,observation.finISO):0;
- const fiable=!!observation&&observation.finISO<=referenceISO&&joursObserves>=28&&items.length>=4&&observation.finISO>=decaler(referenceISO,-35);
- const depense=validationsConsommation(root.validations,root.programmes).filter(v=>v.date<=referenceISO&&(!observation||v.date>=observation.debutISO&&v.date<=observation.finISO)).reduce((n,v)=>n+v.montantReel,0);
- const economies=arrondi(ns.decisions.filter(d=>!d.annulePar&&d.dateHeure.slice(0,10)<=referenceISO&&(!observation||d.dateHeure.slice(0,10)>=observation.debutISO&&d.dateHeure.slice(0,10)<=observation.finISO)).reduce((n,d)=>n+d.economieConfirmee,0));
+ const dates=[...root.validations.map(v=>v.date),...root.imprevus.map(i=>i.date)].filter(dateValide).sort();
+ const debut=dates[0]&&dates[0]<=referenceISO?dates[0]:referenceISO;
+ const ecarts=calculerEcartsPeriode(root,debut,referenceISO);
+ const finObservation=observation&&observation.finISO<referenceISO?observation.finISO:referenceISO;
+ const statistiques=observation?calculerEcartsPeriode(root,observation.debutISO>finObservation?finObservation:observation.debutISO,finObservation):ecarts;
+ const items=statistiques.observations.filter(o=>o.horsPlan+o.depassement>0&&(!o.programmeId||!!root.contexteMini)).map(o=>({id:o.id,date:o.dateISO,montant:arrondi(o.horsPlan+o.depassement),libelle:o.libelle,source:o.source,plafond:o.reference?.affectations[0]?.plafond}));
+ const montant=ecarts.imprevusGlobaux,joursObserves=observation?joursEntre(observation.debutISO,observation.finISO):0;
+ const fiable=!!observation&&observation.finISO<=referenceISO&&joursObserves>=28&&items.length>=4&&observation.finISO>=decaler(referenceISO,-35)&&statistiques.complet;
+ const economies=ecarts.economiesConfirmees;
  const scenarios:ScenarioImprevus[]=[];
  if(fiable){
   // Rééchantillonnage explicite des dates observées : aucune soustraction d'une moyenne au seul minimum.
-  const residuels=items.filter(i=>!root.imprevus.some(x=>x.id===i.id&&x.converti)&&!root.charges.some(c=>c.origineImprevuId===i.id));
+  const origines=(i:typeof items[number])=>[i.id,...root.imprevus.filter(x=>x.date===i.date&&x.libelle===i.libelle&&x.montant===i.montant).map(x=>x.id)];
+  const residuels=items.filter(i=>!root.charges.some(c=>c.origineImprevuId&&origines(i).includes(c.origineImprevuId)&&!c.dateEffet));
   const duree=joursEntre(referenceISO,finISO);
   for(const [nom,facteur] of [['Favorable',0],['Central',1],['Prudent',1.5]] as const){
-   const hypotheses:{dateISO:string;montant:number}[]=[];
-   if(facteur)for(let offset=0;offset<duree;offset+=joursObserves)for(const i of residuels){const rang=joursEntre(observation!.debutISO,i.date)-1,jour=offset+rang;if(jour<duree)hypotheses.push({dateISO:decaler(referenceISO,jour),montant:arrondi(i.montant*facteur)});}
+   const hypotheses:ScenarioImprevus['hypotheses']=[];
+   if(facteur)for(let offset=0;offset<duree;offset+=joursObserves)for(const i of residuels){const rang=joursEntre(observation!.debutISO,i.date)-1,jour=offset+rang;if(jour<duree){const dateISO=decaler(referenceISO,jour);const couvert=root.charges.filter(c=>c.origineImprevuId&&origines(i).includes(c.origineImprevuId)||i.source?.type==='charge'&&i.source.id===c.id).reduce((n,actuelle)=>{const c=configurationChargePourDate(root,actuelle.id,dateISO)||actuelle;if(!chargeEstApplicableLeJour(c,dateLocale(dateISO)))return n;const montant=getMontantChargePourDate({...c,avances:[]},dateLocale(dateISO));return n+(c.origineImprevuId&&origines(i).includes(c.origineImprevuId)?montant:Math.max(0,montant-(i.plafond??montant)));},0);const montant=arrondi(Math.max(0,i.montant-couvert)*facteur);if(montant>0)hypotheses.push({dateISO,montant,sourceId:i.id,libelle:i.libelle,observationDateISO:i.date,montantObserve:i.montant,couvert,facteur});}}
    let cumul=0;const serie=diagnostic.serie.map(j=>{cumul+=hypotheses.filter(h=>h.dateISO===j.iso).reduce((n,h)=>n+h.montant,0);return {...j,solde:arrondi(j.solde-cumul)};});
    scenarios.push({nom,montant:arrondi(hypotheses.reduce((n,h)=>n+h.montant,0)),soldeMinimum:Math.min(diagnostic.soldeInitial,...serie.map(j=>j.solde)),premierRisqueISO:serie.find(j=>j.solde<0)?.iso||null,hypotheses});
   }
  }
- return {observations:items.map(i=>({dateISO:i.date,libelle:i.libelle,montant:i.montant})),nombre:items.length,montant,joursObserves,fiable,message:fiable?'Hypothèses datées issues de la période déclarée complète. Le scénario prudent majore les montants de 50 %.':'Historique insuffisant ou non déclaré complet : résistance aux imprévus indéterminée.',scenarios,poids:depense+standalone.reduce((n,i)=>n+i.montant,0)>0?arrondi(100*montant/(depense+standalone.reduce((n,i)=>n+i.montant,0))):null,economies,degradationNette:arrondi(montant-economies)};
+ return {observationStatistique:observation?{debutISO:statistiques.debutISO,finISO:statistiques.finISO,nombre:items.length,montant:arrondi(items.reduce((n,i)=>n+i.montant,0))}:undefined,ecarts,observations:ecarts.observations.filter(o=>o.horsPlan+o.depassement>0).map(o=>({dateISO:o.dateISO,libelle:o.libelle,montant:arrondi(o.horsPlan+o.depassement)})),nombre:ecarts.observations.filter(o=>o.horsPlan+o.depassement>0).length,montant,joursObserves,fiable,message:(fiable?'Hypothèses datées issues de la période déclarée complète. Le scénario prudent majore les montants de 50 %.':'Historique insuffisant ou non déclaré complet : résistance aux imprévus indéterminée.')+(!root.contexteMini&&root.programmes.items.length?' Les imprévus des projets liés se consultent dans chaque Mini-F4.':''),scenarios,poids:ecarts.taux,economies,degradationNette:arrondi(montant-economies)};
 }
 /** Même résultat pour un même périmètre, une même référence et une même fin. ISF historique conservé. */
 export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO()):ResultatsFinanciers {
- const qualite:string[]=[];if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
+ const qualite:string[]=[],references=referencesPlan(root);if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
  if(joursEntre(referenceISO,finISO)>731){finISO=decaler(referenceISO,730);qualite.push('Horizon limité à 731 jours.');}
  const data=donneesDiagnostic(root,referenceISO,finISO>decaler(referenceISO,92)?finISO:decaler(referenceISO,92)),mini=root.contexteMini;
  const diag=root.diagnosticMiniPourHorizon?.(finISO,referenceISO)||root.diagnosticMini||construireDiagnostic(data,dateLocale(referenceISO),dateLocale(finISO));
  const startHistorique=decaler(referenceISO,-30);
- const datesAnciennes=[...root.charges.flatMap(c=>c.echelonne?(c.echeances||[]).map(e=>e.date.slice(0,10)):c.periode==='Ponctuel'&&c.dateSpecifique?[c.dateSpecifique.slice(0,10)]:[]),...root.engagements.flatMap(e=>e.echelonne?(e.echeances||[]).map(x=>x.date.slice(0,10)):e.datePrevueRemb?[e.datePrevueRemb.slice(0,10)]:[]),...root.besoins.flatMap(b=>b.datePrevue?[b.datePrevue.slice(0,10)]:[])].filter(d=>d<startHistorique);
- const echeances=mini?(root.echeancesMini||[]).filter(e=>e.dateISO<=finISO):[...enumererEcheances(root,startHistorique,decaler(referenceISO,-1),referenceISO),...enumererEcheances(root,referenceISO,finISO,referenceISO),...[...new Set(datesAnciennes)].flatMap(d=>enumererEcheances(root,d,d,referenceISO).filter(e=>e.source.type!=='charge'||root.charges.some(c=>c.id===e.source.id&&(c.echelonne||c.periode==='Ponctuel'))))];
- const impayes=echeances.filter(e=>e.reste>0&&e.dateISO<referenceISO&&e.statut!=='reportee'&&(e.source.type!=='charge'||root.charges.some(c=>c.id===e.source.id&&(c.echelonne||['Mensuel','Ponctuel'].includes(c.periode)))));
+ const datesAnciennes=[...(root.journal||[]).filter(j=>j.typeObjet==='charge'&&j.ancienneValeur?.id&&j.nouvelleValeur?.id===j.ancienneValeur.id).flatMap(j=>{const c=j.ancienneValeur as Charge;return c.echelonne?(c.echeances||[]).map(e=>e.date.slice(0,10)):c.periode==='Ponctuel'&&c.dateSpecifique?[c.dateSpecifique.slice(0,10)]:[];}),...[...references.values()].map(r=>r.source.dateISO),...root.charges.flatMap(c=>c.echelonne?(c.echeances||[]).map(e=>e.date.slice(0,10)):c.periode==='Ponctuel'&&c.dateSpecifique?[c.dateSpecifique.slice(0,10)]:[]),...root.engagements.flatMap(e=>e.echelonne?(e.echeances||[]).map(x=>x.date.slice(0,10)):e.datePrevueRemb?[e.datePrevueRemb.slice(0,10)]:[]),...root.besoins.flatMap(b=>b.datePrevue?[b.datePrevue.slice(0,10)]:[])].filter(d=>d<startHistorique);
+ const echeances=mini?(root.echeancesMini||[]).filter(e=>e.dateISO<=finISO):[...enumererEcheances(root,startHistorique,decaler(referenceISO,-1),referenceISO),...enumererEcheances(root,referenceISO,finISO,referenceISO),...[...new Set(datesAnciennes)].flatMap(d=>enumererEcheances(root,d,d,referenceISO).filter(e=>references.has(e.cle)||e.source.type!=='charge'||[configurationChargePourDate(root,e.source.id,e.source.dateISO)].some(c=>c&&(c.echelonne||c.periode==='Ponctuel'))))];
+ const impayes=echeances.filter(e=>e.reste>0&&e.dateISO<referenceISO&&e.statut!=='reportee'&&(references.has(e.cle)||e.source.type!=='charge'||[configurationChargePourDate(root,e.source.id,e.source.dateISO)].some(c=>c&&(c.echelonne||['Mensuel','Ponctuel'].includes(c.periode)))));
  // Les impayés connus sont reportés au point de départ de la projection, sans les transformer en paiement.
  const diagnostic=!mini&&impayes.length?construireDiagnostic({...data,charges:[...data.charges,...impayes.map(e=>({id:'impaye:'+e.cle,libelle:e.libelle+' · impayé',montant:e.reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:referenceISO}))]},dateLocale(referenceISO),dateLocale(finISO)):diag;
  if(diagnostic.isfCalculable===undefined)diagnostic.isfCalculable=diagnostic.totalEntrees>0;
@@ -97,5 +106,8 @@ export function simulerCommande(root:Source,commande:CommandeFinanciere,finISO:s
 /** Adaptateur des anciens écrans : calcul depuis le solde actuel, jamais depuis un passé reconstruit. */
 export function projectionCommune(root:AppStore,data:EntreesDiagnostic,_debut:Date,fin:Date):Diagnostic {return calculerResultats({...root,...data,soldeActuel:data.soldeInitial},jourISO(fin)).diagnostic;}
 
-/** Alerte si verdict changé, risque avancé, marge positive divisée par deux, ou manque aggravé de plus de 20 %. */
-export function impactSignificatif(avant:ResultatsFinanciers,apres:ResultatsFinanciers):boolean{return avant.analyse.etat!==apres.analyse.etat||!!(apres.analyse.dateRisqueISO&&avant.analyse.dateRisqueISO&&apres.analyse.dateRisqueISO<avant.analyse.dateRisqueISO)||avant.analyse.soldeMinimum>0&&apres.analyse.soldeMinimum<avant.analyse.soldeMinimum/2||apres.analyse.manque>avant.analyse.manque*1.2||avant.tenue.etat!==apres.tenue.etat||avant.sante.etat!==apres.sante.etat||!!(apres.tenue.dateRisqueISO&&avant.tenue.dateRisqueISO&&apres.tenue.dateRisqueISO<avant.tenue.dateRisqueISO)||avant.tenue.soldeMinimum>0&&apres.tenue.soldeMinimum<avant.tenue.soldeMinimum/2||apres.tenue.manque>avant.tenue.manque*1.2;}
+/** Seuls un risque nouveau, avancé ou aggravé interrompent une opération ordinaire. */
+export function impactSignificatif(avant:ResultatsFinanciers,apres:ResultatsFinanciers):boolean{
+ const a=avant.analyse,b=apres.analyse;
+ return !!b.dateRisqueISO&&(!a.dateRisqueISO||b.dateRisqueISO<a.dateRisqueISO||b.manque>a.manque+.005||b.manquePremier>a.manquePremier+.005||apres.diagnostic.serie.filter(j=>j.solde<0).length>avant.diagnostic.serie.filter(j=>j.solde<0).length);
+}

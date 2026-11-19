@@ -17,6 +17,7 @@ import AnalyseScreen from './src/components/AnalyseScreen';
 import AjustementScreen from './src/components/AjustementScreen';
 import PilotageScreen from './src/screens/PilotageScreen';
 import SuiviScreen from './src/components/SuiviScreen';
+import EntreesReelles from './src/components/EntreesReelles';
 import ParcoursScreen from './src/screens/ParcoursScreen';
 import PlanScreen from './src/screens/PlanScreen';
 import PrevoirScreen from './src/screens/PrevoirScreen';
@@ -105,7 +106,8 @@ function AppContent() {
     setEspaceProgrammes(lie?{id:lie.id}:{brouillon:brouillon||{titre:'',budget:0}});
   }};
   const [declarationInitiale, setDeclarationInitiale] = useState<'SORTIES' | 'ENTREES'>('SORTIES');
-  const ouvrirEntrees = () => { setShowSuiviFullScreen(false); setDeclarationInitiale('ENTREES'); setPhase('declaration'); };
+  const [entreeRecue,setEntreeRecue]=useState(false);
+  const ouvrirEntrees = () => setEntreeRecue(true);
   const [showSuiviFullScreen, setShowSuiviFullScreen] = useState(false);
   const insets = useSafeAreaInsets();
   const bp = useBreakpoint();
@@ -228,6 +230,7 @@ function AppContent() {
         </View>
       )}
     </View>
+    {entreeRecue?<EntreesReelles initialOuvert onClose={()=>setEntreeRecue(false)}/>:null}
     <ApercuMiniF4 id={apercuProgramme} onClose={()=>setApercuProgramme(undefined)} onOuvrir={id=>{setApercuProgramme(undefined);setEspaceProgrammes({id});}}/>
     {espaceProgrammes&&<ProgrammesScreen key={espaceProgrammes.id||JSON.stringify(espaceProgrammes.brouillon)||'bibliotheque'} initialId={espaceProgrammes.id} intention={espaceProgrammes.intention} brouillon={espaceProgrammes.brouillon} onClose={()=>setEspaceProgrammes(null)}/>}
     </View>
