@@ -58,3 +58,13 @@ La validation sur iPhone réel, Safari et application installée reste nécessai
 - Parcours guidé personnel complet : 14 actions, toutes réussies.
 - 7 sources JYO originales vérifiées inchangées.
 - Code testé : empreinte et fichiers dans construction.json.
+
+## Publication vérifiée
+- Lien : https://f4-jyo-premium.vercel.app/
+- Source publiée : 128c6c37dcf528e5482d19f65a8c3d485351d433
+- Déploiement : dpl_5Nob7igu2fyZLygjWCRBkqQFQqL4
+- Empreinte de l’application publiée : 79f0ea20e1e38f636c9ab7446dbbafbe6e83ad880915c6af6465ee53bbc111c7
+- Vérification en ligne : 2026-11-19T05:59:59.641Z
+- Fichiers publiés identiques aux fichiers testés ; aucune erreur navigateur.
+- Le menu mesuré se termine à 844 px pour un écran visible de 844 px.
+- Safari sur iPhone physique et mode installé restent à confirmer.
