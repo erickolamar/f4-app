@@ -1,14 +1,15 @@
 import { construireDiagnostic, type EntreesDiagnostic } from '../domain/diagnostic';
 import type { Programme, ProgrammesState } from './types';
 import { budgetProgramme, dateLocale, dateValide, fondsProgramme, jourISO, reserveTotale, arrondi } from './finance';
-export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePersonnel:number,reference=jourISO(),personnel?:Partial<EntreesDiagnostic>) {
+export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePersonnel:number,reference=jourISO(),personnel?:Partial<EntreesDiagnostic>,finAnalyse?:string) {
  const b=budgetProgramme(state,p), fonds=fondsProgramme(state,p.id);
  const reserveMobilisable=Math.max(0,Math.min(p.reserve,soldePersonnel-(reserveTotale(state)-p.reserve)));
- const fin=p.finISO<reference?reference:p.finISO;
- const restes=b.occurrences.filter(o=>o.reste>0);
+ const cible=finAnalyse&&finAnalyse<p.finISO?finAnalyse:p.finISO;
+ const fin=cible<reference?reference:cible;
+ const restes=b.occurrences.filter(o=>o.reste>0&&o.dateISO<=fin);
  const charges=restes.filter(o=>o.ligne.nature==='depense').map(o=>({id:o.ligne.id+'|'+o.dateISO,libelle:o.ligne.libelle,montant:o.reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:o.dateISO<reference?reference:o.dateISO}));
  const entrees=restes.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain).map(o=>({id:o.ligne.id+'|'+o.dateISO,libelle:o.ligne.libelle,montant:o.reste,periode:'Ponctuel',dateSpecifique:o.dateISO<reference?reference:o.dateISO,certain:true}));
- const mouvements=state.mouvements.filter(m=>m.destination===p.id&&m.statut==='prevu'&&m.certain&&m.dateISO<=p.finISO).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
+ const mouvements=state.mouvements.filter(m=>m.destination===p.id&&m.statut==='prevu'&&m.certain&&m.dateISO<=fin).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
  let reserveTransferee=reserveMobilisable;
  const datesFinancement=[...new Set([...mouvements.map(m=>m.dateISO<reference?reference:m.dateISO),...restes.map(o=>o.dateISO<reference?reference:o.dateISO)])].sort();
  for(const date of datesFinancement){

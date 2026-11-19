@@ -160,7 +160,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
    */
 
   const isf = resultats.diagnostic.isf;
-  const jd = {label:resultats.tenue.dateRisqueISO?'Risque le '+formaterDate(resultats.tenue.dateRisqueISO):'Aucun jour difficile projeté'};
+  const jd = {label:resultats.analyse.dateRisqueISO?'Risque le '+formaterDate(resultats.analyse.dateRisqueISO):'Aucun jour difficile projeté'};
 
   const raccourcis = useMemo(() => getRaccourcis({
     charges: store.charges,
@@ -327,9 +327,9 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
       const impact=simulerCommande(store,{id:'simulation',type:'payer',libelle,montant,dateISO:TODAY,imprevuOrigine:true},resultats.finISO);
       if(!impact.significative){enregistrerDefinitivement(libelle,chargeId,montant,true);return;}
       const isfAvant=impact.avant.diagnostic.isf,isfApres=impact.apres.diagnostic.isf;
-      const jdApres={label:impact.apres.tenue.dateRisqueISO?'Risque le '+formaterDate(impact.apres.tenue.dateRisqueISO):'Aucun jour difficile projeté'};
-      const capaciteAvant={statut:impact.avant.tenue.etat==='risque'?'rupture':impact.avant.tenue.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.avant.tenue.dateRisqueISO,manque:impact.avant.tenue.manque};
-      const capaciteApres={statut:impact.apres.tenue.etat==='risque'?'rupture':impact.apres.tenue.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.apres.tenue.dateRisqueISO,manque:impact.apres.tenue.manque};
+      const jdApres={label:impact.apres.analyse.dateRisqueISO?'Risque le '+formaterDate(impact.apres.analyse.dateRisqueISO):'Aucun jour difficile projeté'};
+      const capaciteAvant={statut:impact.avant.analyse.etat==='risque'?'rupture':impact.avant.analyse.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.avant.analyse.dateRisqueISO,manque:impact.avant.analyse.manque};
+      const capaciteApres={statut:impact.apres.analyse.etat==='risque'?'rupture':impact.apres.analyse.etat==='couvert'?'couvert':'fragile',dateRisqueISO:impact.apres.analyse.dateRisqueISO,manque:impact.apres.analyse.manque};
 
       setAlerte({
         type: 'imprevu',
@@ -365,7 +365,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
       const source=chargeId?enumererEcheances(store,TODAY,TODAY).find(e=>e.source.id===chargeId&&e.reste>0)?.source:undefined;
       const impact=simulerCommande(store,{id:'simulation-partiel',type:'payer',libelle,montant,dateISO:TODAY,source},resultats.finISO);
       const isfApres=impact.apres.diagnostic.isf;
-      const jdApres={label:impact.apres.tenue.dateRisqueISO?'Risque le '+formaterDate(impact.apres.tenue.dateRisqueISO):'Aucun jour difficile projeté'};
+      const jdApres={label:impact.apres.analyse.dateRisqueISO?'Risque le '+formaterDate(impact.apres.analyse.dateRisqueISO):'Aucun jour difficile projeté'};
 
       setAlerte({
         type: 'inferieure',
@@ -508,7 +508,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         {onRetour ? <TouchableOpacity onPress={onRetour} accessibilityRole="button" accessibilityLabel="Fermer la saisie" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 26, color: Colors.ink }}>‹</Text></TouchableOpacity> : null}
         <Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf.toFixed(1)}%</Text>
         <Text style={styles.solde}>Solde : {formatPoints(store.soldeActuel)}</Text>
-        <Text accessibilityLabel={jd.label} style={styles.jd}>{resultats.tenue.dateRisqueISO?'Risque le '+formaterDate(resultats.tenue.dateRisqueISO):'JD : aucun'}</Text>
+        <Text accessibilityLabel={jd.label} style={styles.jd}>{resultats.analyse.dateRisqueISO?'Risque le '+formaterDate(resultats.analyse.dateRisqueISO):'JD : aucun'}</Text>
       </View>
 
       <View style={styles.periodeBar}>

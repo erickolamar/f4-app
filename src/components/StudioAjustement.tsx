@@ -39,7 +39,7 @@ export default function StudioAjustement({
 }) {
   const store = useAppStore();
   const resultats=useResultatsFinanciers();
-  const versCapacite=(r:ReturnType<typeof calculerResultats>)=>({statut:r.tenue.etat==='risque'?'rupture' as const:r.tenue.etat==='couvert'?'ok' as const:'fragile' as const,dateRisqueISO:r.tenue.dateRisqueISO,manque:r.tenue.manque,soldeMin:r.tenue.soldeMinimum});
+  const versCapacite=(r:ReturnType<typeof calculerResultats>)=>({statut:r.analyse.etat==='risque'?'rupture' as const:r.analyse.etat==='couvert'?'ok' as const:'fragile' as const,dateRisqueISO:r.analyse.dateRisqueISO,manque:r.analyse.manque,soldeMin:r.analyse.soldeMinimum});
   const grand = estGrandEcran(useBreakpoint());
   const [pourcentage, setPourcentage] = useState(10);
 
@@ -62,7 +62,7 @@ export default function StudioAjustement({
   );
 
   const adapterMini=(base:ReturnType<typeof evaluerCapaciteATenir>,d:NonNullable<typeof store.diagnosticMini>)=>({...base,statut:d.dateRisqueMini?'rupture' as const:!d.projectionComplete?'fragile' as const:'stable' as const,dateRisqueISO:d.dateRisqueMini||null,manque:d.manqueMini||0,soldeMin:d.soldeMin});
-  const avant = useMemo(() => {const base=evaluerCapaciteATenir(entrees);return store.diagnosticMini?adapterMini(base,store.diagnosticMini):versCapacite(resultats);}, [entrees]);
+  const avant = useMemo(() => {const base=evaluerCapaciteATenir(entrees);return versCapacite(resultats);}, [entrees,resultats]);
 
   const apres = useMemo(() => {
     if (!cible) return avant;
@@ -72,7 +72,7 @@ export default function StudioAjustement({
         : charge,
     );
     const base=evaluerCapaciteATenir({ ...entrees, charges: chargesModifiees });return store.simulerMini?adapterMini(base,store.simulerMini(chargesModifiees)):versCapacite(calculerResultats({...store,charges:chargesModifiees},resultats.finISO));
-  }, [avant, cible, entrees, pourcentage, store.charges, store.programmes]);
+  }, [avant, cible, entrees, pourcentage, store.charges, store.programmes,resultats.finISO]);
 
   const gain = avant.manque - apres.manque;
   const gagneUnJour =
@@ -104,7 +104,7 @@ export default function StudioAjustement({
       <View style={[s.feuille, grand && s.feuilleCentre]}>
         <View style={s.poignee} />
         <View style={s.entete}>
-          <Text style={s.titre}>Tester un ajustement</Text>
+          <View style={{flex:1}}><Text style={s.titre}>Tester un ajustement</Text><Text style={{fontSize:13,color:Colors.inkSoft}}>Jusqu’au {formaterDate(resultats.finISO)}</Text></View>
           <TouchableOpacity onPress={onClose} style={s.fermer}>
             <Text style={s.fermerTexte}>✕</Text>
           </TouchableOpacity>

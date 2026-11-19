@@ -1,3 +1,4 @@
+import {resoudreHorizon} from '../domain/horizon';
 import {registreVide} from '../domain/resultatsTypes';
 import type {AppStore,Charge,Engagement,Besoin,EntreeFinanciere} from '../store/useAppStore';
 import type {CommandeProgramme,LigneProgramme,Programme} from './types';
@@ -33,17 +34,17 @@ export function creerVueF4(root:AppStore,p:Programme,onErreur:(message:string)=>
   envoyer({id:uid(),programmeId:p.id,type:'ligne',ligne});
  };
  const supprimer=(id:string)=>envoyer({id:uid(),programmeId:p.id,type:'supprimer_ligne',ligneId:id});
- const diagnostiquer=(scenario?:Charge[])=>{
+ const diagnostiquer=(scenario?:Charge[],finISO?:string,referenceISO?:string)=>{
   const ns=scenario?{...root.programmes,lignes:root.programmes.lignes.map(l=>{const c=scenario.find(c=>c.id===l.id);return c?{...ligneDepuisF4(p,'charge',{...c,avances:(l.configuration as Charge|undefined)?.avances}),payeur:l.payeur}:l;})}:root.programmes;
-  const d=diagnosticProgramme(ns,p,root.soldeActuel,undefined,root);
+  const d=diagnosticProgramme(ns,p,root.soldeActuel,referenceISO,root,finISO);
   return {...d,isf:d.isf??0,ressourcesMini:d.ressources,verdictMini:d.verdict,dateRisqueMini:d.dateRisque,manqueMini:d.manque,budgetMini:p.budget,depensesMini:d.depense,isfCalculable:d.isf!==null,projectionComplete:d.complet};
  };
  const bloquer=()=>{onErreur('Cette action personnelle n’est pas disponible dans ce projet.');};
  const vue={...root} as AppStore;
  for(const cle of Object.keys(vue))if(typeof (vue as any)[cle]==='function')(vue as any)[cle]=bloquer;
  Object.assign(vue,{
-  contexteMini:{id:p.id,titre:p.titre,debutISO:p.debutISO,finISO:p.finISO},diagnosticMini:diagnostiquer(),simulerMini:diagnostiquer,
-  suiviFinancier:{...registreVide(),decisions:occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.nature==='depense'&&o.soldee&&o.paye<o.prevu).map(o=>({id:o.ligne.id+'|'+o.dateISO,source:{type:o.ligne.rubrique==='engagement'?'engagement':o.ligne.rubrique==='besoin'?'besoin':'charge',id:o.ligne.id,dateISO:o.dateISO},type:'soldee',dateHeure:effectives.filter(a=>a.ligneId===o.ligne.id&&a.occurrenceISO===o.dateISO&&a.soldeOccurrence).slice(-1)[0]?.createdAt||'',montantAvant:o.prevu,montantPaye:o.paye,economieConfirmee:o.prevu-o.paye,motif:'Reste confirmé non dû dans le projet'}))},horizonResultats:undefined,
+  contexteMini:{id:p.id,titre:p.titre,debutISO:p.debutISO,finISO:p.finISO},diagnosticMini:diagnostiquer(undefined,p.finISO),simulerMini:(charges:Charge[])=>diagnostiquer(charges,resoudreHorizon(root.horizonsMini?.[p.id],jourISO(),p.finISO)),diagnosticMiniPourHorizon:(finISO:string,referenceISO?:string)=>diagnostiquer(undefined,finISO,referenceISO),
+  suiviFinancier:{...registreVide(),decisions:occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.nature==='depense'&&o.soldee&&o.paye<o.prevu).map(o=>({id:o.ligne.id+'|'+o.dateISO,source:{type:o.ligne.rubrique==='engagement'?'engagement':o.ligne.rubrique==='besoin'?'besoin':'charge',id:o.ligne.id,dateISO:o.dateISO},type:'soldee',dateHeure:effectives.filter(a=>a.ligneId===o.ligne.id&&a.occurrenceISO===o.dateISO&&a.soldeOccurrence).slice(-1)[0]?.createdAt||'',montantAvant:o.prevu,montantPaye:o.paye,economieConfirmee:o.prevu-o.paye,motif:'Reste confirmé non dû dans le projet'}))},horizonResultats:root.horizonsMini?.[p.id],setHorizonResultats:(horizon:NonNullable<AppStore['horizonResultats']>)=>root.setHorizonMini(p.id,horizon),
   echeancesMini:occurrencesProgramme(root.programmes,p).filter(o=>o.ligne.nature==='depense').map(o=>({cle:o.ligne.id+'|'+o.dateISO,source:{type:o.ligne.rubrique==='engagement'?'engagement':o.ligne.rubrique==='besoin'?'besoin':'charge',id:o.ligne.id,dateISO:o.dateISO},dateISO:o.dateISO,dateInitialeISO:o.dateISO,libelle:o.ligne.libelle,prevu:o.prevu,paye:o.paye,reste:o.reste,economie:o.soldee?Math.max(0,o.prevu-o.paye):0,statut:o.soldee?'soldee':o.reste===0?'reglee':o.dateISO<jourISO()?'impayee':o.paye>0?'partielle':'a_venir',imprevuOrigine:!!(o.ligne.configuration as Charge|undefined)?.imprevuOrigine})),
   programmes:programmesVides(),charges,engagements,besoins,entrees,soldeActuel:fondsProgramme(root.programmes,p.id),
   epargne:{solde:0,transferts:[]},investissements:[],epargnesRegulieres:[],ecartsNonJustifies:[],reglements:effectives.filter(o=>o.nature==='depense').map(o=>({id:o.id,chargeId:o.ligneId||'',libelle:o.libelle,dateISO:o.occurrenceISO||o.dateISO,montant:o.montant,regleLe:o.createdAt})),

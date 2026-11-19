@@ -1,3 +1,5 @@
+import {modeHorizon,resoudreHorizon,type HorizonAnalyse} from '../domain/horizon';
+import {dateValide,dateLocale} from '../programmes/finance';
 import BilanEcheances from '../components/BilanEcheances';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import {projectionCommune} from '../domain/resultats';
@@ -550,47 +552,46 @@ function EtapeSynthese({ onSuite, onRetour }: { onSuite: () => void; onRetour: (
 // Étape 2.1 — Horizon
 // ────────────────────────────────────────────────────────────
 
-function EtapePeriode({
-  onLancer,
-  onRetour,
+export function EtapePeriode({
+  onLancer,onRetour,compact=false,
 }: {
-  onLancer: (debut: Date, fin: Date) => void;
-  onRetour: () => void;
+  onLancer: (debut: Date, fin: Date,horizon:HorizonAnalyse) => void;
+  onRetour: () => void;compact?:boolean;
 }) {
-  const [mode, setMode] = useState<'mobile' | 'fixe'>('mobile');
-  const [nbMois, setNbMois] = useState(3);
+  const store=useAppStore(),mini=store.contexteMini;
+  const initial=store.horizonResultats||(mini?{mois:3 as const,finISO:mini.finISO}:undefined);
+  const [mode, setMode] = useState<'mobile' | 'fixe'>(modeHorizon(initial));
+  const [nbMois, setNbMois] = useState<1|3|6>(initial?.mois||3);
+  const [erreur,setErreur]=useState('');
   const aujourdHui = new Date();
-  const [debutTexte, setDebutTexte] = useState(format(aujourdHui, 'yyyy-MM-dd'));
-  const [finTexte, setFinTexte] = useState(format(addMonths(aujourdHui, 3), 'yyyy-MM-dd'));
-
-  const parser = (texte: string, defaut: Date): Date => {
-    const [y, m, d] = texte.split('-').map(Number);
-    if (!y || !m || !d) return defaut;
-    return new Date(y, m - 1, d);
-  };
+  const [debutTexte, setDebutTexte] = useState(jourISO());
+  const [finTexte, setFinTexte] = useState(modeHorizon(initial)==='fixe'&&initial?.finISO?initial.finISO:resoudreHorizon(initial,jourISO(),mini?.finISO));
 
   const lancer = () => {
-    if (mode === 'mobile') {
-      const debut = new Date(aujourdHui.getFullYear(), aujourdHui.getMonth(), aujourdHui.getDate());
-      onLancer(debut, addMonths(debut, nbMois));
-    } else {
-      onLancer(parser(debutTexte, aujourdHui), parser(finTexte, addMonths(aujourdHui, 3)));
-    }
+    const debut=jourISO();
+    if(mode==='fixe'&&(!dateValide(finTexte)||finTexte<debut)){setErreur('Choisissez une date de fin à partir d’aujourd’hui.');return;}
+    if(mode==='fixe'&&(!dateValide(debutTexte)||debutTexte>finTexte)){setErreur('Vérifiez les dates de début et de fin.');return;}
+    if(mode==='fixe'&&mini&&finTexte>mini.finISO){setErreur('La projection du projet se termine au '+formaterDate(mini.finISO)+'.');return;}
+    const limite=new Date();limite.setDate(limite.getDate()+730);
+    if(mode==='fixe'&&finTexte>jourISO(limite)){setErreur('Choisissez une fin dans les deux prochaines années.');return;}
+    const horizon:HorizonAnalyse=mode==='mobile'?{mode,mois:nbMois}:{mode,mois:nbMois,finISO:finTexte,debutISO:debutTexte};
+    const fin=resoudreHorizon(horizon,debut,mini?.finISO);
+    setErreur('');onLancer(dateLocale(debut),dateLocale(fin),horizon);
   };
 
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={c.contenu} showsVerticalScrollIndicator={false}>
         <Entete
-          surtitre={SURTITRE.periode}
-          titre="Jusqu'à quand voulez-vous voir clair ?"
+          surtitre={compact?'':SURTITRE.periode}
+          titre={compact?"Période d’analyse":"Jusqu'à quand voulez-vous voir clair ?"}
           sousTitre="Choisissez la fenêtre sur laquelle vous voulez projeter vos habitudes."
         />
 
         <View style={c.segmented}>
           <TouchableOpacity
             onPress={() => setMode('mobile')}
-            style={[c.segment, mode === 'mobile' && c.segmentActif]}
+            accessibilityRole="button" accessibilityLabel="Période mobile" accessibilityState={{selected:mode==='mobile'}} style={[c.segment, mode === 'mobile' && c.segmentActif]}
           >
             <Text style={[c.segmentTexte, mode === 'mobile' && c.segmentTexteActif]}>Mobile</Text>
             <Text style={[c.segmentNote, mode === 'mobile' && { color: Colors.white }]}>
@@ -599,7 +600,7 @@ function EtapePeriode({
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setMode('fixe')}
-            style={[c.segment, mode === 'fixe' && c.segmentActif]}
+            accessibilityRole="button" accessibilityLabel="Date fixe" accessibilityState={{selected:mode==='fixe'}} style={[c.segment, mode === 'fixe' && c.segmentActif]}
           >
             <Text style={[c.segmentTexte, mode === 'fixe' && c.segmentTexteActif]}>Fixe</Text>
             <Text style={[c.segmentNote, mode === 'fixe' && { color: Colors.white }]}>Dates précises</Text>
@@ -613,7 +614,7 @@ function EtapePeriode({
               {[1, 3, 6].map((valeur) => (
                 <TouchableOpacity
                   key={valeur}
-                  onPress={() => setNbMois(valeur)}
+                  onPress={() => setNbMois(valeur as 1|3|6)}
                   style={[c.puce, nbMois === valeur && c.puceActive]}
                 >
                   <Text style={[c.puceTexte, nbMois === valeur && c.puceTexteActif]}>{valeur} mois</Text>
@@ -622,22 +623,22 @@ function EtapePeriode({
             </View>
             <Text style={c.aide}>
               Du {format(aujourdHui, 'd MMMM yyyy', { locale: fr })} au{' '}
-              {format(addMonths(aujourdHui, nbMois), 'd MMMM yyyy', { locale: fr })}
+              {format(dateLocale(resoudreHorizon({mode:'mobile',mois:nbMois},jourISO(),mini?.finISO)), 'd MMMM yyyy', { locale: fr })}
             </Text>
           </Carte>
         ) : (
           <Carte>
-            <Text style={c.champLabel}>Début (AAAA-MM-JJ)</Text>
+            {!compact?<><Text style={c.champLabel}>Début du suivi (AAAA-MM-JJ)</Text>
             <TextInput
-              value={debutTexte}
+              accessibilityLabel="Début de la période" value={debutTexte}
               onChangeText={setDebutTexte}
               style={c.champ}
               placeholder="2026-11-14"
               placeholderTextColor={Colors.gray400}
             />
-            <Text style={c.champLabel}>Fin (AAAA-MM-JJ)</Text>
+            </>:null}<Text style={c.champLabel}>Fin de projection (AAAA-MM-JJ)</Text>
             <TextInput
-              value={finTexte}
+              accessibilityLabel="Fin de projection" value={finTexte}
               onChangeText={setFinTexte}
               style={c.champ}
               placeholder="2027-02-14"
@@ -648,7 +649,10 @@ function EtapePeriode({
       </ScrollView>
 
       <View style={c.pied}>
-        <Bouton label="Lancer le diagnostic" onPress={lancer} />
+        <Text style={c.aide}>La projection part du solde disponible aujourd’hui. Les opérations déjà déclarées sont conservées.{mini?' La fin reste limitée à celle du projet.':''}</Text>
+        {erreur?<Text accessibilityRole="alert" style={[c.aide,{color:Colors.negative}]}>{erreur}</Text>:null}
+        <Bouton label={compact?"Actualiser le diagnostic":"Lancer le diagnostic"} onPress={lancer} />
+        {compact?<TouchableOpacity accessibilityRole="button" onPress={onRetour} style={{minHeight:48,justifyContent:'center',alignItems:'center'}}><Text style={c.aide}>Annuler</Text></TouchableOpacity>:null}
       </View>
     </View>
   );
@@ -1676,22 +1680,24 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
   const grand = estGrandEcran(useBreakpoint());
   const mini=store.contexteMini;
   const [etape, setEtape] = useState<Etape>(mini?departMini:'bienvenue');
-  const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(store.diagnosticMini||null);
-  const [periode, setPeriode] = useState<{ debut: Date; fin: Date } | null>(mini?{debut:new Date(mini.debutISO+'T00:00:00'),fin:new Date(mini.finISO+'T00:00:00')}:null);
+  const resultats=useResultatsFinanciers();
+  const diagnosticProjet=mini?resultats.diagnostic:undefined;
+  const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(diagnosticProjet||null);
+  const [periode, setPeriode] = useState<{ debut: Date; fin: Date } | null>(mini?{debut:dateLocale(resultats.referenceISO),fin:dateLocale(resultats.finISO)}:null);
   const [scenario, setScenario] = useState<{ charges: Charge[]; modifications: Modification[] } | null>(
     null,
   );
 
-  const lancerDiagnostic = (debut: Date, fin: Date) => {
+  const lancerDiagnostic = (debut: Date, fin: Date,horizon:HorizonAnalyse) => {
     setPeriode({ debut, fin });
-    if(!store.contexteMini)store.setHorizonResultats({mois:1,finISO:jourISO(fin)});
+    store.setHorizonResultats(horizon);
     setEtape('diagnostic');
   };
 
   const calculer = () => {
     if (!periode) return;
     setDiagnostic(
-      store.diagnosticMini||projectionCommune(store,
+      diagnosticProjet||projectionCommune(store,
         {
           charges: store.charges,
           entrees: store.entrees,

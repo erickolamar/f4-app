@@ -77,3 +77,14 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
  .f4-modal-host [data-testid=f4-detail-row]{flex-wrap:wrap;gap:8px}.f4-modal-host [data-testid=f4-detail-copy]{flex:1 1 120px;max-width:100%;overflow-wrap:anywhere}.f4-modal-host [data-testid=f4-detail-copy]:last-child{text-align:right}
  .f4-modal-host [data-testid=f4-key-row]{flex-wrap:wrap}.f4-modal-host [data-testid=f4-key-value]{flex:1 1 180px;max-width:100%;overflow-wrap:anywhere}
 }
+
+@media(max-width:480px){
+ /* ergo mobile: menu réellement fixé au bas du viewport visible, indépendant des hauteurs des parents. */
+ #f4-bottom-nav{position:fixed;left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);bottom:calc(100% - var(--f4-visual-top,0px) - var(--f4-visual-height,100dvh));margin-top:0;z-index:35;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
+ /* ergo mobile: le créneau mesuré du menu réserve sa hauteur exacte, y compris le texte agrandi. */
+ #f4-nav-slot{flex-shrink:0;min-height:0}
+ /* ergo mobile: les montants longs restent lisibles dans les trois cartes et à 200 %. */
+ #f4-focus-kpis [dir=auto]{max-width:100%;text-align:center;overflow-wrap:anywhere}
+ #f4-focus-balance{overflow-wrap:anywhere}
+ #f4-focus-scroll{min-height:0;overscroll-behavior:contain}
+}

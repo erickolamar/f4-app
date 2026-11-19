@@ -1,3 +1,4 @@
+import {resoudreHorizon} from '../domain/horizon';
 import React,{useState} from 'react';
 import {View,Text} from 'react-native';
 import Modal from '../jyo/FinancialModal';
@@ -16,10 +17,10 @@ export default function useValidationFinanciere(){
  const executer=(commandes:CommandeFinanciere[],done?:()=>void)=>{try{useAppStore.getState().executerFinanciers(commandes);setAttente(undefined);setErreur('');done?.();}catch(e){setErreur((e as Error).message);}};
  const proposer=(commandes:CommandeFinanciere[],done?:()=>void,dejaConfirme=false)=>{
   try{
-   const fin=store.horizonResultats?.finISO||finHorizon(store.horizonResultats?.mois||1);
+   const fin=resoudreHorizon(store.horizonResultats,undefined,store.contexteMini?.finISO);
    const avant=calculerResultats(store,fin),copie=commandes.reduce((s,c)=>({...s,...appliquerCommandeFinanciere(s,c)}),store),apres=calculerResultats(copie,fin);
    const significative=impactSignificatif(avant,apres);
-   if(significative&&!dejaConfirme)setAttente({commandes,done,avant:avant.tenue.soldeMinimum,apres:apres.tenue.soldeMinimum,conclusion:apres.tenue.conclusion});else executer(commandes,done);
+   if(significative&&!dejaConfirme)setAttente({commandes,done,avant:avant.analyse.soldeMinimum,apres:apres.analyse.soldeMinimum,conclusion:apres.analyse.conclusion});else executer(commandes,done);
   }catch(e){setErreur((e as Error).message);}
  };
  const confirmation=<><Modal visible={!!attente} transparent animationType="slide" onRequestClose={()=>setAttente(undefined)}><View style={u.contenu}><Text style={u.section}>Effet sur votre plan</Text><Text style={u.texte}>{attente?.conclusion}</Text><Text style={u.texte}>Minimum avant : {formatMontant(attente?.avant||0)}</Text><Text style={u.texte}>Minimum après : {formatMontant(attente?.apres||0)}</Text><Text style={u.meta}>Projection du plan, sans nouvelle hypothèse d’imprévu. Rien n’est enregistré avant votre confirmation.</Text><Action label="Valider l’opération" onPress={()=>attente&&executer(attente.commandes,attente.done)}/><Action secondaire label="Revenir pour ajuster" onPress={()=>setAttente(undefined)}/></View></Modal>{erreur?<Message erreur texte={erreur}/>:null}</>;

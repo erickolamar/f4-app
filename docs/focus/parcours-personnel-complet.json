@@ -1,0 +1,63 @@
+{
+  "checks": [
+    {
+      "label": "Commencer",
+      "pass": true
+    },
+    {
+      "label": "Reprendre la saisie",
+      "pass": true
+    },
+    {
+      "label": "Entrées ›",
+      "pass": true
+    },
+    {
+      "label": "Terminer",
+      "pass": true
+    },
+    {
+      "label": "Lancer le diagnostic",
+      "pass": true
+    },
+    {
+      "label": "Lancer le diagnostic",
+      "pass": true
+    },
+    {
+      "label": "Continuer",
+      "pass": true
+    },
+    {
+      "label": "Continuer",
+      "pass": true
+    },
+    {
+      "label": "Continuer",
+      "pass": true
+    },
+    {
+      "label": "Dessiner mes ajustements",
+      "pass": true
+    },
+    {
+      "label": "Appliquer cette action",
+      "pass": true
+    },
+    {
+      "label": "Terminer l'ajustement",
+      "pass": true
+    },
+    {
+      "label": "Appliquer ces changements",
+      "pass": true
+    },
+    {
+      "label": "Terminer",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "fixture": "Contexte isolé, données de recette seulement",
+  "complete": true
+}

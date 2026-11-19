@@ -1,3 +1,4 @@
+import type {HorizonAnalyse} from '../domain/horizon';
 import type {CommandeFinanciere,RegistreResultats} from '../domain/resultatsTypes';
 import {normaliserRegistre,registreVide} from '../domain/resultatsTypes';
 import {appliquerCommandeFinanciere} from '../domain/operations';
@@ -234,8 +235,11 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
-  horizonResultats?:{mois:1|3|6;finISO?:string};
-  setHorizonResultats:(horizon:{mois:1|3|6;finISO?:string})=>void;
+  horizonResultats?:HorizonAnalyse;
+  setHorizonResultats:(horizon:HorizonAnalyse)=>void;
+  horizonsMini?:Record<string,HorizonAnalyse>;
+  setHorizonMini:(id:string,horizon:HorizonAnalyse)=>void;
+  diagnosticMiniPourHorizon?:(finISO:string,referenceISO?:string)=>Diagnostic;
   echeancesMini?:import('../domain/echeances').EcheanceResultat[];
   suiviFinancier:RegistreResultats;
   executerFinancier:(commande:CommandeFinanciere)=>void;
@@ -420,7 +424,9 @@ function tracer(
 const usePersonalStore = create<AppStore>()(
   persist(
     (set, get) => ({
-      horizonResultats:{mois:1},
+      horizonResultats:{mode:'mobile',mois:1},
+      horizonsMini:{},
+      setHorizonMini:(id,horizon)=>set(s=>({horizonsMini:{...s.horizonsMini,[id]:horizon}})),
       setHorizonResultats:horizon=>set({horizonResultats:horizon}),
       suiviFinancier:registreVide(),
       executerFinancier:(commande)=>set(etat=>appliquerCommandeFinanciere(etat,commande)),
@@ -917,6 +923,7 @@ const usePersonalStore = create<AppStore>()(
           if (raw && !(await AsyncStorage.getItem('miniF4-before-programmes-v1'))) {
             await AsyncStorage.setItem('miniF4-before-programmes-v1', raw);
           }
+          if(raw&&!(await AsyncStorage.getItem('miniF4-before-focus-v1')))await AsyncStorage.setItem('miniF4-before-focus-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-resultats-v1')))await AsyncStorage.setItem('miniF4-before-resultats-v1',raw);
           return raw;
         },

@@ -1,3 +1,5 @@
+import FocusEssentiel from './FocusEssentiel';
+import {useWindowDimensions,Platform} from 'react-native';
 import {donneesDiagnostic,projectionCommune} from '../domain/resultats';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import SyntheseResultats from './SyntheseResultats';
@@ -149,6 +151,7 @@ function FluxBar({ entrees, sorties }: { entrees: number; sorties: number }) {
 
 export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjustement, onGoAnalyse, onGoSuivi, onRefaireParcours, onGoReglages }: Props) {
   const store = useAppStore();
+  const {width}=useWindowDimensions();
   const navProgrammes=useProgrammesNavigation();
   const mini=store.contexteMini,dm=store.diagnosticMini;
   const resultats=useResultatsFinanciers();
@@ -159,6 +162,8 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
   const bp = useBreakpoint();
   const ordi = bp === 'ordi';
   const [impayesOuvert, setImpayesOuvert] = useState(false);
+
+  if(Platform.OS!=='web'||width<=480)return <FocusEssentiel resultats={resultats} onGoConsultation={onGoConsultation} onGoDeclaration={onGoDeclaration} onGoAjustement={onGoAjustement} onGoAnalyse={onGoAnalyse} onGoSuivi={onGoSuivi} onRefaireParcours={onRefaireParcours}/>;
 
   // Calculs principaux — délégués au moteur unique
   const maintenant = new Date();

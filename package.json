@@ -15,7 +15,9 @@
     "verify:migration": "node scripts/verify-migration.cjs",
     "recette:programmes": "tsc -p tsconfig.recette.json && node scripts/recette-programmes.cjs && node scripts/recette-non-regression.cjs",
     "recette:contextes": "tsc -p tsconfig.recette.json && node scripts/recette-contextes.cjs",
-    "recette:resultats": "tsc -p tsconfig.recette.json && node scripts/recette-resultats.cjs"
+    "recette:resultats": "tsc -p tsconfig.recette.json && node scripts/recette-resultats.cjs",
+    "recette:focus": "tsc -p tsconfig.recette.json && node scripts/recette-focus.cjs",
+    "recette:focus:web": "node scripts/recette-focus-web.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

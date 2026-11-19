@@ -1,16 +1,20 @@
-import {useMemo} from 'react';
+import {useEffect,useMemo,useState} from 'react';
+import {AppState,Platform} from 'react-native';
 import {useAppStore} from '../store/useAppStore';
 import {calculerResultats} from '../domain/resultats';
+import {resoudreHorizon} from '../domain/horizon';
 import {jourISO} from '../programmes/finance';
-
-export function finHorizon(mois:number,reference=new Date()):string {
- const date=new Date(reference.getFullYear(),reference.getMonth()+mois,reference.getDate());
- // Le 31 janvier + un mois doit se terminer en février, jamais en mars.
- if(date.getDate()!==reference.getDate())date.setDate(0);
- return jourISO(date);
-}
+export {finHorizon} from '../domain/horizon';
+/** Réévalue les périodes mobiles au changement de jour et au retour dans l'application. */
 export default function useResultatsFinanciers(finISO?:string){
- const store=useAppStore(),referenceISO=jourISO();
- const fin=finISO||store.contexteMini?.finISO||store.horizonResultats?.finISO||finHorizon(store.horizonResultats?.mois||1);
+ const store=useAppStore(),[referenceISO,setReference]=useState(jourISO);
+ useEffect(()=>{
+  let timer:ReturnType<typeof setTimeout>;
+  const actualiser=()=>{setReference(jourISO());clearTimeout(timer);const prochaine=new Date();prochaine.setHours(24,0,1,0);timer=setTimeout(actualiser,Math.max(1000,prochaine.getTime()-Date.now()));};
+  actualiser();const abonnement=AppState.addEventListener('change',etat=>{if(etat==='active')actualiser();});
+  if(Platform.OS==='web'){window.addEventListener('focus',actualiser);document.addEventListener('visibilitychange',actualiser);}
+  return()=>{clearTimeout(timer);abonnement.remove();if(Platform.OS==='web'){window.removeEventListener('focus',actualiser);document.removeEventListener('visibilitychange',actualiser);}};
+ },[]);
+ const fin=finISO||resoudreHorizon(store.horizonResultats,referenceISO,store.contexteMini?.finISO);
  return useMemo(()=>calculerResultats(store,fin,referenceISO),[store,fin,referenceISO]);
 }

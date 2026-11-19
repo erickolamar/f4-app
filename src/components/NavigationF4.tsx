@@ -1,5 +1,5 @@
-import React from 'react';
-import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
+import React,{useState} from 'react';
+import {View,Text,TouchableOpacity,StyleSheet,Platform,useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Colors} from '../constants/theme';
 import {Icone,type NomIcone} from './Icone';
@@ -24,6 +24,9 @@ export default function TabBar({ active, onChange, onSuiviPress }: {
   onSuiviPress: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const {width}=useWindowDimensions();
+  const mobileWeb=Platform.OS==='web'&&width<=480;
+  const [hauteur,setHauteur]=useState(80);
 
   const getIcon = (phase: Phase, isActive: boolean) => {
     const icone = PHASES.find((p) => p.key === phase)?.icone ?? 'focus';
@@ -44,7 +47,8 @@ export default function TabBar({ active, onChange, onSuiviPress }: {
   };
 
   return (
-    <View nativeID="f4-bottom-nav" style={[tb.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom : 8 }]}>
+    <View nativeID="f4-nav-slot" style={mobileWeb?{height:hauteur,flexShrink:0}:undefined}>
+    <View nativeID="f4-bottom-nav" onLayout={e=>{if(mobileWeb){const h=e.nativeEvent.layout.height;setHauteur(avant=>Math.abs(avant-h)>0.5?h:avant);}}} style={[tb.bar, { paddingBottom: insets.bottom > 0 ? insets.bottom : 8 }]}>
       {PHASES.map((p) => {
         const isActive = active === p.key;
         const isCenter = p.key === 'suivi';
@@ -87,7 +91,7 @@ export default function TabBar({ active, onChange, onSuiviPress }: {
           </TouchableOpacity>
         );
       })}
-    </View>
+    </View></View>
   );
 }
 
