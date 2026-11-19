@@ -1,6 +1,6 @@
 # Explication progressive et plans d’ajustement F4
 Branche de travail : evolution/explication-ajustement-progressifs.
-État : vérifications locales réussies ; prêt à publier.
+État : publié et vérifié en ligne.
 
 ## Parcours des valeurs
 - ISF → dépenses / entrées / épargne / placements → rubriques → catégories → postes → dates.
@@ -62,3 +62,14 @@ Branche de travail : evolution/explication-ajustement-progressifs.
 
 - Sortie par la croix du rapport confirmé : parcours terminé correctement, rapport conservé.
 - Dernière construction : acf49b98370b76b06dc8695ffa9f174e7397649270873cd99244198667e0f85f
+
+## Publication vérifiée
+- Lien : https://f4-jyo-premium.vercel.app/
+- Source publiée : 36648725cc3229fc9f81a43556f3fbdd3b6b3f66
+- Déploiement : dpl_7ALXSwdmz1npS1o1sKR4tky4YLFx
+- Empreinte publiée : acf49b98370b76b06dc8695ffa9f174e7397649270873cd99244198667e0f85f
+- Vérification : 2026-11-19T07:28:23.844Z
+- Application, styles et police publiés identiques aux fichiers testés.
+- Explication progressive, filtre, simulation sans application et rapport final vérifiés en ligne.
+- Aucune erreur navigateur relevée.
+- Safari sur iPhone physique reste à confirmer.
