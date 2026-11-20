@@ -19,3 +19,5 @@ Publication : preuve à ajouter après contrôle du lien réellement servi.
 
 ## Reprise après critique du rendu
 Première visite repensée, reprise sans délai artificiel, informations du bas du Focus composées en trajectoire réelle et groupes d’écarts, cartes principales et palette conservées. Fenêtres à surface unique sans double cadre hérité ; montant dominant, commandes secondaires, transitions 180 ms et mouvement réduit. La méthode ISF reste sous options.
+
+Publication effective : https://f4-jyo-premium.vercel.app/ — déploiement dpl_3C13XKuJ6AtboPMdYSTTXyEeG2Dj, sources a130637fe95244a35d769bbf5a04305c645e16eb. Vérification publique sans erreur, menu fixe à 844 px. Preuve : publication.json.

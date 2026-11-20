@@ -1,0 +1,20 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "deploymentId": "dpl_3C13XKuJ6AtboPMdYSTTXyEeG2Dj",
+  "sourceCommit": "a130637fe95244a35d769bbf5a04305c645e16eb",
+  "checks": [
+    "HTML 200 et application publiée identique à la construction testée",
+    "Styles, manifeste et police d’icônes accessibles et identiques aux fichiers testés",
+    "Explication progressive de l’ISF, filtres, simulation sans application et rapport final conservé vérifiés sur la publication",
+    "Focus Essentiel, détails du solde, période et Plan fonctionnels ; menu fixé au bas visible",
+    "Mini F4 disponible sur le lien principal, sans données financières fictives initiales"
+  ],
+  "errors": [],
+  "bundle": "/_expo/static/js/web/index-8df3f733174b02b8d545457bcba5ce80.js",
+  "bundleSha256": "8df3f733174b02b8d545457bcba5ce80a84b159709e0958e1755d60778a4fa2a",
+  "menu": {
+    "bottom": 844,
+    "position": "fixed"
+  },
+  "verifiedAt": "2026-11-20T06:38:27.922Z"
+}
