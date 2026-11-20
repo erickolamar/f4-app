@@ -66,3 +66,10 @@ Recette automatisée aux largeurs 320, 375, 414 et 480 px ; contrôle desktop à
 - 107 fichiers sources rattachés par empreinte à la construction testée.
 - Provenance : 7 fichiers JYO originaux inchangés, 19 polices publiques vérifiées. Parmi les 9 fichiers financiers originaux suivis, 2 sont inchangés et 7 ont des intégrations cumulatives examinées et vérifiées ; les références initiales sont conservées.
 - Les captures et les recettes utilisent des données fictives isolées ; aucune donnée utilisateur n’a été injectée dans la publication.
+
+## Publication vérifiée le 20 novembre 2026
+Adresse : https://f4-jyo-premium.vercel.app/
+
+Commit applicatif publié : 7e0c14cfdc72701beb7699d35e3ed38f8c550011. Le commit documentaire suivant conserve uniquement les preuves de livraison.
+
+Le fichier JavaScript servi, les styles JYO, le manifeste et la police d’icônes ont été comparés à la construction locale testée. Les parcours sur le lien public couvrent la lecture progressive de l’ISF, les filtres, la simulation sans application avec rapport conservé, le solde, la période, le Plan et l’accès Mini F4. Le menu est fixé à la limite visible (844 px dans ce contrôle). Aucune erreur de page constatée. Profil de recette isolé, sans données personnelles.
