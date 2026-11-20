@@ -14,3 +14,10 @@ Réponse au clic → action courante → composition → options avancées. Aucu
 
 ## Pondération de chaque bloc
 Cadrage : 10 points ; intégration des vues et chemins : 50 points ; contrôles financiers, types et parcours : 30 points ; publication et vérification de la version servie : 10 points. 100 % exige le lien réellement vérifié.
+
+
+## Précisions validées en cours de réalisation
+
+La saisie intelligente et les compléments des commandes Mini F4 sont autorisés par la demande utilisateur : 1 700 pour des échéances de 500 signifie une avance FIFO, et 300 sur 500 signifie soit un reste de 200, soit une économie définitive de 200 selon le choix explicite. Un reste dû ne crée pas une seconde obligation.
+
+La première ouverture d’une fenêtre répond à une seule question : résultat, sens court, action utile. Les compositions et explications sont demandées par Comprendre ou Voir plus ; les étapes disposent d’un retour. Les nouvelles listes d’entrées et de répartition des paiements présentent au plus cinq lignes à la fois, avec précédent / suivant. Les opérations avancées restent proposées sans être imposées.

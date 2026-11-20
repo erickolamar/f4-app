@@ -1,3 +1,4 @@
+import usePaiementIntelligent from './usePaiementIntelligent';
 import useValidationFinanciere from './useValidationFinanciere';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import {enumererEcheances} from '../domain/echeances';
@@ -12,7 +13,7 @@ import {Action,u} from '../programmes/ui';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  TextInput, Pressable, AppState, Platform, useWindowDimensions,
+  TextInput, Pressable, AppState, Platform, Keyboard, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {useConsommationStore as useAppStore} from '../store/useConsommationStore';
@@ -124,6 +125,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   const [rapprochements,setRapprochements]=useState<ReturnType<typeof enumererEcheances>>([]),[historiqueVisible,setHistoriqueVisible]=useState(false),[paiementOuvert,setPaiementOuvert]=useState<string>(),[retourSaisie,setRetourSaisie]=useState('');
   const resultats=useResultatsFinanciers();
   const {proposer,confirmation}=useValidationFinanciere();
+  const {payer,confirmation:confirmationPaiement}=usePaiementIntelligent();
   const navProgrammes=useProgrammesNavigation();
   const insets = useSafeAreaInsets();
   const TODAY_DATE = useToday();
@@ -264,10 +266,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   const transactionsAffichees = allTransactionsJour.slice(0, 3);
   const totalAujourdhui = allTransactionsJour.reduce((a, t) => a + t.montant, 0);
 
-  const montantNum = useMemo(() => {
-    if (!saisie) return 0;
-    return parseInt(saisie, 10) / 100;
-  }, [saisie]);
+  const montantNum=useMemo(()=>{const n=Number(saisie.replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)?n:0;},[saisie]);
 
   const appendDigit = (d: string) => {
     setSaisie(prev => {
@@ -310,7 +309,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
       valeur = prevu * taps;
     }
 
-    setSaisie(String(Math.round(valeur * 100)));
+    setSaisie(String(valeur));
     setSelection({ libelle: r.libelle, taps, avaitSaisie });
   };
 
@@ -324,17 +323,9 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
   };
 
   const soumettre = (libelle:string,categorie:string|undefined,chargeId:string|undefined,montant:number,forcee?:ReferenceEcheance) => {
-    const occurrences=resultats.plan.echeances.filter(e=>e.reste>0&&e.dateISO<=TODAY&&(forcee?e.source.id===forcee.id&&e.source.type===forcee.type:e.libelle.toLocaleLowerCase()===libelle.toLocaleLowerCase()));
-    if(occurrences.length>1&&!forcee){setRapprochements(occurrences);return;}
-    const e=occurrences[0];sourceSelectionnee.current=e?.source;setRapprochements([]);
-    const lie=e?programmePourSource(store.programmes,e.source.type,e.source.id,e.source.dateISO):undefined;if(lie){navProgrammes.ouvrir(lie.id,'operation');return;}
-    if(!e){enregistrerDefinitivement(libelle,undefined,montant,true);return;}
-    const charge=e.source.type==='charge'?store.charges.find(c=>c.id===e.source.id):undefined;
-    if(montant>e.reste&&charge?.type==='Fixe'&&charge.periode!=='Ponctuel'){
-      setAlerte({type:'superieure',libelle,categorie,montant,montantHabituel:e.reste,chargeId:charge.id});return;
-    }
-    if(montant<e.reste){setAlerte({type:'inferieure',libelle,categorie,montant,montantHabituel:e.reste,chargeId:charge?.id,isfAvant:isf,isfApres:isf,jdApresLabel:jd.label});return;}
-    enregistrerDefinitivement(libelle,charge?.id,montant,false);
+    Keyboard.dismiss();
+    const e=forcee?resultats.plan.echeances.find(e=>e.source.type===forcee.type&&e.source.id===forcee.id&&e.source.dateISO===forcee.dateISO):chargeId?resultats.plan.echeances.filter(e=>e.source.type==='charge'&&e.source.id===chargeId&&e.reste>0&&(e.dateISO>=TODAY||e.paye>0)).sort((a,b)=>a.dateISO.localeCompare(b.dateISO))[0]:undefined;
+    payer({id:'saisie-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'payer',libelle,montant,dateISO:TODAY,source:e?.source},()=>{setRetourSaisie('Enregistré · '+formatMontant(montant));clearSaisie();setAlerte({type:'none'});});
   };
 
   const enregistrerDefinitivement = (libelle:string,chargeId:string|undefined,montant:number,imprevu:boolean,soldeOccurrence=false,avancerSurplus=false) => {
@@ -446,22 +437,14 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         ]}>
           {formatPoints(t.montant)}
         </Text>
-        <Text style={styles.transSoldeLine}>
-          <Text style={styles.transSoldeLabel}>Cumul dépensé : </Text>
-          <Text style={[
-            styles.transSoldeValeur,
-            { color: t.soldeApres < 0 ? Colors.negative : Colors.ink },
-          ]}>
-            {formatPoints(Math.abs(t.soldeApres))}
-          </Text>
-        </Text>
+
       </View>
     </TouchableOpacity>
   );
 
   return (
     <SafeAreaView nativeID="f4-saisie" style={styles.root} edges={['top', 'bottom']}>
-      {confirmation}
+      {confirmation}{confirmationPaiement}
       <View testID="f4-saisie-status" style={styles.topBar}>
         {onRetour ? <TouchableOpacity onPress={onRetour} accessibilityRole="button" accessibilityLabel="Fermer la saisie" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 26, color: Colors.ink }}>‹</Text></TouchableOpacity> : null}
         {!mobile?<Text style={styles.isf}>ISF: {isf >= 0 ? '+' : ''}{isf.toFixed(1)}%</Text>:<Text style={styles.isf}>Saisir</Text>}
@@ -496,12 +479,10 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
       <View style={styles.saisieBar}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
         <View style={styles.signeBtn}><Text style={{ color: Colors.accent, fontSize: 14, fontWeight: '500' }}>Dépense</Text></View>
-        {onEntree ? <TouchableOpacity onPress={onEntree} accessibilityRole="button" accessibilityLabel="Déclarer une entrée" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ color: Colors.inkSoft, fontSize: 14 }}>Entrée ↗</Text></TouchableOpacity> : null}
+        {onEntree ? <TouchableOpacity onPress={()=>{Keyboard.dismiss();onEntree();}} accessibilityRole="button" accessibilityLabel="Déclarer une entrée" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}><Text style={{ color: Colors.inkSoft, fontSize: 14 }}>Entrée ↗</Text></TouchableOpacity> : null}
         </View>
         <View style={styles.montantWrap}>
-          <Text style={styles.montantAffiche} numberOfLines={1} adjustsFontSizeToFit>
-            <Text style={styles.curseur}>|</Text>{formatSaisie(saisie)}
-          </Text>
+          <TextInput accessibilityLabel="Montant de la dépense (FCFA)" value={saisie} onChangeText={t=>setSaisie(t.replace(/[^0-9,.\s]/g,''))} keyboardType="decimal-pad" inputMode="decimal" autoFocus returnKeyType="done" onSubmitEditing={()=>Keyboard.dismiss()} placeholder="0" placeholderTextColor={Colors.inkSoft} style={[styles.montantAffiche,{minHeight:64,width:'100%',padding:8,color:Colors.ink}]} />
         </View>
       </View>
 
@@ -578,37 +559,7 @@ export default function SuiviScreen({ onRetour, onEntree }: { onRetour?: () => v
         </View>
       </ScrollView>
 
-      <View style={[styles.keypad, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 12 : 8) }]}>
-        <View style={styles.keypadRow}>
-          <KeypadKey label="1" onPress={() => appendDigit('1')} />
-          <KeypadKey label="2" onPress={() => appendDigit('2')} />
-          <KeypadKey label="3" onPress={() => appendDigit('3')} />
-          <KeypadKey label="—" onPress={backspace} variant="dark" />
-        </View>
-        <View style={styles.keypadRow}>
-          <KeypadKey label="4" onPress={() => appendDigit('4')} />
-          <KeypadKey label="5" onPress={() => appendDigit('5')} />
-          <KeypadKey label="6" onPress={() => appendDigit('6')} />
-          <KeypadKey label="Entrée" onPress={() => onEntree?.()} variant="dark" />
-        </View>
-        <View style={styles.keypadRow}>
-          <KeypadKey label="7" onPress={() => appendDigit('7')} />
-          <KeypadKey label="8" onPress={() => appendDigit('8')} />
-          <KeypadKey label="9" onPress={() => appendDigit('9')} />
-          <KeypadKey label="00" onPress={() => {}} variant="disabled" disabled />
-        </View>
-        <View style={styles.keypadRow}>
-          <TouchableOpacity style={styles.suivantBtn} onPress={() => setSearchOpen(true)} activeOpacity={0.8}>
-            <Text style={styles.suivantBtnText}>Suivant</Text>
-          </TouchableOpacity>
-          <KeypadKey label="0" onPress={() => appendDigit('0')} />
-          <KeypadKey label="00" onPress={() => appendDigit('00')} />
-          <TouchableOpacity style={styles.validerBtn} onPress={handleValider} activeOpacity={0.8}>
-            <Text style={styles.validerBtnText}>Valider</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
+      <View style={{padding:16,paddingBottom:Math.max(16,insets.bottom),gap:8}}><Text style={{fontSize:16,color:Colors.ink}}>{libelleActif||'Choisissez un poste ou un libellé'}</Text><View style={{flexDirection:'row',gap:8}}><View style={{flex:1}}><Action secondaire label="Choisir un libellé" onPress={()=>{Keyboard.dismiss();setSearchOpen(true);}}/></View><View style={{flex:1}}><Action label="Valider" disabled={montantNum<=0} onPress={()=>{Keyboard.dismiss();handleValider();}}/></View></View><TouchableOpacity accessibilityRole="button" onPress={()=>Keyboard.dismiss()} style={{minHeight:48,justifyContent:'center',alignItems:'center'}}><Text style={{fontSize:14,color:Colors.inkSoft}}>Masquer le clavier</Text></TouchableOpacity></View>
       {/* MODALE : Toutes les transactions */}
       <Modal
         visible={showAllTransactions}

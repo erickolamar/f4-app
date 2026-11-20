@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { Colors, Spacing, Weight } from '../constants/theme';
 import PrevuPeriode from '../components/PrevuPeriode';
+import EntreesPlan from '../components/EntreesPlan';
 import ComposerPlan from '../components/ComposerPlan';
 import RapprochementSolde from '../components/RapprochementSolde';
 import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
@@ -33,6 +34,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
     >
       {/* ergo mobile: le bandeau peut défiler à texte agrandi sans pousser le menu hors écran. */}
       {mobile&&<PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)}/>}
+      <EntreesPlan vue={vue} periodeLibre={periodeLibre}/>
       <PrevuPeriode
         compact
         vue={vue}

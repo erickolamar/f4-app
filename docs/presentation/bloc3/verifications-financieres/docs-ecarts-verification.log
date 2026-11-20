@@ -1,0 +1,290 @@
+
+typecheck
+
+
+compilation-recettes
+
+
+recette
+
+Moteur — dates, périodicité, exclusions
+  ✓ T30a — jour 31 absent en avril → 0 occurrence
+  ✓ T30b — 29 février 2028 compté une fois
+  ✓ T23 — une modification datée ne touche pas le passé
+  ✓ T24 — exclusion appliquée à la seule période visée
+  ✓ exception — l'exception remplace le montant par défaut
+
+Revenus — prudence et horizon
+  ✓ T04 — un revenu incertain est exclu de la projection
+  ✓ T10 — sans revenu sûr, horizon choisi (pas de date inventée)
+  ✓ horizon — l'horizon est la prochaine entrée sûre (25 mars)
+  ✓ T09 — solde initial positif mais projection négative → risque daté
+
+Épargne, investissements, retours
+  ✓ T26 — un retour non sûr n'entre pas dans la trésorerie
+  ✓ T26b — les sorties d'investissement restent comptées
+  ✓ T27 — l'épargne baisse le disponible sans créer de dépense de consommation
+  ✓ §4.2 — épargne programmée comptée en épargne, pas en investissement
+
+Simulateur d'achat
+  ✓ T28 — une date n'est proposée que si solde ≥ 0 et ISF ≥ 20 %
+  ✓ T28b — la date proposée respecte bien les deux contraintes
+  ✓ T28c — aucune date fantaisiste si l'achat est hors de portée
+  ✓ T25 — un besoin sans date n'entre pas dans la projection
+  ✓ ISF — ISF borné entre -100 et +100
+
+Prévu — jour, semaine, mois
+  ✓ P1 — mois : une seule occurrence du loyer
+  ✓ P2 — jour : le loyer du 5 apparaît ce jour-là
+  ✓ P3 — jour : rien le 4
+  ✓ P4 — semaine : la période couvre lundi → dimanche
+  ✓ P5 — un besoin planifié compte le jour prévu, pas avant
+
+Rapport — prévu vs réel
+  ✓ R1 — prévu = plan de la période
+  ✓ R2 — réel = somme des validations
+  ✓ R3 — écart = réel − prévu
+  ✓ R4 — les imprévus sont distingués
+  ✓ R5 — taux de respect dans [0,100]
+  ✓ R6 — période vide → 100 % et aucun écart
+
+Avance — le surplus soldé les prochaines échéances
+  ✓ AV1 — une avance de 1 000 réduit l'échéance de 2 000 à 1 000
+  ✓ AV2 — une avance couvrant l'échéance l'annule
+  ✓ AV3 — l'avance ne touche pas les autres échéances
+
+Impayés — échéances passées
+  ✓ IM1 — une échéance passée non réglée est détectée
+  ✓ IM2 — une échéance réglée n'est plus en attente
+  ✓ IM3 — une échéance ignorée n'est plus listée
+  ✓ IM4 — une dépense variable est signalée comme telle
+
+Filigrane — description du paramétrage
+  ✓ PA1 — un mensuel décrit son jour
+  ✓ PA2 — les tranches sont décrites jour par jour
+
+Besoins — réalisé vs planifié
+  ✓ B1 — un besoin planifié pèse sur la projection
+  ✓ B2 — un besoin réalisé ne pèse plus sur la projection
+  ✓ B3 — un besoin réalisé sort du planning
+
+41 scénario(s) réussi(s), 0 échec(s).
+
+
+recette-programmes
+PASS T01 Créer sans source ne modifie aucun solde
+PASS T02 Source unique et une seule obligation projetée
+PASS T03 Réserver sans débit réel ni faux fonds détenus
+PASS T04 Transfert équilibré sans consommation
+PASS T05 Achat sur fonds transférés sans second débit personnel
+PASS T06 Achat virtuel : un débit et réserve réduite
+PASS T07 Financement supplémentaire sans revenu fantôme
+PASS T08 Apport externe affecté à une destination
+PASS T09 Occurrences et paiement partiel datés
+PASS T10 Origine imprévue conservée après nouvelle planification
+PASS T11 Risque daté avant une entrée pourtant suffisante au total
+PASS T12 Rythme et couverture indépendants
+PASS T13 Clôture et restitution avec historique conservé
+PASS T14 Persistance et commande rejouée sans doublon
+PASS E01 Réserves multiples protégées
+PASS E02 Un financement prévu ne crédite pas les fonds réels
+PASS E03 Une réserve convertie en transfert prévu ne compte pas deux fois
+PASS E04 Un compte payeur non financé reste en risque
+PASS E05 Dates ou enveloppe non détaillées : projection partielle
+PASS E06 Rapport figé non réécrit par un ajustement
+PASS E07 Annulation par contre-écriture sans perte de trace
+PASS E08 Une ligne exécutée ne peut être effacée
+PASS E09 Aucune ressource : ISF Mini non calculable
+PASS E10 Source récurrente : seule une occurrence est remplacée
+PASS E11 Financement incertain hors ressources de couverture
+PASS E12 Deux programmes ne possèdent pas la même source
+PASS E13 Ancien stockage sans programme migré sans perte
+PASS E14 Clôture bloquée si financement encore prévu
+PASS E15 Entrée réelle dans F4 réservée au programme sans faux fonds détenus
+PASS E16 Clôture des paiements restants requiert un choix explicite
+PASS E17 Prévision de transfert exclue du rapport de consommation
+PASS E18 Un imprévu réduit la partie non ventilée sans recréer une obligation
+PASS E19 Annulation du paiement direct restaure aussi sa réserve
+PASS E20 Financements mixtes : réserve consommée avant un futur transfert
+PASS E21 Un financement personnel promis mais impossible ne donne pas un faux feu vert
+35 tests Mini-F4 réussis, 0 échecs
+
+
+recette-contextes
+PASS C01 Mission déjà payée : 50 000 disponibles, aucun second débit
+PASS C02 Reprise et rechargement ne créditent pas deux fois
+PASS C03 Affectation non payée : pas de faux solde puis transfert équilibré
+PASS C04 Affectation partielle de 20 000 puis 30 000 sans doublon
+PASS C05 L’enveloppe est un plafond : une marge non dépensée est permise
+PASS C06 Projet indépendant : aucune obligation personnelle implicite
+PASS C07 Imprévu indépendant : solde, dépenses et imprévus personnels préservés
+PASS C08 Transfert explicite vers un indépendant : un flux personnel seulement
+PASS C09 Retour de mission : entrée reçue, incluse au solde une seule fois
+PASS C10 Charges F4 : tranches variables et jours de semaine conservés
+PASS C11 Engagements échelonnés et besoins datés utilisent le même planning
+PASS C12 Charge F4 échelonnée : deux dates et deux montants exacts
+PASS C13 Consultation partagée : aucune fonction personnelle ne fuit
+PASS C14 ISF sans ressources reste explicitement non calculable
+PASS C15 Paiement source et dépenses détaillées ne doublent pas la consommation
+PASS C16 Indicateurs : affectation exclue des achats, historique original conservé
+16/16 scénarios de contexte réussis.
+
+
+recette-resultats
+PASS R01 60 000 disponibles, 48 000 avant le revenu : minimum de 12 000
+PASS R02 Le revenu certain du jour est bien la prochaine entrée
+PASS R03 Sans revenu certain, horizon explicite et aucune date de revenu inventée
+PASS R04 Paiement partiel : un débit, un reste de 6 000, aucune économie
+PASS R05 Solde explicite de l’échéance : économie confirmée de 6 000
+PASS R06 Non payé ne signifie jamais économisé
+PASS R07 Un report ne débite rien et ne compte qu’une fois à sa nouvelle date
+PASS R08 Annuler un montant non dû confirme une économie sans fausse entrée
+PASS R09 Rejouer une commande ne réécrit ni solde ni journal
+PASS R10 Corriger un paiement partiel rétablit le solde et son échéance
+PASS R11 Corriger un paiement soldé annule aussi sa fausse économie
+PASS R12 Une avance de 2 500 couvre 1 000 + 1 000 + 500 aux bonnes dates
+PASS R13 Corriger une avance restitue toutes ses affectations futures
+PASS R14 Une échéance échelonnée garde son montant initial et son reliquat
+PASS R15 Le besoin payé disparaît du reste dû sans double sortie
+PASS R16 Réception partielle : le disponible augmente et le prévu baisse du même montant
+PASS R17 Un versement terminé à un montant inférieur ferme seulement cette occurrence
+PASS R18 Entrée inattendue : un crédit réel, aucune seconde recette projetée
+PASS R19 Correction de réception tracée et sans double débit
+PASS R20 Une recette incertaine ne finance pas la couverture
+PASS R21 Une rupture prime sur un ISF global positif
+PASS R22 Ajouter 3 000 au plan de 34 000 actualise 37 000 sans paiement
+PASS R23 Une simulation ne modifie ni la source ni le solde ni l’historique
+PASS R24 Sans données, aucun diagnostic positif inventé
+PASS R25 Historique insuffisant : aucun scénario chiffré fabriqué
+PASS R26 Scénarios d’imprévus datés, distincts des flux certains
+PASS R27 Un imprévu et sa validation miroir ne sont pas comptés deux fois
+PASS R28 L’origine imprévue demeure après conversion en charge planifiée
+PASS R29 Les opérations personnelles refusent de débiter une source Mini-F4 liée
+PASS R30 La vue Mini-F4 ne récupère pas les décisions ni les économies personnelles
+PASS R31 Un paiement à une date sans occurrence est rejeté
+PASS R32 Deux lectures du même périmètre et horizon produisent le même résultat
+PASS R33 Les anciennes validations déjà débitées réduisent la projection sans réécrire les données
+PASS R34 Les contre-écritures restent exclues même en présence d’un programme lié
+PASS R35 Une échéance ancienne explicitement payée n’est jamais recréée comme dette
+PASS R36 Deux fractions dues le même jour : un seul crédit réparti, puis correction
+PASS R37 Reprise partielle ancienne puis nouveau paiement : crédit existant repris une fois
+PASS R38 Un report ne devient pas un montant payé dans le bilan
+PASS R39 Une obligation ponctuelle ancienne reste due au-delà des 30 derniers jours
+PASS R40 Un solde actuel négatif reste en risque même si une recette est attendue aujourd’hui
+PASS R41 Une dépense aggravant un manque déjà connu déclenche la simulation
+{"total":41,"failed":0}
+
+
+recette-focus
+PASS Ancienne fin explicite conservée comme fixe sans inventer le choix initial
+PASS Période mobile trois mois avance au changement de jour
+PASS Une ancienne fin résiduelle ne fige pas un mode mobile explicite
+PASS La date fixe ne bouge pas au retour le lendemain
+PASS Fin de mois et année bissextile
+PASS Une fin expirée ne reconstruit pas un ancien solde
+PASS Une date invalide ne produit pas une projection invalide
+PASS Une période au-delà de deux ans est bornée sans modifier la configuration
+PASS Focus détecte une difficulté après le prochain revenu
+PASS Raccourcir la période exclut ce risque tardif des indicateurs principaux
+PASS Premier manque et manque maximal ne sont pas confondus
+PASS La formule ISF historique est conservée sur la période sélectionnée
+PASS Une alerte datée demeure prioritaire même avec un bon ISF
+PASS Une simulation aggravant un manque tardif est significative
+PASS Les scénarios futurs utilisent toute la période affichée
+PASS Recalculer ne modifie ni paiements, ni solde, ni historique
+PASS Mini F4 : projection courte distincte de la durée du projet
+PASS Mini F4 : la période personnelle et les fonds ne sont jamais modifiés
+{"total":18,"failed":0}
+
+
+recette-exploration
+PASS Groupes, postes et dates se rapprochent exactement des dépenses et entrées du moteur
+PASS Un mensuel ne devient jamais une fausse moyenne quotidienne
+PASS Filtres bornés à la période principale sans changer les résultats
+PASS Simulation simple : aucun solde ni historique écrit
+PASS Plusieurs essais cumulés : une seule comparaison globale
+PASS Modifier un essai remplace sa version au lieu de la cumuler
+PASS Confirmer écrit les prévisions et le rapport ensemble, une seule fois
+PASS Abandonner conserve un rapport sans modifier les finances
+PASS Une opération concurrente empêche d’appliquer une comparaison périmée
+PASS Un plan périmé peut toujours être terminé sans appliquer
+PASS Un changement de jour ou de période exige une nouvelle référence
+PASS Ajuster toutes les occurrences d’une charge conserve les autres jours et le passé
+PASS Une échéance partiellement payée ne peut pas perdre ses paiements
+PASS Report simulé : pas d’économie artificielle ni de débit
+PASS Entrée simulée : modifie les ressources attendues, jamais le disponible
+PASS Une réception partielle se corrige dans son historique
+PASS Un ISF favorable ne masque pas une rupture datée
+PASS Rapport archivé explicable après évolution des finances
+PASS Montants invalides et dates hors période refusés sans effet partiel
+PASS Épargne prévue ajustée sans toucher à l’épargne réellement constituée
+PASS Mini indépendante : simulation et rapport isolés des charges personnelles
+PASS Mini F4 : report d’une échéance sans faux transfert ni faux paiement
+PASS Même libellé dans deux rubriques : aucune source confondue
+PASS Échéancier : seule la fraction future choisie change, le paiement reste conservé
+PASS Transfert de programme : classé en financement, pas en consommation
+PASS Mini liée déjà payée : ajustement sans second débit ni modification des affectations
+{"total":26,"failed":0}
+
+
+recette-ecarts
+PASS IMP-01 Hors plan : un seul débit et aucun miroir doublé
+PASS IMP-02 5 000 prévus, 8 000 payés : seul le surplus de 3 000 est imprévu
+PASS IMP-03 1 FCFA au-dessus du prévu est comptabilisé
+PASS IMP-04 100 000 dus, 60 000 payés : dette 40 000, économie 0
+PASS IMP-05 Avance affectée sur deux dates : aucun surplus statistique
+PASS IMP-06 Taux 12 000 / 112 000 = 10,71 %
+PASS IMP-07 Sans consommation réelle, le taux est non calculable
+PASS IMP-08 Une recette imprévue est créditée et exclue des dépenses
+PASS IMP-09 Correction 6 000 → 8 000 : delta de solde −2 000 et surplus 3 000
+PASS IMP-10 Une correction rejouée ne débite jamais deux fois
+PASS IMP-11 Trois anciens hors-plan conservés après création d’une prévision future
+PASS IMP-12 Requalification explicite de deux occurrences : statistiques seules modifiées
+PASS IMP-13 Clôture définitive à 95 000 : économie confirmée de 5 000
+PASS IMP-14 Un report n’est jamais une économie acquise
+PASS IMP-15 Correction de date et motif : aucune duplication de miroir
+PASS IMP-16 Deux postes homonymes ne sont pas rapprochés par leur nom
+PASS IMP-19 Les faits restent affichables sans historique statistique suffisant
+PASS IMP-21 Mini-F4 liée : un achat de 8 000, surplus 3 000 ; financement exclu
+PASS MINI-02 Mini-F4 indépendante : dépenses isolées du personnel
+PASS MINI-03 Correction Mini-F4 : delta de fonds, statistiques et personnel cohérents
+PASS PARTIEL-02 Deux paiements 60 000 + 40 000 sur 100 000 : aucun faux dépassement
+PASS PARTIEL-03 Surplus daté au second paiement, même si le premier est hors filtre
+PASS PARTIEL-04 Corriger le premier de deux paiements conserve le reliquat
+PASS HIST-01 Modifier une charge actuelle ne réécrit pas le plafond historique figé
+PASS HIST-02 Ancien paiement sans référence fiable : montant conservé et limite explicite
+PASS SYNC-01 Focus, bilan et consolidation ont le même total d’imprévus
+PASS ATOME-01 Correction invalide : la source reste strictement inchangée
+PASS EPARGNE-01 Les transferts d’épargne ne gonflent pas les dépenses réelles
+PASS IMP-17 Exclusion temporaire : pas de sortie pendant la période ; retour à la règle habituelle
+PASS IMP-18 Exception changeant le jour : vendredi à la place du mensuel, montant 7 000 sans doublon
+PASS REGLE-01 Suspension refusée sans confirmation de disparition de l’obligation
+PASS REGLE-02 Une règle ne peut effacer un paiement partiel déjà fait
+PASS REGLE-03 Exclusion et exception d’un même poste se cumulent et gardent leur priorité
+PASS FRACTION-01 100 000 en deux dates : 60 000 + 40 000 sans paiement ni économie réelle
+PASS FRACTION-02 Un fractionnement ne peut perdre 1 FCFA dû
+PASS FRACTION-03 Fractionner un besoin conserve son obligation dans l’échéancier
+PASS FRACTION-04 Mini-F4 : fractionnement isolé et sans second financement
+PASS IMP-20 Prévoir un ancien incident ne le projette pas deux fois aux dates couvertes
+PASS IMP-23 Composition des écarts : chaque parent égale exactement ses enfants
+PASS ALERTE-01 Un paiement sans risque nouveau ne force pas une fenêtre de diagnostic
+PASS ALERTE-02 Une correction qui améliore la situation n’interrompt pas l’utilisateur
+PASS DETTE-01 Une modification future ne fait pas disparaître le reliquat d’un paiement réel
+PASS DETTE-02 Une exception future conserve les obligations antérieures
+PASS JOURNAL-01 Le journal de correction se réconcilie avec la variation réelle du solde
+PASS AVANCE-02 Une avance sans source est rejetée sans mouvement d’argent
+PASS MINI-04 Requalification Mini-F4 : statistiques seules, fonds et financements conservés
+PASS SYNC-02 Une déclaration historique figure dans les mêmes constats et rapports sans nouveau débit
+PASS DATE-01 Une date d’effet ISO horodatée s’applique bien dès ce jour
+PASS DETTE-03 Le journal réel permet de préserver une obligation ancienne sans paiement
+PASS DETTE-04 Une obligation ancienne préservée reste payable après la modification future
+PASS VERSION-01 Un ancien brouillon impose une référence actualisée ; les rapports restent conservés
+PASS PERIODE-01 Une fenêtre statistique arrêtée hier ne masque jamais un paiement réel d’aujourd’hui
+PASS DATE-02 Une modification datée dans le futur conserve la règle connue avant sa prise d’effet
+PASS PREVISION-01 Un dépassement déjà anticipé par le nouveau budget n’est pas ajouté une deuxième fois
+PASS MINI-05 Fenêtres statistiques isolées : la Mini se qualifie sans qualifier artificiellement le personnel
+{"total":55,"failed":0}
+
+
+recette-non-regression
+{"reference":"e5284978e7159422feb75776822121fb2bfdc153","cas":60,"comparaisons":300,"failed":0}

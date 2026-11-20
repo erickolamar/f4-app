@@ -1,3 +1,4 @@
+import usePaiementIntelligent from './usePaiementIntelligent';
 import useValidationFinanciere from './useValidationFinanciere';
 import {enumererEcheances} from '../domain/echeances';
 /**
@@ -21,7 +22,7 @@ const isoAujourdhui = () => {
 
 export default function ComposerPlan() {
   const store = useAppStore();
-  const {proposer,confirmation:confirmationFinanciere}=useValidationFinanciere();
+  const {payer,confirmation:confirmationFinanciere}=usePaiementIntelligent();
   const [origineImprevue,setOrigineImprevue]=useState(false);
   const [mode, setMode] = useState<Mode>('a_gerer');
   const [texte, setTexte] = useState('');
@@ -45,14 +46,9 @@ export default function ComposerPlan() {
       });
       setConfirmation(`${analyse.libelle} ajoutée au plan du jour`);
     } else {
-      const charge = store.charges.find(
-        (item) => item.libelle.toLowerCase() === analyse.libelle.toLowerCase(),
-      );
+      payer({id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO},()=>{setTexte('');setDeplie(false);setConfirmation(analyse.libelle+' enregistrée comme payée');});
 
-      const correspondance=charge?enumererEcheances(store,dateISO,dateISO).find(e=>e.source.id===charge.id&&e.reste>0):undefined;
-      proposer([{id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO,source:correspondance?.source,imprevuOrigine:!charge}],()=>{setTexte('');setDeplie(false);});
 
-      setConfirmation(`${analyse.libelle} enregistrée comme payée`);
     }
 
     if(mode==='a_gerer'){setTexte('');setDeplie(false);}

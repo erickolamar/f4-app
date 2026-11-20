@@ -1,3 +1,7 @@
+import RestesEngagements,{restesPaiements} from './RestesEngagements';
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import FicheInfo from './FicheInfo';
+import {LienFiche} from './NavigationFiche';
 import EntreesReelles from './EntreesReelles';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import {programmePourSource,jourISO,dateLocale} from '../programmes/finance';
@@ -1405,28 +1409,12 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgr
   onProgramme?: () => void;
   programmeLie?:boolean;
 }) {
-  return (
-    <View style={s.itemRow}>
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <Text style={s.itemTitle}>{title}</Text>
-          {tag && <Badge label={tag} />}
-        </View>
-        {subtitle && <Text style={s.itemSub}>{subtitle}</Text>}
-        {onProgramme&&<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Suivre '+title+' comme programme'} onPress={onProgramme} style={{minHeight:44,justifyContent:'center'}}><Text style={{fontSize:13,color:Colors.accent}}>{programmeLie?'◈ Détails de la Mini-F4':'◈ Suivre comme Mini-F4'}</Text></TouchableOpacity>}
-        {date && (
-          <View style={s.dateBadge}>
-            <Text style={s.dateBadgeText}>📅 {date}</Text>
-          </View>
-        )}
-      </View>
-      <Text style={s.itemAmount}>{formatMontant(amount)}</Text>
-      <View style={s.itemActions}>
-        <TouchableOpacity accessibilityRole="button" testID="f4-edit-control" accessibilityLabel={'Modifier '+title} onPress={onEdit} style={s.actionBtn}><Icone nom="modifier" taille={15} couleur={Colors.inkMuted} /></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" testID="f4-edit-control" accessibilityLabel={'Supprimer '+title} onPress={onDelete} style={s.actionBtn}><Icone nom="supprimer" taille={15} couleur={Colors.inkMuted} /></TouchableOpacity>
-      </View>
-    </View>
-  );
+  const [ouvert,setOuvert]=useState(false),[plus,setPlus]=useState(false);
+  return <View style={{paddingVertical:8,borderBottomWidth:1,borderColor:Colors.hairline}}>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);setOuvert(true);}} style={{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}><View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1}]}>{formatMontant(amount)} ›</Text></TouchableOpacity>
+   {programmeLie&&onProgramme?<LienFiche label="Détails de la Mini-F4" onPress={onProgramme}/>:null}
+   <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}><Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/><LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
+  </View>;
 }
 
 // ---- Helpers for date display ----
@@ -1460,15 +1448,16 @@ function getChargeDate(c: Charge): string | undefined {
 export default function ConsultationScreen({
   onTerminer,
   parcours = false,
-  initialTab = 'SORTIES',
+  initialTab = 'SORTIES', initialRubrique='TOUTES', ciblee=false,
 }: {
   onTerminer: () => void;
   /** Mode parcours guidé : bandeau compact + deux phases (sorties puis entrées). */
   parcours?: boolean;
-  initialTab?: MainTab;
+  initialTab?: MainTab; initialRubrique?:ActiveTab; ciblee?:boolean;
 }) {
   const store = useAppStore();
   const navProgrammes=useProgrammesNavigation();
+  const resultatPartiels=useResultatsFinanciers(),partiels=restesPaiements(resultatPartiels.plan.echeances);
   const sourceLiee=(type:string,id:string)=>!!programmePourSource(store.programmes,type,id);
   const ouvrirProgramme=(type:'charge'|'besoin'|'engagement',item:any)=>{
     let date=item.dateSpecifique?.slice(0,10)||item.datePrevue?.slice(0,10)||item.datePrevueRemb?.slice(0,10)||'';
@@ -1478,7 +1467,7 @@ export default function ConsultationScreen({
   };
   const mini=!!store.contexteMini;
   const [mainTab, setMainTab] = useState<MainTab>(initialTab);
-  const [activeTab, setActiveTab] = useState<ActiveTab>('TOUTES');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(parcours?'CHARGES':initialRubrique);
   const [activeSheet, setActiveSheet] = useState<null | 'charge' | 'engagement' | 'besoin' | 'entree' | 'epargne_in' | 'epargne_out' | 'investissement'>(null);
   const [editItem, setEditItem] = useState<any>(null);
 
@@ -1638,22 +1627,18 @@ export default function ConsultationScreen({
   return (
     <View style={{ flex: 1 }}>
       {/* Bandeau discret en mode parcours : la place est laissée aux données */}
-      {parcours ? (
+      {parcours||ciblee ? (
         <View style={s.bandeau}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.bandeauEtape}>
-              PHASE {mainTab === 'SORTIES' ? '1' : '2'} / 2 · {mainTab === 'SORTIES' ? 'SORTIES' : 'ENTRÉES'}
-            </Text>
-            <Text style={s.bandeauMontant}>
-              {currentDisplayAmount.toLocaleString('fr-FR')} FCFA
-            </Text>
+            <Text style={s.bandeauEtape}>{parcours?'PHASE '+(mainTab==='SORTIES'?'1':'2')+' / 2':'MES INFORMATIONS'}</Text>
+            <Text style={[s.bandeauMontant,{fontSize:22,lineHeight:29}]}>{mainTab==='ENTREES'?'Mes entrées financières':ciblee?({TOUTES:'Mes sorties',CHARGES:'Mes dépenses habituelles',ENGAGEMENT:'Mes dettes et engagements',BESOINS:'Mes besoins et projets',EPARGNE:'Mon épargne',INVESTISSEMENT:'Mes investissements'}[activeTab]):'Mes dépenses à prévoir'}</Text>
           </View>
           <TouchableOpacity
-            onPress={() => (mainTab === 'SORTIES' ? setMainTab('ENTREES') : onTerminer())}
+            accessibilityRole="button" onPress={() => (parcours&&mainTab === 'SORTIES' ? setMainTab('ENTREES') : onTerminer())}
             style={s.bandeauAction}
           >
             <Text style={s.bandeauActionTexte}>
-              {mainTab === 'SORTIES' ? 'Entrées ›' : mini?'Lancer le diagnostic':'Terminer'}
+              {!parcours?'Retour':mainTab === 'SORTIES' ? 'Entrées ›' : mini?'Lancer le diagnostic':'Terminer'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1710,7 +1695,7 @@ export default function ConsultationScreen({
       )}
 
       {/* Main Double Tabs System (Entrées / Sorties) — masqué en mode parcours */}
-      {parcours ? null : (
+      {parcours||ciblee ? null : (
       <View style={s.mainTabBar}>
         <TouchableOpacity
           onPress={() => setMainTab('ENTREES')}
@@ -1728,12 +1713,12 @@ export default function ConsultationScreen({
       )}
 
       {/* Sub-Tabs System (Only visible inside SORTIES tab) */}
-      {mainTab === 'SORTIES' && (
+      {mainTab === 'SORTIES' && !ciblee && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={{ alignItems: 'center' }}>
           {subTabs.map(tab => (
             <TouchableOpacity key={tab} onPress={() => setActiveTab(tab)} style={s.tabItem}>
               <Text style={[s.tabText, activeTab === tab && s.tabTextActive]}>
-                {tab === 'EPARGNE' ? '🏦 ÉPARGNE' : tab === 'INVESTISSEMENT' ? '📈 INVEST.' : tab}
+                {{TOUTES:'Tout',CHARGES:'Dépenses',ENGAGEMENT:'Engagements',BESOINS:'Besoins',EPARGNE:'Épargne',INVESTISSEMENT:'Placements'}[tab]}
               </Text>
               {activeTab === tab && <View style={s.tabIndicator} />}
             </TouchableOpacity>
@@ -1839,7 +1824,7 @@ export default function ConsultationScreen({
                   />
                 )}
 
-                {store.engagements.length === 0 && activeTab !== 'TOUTES' ? (
+                {store.engagements.length === 0 && !partiels.length && activeTab !== 'TOUTES' ? (
                   <View style={s.emptyWrap}>
                     <Icone nom="plan" taille={30} couleur={Colors.gray300} />
                     <Text style={s.emptyText}>Pas d'engagement enregistré pour l'instant</Text>
@@ -1864,6 +1849,7 @@ export default function ConsultationScreen({
               </View>
             )}
 
+            {(activeTab==='ENGAGEMENT'||activeTab==='TOUTES')?<RestesEngagements echeances={resultatPartiels.plan.echeances}/>:null}
             {/* BESOINS Sub-section */}
             {(activeTab === 'TOUTES' || activeTab === 'BESOINS') && (
               <View style={{ paddingHorizontal: Spacing.md }}>

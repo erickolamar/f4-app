@@ -1,3 +1,4 @@
+import FichePaiement from './FichePaiement';
 import {donneesDiagnostic} from '../domain/resultats';
 import RapportPeriode from './RapportPeriode';
 import BilanEcheances from './BilanEcheances';
@@ -54,6 +55,7 @@ export default function PrevuPeriode({
     setVueInterne(valeur);
     onVueChange?.(valeur);
   };
+  const [paiementAModifier,setPaiementAModifier]=useState<string>();
   const [tout, setTout] = useState(false),[plusActions,setPlusActions]=useState(false),[datesVisibles,setDatesVisibles]=useState(false);
   const [rapportOuvert, setRapportOuvert] = useState(false);
   const [compositionGroupe,setCompositionGroupe]=useState<EcheanceResultat[]|null>(null);
@@ -346,6 +348,7 @@ export default function PrevuPeriode({
                     </Text>
                   </View>
                   <Text style={s.regleMontant}>{formatMontant(reglement.montant)}</Text>
+                  {store.validations.some(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Modifier le paiement '+reglement.libelle} style={{minHeight:48,paddingHorizontal:8,justifyContent:'center'}} onPress={()=>setPaiementAModifier(store.validations.find(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?.id)}><Text style={{fontSize:14,color:Colors.accent}}>Modifier</Text></TouchableOpacity>:null}
                   <TouchableOpacity onPress={()=>{if(store.ouvrirOperationMini){store.ouvrirOperationMini(reglement.chargeId,reglement.dateISO);return;}const p=store.programmes.items.find(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId)&&p.source.dateISO===reglement.dateISO);if(p)navProgrammes.ouvrir(p.id);else store.annulerReglement(reglement.id);}}>
                     <Text style={s.regleAnnuler}>{store.contexteMini?'Détails':store.programmes.items.some(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId))?'◈ Mini-F4':'Annuler'}</Text>
                   </TouchableOpacity>
@@ -356,6 +359,7 @@ export default function PrevuPeriode({
       ) : null}
 
       </View>
+      {paiementAModifier?<FichePaiement id={paiementAModifier} onClose={()=>setPaiementAModifier(undefined)}/>:null}
       <RapportPeriode key={vue+du+au} visible={rapportOuvert} onClose={()=>setRapportOuvert(false)} vueInitiale={vue} periodeInitiale={liberte&&du&&au?{du,au}:undefined}/>
       <BilanEcheances visible={!!compositionGroupe} onClose={()=>setCompositionGroupe(null)} echeances={compositionGroupe?enumererEcheances(store,compositionGroupe[0]?.dateInitialeISO||'',compositionGroupe[compositionGroupe.length-1]?.dateInitialeISO||'').filter(e=>compositionGroupe.some(x=>x.cle===e.cle)):[]}/>
 

@@ -20,7 +20,7 @@ export default function FicheInfo({
   onClose,
   titre,
   valeur,
-  unite = 'FCFA',
+  unite = 'FCFA', natureValeur='montant',
   explication,
   courbe,
   courbeTitre,
@@ -31,7 +31,7 @@ export default function FicheInfo({
   onClose: () => void;
   titre: string;
   valeur: string;
-  unite?: string;
+  unite?: string; natureValeur?:'montant'|'texte';
   explication: string;
   courbe?: PointCourbe[];
   courbeTitre?: string;
@@ -61,7 +61,7 @@ export default function FicheInfo({
 
         <Animated.ScrollView style={{opacity:mouvement,transform:[{translateY:mouvement.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} ref={defilement} scrollEventThrottle={100} onScroll={e=>onDefilement?.(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>{contenuAvant}
           {valeur||unite?<View testID="f4-key-row" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Text testID="f4-key-value" style={s.valeur}>{valeur}</Text>
+            <Text testID="f4-key-value" style={[s.valeur,natureValeur==='texte'&&{fontSize:26,lineHeight:34,letterSpacing:-.4}]}>{valeur}</Text>
             <Text style={s.unite}>{unite}</Text>
           </View>:null}
 

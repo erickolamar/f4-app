@@ -33,7 +33,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', disab
 
   return (
     <TouchableOpacity
-      onPress={onPress}
+      accessibilityRole="button" onPress={onPress}
       disabled={disabled || loading}
       activeOpacity={0.8}
       style={[{
@@ -62,9 +62,9 @@ interface InputProps {
 export function Input({ label, value, onChangeText, placeholder, keyboardType = 'default', style, multiline, autoFocus }: InputProps) {
   return (
     <View style={[{ marginBottom: Spacing.sm }, style]}>
-      {label && <Text style={s.label}>{label}</Text>}
+      {label && <Text testID="f4-field-label" style={s.label}>{label}</Text>}
       <TextInput
-        value={value}
+        accessibilityLabel={label} value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={Colors.gray400}
@@ -106,8 +106,8 @@ export function Badge({ label, color }: { label: string; color?: string }) {
 }
 
 // ---- BottomSheet Modal ----
-export function BottomSheet({ visible, onClose, title, children, fullScreen }: {
-  visible: boolean; onClose: () => void; title: string; children: React.ReactNode; fullScreen?: boolean;
+export function BottomSheet({ visible, onClose, title, children, fullScreen,contenuFixe=false }: {
+  visible: boolean; onClose: () => void; title: string; children: React.ReactNode; fullScreen?: boolean; contenuFixe?:boolean;
 }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -116,13 +116,11 @@ export function BottomSheet({ visible, onClose, title, children, fullScreen }: {
         <View style={s.sheetHandle} />
         <View style={s.sheetHeader}>
           <Text style={s.sheetTitle}>{title}</Text>
-          <TouchableOpacity onPress={onClose} style={s.closeBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Fermer '+title} onPress={onClose} style={[s.closeBtn,{minWidth:48,minHeight:48}]}>
             <Text style={s.closeBtnText}>✕</Text>
           </TouchableOpacity>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
+        {contenuFixe?<View style={{flex:1,minHeight:0}}>{children}</View>:<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{children}</ScrollView>}
       </View>
     </Modal>
   );

@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-20T12:17:25.994Z",
+  "bundle": {
+    "url": "/_expo/static/js/web/index-941580b341d05303b53417df32c42d4d.js",
+    "sha256": "941580b341d05303b53417df32c42d4d89aa871c86e471e8c7ff4555de46d5df"
+  },
+  "sourceFiles": 118,
+  "browserScenarios": 67,
+  "suites": [
+    {
+      "file": "docs/presentation/bloc3/recette-navigateur.json",
+      "total": 16,
+      "failed": 0
+    },
+    {
+      "file": "docs/presentation/bloc3/regression-recette-presentation-bloc1/recette-navigateur.json",
+      "total": 8,
+      "failed": 0
+    },
+    {
+      "file": "docs/presentation/bloc3/regression-recette-presentation-bloc2/recette-navigateur.json",
+      "total": 5,
+      "failed": 0
+    },
+    {
+      "file": "docs/presentation/bloc3/regression-recette-exploration-web/recette-navigateur.json",
+      "total": 13,
+      "failed": 0
+    },
+    {
+      "file": "docs/presentation/bloc3/regression-recette-focus-web/recette-navigateur.json",
+      "total": 15,
+      "failed": 0
+    },
+    {
+      "file": "docs/presentation/bloc3/regression-recette-ecarts-web/recette-navigateur.json",
+      "total": 10,
+      "failed": 0
+    }
+  ],
+  "financialChecks": 246,
+  "referenceComparisons": 300,
+  "financialVerification": "2026-11-20T11:38:34.906Z",
+  "financialComplements": 14,
+  "errors": []
+}

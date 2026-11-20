@@ -1,3 +1,5 @@
+import FeuilleDeRoute from '../components/FeuilleDeRoute';
+import DiagnosticSynthese from '../components/DiagnosticSynthese';
 import EspaceExplication from '../components/EspaceExplication';
 import {modeHorizon,resoudreHorizon,type HorizonAnalyse} from '../domain/horizon';
 import {dateValide,dateLocale} from '../programmes/finance';
@@ -24,6 +26,7 @@ import Modal from '../jyo/FinancialModal';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  AccessibilityInfo,
   Animated,
   Easing,
   Platform,
@@ -189,6 +192,8 @@ function Carte({ children }: { children: React.ReactNode }) {
 function Scene({ keyId, children }: { keyId: string; children: React.ReactNode }) {
   const valeur = useRef(new Animated.Value(1)).current;
   const premierRendu = useRef(true);
+  const [mouvementReduit,setMouvementReduit]=useState(false);
+  useEffect(()=>{let actif=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(actif)setMouvementReduit(v);});const abonnement=AccessibilityInfo.addEventListener('reduceMotionChanged',setMouvementReduit);return()=>{actif=false;abonnement.remove();};},[]);
 
   useEffect(() => {
     // Le premier écran s'affiche sans animation pour rester visible immédiatement.
@@ -196,6 +201,7 @@ function Scene({ keyId, children }: { keyId: string; children: React.ReactNode }
       premierRendu.current = false;
       return;
     }
+    if(mouvementReduit){valeur.stopAnimation();valeur.setValue(1);return;}
     valeur.setValue(0);
     Animated.timing(valeur, {
       toValue: 1,
@@ -203,7 +209,7 @@ function Scene({ keyId, children }: { keyId: string; children: React.ReactNode }
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start();
-  }, [keyId, valeur]);
+  }, [keyId, valeur,mouvementReduit]);
 
   return (
     <Animated.View
@@ -243,21 +249,22 @@ function Apercu({ solde, entrees, sorties }: { solde: number; entrees: number; s
   );
 }
 
-function EpargneRegleForm({
+export function EpargneRegleForm({
   onSave,
-  onClose,
+  onClose, initial,
 }: {
   onSave: (regle: Omit<EpargneReguliere, 'id'>) => void;
-  onClose: () => void;
+  onClose: () => void; initial?:EpargneReguliere;
 }) {
-  const [libelle, setLibelle] = useState('Épargne régulière');
-  const [montant, setMontant] = useState('');
-  const [frequence, setFrequence] = useState<EpargneReguliere['frequence']>('Mensuel');
-  const [jour, setJour] = useState('5');
+  const [libelle, setLibelle] = useState(initial?.libelle||'Épargne régulière');
+  const [montant, setMontant] = useState(initial?String(initial.montant):'');
+  const [frequence, setFrequence] = useState<EpargneReguliere['frequence']>(initial?.frequence||'Mensuel');
+  const [jour, setJour] = useState(String(initial?.jourDuMois||5));
 
   const valider = () => {
     const valeur = parseFloat(montant.replace(/\s/g, '').replace(',', '.'));
-    if (!valeur || valeur <= 0) return;
+    if (!valeur || valeur <= 0||!Number.isFinite(valeur)) return;
+    if(frequence!=='Hebdomadaire'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)){Alert.alert('Jour à vérifier','Choisissez un jour du mois entre 1 et 31.');return;}
     onSave({
       libelle: libelle.trim() || 'Épargne régulière',
       montant: valeur,
@@ -275,10 +282,10 @@ function EpargneRegleForm({
       />
       <Carte>
         <Text style={c.champLabel}>Libellé</Text>
-        <TextInput value={libelle} onChangeText={setLibelle} style={c.champ} placeholderTextColor={Colors.gray400} />
+        <TextInput accessibilityLabel="Libellé de la règle d’épargne" value={libelle} onChangeText={setLibelle} style={c.champ} placeholderTextColor={Colors.gray400} />
         <Text style={c.champLabel}>Montant (FCFA)</Text>
         <TextInput
-          value={montant}
+          accessibilityLabel="Montant de la règle d’épargne" value={montant}
           onChangeText={setMontant}
           keyboardType="numeric"
           style={c.champ}
@@ -301,7 +308,7 @@ function EpargneRegleForm({
           <>
             <Text style={c.champLabel}>Jour du mois</Text>
             <TextInput
-              value={jour}
+              accessibilityLabel="Jour de la règle d’épargne" value={jour}
               onChangeText={setJour}
               keyboardType="numeric"
               style={c.champ}
@@ -580,7 +587,7 @@ export function EtapePeriode({
             onPress={() => setMode('mobile')}
             accessibilityRole="button" accessibilityLabel="Période mobile" accessibilityState={{selected:mode==='mobile'}} style={[c.segment, mode === 'mobile' && c.segmentActif]}
           >
-            <Text style={[c.segmentTexte, mode === 'mobile' && c.segmentTexteActif]}>Mobile</Text>
+            <Text style={[c.segmentTexte, mode === 'mobile' && c.segmentTexteActif]}>Prochains mois</Text>
             <Text style={[c.segmentNote, mode === 'mobile' && { color: Colors.white }]}>
               Toujours à partir d'aujourd'hui
             </Text>
@@ -589,7 +596,7 @@ export function EtapePeriode({
             onPress={() => setMode('fixe')}
             accessibilityRole="button" accessibilityLabel="Date fixe" accessibilityState={{selected:mode==='fixe'}} style={[c.segment, mode === 'fixe' && c.segmentActif]}
           >
-            <Text style={[c.segmentTexte, mode === 'fixe' && c.segmentTexteActif]}>Fixe</Text>
+            <Text style={[c.segmentTexte, mode === 'fixe' && c.segmentTexteActif]}>Jusqu’à une date</Text>
             <Text style={[c.segmentNote, mode === 'fixe' && { color: Colors.white }]}>Dates précises</Text>
           </TouchableOpacity>
         </View>
@@ -1496,7 +1503,7 @@ const LARGEUR_NOM = 128;
 const LARGEUR_JOUR = 56;
 const LARGEUR_ECART = 64;
 
-function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
+export function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
   const store = useAppStore();
   const resultat=useResultatsFinanciers();
   const [suiviDecisions,setSuiviDecisions]=useState(false);
@@ -1634,14 +1641,9 @@ function EtapeRoute({ onTerminer }: { onTerminer: () => void }) {
 // ────────────────────────────────────────────────────────────
 
 const ORDRE: Etape[] = [
-  'intro',
   'consultation',
-  'synthese',
   'periode',
   'diagnostic',
-  'train',
-  'isf',
-  'jours',
   'recap',
   'ajustement',
   'rapport',
@@ -1649,14 +1651,14 @@ const ORDRE: Etape[] = [
 ];
 
 const RETOUR: Partial<Record<Etape, Etape>> = {
-  consultation: 'intro',
+  consultation: 'bienvenue',
   synthese: 'consultation',
-  periode: 'synthese',
+  periode: 'consultation',
   diagnostic: 'periode',
   train: 'periode',
-  isf: 'train',
+  isf: 'consultation',
   jours: 'isf',
-  recap: 'jours',
+  recap: 'periode',
   ajustement: 'recap',
   rapport: 'ajustement',
   route: 'rapport',
@@ -1697,7 +1699,7 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
         periode.fin,
       ),
     );
-    setEtape(mini?'isf':'train');
+    setEtape('recap');
   };
 
   const terminer = (intention?:'operation') => {
@@ -1770,31 +1772,25 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
   const content = () => {
     switch (etape) {
       case 'bienvenue':
-        return <EtapeBienvenue onCommencer={() => setEtape('intro')} onPasser={()=>terminer()} onOperation={()=>terminer('operation')} />;
+        return <EtapeBienvenue onCommencer={() => setEtape('consultation')} onPasser={()=>terminer()} onOperation={()=>terminer('operation')} />;
       case 'intro':
         return <EtapeIntro onSuite={() => setEtape('consultation')} />;
       case 'consultation':
-        return <ConsultationScreen parcours onTerminer={() => {if(mini)store.setOnboardingDone(true);setEtape(mini?'diagnostic':'synthese');}} />;
+        return <ConsultationScreen parcours onTerminer={() => {if(mini)store.setOnboardingDone(true);setEtape(mini?'diagnostic':'periode');}} />;
       case 'synthese':
         return <EtapeSynthese onSuite={() => setEtape('periode')} onRetour={() => setEtape('consultation')} />;
       case 'periode':
-        return <EtapePeriode onLancer={lancerDiagnostic} onRetour={() => setEtape('synthese')} />;
+        return <EtapePeriode onLancer={lancerDiagnostic} onRetour={() => setEtape('consultation')} />;
       case 'diagnostic':
         return <EtapeDiagnostic onFini={calculer} />;
       case 'train':
         return <EcranTrainDeVie diagnostic={courant} onSuite={() => setEtape('isf')} />;
       case 'isf':
-        return <EcranISF diagnostic={courant} onSuite={() => setEtape('jours')} />;
+        return <DiagnosticSynthese onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={terminer}/>;
       case 'jours':
         return <EcranJours diagnostic={courant} onSuite={() => setEtape('recap')} />;
       case 'recap':
-        return (
-          <EcranRecap
-            diagnostic={courant}
-            onAjuster={() => setEtape('ajustement')}
-            onTerminer={terminer}
-          />
-        );
+        return <DiagnosticSynthese onAjuster={()=>setEtape('ajustement')} onTerminer={terminer}/>;
       case 'ajustement':
         // Le parcours guidé et les raccourcis partagent le même départ, les essais et le rapport.
         return <EspaceExplication mode="plan" onClose={()=>setEtape('recap')} onTermine={()=>setEtape('route')}/>;
@@ -1809,16 +1805,16 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
           />
         ) : null;
       case 'route':
-        return <EtapeRoute onTerminer={terminer} />;
+        return <FeuilleDeRoute onTerminer={terminer} />;
       default:
         return null;
     }
   };
 
-  const ordre:Etape[]=mini?['consultation','diagnostic','isf','jours','recap','ajustement','rapport','route']:ORDRE;
+  const ordre:Etape[]=mini?['consultation','diagnostic','recap','ajustement','route']:ORDRE;
   const index=ordre.indexOf(etape);
   const progression=index<0?0:(index+1)/ordre.length;
-  const precedent=mini&&etape==='isf'?'consultation':mini&&etape==='consultation'?undefined:RETOUR[etape];
+  const precedent=mini&&etape==='isf'?'consultation':mini&&etape==='consultation'?undefined:(mini&&etape==='recap'?'consultation':RETOUR[etape]);
 
   return (
     <View style={c.racine}>

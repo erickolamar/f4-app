@@ -65,7 +65,7 @@ function dateCourte(iso: string): string {
 // Journal
 // ────────────────────────────────────────────────────────────
 
-function JournalPanneau() {
+export function JournalPanneau() {
   const store = useAppStore();
   const entrees = [...store.journal].sort((a, b) => (a.dateHeure < b.dateHeure ? 1 : -1));
 
@@ -151,7 +151,7 @@ function JournalPanneau() {
 // Imprévus
 // ────────────────────────────────────────────────────────────
 
-function ImprevusPanneau() {
+export function ImprevusPanneau() {
   const store = useAppStore();
   const [libelle, setLibelle] = useState('');
   const [montant, setMontant] = useState('');
@@ -274,7 +274,7 @@ function ImprevusPanneau() {
 // Économies réalisées + audit épargne / investissement
 // ────────────────────────────────────────────────────────────
 
-function EconomiesPanneau() {
+export function EconomiesPanneau() {
   const store = useAppStore();
   const [explorer,setExplorer]=useState(false);
   const [mois, setMois] = useState(1);
@@ -419,7 +419,7 @@ function EconomiesPanneau() {
 // Historique des dépenses réalisées + PV/R
 // ────────────────────────────────────────────────────────────
 
-function HistoriquePanneau() {
+export function HistoriquePanneau() {
   const store = useAppStore();
   const [granularite, setGranularite] = useState<'jour' | 'semaine' | 'mois'>('semaine');
 

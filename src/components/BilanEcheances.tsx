@@ -1,3 +1,4 @@
+import usePaiementIntelligent from './usePaiementIntelligent';
 import React,{useState,useEffect} from 'react';
 import {Text,View,ScrollView,TouchableOpacity} from 'react-native';
 import Modal from '../jyo/FinancialModal';
@@ -18,7 +19,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
  const [paiement,setPaiement]=useState<string>(),[intention,setIntention]=useState<Intention>('lecture'),[plus,setPlus]=useState(false);
  const store=useAppStore(),[selection,setSelection]=useState<string>(),[montant,setMontant]=useState(''),[motif,setMotif]=useState(''),[date,setDate]=useState(''),[soldee,setSoldee]=useState(false);
  useEffect(()=>{if(visible){setSelection(initialCle);setIntention('lecture');setPlus(false);setMontant('');setMotif('');setDate('');setSoldee(false);}},[visible,initialCle]);
- const {proposer,confirmation}=useValidationFinanciere(),e=echeances.find(e=>e.cle===selection);
+ const {proposer,confirmation}=useValidationFinanciere(),{payer,confirmation:confirmationPaiement}=usePaiementIntelligent(),e=echeances.find(e=>e.cle===selection);
  const fermer=()=>{setSelection(undefined);onClose();};
  const paiements=e?store.validations.filter(v=>v.affectations?v.affectations.some(a=>a.source.type===e.source.type&&a.source.id===e.source.id&&a.source.dateISO===e.source.dateISO):(v.chargeId===e.source.id||v.chargeId===e.source.type+':'+e.source.id)&&(v.occurrenceISO||v.date)===e.source.dateISO):[];
  const choisir=(v:Intention)=>{setIntention(v);setMontant(String(e?.reste||0));setMotif('');setDate('');setSoldee(false);};
@@ -32,8 +33,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
    <LienFiche label="Plus d’actions sur cette échéance" onPress={()=>setPlus(!plus)}/>{plus&&e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
   </>:intention==='payer'?<>
    <Champ label="Montant payé maintenant (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
-   {Number(montant.replace(/\s/g,'').replace(',','.'))<e.reste?<Choix label="Reste définitivement non dû : confirmer l’économie" actif={soldee} onPress={()=>setSoldee(!soldee)}/>:null}
-   <Action label="Enregistrer le paiement" onPress={()=>proposer([{id:uid(),type:'payer',source:e.source,libelle:e.libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:jourISO(),soldeOccurrence:soldee}],apres)}/>
+   <Action label="Enregistrer le paiement" onPress={()=>payer({id:uid(),type:'payer',source:e.source,libelle:e.libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:jourISO()},apres)}/>
   </>:intention==='reporter'?<>
    <Champ label="Nouvelle date (AAAA-MM-JJ)" value={date} onChange={setDate}/><Champ label="Motif du report ou de l’annulation" value={motif} onChange={setMotif}/>
    <Action label="Reporter cette échéance" onPress={()=>proposer([{id:uid(),type:'reporter_echeance',source:e.source,nouvelleDateISO:date,motif}],apres)}/>
@@ -45,5 +45,5 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
   <LienFiche label="Prévu, payé et économie confirmée" detail={'Prévu '+formatMontant(e.prevu)+' · Payé '+formatMontant(e.paye)+(e.economie>0?' · Économie '+formatMontant(e.economie):'')} onPress={()=>setIntention('historique')}/>
  </>:<>{!echeances.length?<Text style={u.texte}>Aucune échéance datée sur cette période.</Text>:null}{echeances.map(item=><TouchableOpacity key={item.cle} accessibilityRole="button" accessibilityLabel={item.libelle+' · '+formaterDate(item.dateISO)} onPress={()=>{setSelection(item.cle);setIntention('lecture');setPlus(false);}} style={[u.carte,{minHeight:48}]}><Text style={u.texte}>{item.libelle} · {formatMontant(item.prevu)}</Text><Text style={u.meta}>{formaterDate(item.dateISO)} · {item.statut} · Reste {formatMontant(item.reste)} ›</Text></TouchableOpacity>)}</>}
  <LienFiche label="Fermer la composition du plan" onPress={fermer}/>
- </View>}/>{paiement?<FichePaiement id={paiement} visible={visible} onClose={()=>setPaiement(undefined)}/>:null}{confirmation}</>;
+ </View>}/>{paiement?<FichePaiement id={paiement} visible={visible} onClose={()=>setPaiement(undefined)}/>:null}{confirmation}{confirmationPaiement}</>;
 }

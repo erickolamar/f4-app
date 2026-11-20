@@ -23,14 +23,14 @@ type Entree = {
 };
 
 export default function AccueilGeneralScreen({
-  onParcours,
+  onFocus, onParcours,
   onProgrammes,
   onBesoins,
   onEngagements,
   onFinancement,
   onParametres,
 }: {
-  onParcours: () => void;
+  onFocus:()=>void; onParcours: () => void;
   onProgrammes: () => void;
   onBesoins: () => void;
   onEngagements: () => void;
@@ -94,7 +94,7 @@ export default function AccueilGeneralScreen({
         <Text style={s.surtitre}>MES ESPACES</Text>
         <Text style={s.titre}>Accueil F4</Text>
 
-        <TouchableOpacity style={s.reprendre} onPress={onBesoins} activeOpacity={0.9}>
+        <TouchableOpacity accessibilityRole="button" style={s.reprendre} onPress={onFocus} activeOpacity={0.9}>
           <View style={{ flex: 1 }}>
             <Text style={s.reprendreTitre}>Reprendre ma gestion</Text>
             <Text style={s.reprendreSous}>Retour au menu quotidien</Text>

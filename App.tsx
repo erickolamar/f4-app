@@ -13,6 +13,11 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Spacing, Typography, Radius } from './src/constants/theme';
 import ConsultationScreen from './src/components/ConsultationScreen';
+import DossierFinancier,{type RubriqueFinanciere} from './src/components/DossierFinancier';
+import DiagnosticSynthese from './src/components/DiagnosticSynthese';
+import StudioAjustement from './src/components/StudioAjustement';
+import RapportsScreen from './src/screens/RapportsScreen';
+import {BottomSheet} from './src/shared/UI';
 import AnalyseScreen from './src/components/AnalyseScreen';
 import AjustementScreen from './src/components/AjustementScreen';
 import PilotageScreen from './src/screens/PilotageScreen';
@@ -106,7 +111,9 @@ function AppContent() {
     const lie=brouillon?.source?programmePourSource(store.programmes,brouillon.source.type,brouillon.source.id,brouillon.source.dateISO):undefined;
     setEspaceProgrammes(lie?{id:lie.id}:{brouillon:brouillon||{titre:'',budget:0}});
   }};
-  const [declarationInitiale, setDeclarationInitiale] = useState<'SORTIES' | 'ENTREES'>('SORTIES');
+  const [declarationInitiale, setDeclarationInitiale] = useState<RubriqueFinanciere>();
+  const [diagnosticOuvert,setDiagnosticOuvert]=useState(false),[studioOuvert,setStudioOuvert]=useState(false);
+  const ouvrirDossier=(rubrique?:RubriqueFinanciere)=>{setDeclarationInitiale(rubrique);setPhase('declaration');};
   const [entreeRecue,setEntreeRecue]=useState(false);
   const ouvrirEntrees = () => setEntreeRecue(true);
   const [showSuiviFullScreen, setShowSuiviFullScreen] = useState(false);
@@ -143,23 +150,23 @@ function AppContent() {
         return (
           <HomeScreen
             onGoConsultation={() => setPhase('consultation')}
-            onGoDeclaration={() => { setDeclarationInitiale('SORTIES'); setPhase('declaration'); }}
-            onGoAjustement={() => setPhase('ajustement')}
-            onGoAnalyse={() => setPhase('analyse')}
+            onGoDeclaration={() => ouvrirDossier()}
+            onGoAjustement={() => setStudioOuvert(true)}
+            onGoAnalyse={() => setDiagnosticOuvert(true)}
             onGoSuivi={() => setPhase('suivi')}
             onGoReglages={() => setPhase('reglages')}
             onRefaireParcours={() => setAppState('parcours')}
           />
         );
       case 'consultation':
-        return <PlanScreen onGerer={() => setPhase('declaration')} />;
+        return <PlanScreen onGerer={() => ouvrirDossier()} />;
       case 'declaration':
         // La déclaration des charges et revenus vit dans les réglages.
-        return <ConsultationScreen key={declarationInitiale} initialTab={declarationInitiale} onTerminer={() => setPhase('consultation')} />;
+        return <DossierFinancier key={declarationInitiale||'dossier'} initial={declarationInitiale} onTerminer={() => setPhase('consultation')} />;
       case 'analyse':
         return <PrevoirScreen />;
       case 'ajustement':
-        return <PilotageScreen />;
+        return <RapportsScreen />;
       case 'suivi':
         // Suivi = Validation des dépenses (mais on utilise le mode plein écran)
         return <SuiviScreen onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />;
@@ -175,9 +182,10 @@ function AppContent() {
           <AccueilGeneralScreen
             onProgrammes={()=>setEspaceProgrammes({})}
             onParcours={() => setAppState('parcours')}
-            onBesoins={() => setPhase('consultation')}
-            onEngagements={() => setPhase('consultation')}
-            onFinancement={() => setPhase('reglages')}
+            onFocus={()=>setPhase('home')}
+            onBesoins={() => ouvrirDossier('BESOINS')}
+            onEngagements={() => ouvrirDossier('ENGAGEMENT')}
+            onFinancement={() => ouvrirDossier('EPARGNE')}
             onParametres={() => setPhase('reglages')}
           />
         );
@@ -233,6 +241,8 @@ function AppContent() {
       )}
     </View>
     {entreeRecue?<EntreesReelles initialOuvert onClose={()=>setEntreeRecue(false)}/>:null}
+    <BottomSheet visible={diagnosticOuvert} fullScreen contenuFixe title="Mon diagnostic" onClose={()=>setDiagnosticOuvert(false)}><DiagnosticSynthese onCompleter={()=>{setDiagnosticOuvert(false);ouvrirDossier();}} onTerminer={()=>setDiagnosticOuvert(false)} onAjuster={()=>{setDiagnosticOuvert(false);setStudioOuvert(true);}}/></BottomSheet>
+    <StudioAjustement visible={studioOuvert} onClose={()=>setStudioOuvert(false)}/>
     <ApercuMiniF4 id={apercuProgramme} onClose={()=>setApercuProgramme(undefined)} onOuvrir={id=>{setApercuProgramme(undefined);setEspaceProgrammes({id});}}/>
     {espaceProgrammes&&<ProgrammesScreen key={espaceProgrammes.id||JSON.stringify(espaceProgrammes.brouillon)||'bibliotheque'} initialId={espaceProgrammes.id} intention={espaceProgrammes.intention} brouillon={espaceProgrammes.brouillon} onClose={()=>setEspaceProgrammes(null)}/>}
     </View>

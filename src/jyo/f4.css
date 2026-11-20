@@ -129,3 +129,10 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 
 /* F4 : les formulaires partagent la surface marine, sans cadre noir hérité. */
 @layer jyo{.f4-modal-host .book-share-dialog{background:#0c2030!important;border:0!important;padding:16px!important}.f4-modal-host.f4-native-close .book-share-dialog{padding:0!important}}
+
+@media(max-width:480px){
+ /* ergo mobile: commandes de lecture et de formulaire de 48 px, y compris les filtres discrets. */
+ .f4-immersive [role=button],.f4-modal-host [role=button]{min-height:48px}
+}
+
+@media(max-width:480px){/* ergo mobile: le clavier système réduit la saisie sans masquer ses commandes. */#f4-saisie{max-height:var(--f4-visual-height,100dvh);min-height:0}}

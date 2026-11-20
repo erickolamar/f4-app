@@ -1,5 +1,5 @@
 import type {ValidationSuivi} from '../store/useAppStore';
-import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme } from './types';
+import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme, OperationProgramme } from './types';
 import {getMontantChargePourDate} from '../domain/charges';
 import { chargeEstApplicableLeJour } from '../domain/charges';
 export const PROGRAMME_CALCUL_VERSION = 1;
@@ -24,6 +24,8 @@ export function cleSource(source: Programme['source']): string { return source?s
 export function programmePourSource(state: ProgrammesState, type: string, id: string, date?: string): Programme | undefined {
  return state.items.find(p=>p.source?.type===type&&p.source.id===id&&(!date||p.source.dateISO===date));
 }
+/** Part d'un paiement affectée à une occurrence ; le montant global ne se répète jamais. */
+export function partOperationProgramme(o:OperationProgramme,ligneId:string,dateISO:string){return o.avancerSurplus?(o.qualificationInitiale?.affectations||[]).filter(a=>a.source.id===ligneId&&a.source.dateISO===dateISO).reduce((n,a)=>n+a.montant,0):o.ligneId===ligneId&&(o.occurrenceISO||o.dateISO)===dateISO?o.montant:0;}
 export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut = p.debutISO, fin = p.finISO): OccurrenceProgramme[] {
  const items: OccurrenceProgramme[]=[];
  if(!dateValide(debut)||!dateValide(fin))return items;
@@ -43,9 +45,9 @@ export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut
    else if(ligne.frequence==='Hebdomadaire') applicable=Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0;
    else applicable=chargeEstApplicableLeJour({id:ligne.id,libelle:ligne.libelle,montant:ligne.montant,type:'Fixe',periode:ligne.frequence,jourDuMois:dateLocale(ligne.dateISO!).getDate(),dateSpecifique:ligne.dateISO,dateDebut:ligne.dateISO},d);
    if(!applicable)continue;
-   const ops=state.operations.filter(o=>o.programmeId===p.id&&o.ligneId===ligne.id&&(o.occurrenceISO||o.dateISO)===iso&&!o.annulationDe);
+   const ops=state.operations.filter(o=>o.programmeId===p.id&&partOperationProgramme(o,ligne.id,iso)>0&&!o.annulationDe);
    const effectives=ops.filter(o=>!state.operations.some(a=>a.annulationDe===o.id));
-   const paye=arrondi(effectives.reduce((n,o)=>n+o.montant,0));
+   const paye=arrondi(effectives.reduce((n,o)=>n+partOperationProgramme(o,ligne.id,iso),0));
    const reference=effectives.flatMap(o=>o.qualificationInitiale?.affectations||[]).find(a=>a.source.id===ligne.id&&a.source.dateISO===iso);if(reference)brut=reference.plafond;
    const soldee=effectives.some(o=>o.soldeOccurrence);
    items.push({ligne,dateISO:iso,prevu:brut,paye,reste:soldee?0:Math.max(0,arrondi(brut-paye)),soldee});
@@ -56,7 +58,7 @@ export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut
  for(const op of actives)for(const a of op.qualificationInitiale?.affectations||[]){
   const dateISO=a.source.dateISO,ligne=state.lignes.find(l=>l.id===a.source.id&&l.programmeId===p.id);
   if(!ligne||dateISO<debut||dateISO>fin||items.some(x=>x.ligne.id===ligne.id&&x.dateISO===dateISO))continue;
-  const ops=actives.filter(o=>o.ligneId===ligne.id&&(o.occurrenceISO||o.dateISO)===dateISO),paye=arrondi(ops.reduce((n,o)=>n+o.montant,0)),soldee=ops.some(o=>o.soldeOccurrence);
+  const ops=actives.filter(o=>partOperationProgramme(o,ligne.id,dateISO)>0),paye=arrondi(ops.reduce((n,o)=>n+partOperationProgramme(o,ligne.id,dateISO),0)),soldee=ops.some(o=>o.soldeOccurrence);
   items.push({ligne,dateISO,prevu:a.plafond,paye,reste:soldee?0:Math.max(0,arrondi(a.plafond-paye)),soldee});
  }
  return items.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.ligne.libelle.localeCompare(b.ligne.libelle));

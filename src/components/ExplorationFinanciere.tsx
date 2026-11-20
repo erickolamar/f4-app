@@ -16,6 +16,7 @@ export type ArchiveExplication={plan:PlanAjustement;cote:'avant'|'apres'};
 export default function ExplorationFinanciere({visible=true,initial='isf',archive,simulation=false,onClose,onSimuler,onEcheance,onProgramme}:{visible?:boolean;initial?:RacineExplication;archive?:ArchiveExplication;simulation?:boolean;onClose:()=>void;onSimuler:(cible?:CibleAjustement)=>void;onEcheance:(cle:string)=>void;onProgramme:(id:string)=>void}){
  const [compositionVisible,setCompositionVisible]=useState(!['isf','projection'].includes(initial));
  const live=useResultatsFinanciers(),h=usePlanAjustement(),r=simulation&&h.simulation?h.simulation.resultats:live,vue=simulation&&h.simulation?h.simulation.vue:h.vueReelle;
+ const [paiementsFuturs,setPaiementsFuturs]=useState(false);
  const [options,setOptions]=useState(false),[methode,setMethode]=useState(false);
  const [racine,setRacine]=useState<RacineExplication>(initial),[chemin,setChemin]=useState<string[]>([]),[filtre,setFiltre]=useState<'jour'|'semaine'|'mois'|'periode'>('periode'),[reference,setReference]=useState(archive?.plan.debutISO||r.referenceISO);
  const positions=useRef<Record<string,number>>({});
@@ -62,6 +63,7 @@ export default function ExplorationFinanciere({visible=true,initial='isf',archiv
   </View>} contenuApres={<View style={{gap:12}}>
    {syntheseISF?<LienFiche label="Comprendre l’indice" detail="Voir les montants qui composent ce résultat" onPress={()=>setCompositionVisible(true)}/>:null}
    {syntheseProjection?<LienFiche label="Voir les mouvements prévus" onPress={()=>setCompositionVisible(true)}/>:null}
+   {racine==='projection'&&!archive&&!simulation&&r.plan.echeances.some(e=>e.paye>0&&e.dateISO>=r.referenceISO)?<><LienFiche label="Voir les échéances déjà couvertes par mes paiements" onPress={()=>setPaiementsFuturs(!paiementsFuturs)}/>{paiementsFuturs?r.plan.echeances.filter(e=>e.paye>0&&e.dateISO>=r.referenceISO).map(e=><LienFiche key={e.cle} label={e.libelle+' · '+formaterDate(e.dateISO)} detail={'Payé '+formatMontant(e.paye)+' · Reste '+formatMontant(e.reste)} onPress={()=>onEcheance(e.cle)}/>):null}</>:null}
    {options&&sommet&&racine==='isf'?<><LienFiche label="Comment l’ISF est-il calculé ?" onPress={()=>setMethode(!methode)}/>{methode?<Text style={u.meta}>{projet?'Le moteur du projet rapporte la marge à ses ressources mobilisables.':'L’ISF rapporte aux entrées certaines la part restante après dépenses, épargne et placements.'} Un bon indice ne supprime pas une difficulté de trésorerie à une date précise.</Text>:null}</>:null}
    {!sommet&&noeud.enfants.length>0?<Text style={u.meta}>Total expliqué : {noeud.enfants.length} groupe(s) · {formatMontant(noeud.enfants.reduce((n,x)=>n+x.montant,0))}</Text>:null}
    {!selection.length&&!syntheseISF&&!syntheseProjection?<Text style={u.texte}>Aucun mouvement daté dans cette partie de la période.</Text>:null}

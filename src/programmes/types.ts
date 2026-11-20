@@ -25,6 +25,7 @@ export interface OperationProgramme {
  qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
  qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
  correctionDe?:string;
+ avancerSurplus?:boolean;
  id: string; programmeId: string; nature: 'depense' | 'entree'; compte: 'principal' | 'programme';
  libelle: string; montant: number; dateISO: string; ligneId?: string; occurrenceISO?: string;
  soldeOccurrence: boolean; reserveConsommee?: number; imprevuOrigine: boolean; createdAt: string; annulationDe?: string;
