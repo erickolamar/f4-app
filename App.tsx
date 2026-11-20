@@ -98,6 +98,7 @@ type AppState = 'splash' | 'parcours' | 'main';
 function AppContent() {
   const store = useAppStore();
   const [appState, setAppState] = useState<AppState>('splash');
+  useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
   const [phase, setPhase] = useState<Phase>('home');
   const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'}|null>(null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
@@ -118,10 +119,11 @@ function AppContent() {
     setAppState(store.onboardingDone ? 'main' : 'parcours');
   };
 
-  const handleParcoursDone = () => {
+  const handleParcoursDone = (intention?:'operation') => {
     store.setOnboardingDone(true);
     setAppState('main');
     setPhase('home');
+    if(intention==='operation')setShowSuiviFullScreen(true);
   };
 
   // Quand on clique sur "+", on active le mode plein écran pour Suivi
@@ -183,7 +185,7 @@ function AppContent() {
   };
 
   // ── Splash ──
-  if (appState === 'splash') return <SplashScreen onDone={handleSplashDone} />;
+  if (appState === 'splash') return <View style={{flex:1,backgroundColor:Colors.canvas,justifyContent:'center',alignItems:'center'}}><Text style={{fontSize:32,color:Colors.accent,fontWeight:'600'}}>F4</Text></View>;
 
   // ── Parcours guidé (remplace l'ancien onboarding) ──
   if (appState === 'parcours') {

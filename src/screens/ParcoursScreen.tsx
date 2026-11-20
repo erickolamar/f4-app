@@ -122,6 +122,7 @@ function Bouton({
 }) {
   return (
     <TouchableOpacity
+      accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.85}
@@ -383,28 +384,13 @@ function couleurTrain(ratio: number | null): string {
 // Étape 0 — Bienvenue
 // ────────────────────────────────────────────────────────────
 
-function EtapeBienvenue({ onCommencer, onPasser }: { onCommencer: () => void; onPasser: () => void }) {
-  return (
-    <View style={c.bienvenue}>
-      <View style={{ flex: 1 }} />
-      <View style={c.bienvenueLogo}>
-        <Text style={c.bienvenueLogoNum}>4</Text>
-      </View>
-      <Text style={c.bienvenueTitre}>Bienvenue dans F4</Text>
-      <Text style={c.bienvenueTexte}>
-        Nous allons redessiner ensemble le futur de vos finances. Trois étapes : ce que vous
-        dépensez, ce que vous gagnez, et ce que cela implique.
-      </Text>
-      <View style={{ flex: 1 }} />
-      <View style={{ alignSelf: 'stretch' }}>
-        <Bouton label="Commencer" onPress={onCommencer} />
-      </View>
-      <TouchableOpacity onPress={onPasser} style={{ alignSelf: 'center', paddingTop: 14 }}>
-        <Text style={c.bienvenueNote}>Passer et accéder directement à l'application</Text>
-      </TouchableOpacity>
-      <Text style={c.bienvenueNote}>Environ 3 minutes · vos données restent sur cet appareil</Text>
-    </View>
-  );
+function EtapeBienvenue({onCommencer,onPasser,onOperation}:{onCommencer:()=>void;onPasser:()=>void;onOperation:()=>void}){
+ return <ScrollView contentContainerStyle={{flexGrow:1,padding:24,gap:24,justifyContent:'center',backgroundColor:Colors.canvas}}>
+  <View style={{gap:8}}><Text style={{fontSize:28,fontWeight:'600',color:Colors.accent}}>F4</Text><Text style={{fontSize:14,lineHeight:21,color:Colors.inkSoft}}>Dessinons le futur de vos finances.</Text></View>
+  <View style={{gap:16,paddingVertical:24}}><Text style={{fontSize:38,lineHeight:44,fontWeight:'600',letterSpacing:-1,color:Colors.ink}}>Comprendre aujourd’hui. Préparer demain.</Text><Text style={{fontSize:17,lineHeight:25,color:Colors.inkSoft}}>Un cap clair pour vos dépenses, vos projets et vos décisions.</Text></View>
+  <View style={{gap:12}}><Bouton label="Faire le point sur mes finances" onPress={onCommencer}/><TouchableOpacity accessibilityRole="button" onPress={onOperation} style={{minHeight:52,padding:14,borderRadius:16,backgroundColor:Colors.card,justifyContent:'center'}}><Text style={{fontSize:16,color:Colors.ink,textAlign:'center'}}>Enregistrer une opération</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={onPasser} style={{minHeight:48,justifyContent:'center'}}><Text style={{fontSize:15,color:Colors.inkSoft,textAlign:'center'}}>Découvrir le Focus</Text></TouchableOpacity></View>
+  <Text style={{fontSize:13,lineHeight:20,color:Colors.inkMuted}}>Vos données sont conservées sur cet appareil.</Text>
+ </ScrollView>;
 }
 
 // ────────────────────────────────────────────────────────────
@@ -1676,7 +1662,7 @@ const RETOUR: Partial<Record<Etape, Etape>> = {
   route: 'rapport',
 };
 
-export default function ParcoursScreen({ onTermine,departMini='consultation' }: { onTermine: () => void; departMini?:'consultation'|'isf'|'ajustement' }) {
+export default function ParcoursScreen({ onTermine,departMini='consultation' }: { onTermine: (intention?:'operation') => void; departMini?:'consultation'|'isf'|'ajustement' }) {
   const store = useAppStore();
   const grand = estGrandEcran(useBreakpoint());
   const mini=store.contexteMini;
@@ -1714,9 +1700,9 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
     setEtape(mini?'isf':'train');
   };
 
-  const terminer = () => {
+  const terminer = (intention?:'operation') => {
     store.setOnboardingDone(true);
-    onTermine();
+    onTermine(intention);
   };
 
   const sortieAjustement = (charges: Charge[], modifications: Modification[]) => {
@@ -1784,7 +1770,7 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
   const content = () => {
     switch (etape) {
       case 'bienvenue':
-        return <EtapeBienvenue onCommencer={() => setEtape('intro')} onPasser={terminer} />;
+        return <EtapeBienvenue onCommencer={() => setEtape('intro')} onPasser={()=>terminer()} onOperation={()=>terminer('operation')} />;
       case 'intro':
         return <EtapeIntro onSuite={() => setEtape('consultation')} />;
       case 'consultation':

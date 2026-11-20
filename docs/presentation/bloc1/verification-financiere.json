@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-20T05:49:45.473Z",
+  "steps": [
+    {
+      "name": "typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "compilation-recettes",
+      "exitCode": 0
+    },
+    {
+      "name": "recette",
+      "exitCode": 0
+    },
+    {
+      "name": "recette-programmes",
+      "exitCode": 0
+    },
+    {
+      "name": "recette-contextes",
+      "exitCode": 0
+    },
+    {
+      "name": "recette-resultats",
+      "exitCode": 0
+    },
+    {
+      "name": "recette-focus",
+      "exitCode": 0
+    },
+    {
+      "name": "recette-exploration",
+      "exitCode": 0
+    },
+    {
+      "name": "recette-ecarts",
+      "exitCode": 0
+    },
+    {
+      "name": "recette-non-regression",
+      "exitCode": 0
+    }
+  ]
+}

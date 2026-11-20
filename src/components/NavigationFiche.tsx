@@ -1,0 +1,12 @@
+import React,{useState} from 'react';
+import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
+import {Colors} from '../constants/theme';
+export function LienFiche({label,detail,onPress,accessibilityLabel}:{label:string;detail?:string;onPress:()=>void;accessibilityLabel?:string}){
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} onPress={onPress} style={s.lien}><View style={{flex:1}}><Text style={s.texte}>{label}</Text>{detail?<Text style={s.detail}>{detail}</Text>:null}</View><Text style={s.chevron}>›</Text></TouchableOpacity>;
+}
+export type FiltrePeriode='jour'|'semaine'|'mois'|'periode';
+export function FiltreFiche({valeur,onChange,prefixe='Filtrer par'}:{valeur:FiltrePeriode;onChange:(v:FiltrePeriode)=>void;prefixe?:string}){
+ const [ouvert,setOuvert]=useState(false),nom={jour:'Jour',semaine:'Semaine',mois:'Mois',periode:'Période'};
+ return <View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Choisir la vue des mouvements" accessibilityState={{expanded:ouvert}} onPress={()=>setOuvert(!ouvert)} style={s.filtre}><Text style={s.detail}>Vue : {nom[valeur]} ⌄</Text></TouchableOpacity>{ouvert?<View style={s.choix}>{(['jour','semaine','mois','periode'] as const).map(v=><TouchableOpacity key={v} accessibilityRole="button" accessibilityLabel={prefixe+' '+v} accessibilityState={{selected:v===valeur}} onPress={()=>{onChange(v);setOuvert(false);}} style={[s.option,v===valeur&&s.actif]}><Text style={s.texte}>{nom[v]}</Text></TouchableOpacity>)}</View>:null}</View>;
+}
+const s=StyleSheet.create({lien:{minHeight:54,paddingVertical:14,borderBottomWidth:0,flexDirection:'row',alignItems:'center',gap:12},texte:{fontSize:16,lineHeight:23,color:Colors.ink,fontWeight:'500'},detail:{fontSize:14,lineHeight:21,color:Colors.inkSoft},chevron:{fontSize:22,color:Colors.inkSoft},filtre:{minHeight:44,justifyContent:'center',alignSelf:'flex-start'},choix:{flexDirection:'row',flexWrap:'wrap',gap:8},option:{minHeight:48,paddingHorizontal:12,justifyContent:'center',borderRadius:16},actif:{backgroundColor:Colors.accentSoft}});

@@ -4,58 +4,58 @@
     {
       "name": "UX-01 Focus compact, menu fixé au bas et fiche ISF progressive",
       "pass": true,
-      "ms": 38361
+      "ms": 3743
     },
     {
       "name": "UX-02 Total → dépassement → paiement → correction par delta et retour conservé",
       "pass": true,
-      "ms": 12669
+      "ms": 3628
     },
     {
       "name": "UX-03 Prévision future, passé conservé puis requalification explicite sans crédit",
       "pass": true,
-      "ms": 88515
+      "ms": 6757
     },
     {
       "name": "UX-04 Saisie simple sans diagnostic imposé et entrée reçue directe",
       "pass": true,
-      "ms": 9032
+      "ms": 4826
     },
     {
       "name": "UX-05 Deux sources homonymes : choix explicite de l’échéance",
       "pass": true,
-      "ms": 16762
+      "ms": 3137
     },
     {
       "name": "UX-06 Exclusion simulée puis confirmée, calendrier et rapport conservés",
       "pass": true,
-      "ms": 18875
+      "ms": 5642
     },
     {
       "name": "UX-07 Largeurs mobiles, texte 200 % et menu sans vide inférieur",
       "pass": true,
-      "ms": 150147
+      "ms": 12628
     },
     {
       "name": "UX-09 Faits récents distincts de la fenêtre statistique et hypothèses reliées aux constats",
       "pass": true,
-      "ms": 15058
+      "ms": 4248
     },
     {
       "name": "UX-10 Déclaration explicite d’historique sans faux scénario ni mouvement de solde",
       "pass": true,
-      "ms": 16401
+      "ms": 4097
     },
     {
       "name": "UX-08 Retour au desktop sans changement de sa structure",
       "pass": true,
-      "ms": 9942
+      "ms": 3304
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-94a4ea53ddefae46d465c42a208b1537.js"
+    "/_expo/static/js/web/index-8df3f733174b02b8d545457bcba5ce80.js"
   ],
   "complete": true
 }

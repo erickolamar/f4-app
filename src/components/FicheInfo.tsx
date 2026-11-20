@@ -5,8 +5,8 @@ import Modal from '../jyo/FinancialModal';
  * Un appui sur une valeur ouvre cette fiche : ce qu'elle mesure, son évolution,
  * et les actions possibles. Aucune valeur affichée ne doit rester muette.
  */
-import React,{useEffect,useRef} from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React,{useEffect,useRef,useState} from 'react';
+import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
@@ -42,12 +42,15 @@ export default function FicheInfo({
 }) {
   const grand = estGrandEcran(useBreakpoint());
   const defilement=useRef<ScrollView>(null);
+  const mouvement=useRef(new Animated.Value(1)).current,[mouvementReduit,setMouvementReduit]=useState(false);
+  useEffect(()=>{let actif=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(actif)setMouvementReduit(v);});const abonnement=AccessibilityInfo.addEventListener('reduceMotionChanged',setMouvementReduit);return()=>{actif=false;abonnement.remove();};},[]);
+  useEffect(()=>{mouvement.stopAnimation();if(!visible||mouvementReduit){mouvement.setValue(1);return;}mouvement.setValue(0);const transition=Animated.timing(mouvement,{toValue:1,duration:180,easing:Easing.out(Easing.cubic),useNativeDriver:true});transition.start();return()=>transition.stop();},[visible,cleContenu,mouvementReduit]);
   useEffect(()=>{if(visible&&cleContenu!==undefined){const id=requestAnimationFrame(()=>defilement.current?.scrollTo({y:positionDefilement,animated:false}));return()=>cancelAnimationFrame(id);}},[visible,cleContenu]);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.fond} onPress={onClose} />
       <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
-      <View style={[s.feuille, grand && s.feuilleCentre]}>
+      <View testID="f4-reading-sheet" style={[s.feuille, grand && s.feuilleCentre]}>
         <View style={s.poignee} />
         <View testID={fixerEntete||cleContenu!==undefined?'f4-progressif-header':undefined} style={s.entete}>{onRetour?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Revenir au niveau précédent" onPress={onRetour} style={{minWidth:48,minHeight:48,justifyContent:'center'}}><Text style={{fontSize:24,color:Colors.accent}}>‹</Text></TouchableOpacity>:null}
           <Text style={s.titre}>{titre}</Text>
@@ -56,13 +59,13 @@ export default function FicheInfo({
           </TouchableOpacity>
         </View>
 
-        <ScrollView ref={defilement} scrollEventThrottle={100} onScroll={e=>onDefilement?.(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>{contenuAvant}
-          <View testID="f4-key-row" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+        <Animated.ScrollView style={{opacity:mouvement,transform:[{translateY:mouvement.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} ref={defilement} scrollEventThrottle={100} onScroll={e=>onDefilement?.(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>{contenuAvant}
+          {valeur||unite?<View testID="f4-key-row" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Text testID="f4-key-value" style={s.valeur}>{valeur}</Text>
             <Text style={s.unite}>{unite}</Text>
-          </View>
+          </View>:null}
 
-          <Text testID="f4-body-copy" style={s.explication}>{explication}</Text>
+          {explication?<Text testID="f4-body-copy" style={s.explication}>{explication}</Text>:null}
 
           {courbe && courbe.length > 1 ? (
             <View style={s.carte}>
@@ -99,7 +102,7 @@ export default function FicheInfo({
               ))}
             </View>
           ) : null}
-        </ScrollView>
+        </Animated.ScrollView>
       </View>
       </View>
     </Modal>
@@ -164,9 +167,9 @@ const s = StyleSheet.create({
     backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
-    padding: Spacing.lg,
-    paddingBottom: 28,
-    gap: 8,
+    padding: 24,
+    paddingBottom: 24,
+    gap: 16,
     ...Shadow.card,
   },
   poignee: {
@@ -178,30 +181,29 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   entete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  titre: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink, flex: 1 },
+  titre: { fontSize: Typography.base, fontWeight: Weight.strong, color: Colors.ink, flex: 1 },
   fermer: {
-    width: 30,
-    height: 30,
+    width: 48,
+    height: 48,
     borderRadius: 15,
-    backgroundColor: Colors.gray100,
+    backgroundColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
   fermerTexte: { fontSize: 14, fontWeight: Weight.heavy, color: Colors.inkSoft },
-  valeur: { fontSize: 30, fontWeight: '600', color: Colors.ink, letterSpacing: -1 },
+  valeur: { fontSize: 42, lineHeight:50, fontWeight: '600', color: Colors.ink, letterSpacing: -1.5 },
   unite: { fontSize: Typography.sm, color: Colors.inkMuted, fontWeight: Weight.strong },
   explication: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 19 },
 
   carte: {
-    backgroundColor: Colors.canvas,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.hairline,
-    padding: Spacing.md,
-    gap: 6,
+    backgroundColor: 'transparent',
+    borderRadius: 0,
+    borderWidth: 0,
+    padding: 0,
+    gap: 0,
   },
   carteTitre: { fontSize: 12, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  ligne: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+  ligne: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, gap:12, borderBottomWidth:1, borderBottomColor:Colors.hairline },
   ligneLabel: { fontSize: Typography.sm, color: Colors.inkSoft },
   ligneValeur: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.ink },
 
