@@ -1,0 +1,37 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "AI1-01 Plan → fiche → essai spécifique → rapport → application unique",
+      "pass": true,
+      "ms": 7122
+    },
+    {
+      "name": "AI1-02 Paiement partiel : reste distinct des économies, provenance et correction accessibles",
+      "pass": true,
+      "ms": 4819
+    },
+    {
+      "name": "AI1-03 Historique comparable proposé seulement sur faits réglés ; filtre local sans effet sur ISF",
+      "pass": true,
+      "ms": 3468
+    },
+    {
+      "name": "AI1-04 Mini indépendante : fiche et essais isolés du F4 personnel",
+      "pass": true,
+      "ms": 7208
+    },
+    {
+      "name": "AI1-05 Fiche mobile 320/375/414/480 et lecture agrandie",
+      "pass": true,
+      "ms": 12764
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+  ],
+  "complete": true
+}

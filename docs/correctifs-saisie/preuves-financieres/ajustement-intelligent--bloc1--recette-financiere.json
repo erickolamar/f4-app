@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-20T17:14:46.049Z",
+  "checks": [
+    {
+      "id": "FD-01 Planification sans paiement ni historique fabriqué",
+      "pass": true
+    },
+    {
+      "id": "FD-02 Partiel 8000 sur 10000 : 2000 dus, aucune économie",
+      "pass": true
+    },
+    {
+      "id": "FD-03 Solde définitif : vraie économie et occurrence comparable",
+      "pass": true
+    },
+    {
+      "id": "FD-04 Dépassement et débit unique",
+      "pass": true
+    },
+    {
+      "id": "FD-05 Avance : montant affecté distinct du déboursé, sans faux dépassement",
+      "pass": true
+    },
+    {
+      "id": "FD-06 Filtre local : horizon et données inchangés",
+      "pass": true
+    },
+    {
+      "id": "FD-07 Exception et exclusion : paiement passé et référence conservés",
+      "pass": true
+    },
+    {
+      "id": "FD-08 Correction conserve les preuves et débite seulement la différence",
+      "pass": true
+    },
+    {
+      "id": "FD-09 Prévoir une ancienne dépense ne requalifie pas automatiquement le passé",
+      "pass": true
+    },
+    {
+      "id": "FD-10 Mini liée : fonds isolés, fiche et paiement sans second débit personnel",
+      "pass": true
+    }
+  ],
+  "failed": 0,
+  "total": 10
+}

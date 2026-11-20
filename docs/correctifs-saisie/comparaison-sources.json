@@ -1,0 +1,12 @@
+{
+  "beforeBundle": "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js",
+  "finalBundle": "/_expo/static/js/web/index-387641d86e5975b13d94dc92a3530ec6.js",
+  "differences": [
+    {
+      "file": "src/components/PrevuPeriode.tsx",
+      "sha256": "66bb21c7fb958b50b9b1d4df937ecd8ff7e4de5ad2643891cb02f6b9edf9b20b"
+    }
+  ],
+  "reviewedChange": "Espacement entre cartes mobiles : 4 px → 8 px ; aucune autre source différente.",
+  "verification": "Régression ciblée des six parcours de listes sur le bundle final ; autres parcours sur le bundle immédiatement précédent."
+}

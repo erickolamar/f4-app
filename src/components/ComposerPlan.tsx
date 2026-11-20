@@ -1,3 +1,5 @@
+import {dateValide} from '../programmes/finance';
+import DateProgramme from '../programmes/DateProgramme';
 import usePaiementIntelligent from './usePaiementIntelligent';
 import useValidationFinanciere from './useValidationFinanciere';
 import {enumererEcheances} from '../domain/echeances';
@@ -7,7 +9,7 @@ import {enumererEcheances} from '../domain/echeances';
  * (elle est enregistrée comme un paiement normal, donc synchronisée partout).
  */
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { analyserSaisie } from './ComposerRapide';
@@ -21,6 +23,7 @@ const isoAujourdhui = () => {
 };
 
 export default function ComposerPlan() {
+  const mobile=useWindowDimensions().width<=480;
   const store = useAppStore();
   const {payer,confirmation:confirmationFinanciere}=usePaiementIntelligent();
   const [origineImprevue,setOrigineImprevue]=useState(false);
@@ -31,7 +34,9 @@ export default function ComposerPlan() {
   const [dateOuverte, setDateOuverte] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
+  const datePossible=dateValide(dateISO)&&(mode==='a_gerer'?dateISO>=isoAujourdhui():dateISO<=isoAujourdhui());
   const ajouter = () => {
+    if(!datePossible){setDateOuverte(true);return;}
     const analyse = analyserSaisie(texte);
     if (!analyse) return;
 
@@ -56,9 +61,9 @@ export default function ComposerPlan() {
 
   if (!deplie) {
     return (
-      <><TouchableOpacity accessibilityRole="button" testID="f4-add-expense-toggle" style={s.replie} onPress={() => setDeplie(true)} activeOpacity={0.85}>
-        <Text style={s.repliePlus}>＋</Text>
-        <Text style={s.replieTexte}>Ajouter une dépense</Text>
+      <><TouchableOpacity accessibilityRole="button" testID="f4-add-expense-toggle" style={[s.replie,mobile&&s.replieMobile]} onPress={() => setDeplie(true)} activeOpacity={0.85}>
+        <Text style={[s.repliePlus,mobile&&{color:Colors.canvas,fontSize:26}]}>＋</Text>
+        <Text style={[s.replieTexte,mobile&&{color:Colors.canvas,fontSize:16}]}>Ajouter une dépense</Text>
       </TouchableOpacity>{confirmationFinanciere}</>
     );
   }
@@ -68,13 +73,13 @@ export default function ComposerPlan() {
       {confirmationFinanciere}
       <View style={s.modes}>
         <TouchableOpacity
-          onPress={() => setMode('a_gerer')}
+          onPress={() => {setMode('a_gerer');if(dateISO<isoAujourdhui())setDateISO(isoAujourdhui());}}
           style={[s.mode, mode === 'a_gerer' && s.modeActif]}
         >
           <Text style={[s.modeTexte, mode === 'a_gerer' && s.modeTexteActif]}>À gérer</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          onPress={() => setMode('deja_gere')}
+          onPress={() => {setMode('deja_gere');if(dateISO>isoAujourdhui())setDateISO(isoAujourdhui());}}
           style={[s.mode, mode === 'deja_gere' && s.modeActif]}
         >
           <Text style={[s.modeTexte, mode === 'deja_gere' && s.modeTexteActif]}>Déjà géré</Text>
@@ -94,47 +99,10 @@ export default function ComposerPlan() {
         </TouchableOpacity>
 
         {mode==='a_gerer'&&<TouchableOpacity accessibilityRole="button" accessibilityState={{selected:origineImprevue}} onPress={()=>setOrigineImprevue(!origineImprevue)} style={s.mode}><Text style={s.modeTexte}>{origineImprevue?'✓ Origine imprévue':'Origine imprévue ?'}</Text></TouchableOpacity>}
-        {dateOuverte ? (
-          <View style={s.dateOptions}>
-            <TouchableOpacity
-              onPress={() => {
-                setDateISO(isoAujourdhui());
-                setDateOuverte(false);
-              }}
-              style={s.dateOption}
-            >
-              <Text style={s.dateOptionTexte}>Aujourd'hui</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                const demain = new Date();
-                demain.setDate(demain.getDate() + 1);
-                setDateISO(
-                  `${demain.getFullYear()}-${String(demain.getMonth() + 1).padStart(2, '0')}-${String(demain.getDate()).padStart(2, '0')}`,
-                );
-                setDateOuverte(false);
-              }}
-              style={s.dateOption}
-            >
-              <Text style={s.dateOptionTexte}>Demain</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => {
-                const semaine = new Date();
-                semaine.setDate(semaine.getDate() + 7);
-                setDateISO(
-                  `${semaine.getFullYear()}-${String(semaine.getMonth() + 1).padStart(2, '0')}-${String(semaine.getDate()).padStart(2, '0')}`,
-                );
-                setDateOuverte(false);
-              }}
-              style={s.dateOption}
-            >
-              <Text style={s.dateOptionTexte}>Dans 7 jours</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
+        {dateOuverte?<View style={{width:'100%'}}><DateProgramme label="Date de la dépense du plan" value={dateISO} onChange={setDateISO} raccourcis={mode==='a_gerer'?'prevision':'reel'}/></View>:null}
       </View>
 
+      {!dateValide(dateISO)?<Text accessibilityRole="alert" style={{fontSize:14,lineHeight:20,color:Colors.negative}}>Choisissez une date pour cette dépense.</Text>:null}
       <View style={s.ligne}>
         <TextInput          value={texte}
           onChangeText={setTexte}
@@ -145,7 +113,7 @@ export default function ComposerPlan() {
           returnKeyType="done"
           blurOnSubmit={false}
         />
-        <TouchableOpacity accessibilityRole="button" onPress={ajouter} style={s.bouton} accessibilityLabel="Ajouter">
+        <TouchableOpacity accessibilityRole="button" onPress={ajouter} disabled={!datePossible} style={[s.bouton,!datePossible&&{opacity:.4}]} accessibilityLabel="Ajouter">
           <Text style={s.boutonTexte}>↵</Text>
         </TouchableOpacity>
       </View>
@@ -191,7 +159,8 @@ const s = StyleSheet.create({
   },
   repliePlus: { fontSize: 18, fontWeight: '600', color: Colors.accent },
   replieTexte: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.accent },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  replieMobile:{backgroundColor:Colors.accent,borderRadius:14,marginHorizontal:16,marginVertical:8,borderTopWidth:0,minHeight:52},
+  dateRow: { flexWrap:'wrap',flexDirection: 'row', alignItems: 'center', gap: 6 },
   dateChip: {
     flexDirection: 'row',
     alignItems: 'baseline',

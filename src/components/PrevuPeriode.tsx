@@ -1,3 +1,5 @@
+import {expenseList,ExpenseSurface} from '../shared/ExpenseList';
+import DateProgramme from '../programmes/DateProgramme';
 import EspaceExplication from './EspaceExplication';
 import type {CibleAjustement} from '../domain/exploration';
 import FichePaiement from './FichePaiement';
@@ -15,7 +17,7 @@ import Modal from '../jyo/FinancialModal';
  * (payer ou ajuster) au clic.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { depensesPrevues, bornesPeriode, type PeriodeVue, type PrevuItem } from '../domain/periode';
@@ -51,6 +53,7 @@ export default function PrevuPeriode({
   const {proposer,confirmation}=useValidationFinanciere();
   const navProgrammes=useProgrammesNavigation();
   const grand = estGrandEcran(useBreakpoint());
+  const largeur=useWindowDimensions().width,cartes=compact&&largeur<=480;
   const [vueInterne, setVueInterne] = useState<PeriodeVue>('jour');
   const vue = vueControlee ?? vueInterne;
   const setVue = (valeur: PeriodeVue) => {
@@ -186,7 +189,7 @@ export default function PrevuPeriode({
   };
 
   return (
-    <View nativeID={compact?"f4-plan-region":undefined} style={[s.zone, compact && s.zoneCompact]}>
+    <View nativeID={compact?"f4-plan-region":undefined} style={[s.zone, compact && s.zoneCompact,cartes&&{flexGrow:0}]}>
       {confirmation}
       <View style={compact ? s.filtresCompacts : s.bloc}>
       {!compact && <View style={s.entete}>
@@ -196,7 +199,7 @@ export default function PrevuPeriode({
         </Text>
       </View>}
 
-      <View nativeID="f4-period-filters" style={s.pastilles}>
+      <View nativeID="f4-period-filters" style={[s.pastilles,cartes&&{gap:2,justifyContent:'space-between'}]}>
         {VUES.map((option) => (
           <TouchableOpacity
             key={option.cle}
@@ -206,42 +209,30 @@ export default function PrevuPeriode({
               setLiberte(false);
               setTout(false);
             }}
-            style={[s.pastille, !liberte && vue === option.cle && s.pastilleActive]}
+            style={[s.pastille,cartes&&s.filtreFin,!liberte&&vue===option.cle&&(cartes?s.filtreFinActif:s.pastilleActive)]}
           >
-            <Text style={[s.pastilleTexte, !liberte && vue === option.cle && s.pastilleTexteActif]}>
+            <Text style={[s.pastilleTexte,cartes&&s.filtreFinTexte,!liberte&&vue===option.cle&&(cartes?{color:Colors.accent}:s.pastilleTexteActif)]}>
               {option.label}
             </Text>
           </TouchableOpacity>
         ))}
         <TouchableOpacity accessibilityRole="button"
           onPress={() => setLiberte(!liberte)}
-          style={[s.pastille, liberte && s.pastilleActive]}
+          style={[s.pastille,cartes&&s.filtreFin,liberte&&(cartes?s.filtreFinActif:s.pastilleActive)]}
         >
-          <Text style={[s.pastilleTexte, liberte && s.pastilleTexteActif]}>Période</Text>
+          <Text style={[s.pastilleTexte,cartes&&s.filtreFinTexte,liberte&&(cartes?{color:Colors.accent}:s.pastilleTexteActif)]}>Période</Text>
         </TouchableOpacity>
       </View>
 
       {liberte ? (
         <View style={s.liberte}>
-          <TextInput
-            value={du}
-            onChangeText={setDu}
-            placeholder="du 2026-03-01"
-            placeholderTextColor={Colors.inkMuted}
-            style={s.champDate}
-          />
-          <TextInput
-            value={au}
-            onChangeText={setAu}
-            placeholder="au 2026-03-31"
-            placeholderTextColor={Colors.inkMuted}
-            style={s.champDate}
-          />
+          <View style={{flex:1,minWidth:130}}><DateProgramme label="Début de la période du plan" value={du} onChange={setDu}/></View>
+          <View style={{flex:1,minWidth:130}}><DateProgramme label="Fin de la période du plan" value={au} onChange={setAu} minISO={du}/></View>{du&&au&&au<du?<Text accessibilityRole="alert" style={{color:Colors.negative}}>La fin doit suivre le début.</Text>:null}
         </View>
       ) : null}
       </View>
 
-      <View nativeID={compact ? 'f4-plan-list' : undefined} style={[s.liste, compact && s.listeCompact]}>
+      <View nativeID={compact ? 'f4-plan-list' : undefined} style={[s.liste,compact&&s.listeCompact,cartes&&{borderWidth:0,borderRadius:0,overflow:'visible',paddingBottom:0,flexGrow:0}]}>
       {affiches.length === 0 ? (
         <View style={[s.videBloc, compact && s.videCompact]}>
           {!compact && <View style={s.videCercle}>
@@ -251,18 +242,23 @@ export default function PrevuPeriode({
           <Text style={s.videSous}>Ajoutez une dépense avec la saisie ci-dessous.</Text>
         </View>
       ) : (
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: cartes ? 8 : 4 }}>
           {affiches.map((groupe) => {
             const filigrane = parametrage(groupe.chargeId);
+            const uniforme=groupe.items.every(i=>Math.abs(i.montant-groupe.items[0].montant)<.005);
+            const cfg=store.charges.find(c=>c.id===groupe.chargeId);
+            const rythmes:Record<string,string>={'Tous les jours':'par jour','Mensuel':'par mois','Annuel':'par an','Hebdomadaire':'par semaine'};
+            const unite=cfg&&rythmes[cfg.periode],baseIdentique=cfg&&groupe.items.every(i=>Math.abs(i.montant-cfg.montant)<.005);
+            const filigraneCarte=cfg?.periode==='Ponctuel'?null:cfg?.echelonne?'Paiement échelonné':cfg?(uniforme&&baseIdentique&&unite?formatMontant(cfg.montant)+' '+unite:!uniforme?'Selon le planning':cfg.periode):null;
+            const sousTitre=cartes?filigraneCarte:filigrane;
             return (
               <TouchableOpacity
                 key={groupe.chargeId ?? groupe.libelle}
-                style={[s.ligne, compact && s.ligneCompact]}
+                testID={cartes?"f4-expense-card":undefined}
+                style={[s.ligne,compact&&s.ligneCompact,cartes&&expenseList.card]}
                 activeOpacity={0.8}                onPress={() => {
                   if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
                   setPlusActions(false);setDatesVisibles(false);
-                  const source=groupe.source||(groupe.chargeId?{type:'charge' as const,id:groupe.chargeId}:undefined);
-                  if(source){setFichePoste({cible:{type:source.type,id:source.id},groupe:{...groupe}});return;}
                   setGroupeActif({
                     libelle: groupe.libelle,
                     total: groupe.total,
@@ -272,26 +268,27 @@ export default function PrevuPeriode({
                   });}
                 }
               >
+                {cartes?<ExpenseSurface/>:null}
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={s.libelleRow}>
-                    <Text testID="f4-plan-body" style={s.libelle} numberOfLines={1}>
+                  <View style={[s.libelleRow,cartes&&{flexWrap:'wrap'}]}>
+                    <Text testID="f4-plan-body" style={[s.libelle,cartes&&expenseList.title]} numberOfLines={cartes?2:1}>
                       {groupe.libelle}
                     </Text>
                     {groupe.occurrences > 1 ? (
-                      <View style={s.badge}>
-                        <Text style={s.badgeTexte}>×{groupe.occurrences}</Text>
+                      <View style={[s.badge,cartes&&expenseList.badge]}>
+                        <Text style={[s.badgeTexte,cartes&&expenseList.badgeText]}>{uniforme?'×'+groupe.occurrences:groupe.occurrences+' dates'}</Text>
                       </View>
                     ) : null}
                   </View>
-                  {filigrane ? (
-                    <Text testID="f4-plan-body" style={s.filigrane} numberOfLines={2}>
-                      {filigrane}
+                  {sousTitre ? (
+                    <Text testID={cartes?"f4-plan-secondary":"f4-plan-body"} style={[s.filigrane,cartes&&expenseList.meta]} numberOfLines={cartes?1:2}>
+                      {sousTitre}
                     </Text>
                   ) : null}
                 </View>
 
-                <View style={s.montantColonne}>
-                  <Text testID="f4-plan-body" style={s.montant}>{formatMontant(groupe.total)}</Text>
+                <View style={[s.montantColonne,cartes&&{maxWidth:'54%',flexShrink:1}]}>
+                  <Text testID={cartes?"f4-plan-amount":"f4-plan-body"} style={[s.montant,cartes&&expenseList.amount]}>{formatMontant(groupe.total)}</Text>
                   <Text style={s.dateApercu}>{formaterDate(groupe.dateISO)}</Text>
                 </View>
                 <Text style={s.chevron}>›</Text>
@@ -427,6 +424,7 @@ export default function PrevuPeriode({
             {!store.contexteMini&&groupeActif?.source?<TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>{const g=groupeActif;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}><Text style={s.lienDiscretTexte}>Choisir un montant ou reporter</Text></TouchableOpacity>:null}
             <TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>setPlusActions(!plusActions)}><Text style={s.lienDiscretTexte}>Plus d’actions sur cette dépense</Text></TouchableOpacity>
             {plusActions?<>
+            {groupeActif?.source||groupeActif?.chargeId?<TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setFichePoste({cible:{type:source.type,id:source.id},groupe:g});setGroupeActif(null);}}><Text style={s.lienDiscretTexte}>Comprendre cette dépense</Text></TouchableOpacity>:null}
             {!store.contexteMini&&groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
 
             <TouchableOpacity
@@ -623,6 +621,9 @@ const s = StyleSheet.create({
   titre: { fontSize: 12, letterSpacing: 1.6, fontWeight: Weight.heavy, color: Colors.inkMuted },
   total: { fontSize: 22, fontWeight: '600', letterSpacing: -0.8 },
 
+  filtreFin:{borderWidth:0,borderRadius:0,paddingHorizontal:5,paddingVertical:10,minHeight:48,borderBottomWidth:2,borderBottomColor:'transparent',justifyContent:'center'},
+  filtreFinActif:{borderBottomColor:Colors.accent},
+  filtreFinTexte:{fontSize:14,fontWeight:'500'},
   pastilles: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   pastille: {
     paddingHorizontal: 10,

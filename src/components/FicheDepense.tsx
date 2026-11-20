@@ -38,7 +38,7 @@ export default function FicheDepense({cible,visible,onClose,onAjuster,onEcheance
    <Text style={u.texte}>Déboursé aux dates de paiement de cette période : {formatMontant(f.decaisse)}.</Text>
    {f.comparables?<Text style={u.meta}>{f.comparables} occurrence(s) réglée(s) et documentée(s) avant aujourd’hui · moyenne {formatMontant(f.moyenne!)} · maximum {formatMontant(f.maximum!)}.{f.incomplets?' '+f.incomplets+' occurrence(s) incomplète(s) exclue(s) de cette référence.':''}</Text>:null}
    {!f.complet?<Text style={u.meta}>Des paiements anciens n’ont pas de référence vérifiable ; aucune comparaison historique certaine n’est inventée.</Text>:null}
-   <Champ label="Début de comparaison" value={du} onChange={setDu}/><Champ label="Fin de comparaison" value={au} onChange={setAu}/><Action label="Comparer ces dates" onPress={()=>{setFiltre('periode');choisir('resume');}}/>
+   <Champ label="Début de comparaison" value={du} onChange={setDu} date/><Champ label="Fin de comparaison" value={au} onChange={setAu} date/><Action label="Comparer ces dates" onPress={()=>{setFiltre('periode');choisir('resume');}}/>
   </>:null}
   {f&&vue==='dates'?f.echeances.slice(page*5,page*5+5).map(e=><LienFiche key={e.cle} label={formaterDate(e.dateISO)} detail={formatMontant(e.reste)+' dus · '+formatMontant(e.paye)+' réglés'} onPress={()=>onEcheance(e.source)}/>):null}
   {f&&vue==='paiements'?f.paiements.slice(page*5,page*5+5).map(v=><LienFiche key={v.id} label={formaterDate(v.date)+' · '+v.libelle} detail={formatMontant(v.montantReel)} onPress={()=>onPaiement(v.id)}/>):null}

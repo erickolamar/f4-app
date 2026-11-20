@@ -13,6 +13,16 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
  exige(c.id,'Référence de l’opération manquante.');
  const registre={...initial,commandes:[...initial.commandes,c.id],decisions:initial.decisions.map(x=>({...x})),encaissements:initial.encaissements.map(x=>({...x}))};
  const now=c.now||new Date().toISOString(),today=jourISO(new Date(now));
+ if(c.type==='corriger_encaissement'){
+  const avant=initial.encaissements.find(e=>e.id===c.encaissementId&&!e.annulePar&&!e.annulationDe);
+  exige(avant&&initial.commandes.includes(avant.id),'Réception active et preuve de crédit requises.');
+  exige(c.motif.trim(),'Précisez le motif de correction.');
+  const annulation=appliquerCommandeFinanciere(root,{id:c.id+'-annulation',now,type:'annuler_encaissement',encaissementId:avant.id,motif:c.motif});
+  const intermediaire={...root,...annulation};
+  const entreeId=c.horsPlan?undefined:c.entreeId||avant.entreeId;
+  const nouveau=appliquerCommandeFinanciere(intermediaire,{id:c.id+'-reception',now,type:'encaisser',libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,entreeId,occurrenceISO:entreeId?c.occurrenceISO||avant.occurrenceISO:undefined,soldeOccurrence:c.soldeOccurrence??avant.soldeOccurrence});
+  return {...nouveau,suiviFinancier:{...nouveau.suiviFinancier!,commandes:[...nouveau.suiviFinancier!.commandes,c.id],encaissements:nouveau.suiviFinancier!.encaissements.map(e=>e.id===c.id+'-reception'?{...e,correctionDe:avant.id}:e)},journal:[...nouveau.journal!,{id:c.id,dateHeure:now,typeObjet:'validation',libelle:'Modification de la réception · '+c.libelle,ancienneValeur:avant,nouvelleValeur:{...c,receptionId:c.id+'-reception'},commentaire:'Correction atomique par contre-écriture ; variation nette seulement.'}]};
+ }
  if(c.type==='corriger_paiement'){
   const avant=root.validations.find(v=>v.id===c.validationId);
   exige(avant&&!avant.annulePar&&!avant.annulationDe&&!avant.programmeId,'Paiement actif introuvable.');
@@ -39,7 +49,13 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   else besoins=besoins.map(x=>x.id!==s.id?x:{...x,montantInitial:x.montantInitial??x.montant,montant:Math.max(0,arrondi(x.montant-montant)),realise:x.montant-montant<=0});
  };
  const verifierSource=(s:ReferenceEcheance)=>{exige(dateValide(s.dateISO)&&objet(s),'Échéance introuvable ou date invalide.');exige(!programmePourSource(root.programmes,s.type,s.id,s.dateISO),'Cette ligne finance une Mini-F4. Ouvrez son détail pour affecter les fonds.');if(s.type==='charge'){const charge=configurationChargePourDate({...root,charges},s.id,s.dateISO)!;exige(charge.echelonne?charge.echeances?.some(e=>e.date.slice(0,10)===s.dateISO):chargeEstApplicableLeJour(charge,dateLocale(s.dateISO)),'Cette charge n’a pas d’échéance à cette date.');}else if(s.type==='engagement'){const e=engagements.find(x=>x.id===s.id)!;exige(e.echelonne?e.echeances?.some(x=>x.date.slice(0,10)===s.dateISO):e.datePrevueRemb?.slice(0,10)===s.dateISO,'Date de l’engagement incorrecte.');}else exige(besoins.find(x=>x.id===s.id)?.datePrevue?.slice(0,10)===s.dateISO,'Date du besoin incorrecte.');const montant=montantInitialSource(root,s),etat=etatEcheance(root,s,objet(s)!.libelle,montant,today);exige(montant>0&&etat.reste>0,'Cette échéance est déjà réglée, soldée ou annulée.');const o=objet(s)!;const residuel='echelonne' in o&&o.echelonne?(o.echeances||[]).filter(e=>e.date.slice(0,10)===s.dateISO&&!e.payee).reduce((n,e)=>n+e.montant,0):s.type==='charge'?getMontantChargePourDate(o as Charge,dateLocale(s.dateISO)):o.montant;if(residuel>etat.reste)credit(s,arrondi(residuel-etat.reste));return etat;};
- if(c.type==='prevoir_depense'){
+ if(c.type==='planifier'){
+  exige(c.libelle.trim()&&montantValide(c.montant)&&dateValide(c.dateISO)&&c.dateISO>=today,'Montant, libellé et date de prévision valides requis.');
+  exige(!charges.some(x=>x.id===c.id)&&!entrees.some(x=>x.id===c.id),'Une prévision utilise déjà cette référence.');
+  if(c.nature==='entree'){exige(typeof c.certain==='boolean','Précisez la certitude de cette entrée attendue.');entrees=[...entrees,{id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),periode:'Ponctuel',dateSpecifique:c.dateISO,certain:c.certain}];}
+  else charges=[...charges,{id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),type:'Fixe',periode:'Ponctuel',dateSpecifique:c.dateISO,dateEffet:today}];
+ }else if(c.type==='prevoir_depense'){
+
   const v=c.validationId?validations.find(v=>v.id===c.validationId&&!v.annulePar&&!v.annulationDe&&!v.programmeId):undefined;
   const i=c.imprevuId?imprevus.find(i=>i.id===c.imprevuId):undefined;
   exige(v||i,'Dépense d’origine introuvable.');
@@ -98,7 +114,7 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   registre.decisions=registre.decisions.map(d=>cleEcheance(d.source)===cleEcheance(c.source)&&d.type==='reportee'?{...d,annulePar:c.id}:d);
   credit(c.source,etat.reste);if(c.type==='reporter_echeance')charges=[...charges,{id:'report-'+c.id,libelle:objet(c.source)!.libelle+' (report)',montant:etat.reste,type:'Fixe',periode:'Ponctuel',dateSpecifique:c.nouvelleDateISO,dateEffet:today,reportDe:c.source}];registre.decisions.push({id:c.id,source:c.source,type:c.type==='annuler_echeance'?'annulee':'reportee',dateHeure:now,montantAvant:etat.reste,montantPaye:0,economieConfirmee:c.type==='annuler_echeance'?etat.reste:0,nouvelleDateISO:c.type==='reporter_echeance'?c.nouvelleDateISO:undefined,motif:c.motif});
  }
- const libelle=c.type==='payer'||c.type==='encaisser'?c.libelle:c.type==='observer'?'Période historique confirmée':'Correction / décision financière';
+ const libelle=c.type==='payer'||c.type==='encaisser'||c.type==='planifier'?c.libelle:c.type==='observer'?'Période historique confirmée':'Correction / décision financière';
  const journal=[...root.journal,{id:c.id,dateHeure:now,typeObjet:'validation' as const,libelle,ancienneValeur:{solde:root.soldeActuel},nouvelleValeur:c,differenceEstimee:arrondi(solde-root.soldeActuel)}];
  return {suiviFinancier:registre,soldeActuel:solde,charges,engagements,besoins,entrees,validations,reglements,imprevus,journal};
 }

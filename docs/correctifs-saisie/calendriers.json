@@ -1,0 +1,110 @@
+[
+  {
+    "file": "src/components/AjustementSpecifique.tsx",
+    "label": "{outil==='fractionner'?'Date de la seconde fraction':'Date envisagée'}"
+  },
+  {
+    "file": "src/components/AjustementSpecifique.tsx",
+    "label": "\"Début de la mesure\""
+  },
+  {
+    "file": "src/components/AjustementSpecifique.tsx",
+    "label": "\"Fin de la mesure\""
+  },
+  {
+    "file": "src/components/BilanEcheances.tsx",
+    "label": "\"Nouvelle date (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/EntreesPlan.tsx",
+    "label": "\"Début des entrées\""
+  },
+  {
+    "file": "src/components/EntreesReelles.tsx",
+    "label": "\"Date réelle de réception (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/EntreesReelles.tsx",
+    "label": "\"Date de l’entrée attendue (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/ExplorationEcarts.tsx",
+    "label": "\"Début observé (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/ExplorationEcarts.tsx",
+    "label": "\"Fin observée (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/FicheDepense.tsx",
+    "label": "\"Début de comparaison\""
+  },
+  {
+    "file": "src/components/FicheDepense.tsx",
+    "label": "\"Fin de comparaison\""
+  },
+  {
+    "file": "src/components/FichePaiement.tsx",
+    "label": "\"Date du paiement (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/FichePaiement.tsx",
+    "label": "\"Première date (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/PlanAjustementFenetre.tsx",
+    "label": "\"Date simulée (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/PlanAjustementFenetre.tsx",
+    "label": "\"Début de la règle (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/PlanAjustementFenetre.tsx",
+    "label": "\"Fin de la règle (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/PlanAjustementFenetre.tsx",
+    "label": "\"Date de l’échéance à fractionner (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/RapportPeriode.tsx",
+    "label": "\"Début du rapport\""
+  },
+  {
+    "file": "src/screens/PilotageScreen.tsx",
+    "label": "\"Début observé (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/screens/PilotageScreen.tsx",
+    "label": "\"Fin observée (AAAA-MM-JJ)\""
+  },
+  {
+    "file": "src/components/EntreesPlan.tsx",
+    "label": "Fin des entrées"
+  },
+  {
+    "file": "src/components/RapportPeriode.tsx",
+    "label": "Fin du rapport"
+  },
+  {
+    "file": "src/components/PlanAjustementFenetre.tsx",
+    "label": "Dates des fractions"
+  },
+  {
+    "file": "src/components/PrevuPeriode.tsx",
+    "label": "Début/fin période libre"
+  },
+  {
+    "file": "src/screens/ParcoursScreen.tsx",
+    "label": "Besoin, début/fin projection"
+  },
+  {
+    "file": "src/components/SyntheseResultats.tsx",
+    "label": "Fin de projection"
+  },
+  {
+    "file": "src/components/ComposerPlan.tsx",
+    "label": "Date de la dépense du plan (ajout déplié)"
+  }
+]

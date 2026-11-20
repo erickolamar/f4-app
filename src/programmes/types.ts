@@ -58,7 +58,7 @@ export type CommandeProgramme = { id: string; programmeId: string; now?: string 
  | { type: 'supprimer_mouvement'; mouvementId: string }
  | { type: 'operation'; operation: Omit<OperationProgramme, 'id' | 'programmeId' | 'createdAt'> }
  | { type: 'annuler_operation'; operationId: string; motif: string }
- | { type: 'corriger_operation'; operationId:string; montant:number; dateISO:string; libelle:string; motif:string }
+ | { type: 'corriger_operation'; ligneId?:string;occurrenceISO?:string;horsPlan?:boolean;operationId:string; montant:number; dateISO:string; libelle:string; motif:string }
  | { type: 'requalifier_historique'; operationIds:string[]; ligneId:string; plafond:number; motif:string }
  | { type: 'observer'; debutISO:string; finISO:string }
  | { type: 'rapport'; debutISO: string; finISO: string }

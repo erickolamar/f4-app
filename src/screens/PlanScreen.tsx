@@ -34,7 +34,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
     >
       {/* ergo mobile: le bandeau peut défiler à texte agrandi sans pousser le menu hors écran. */}
       {mobile&&<PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)}/>}
-      <EntreesPlan vue={vue} periodeLibre={periodeLibre}/>
+      {!mobile&&<EntreesPlan vue={vue} periodeLibre={periodeLibre}/>}
       <PrevuPeriode
         compact
         vue={vue}
@@ -42,6 +42,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
         onPeriodeChange={setPeriodeLibre}
         rapportRequest={rapportRequest}
       />
+      {mobile&&<EntreesPlan vue={vue} periodeLibre={periodeLibre}/>}
     </ScrollView>
       <Modal visible={menuOuvert} transparent animationType="slide" onRequestClose={() => setMenuOuvert(false)}>
         <Pressable style={s.fond} onPress={() => setMenuOuvert(false)} />

@@ -1,3 +1,4 @@
+import DateProgramme from '../programmes/DateProgramme';
 import EspaceExplication from './EspaceExplication';
 import BilanEcheances from './BilanEcheances';
 import React,{useState} from 'react';
@@ -18,7 +19,7 @@ export function ChoixHorizon(){
  return <View nativeID="f4-horizon" style={s.horizon}>
   {([1,3,6] as const).map(m=><TouchableOpacity key={m} accessibilityRole="button" accessibilityState={{selected:!personnalise&&(store.horizonResultats?.mois||1)===m}} onPress={()=>{setPersonnalise(false);store.setHorizonResultats({mode:'mobile',mois:m});}} style={s.choix}><Text style={s.texte}>{m} mois</Text></TouchableOpacity>)}
   <TouchableOpacity accessibilityRole="button" onPress={()=>setPersonnalise(v=>!v)} style={s.choix}><Text style={s.texte}>Période</Text></TouchableOpacity>
-  {personnalise&&<View style={{width:'100%',gap:8}}><Text style={s.meta}>Fin de projection (AAAA-MM-JJ)</Text><TextInput accessibilityLabel="Fin de projection" placeholder="AAAA-MM-JJ" value={date} onChangeText={v=>{setDate(v);if(dateValide(v)&&v>=jourISO())store.setHorizonResultats({mode:'fixe',mois:store.horizonResultats?.mois||1,finISO:v});}} style={s.champ}/>{date&&(!dateValide(date)||date<jourISO())?<Text style={s.meta}>Choisissez une date à venir.</Text>:null}</View>}
+  {personnalise&&<View style={{width:'100%',gap:8}}><DateProgramme label="Fin de projection" minISO={jourISO()} value={date} onChange={v=>{setDate(v);if(dateValide(v)&&v>=jourISO())store.setHorizonResultats({mode:'fixe',mois:store.horizonResultats?.mois||1,finISO:v});}} />{date&&(!dateValide(date)||date<jourISO())?<Text style={s.meta}>Choisissez une date à venir.</Text>:null}</View>}
  </View>;
 }
 /** Lecture progressive des mêmes résultats dans Focus, Suivi et le diagnostic. */

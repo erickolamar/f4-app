@@ -1,3 +1,4 @@
+import FicheEncaissement from './FicheEncaissement';
 import React,{useState} from 'react';
 import {View,Text,ScrollView} from 'react-native';
 import Modal from '../jyo/FinancialModal';
@@ -10,18 +11,21 @@ import {formatMontant} from '../utils/finance';
 import useValidationFinanciere from './useValidationFinanciere';
 const uid=()=> 'recette-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 
-export default function EntreesReelles({initialOuvert=false,onClose,initialEntreeId,initialOccurrenceISO,historiqueSeul=false,initialEncaissementId}:{initialOuvert?:boolean;onClose?:()=>void;initialEntreeId?:string;initialOccurrenceISO?:string;historiqueSeul?:boolean;initialEncaissementId?:string}={}){
+export default function EntreesReelles({initialOuvert=false,onClose,initialEntreeId,initialOccurrenceISO,historiqueSeul=false,initialEncaissementId,editionInitiale=false}:{initialOuvert?:boolean;onClose?:()=>void;initialEntreeId?:string;initialOccurrenceISO?:string;historiqueSeul?:boolean;initialEncaissementId?:string;editionInitiale?:boolean}={}){
+ const [receptionOuverte,setReceptionOuverte]=useState<string>();
  const store=useAppStore();const [ouvert,setOuvert]=useState(initialOuvert),[entreeId,setEntreeId]=useState(initialEntreeId||''),[libelle,setLibelle]=useState(store.entrees.find(e=>e.id===initialEntreeId)?.libelle||''),[montant,setMontant]=useState(''),[date,setDate]=useState(jourISO()),[occurrence,setOccurrence]=useState(initialOccurrenceISO||jourISO()),[soldee,setSoldee]=useState(false),[motif,setMotif]=useState('');
  const [historique,setHistorique]=useState(historiqueSeul),[affectation,setAffectation]=useState(false),[details,setDetails]=useState(false);
  const fermer=()=>{setOuvert(false);onClose?.();};
- const {proposer,confirmation}=useValidationFinanciere();
+ const {proposer,confirmation,enAttente,erreur}=useValidationFinanciere(false);
  if(store.contexteMini)return null;
+ const dernier=(id:string)=>{let courant=id;const vus=new Set<string>();while(!vus.has(courant)){vus.add(courant);const suite=store.suiviFinancier.encaissements.find(e=>e.correctionDe===courant&&!e.annulationDe);if(!suite)break;courant=suite.id;}return courant;};
+ if(historiqueSeul&&initialEncaissementId)return <FicheEncaissement id={dernier(initialEncaissementId)} editionInitiale={editionInitiale} onClose={fermer}/>;
  const entree=store.entrees.find(e=>e.id===entreeId);
  const receptions=entree?.receptions?.filter(r=>r.occurrenceISO===occurrence)||[],recu=receptions.reduce((n,r)=>n+r.montant,0),terminee=receptions.some(r=>r.soldee);
  const resteAttendu=entree?Math.max(0,entree.montant-recu):0;
  const choisir=(id:string)=>{const e=store.entrees.find(e=>e.id===id);setEntreeId(id);setLibelle(e?.libelle||'');setMontant('');setSoldee(false);if(e){const today=jourISO();const ref=e.periode==='Ponctuel'?e.dateSpecifique?.slice(0,10):today.slice(0,8)+String(e.jourDuMois||1).padStart(2,'0');setOccurrence(ref||today);}};
  return <>{!initialOuvert?<Action secondaire label="Enregistrer une entrée reçue" onPress={()=>setOuvert(true)}/>:null}
-  <Modal visible={ouvert} transparent animationType="slide" onRequestClose={fermer}><ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><Text style={u.section}>{historiqueSeul?'Provenance de la réception':'Entrée réellement reçue'}</Text>
+  <Modal visible={ouvert&&!receptionOuverte&&!enAttente} transparent animationType="slide" onRequestClose={fermer}><ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled">{erreur?<Message erreur texte={erreur}/>:null}<Text style={u.section}>{historiqueSeul?'Provenance de la réception':'Entrée réellement reçue'}</Text>
    {!historiqueSeul?<>
    <Champ label="Montant reçu (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    <Champ label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/>
@@ -29,11 +33,11 @@ export default function EntreesReelles({initialOuvert=false,onClose,initialEntre
    {affectation?<><Choix label="Entrée inattendue" actif={!entreeId} onPress={()=>{choisir('');setAffectation(false);}}/>{store.entrees.filter(e=>!e.dejaRecue&&e.periode!=='N/A').map(e=><Choix key={e.id} label={e.libelle+' · '+formatMontant(e.montant)} actif={entreeId===e.id} onPress={()=>{choisir(e.id);setAffectation(false);}}/>)}</>:null}
    {entree?<><Text style={u.meta}>{terminee?'Versement terminé':'Avant cette réception : '+formatMontant(resteAttendu)+' encore attendus.'}</Text><Choix label="Le versement est terminé : aucun complément attendu" actif={soldee} onPress={()=>setSoldee(!soldee)}/></>:null}
    <LienFiche label="Date et détails de réception" detail={date===jourISO()?"Aujourd’hui":date} onPress={()=>setDetails(!details)}/>
-   {details?<><Champ label="Date réelle de réception (AAAA-MM-JJ)" value={date} onChange={setDate}/>{entree?<Champ label="Date de l’entrée attendue (AAAA-MM-JJ)" value={occurrence} onChange={setOccurrence}/>:null}<Text style={u.meta}>Seul le montant reçu augmente votre solde. Le reste attendu conserve sa date.</Text></>:null}
+   {details?<><Champ label="Date réelle de réception (AAAA-MM-JJ)" value={date} onChange={setDate} date modeDate="reel"/>{entree?<Champ label="Date de l’entrée attendue (AAAA-MM-JJ)" value={occurrence} onChange={setOccurrence} date/>:null}<Text style={u.meta}>Seul le montant reçu augmente votre solde. Le reste attendu conserve sa date.</Text></>:null}
    <Action label="Confirmer la réception" onPress={()=>proposer([{id:uid(),type:'encaisser',libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:date,entreeId:entreeId||undefined,occurrenceISO:entree?occurrence:undefined,soldeOccurrence:soldee}],()=>{setMontant('');fermer();})}/>
    </>:null}
-   {!historiqueSeul?<Action secondaire label={historique?'Masquer les réceptions et corrections':'Voir les réceptions et corrections'} onPress={()=>setHistorique(!historique)}/>:null}{historique?<><Text style={u.section}>Réceptions et corrections</Text><Champ label="Motif d’une correction" value={motif} onChange={setMotif}/>
-   {(store.suiviFinancier?.encaissements||[]).filter(e=>!initialEncaissementId||e.id===initialEncaissementId||e.annulationDe===initialEncaissementId).slice().reverse().map(e=><View key={e.id} style={u.carte}><Text style={u.texte}>{e.libelle} · {formatMontant(e.montant)} · {e.dateISO}</Text><Text style={u.meta}>{e.annulationDe?'Contre-écriture':e.annulePar?'Corrigée':e.imprevuOrigine?'Entrée inattendue':e.soldeOccurrence?'Versement terminé':'Versement reçu'}</Text>{!e.annulePar&&!e.annulationDe&&<Action secondaire label="Annuler cette réception erronée" onPress={()=>proposer([{id:uid(),type:'annuler_encaissement',encaissementId:e.id,motif}])}/>}</View>)}
+   {!historiqueSeul?<Action secondaire label={historique?'Masquer les réceptions et corrections':'Voir les réceptions et corrections'} onPress={()=>setHistorique(!historique)}/>:null}{historique?<><Text style={u.section}>Réceptions et corrections</Text>
+   {(store.suiviFinancier?.encaissements||[]).filter(e=>!initialEncaissementId||e.id===initialEncaissementId||e.annulationDe===initialEncaissementId).slice().reverse().map(e=><View key={e.id} style={u.carte}><Text style={u.texte}>{e.libelle} · {formatMontant(e.montant)} · {e.dateISO}</Text><Text style={u.meta}>{e.annulationDe?'Contre-écriture':e.annulePar?'Corrigée':e.imprevuOrigine?'Entrée inattendue':e.soldeOccurrence?'Versement terminé':'Versement reçu'}</Text>{!e.annulePar&&!e.annulationDe&&<Action secondaire label="Consulter cette entrée" onPress={()=>setReceptionOuverte(e.id)}/>}</View>)}
    </>:null}<Action secondaire label="Fermer les entrées reçues" onPress={fermer}/>
-  </ScrollView></Modal>{confirmation}</>;
+  </ScrollView></Modal>{receptionOuverte?<FicheEncaissement id={receptionOuverte} onClose={()=>setReceptionOuverte(undefined)}/>:null}{confirmation}</>;
 }

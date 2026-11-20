@@ -32,13 +32,13 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
  const [choisirSource,setChoisirSource]=useState(false),[source,setSource]=useState<ReferenceEcheance>(),[horsPlan,setHorsPlan]=useState(false),[avance,setAvance]=useState(!!v?.affectations&&v.affectations.length>1);
  const demain=()=>{const d=dateLocale(jourISO());d.setDate(d.getDate()+1);return jourISO(d);};
  const [debut,setDebut]=useState(demain),[frequence,setFrequence]=useState('Ponctuel'),[nouvelleCharge,setNouvelleCharge]=useState<string>(),[selection,setSelection]=useState<string[]>([]);
- const {proposer,confirmation}=useValidationFinanciere();
+ const {proposer,confirmation,proposerProgramme,enAttente}=useValidationFinanciere();
  const tenter=(fn:()=>void)=>{try{fn();setErreur('');}catch(e){setErreur((e as Error).message);}};
  const precedent=v?.correctionDe?(mini?root.programmes.operations.find(o=>o.id===v.correctionDe)?.montant:root.validations.find(x=>x.id===v.correctionDe)?.montantReel):undefined;
  const corrigeable=!!v&&(!!operation||!!store.suiviFinancier.commandes.includes(v.id));
  const enregistrer=()=>tenter(()=>{
   if(!v)return;
-  if(mini){root.executerProgramme({id:uid(),programmeId:mini.id,type:'corriger_operation',operationId:id,montant:nombre(montant),dateISO:date,libelle,motif});onClose();}
+  if(mini){proposerProgramme({id:uid(),programmeId:mini.id,type:'corriger_operation',operationId:id,montant:nombre(montant),dateISO:date,libelle,motif},onClose);}
   else proposer([{id:uid(),type:'corriger_paiement',validationId:id,montant:nombre(montant),dateISO:date,libelle,motif,source,horsPlan,avancerSurplus:avance}],onClose);
  });
  const prevoir=()=>tenter(()=>{
@@ -55,13 +55,15 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
  const affectations=v?.affectations||origine?.reference?.affectations||[];
  const esSource=echeance?(store.echeancesMini||enumererEcheances(store,echeance.dateISO,echeance.dateISO)).filter(e=>e.source.type===echeance.type&&e.source.id===echeance.id&&e.source.dateISO===echeance.dateISO):[];
  const info=mode==='repartition'?'':mode==='edition'?'Seule la différence avec le paiement précédent modifie le solde.':mode==='prevoir'?'Cette prévision commence dans le futur. Les dépenses passées restent imprévues par défaut.':mode==='requalifier'?'Prévision créée. Le passé est conservé ; vous pouvez requalifier seulement les paiements choisis, sans changer le solde.':validation?'Paiement enregistré. Consultez son origine ou choisissez une action.':'Dépense historique déclarée. Son enregistrement ne modifie pas le solde.';
- return <><FicheInfo cleContenu={id+'|'+mode} visible={visible&&!echeance&&!posteOuvert} onClose={onClose} onRetour={mode!=='lecture'&&mode!=='requalifier'?()=>setMode('lecture'):undefined} fixerEntete titre={mode==='repartition'?'Échéances réglées':mode==='edition'?'Modifier le paiement':mode==='prevoir'?'Prévoir cette dépense':mode==='requalifier'?'Prévision enregistrée':v?.libelle||'Paiement source'} valeur={v?formatMontant(v.montantReel):'Source à consulter'} unite="" explication={info}
+ return <><FicheInfo cleContenu={id+'|'+mode} visible={visible&&!echeance&&!posteOuvert&&!enAttente} onClose={onClose} onRetour={mode!=='lecture'&&mode!=='requalifier'?()=>setMode('lecture'):undefined} fixerEntete titre={mode==='repartition'?'Échéances réglées':mode==='edition'?'Modifier le paiement':mode==='prevoir'?'Prévoir cette dépense':mode==='requalifier'?'Prévision enregistrée':v?.libelle||'Paiement source'} valeur={v?formatMontant(v.montantReel):'Source à consulter'} unite="" explication={info}
   details={mode==='lecture'&&v?[{label:validation?'Payé le':'Date déclarée',valeur:formaterDate(v.date)},{label:'Qualification',valeur:origine?.statut==='depassement'?'Dépassement '+formatMontant(origine.depassement):origine?.statut==='hors_plan'?'Hors plan':origine?.statut==='a_qualifier'?'Référence historique à qualifier':'Prévu'}]:undefined}
   contenuApres={<View style={{gap:12}}>{erreur?<Message erreur texte={erreur}/>:null}{!v?<Text style={u.texte}>Ce paiement a été corrigé. Revenez à la composition pour consulter sa nouvelle version.</Text>:<>
    {mode==='repartition'?<>{affectations.slice(limiteRepartition-5,limiteRepartition).map(a=><Action secondaire key={a.source.id+'|'+a.source.dateISO} label={formaterDate(a.source.dateISO)+' · '+formatMontant(a.montant)+' réglés'} onPress={()=>setEcheance(a.source)}/>)}<>{limiteRepartition>5?<Action secondaire label="Échéances précédentes" onPress={()=>setLimiteRepartition(n=>n-5)}/>:null}</>{affectations.length>limiteRepartition?<Action secondaire label="Voir les échéances suivantes" onPress={()=>setLimiteRepartition(n=>n+5)}/>:null}</>:mode==='lecture'?<>
+    {corrigeable?<Action label="Modifier le paiement" onPress={()=>setMode('edition')}/>:<Text style={u.meta}>Cette ancienne écriture n’a pas de preuve de débit suffisante pour une correction automatique du solde.</Text>}
+    <Action secondaire label={plus?"Réduire les actions":"Plus d’actions sur ce paiement"} onPress={()=>setPlus(!plus)}/>{plus?<>
     {origine?.source?<Action secondaire label="Comprendre cette dépense" onPress={()=>{const c={type:origine.source!.type,id:origine.source!.id};onPoste?onPoste(c):setPosteOuvert(c);}}/>:null}
     {affectations.length?<Action secondaire label="Voir les échéances réglées" onPress={()=>{setLimiteRepartition(5);setMode('repartition');}}/>:null}
-    <Action secondaire label={plus?"Réduire les actions":"Plus d’actions sur ce paiement"} onPress={()=>setPlus(!plus)}/>{plus?<>
+
     <Action secondaire label="Voir la provenance et les corrections" onPress={()=>setPreuves(!preuves)}/>{preuves?<View style={{gap:8}}><Text style={u.texte}>Qualification initiale : {v.qualificationInitiale?.origine==='hors_plan'?'Hors plan':v.qualificationInitiale?.origine==='prevu'?'Prévu':'Référence initiale à qualifier'}</Text>{v.qualificationCourante?<Text style={u.texte}>Qualification actuelle décidée le {new Date(v.qualificationCourante.dateDecision).toLocaleString('fr-FR')}</Text>:null}{v.correctionDe?<Text style={u.texte}>Paiement précédent : {precedent===undefined?'Montant non disponible':formatMontant(precedent)} · la version précédente est conservée.</Text>:null}<Text style={u.meta}>Les références et décisions enregistrées constituent la trace disponible. Cette fiche n’ajoute aucun justificatif absent du projet.</Text></View>:null}
 
     {origine?.statut==='hors_plan'?<Action secondaire label="Prévoir à l’avenir" onPress={()=>setMode('prevoir')}/>:null}
@@ -69,15 +71,14 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
     {corrigeable?<><Action secondaire label="Annuler ce paiement erroné" onPress={()=>setAnnuler(!annuler)}/>{annuler?<><Champ label="Motif de l’annulation du paiement" value={motif} onChange={setMotif}/><Action secondaire label="Confirmer l’annulation du paiement" onPress={()=>tenter(()=>{if(mini){root.executerProgramme({id:uid(),programmeId:mini.id,type:'annuler_operation',operationId:id,motif});onClose();}else proposer([{id:uid(),type:'annuler_paiement',validationId:id,motif}],onClose);})}/></>:null}</>:null}
     {origine?.source&&onAjuster?<Action secondaire label="Ajuster les prochaines dépenses de ce poste" onPress={()=>onAjuster({type:origine.source!.type,id:origine.source!.id})}/>:null}
     </>:null}
-    {corrigeable?<Action label="Modifier le paiement" onPress={()=>setMode('edition')}/>:<Text style={u.meta}>Cette ancienne écriture n’a pas de preuve de débit suffisante pour une correction automatique du solde.</Text>}
    </>:mode==='edition'?<>
     <Champ label="Montant corrigé (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
-    <Champ label="Date du paiement (AAAA-MM-JJ)" value={date} onChange={setDate}/><Champ label="Motif de la dépense" value={libelle} onChange={setLibelle}/><Champ label="Raison de la correction" value={motif} onChange={setMotif}/>
+    <Champ label="Date du paiement (AAAA-MM-JJ)" value={date} onChange={setDate} date modeDate="reel"/><Champ label="Motif de la dépense" value={libelle} onChange={setLibelle}/><Champ label="Raison de la correction" value={motif} onChange={setMotif}/>
     <Text style={u.texte}>Variation du solde : {montant.trim()&&Number.isFinite(nombre(montant))?formatMontant(v.montantReel-nombre(montant)):'Montant à compléter'}</Text>
     {!mini?<><Action secondaire label="Choisir l’affectation" onPress={()=>setChoisirSource(!choisirSource)}/>{choisirSource?<><Choix label="Hors plan : aucune prévision" actif={horsPlan} onPress={()=>{setHorsPlan(true);setSource(undefined);}}/>{sources.map(e=><Choix key={e.cle} label={e.libelle+' · '+e.source.type+' · '+formaterDate(e.dateInitialeISO)+' · reste '+formatMontant(e.reste)} actif={source?.id===e.source.id&&source.type===e.source.type} onPress={()=>{setSource(e.source);setHorsPlan(false);}}/>)}</>:null}{(source?.type||v.typeSource)==='charge'?<Choix label="Affecter le surplus aux prochaines échéances de cette charge" actif={avance} onPress={()=>setAvance(!avance)}/>:null}</>:null}
     <Action label="Enregistrer la correction" onPress={enregistrer}/>
    </>:mode==='prevoir'?<>
-    <Champ label="Libellé de la prévision" value={libelle} onChange={setLibelle}/><Champ label="Montant prévu (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/><Champ label="Première date (AAAA-MM-JJ)" value={debut} onChange={setDebut}/>
+    <Champ label="Libellé de la prévision" value={libelle} onChange={setLibelle}/><Champ label="Montant prévu (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/><Champ label="Première date (AAAA-MM-JJ)" value={debut} onChange={setDebut} date/>
     <View style={u.wrap}>{['Ponctuel','Tous les jours','Mensuel'].map(f=><Choix key={f} label={f} actif={frequence===f} onPress={()=>setFrequence(f)}/>)}</View><Action label="Créer la prévision future" onPress={prevoir}/>
    </>:<>
     <Action label="Conserver le passé comme imprévu et terminer" onPress={onClose}/>

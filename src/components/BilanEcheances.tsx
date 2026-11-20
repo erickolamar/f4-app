@@ -30,17 +30,16 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
  return <><FicheInfo visible={visible&&!paiement&&!posteOuvert} onClose={fermer} onRetour={e?()=>{if(intention!=='lecture')setIntention('lecture');else setSelection(undefined);}:undefined} cleContenu={(selection||'composition')+'|'+intention} titre={e?e.libelle:'Composition du plan'} valeur={e?formatMontant(e.reste):''} unite="" explication={e?'Reste à payer':''} contenuAvant={<Text style={u.meta}>{e?formaterDate(e.dateISO)+' · '+e.statut:periodeLabel||'Échéances de la période'}</Text>} contenuApres={<View style={{gap:12}}>
  {e?<>
   {intention==='lecture'?<>
-   <LienFiche label="Comprendre cette dépense" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>
 
-   {e.reste>0&&!store.contexteMini?<><Action label="Enregistrer un paiement" onPress={()=>choisir('payer')}/><LienFiche label="Décaler cette échéance" onPress={()=>choisir('reporter')}/></>:null}
+   {e.reste>0&&!store.contexteMini?<><Action label="Enregistrer un paiement" onPress={()=>choisir('payer')}/></>:null}
    {store.contexteMini&&e.reste>0?<Action label="Ouvrir l’opération du projet" onPress={()=>{fermer();store.ouvrirOperationMini?.(e.source.id,e.source.dateISO);}}/>:null}
    {paiements.length?<LienFiche label="Voir les paiements enregistrés" detail={paiements.length+' écriture(s)'} onPress={()=>choisir('historique')}/>:null}
-   <LienFiche label="Plus d’actions sur cette échéance" onPress={()=>setPlus(!plus)}/>{plus&&e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
+   <LienFiche label="Plus d’actions sur cette échéance" onPress={()=>setPlus(!plus)}/>{plus?<><LienFiche label="Comprendre cette dépense" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>{!store.contexteMini&&e.reste>0?<LienFiche label="Décaler cette échéance" onPress={()=>choisir('reporter')}/>:null}</>:null}{plus&&e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
   </>:intention==='payer'?<>
    <Champ label="Montant payé maintenant (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    <Action label="Enregistrer le paiement" onPress={()=>payer({id:uid(),type:'payer',source:e.source,libelle:e.libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:jourISO()},apres)}/>
   </>:intention==='reporter'?<>
-   <Champ label="Nouvelle date (AAAA-MM-JJ)" value={date} onChange={setDate}/><Champ label="Motif du report ou de l’annulation" value={motif} onChange={setMotif}/>
+   <Champ label="Nouvelle date (AAAA-MM-JJ)" value={date} onChange={setDate} date/><Champ label="Motif du report ou de l’annulation" value={motif} onChange={setMotif}/>
    <Action label="Reporter cette échéance" onPress={()=>proposer([{id:uid(),type:'reporter_echeance',source:e.source,nouvelleDateISO:date,motif}],apres)}/>
   </>:intention==='annuler'?<>
    <Text style={u.texte}>Confirmez que cette somme n’est réellement plus due. Un report ne constitue pas une économie.</Text><Champ label="Motif du report ou de l’annulation" value={motif} onChange={setMotif}/>

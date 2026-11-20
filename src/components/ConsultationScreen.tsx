@@ -1,3 +1,5 @@
+import {useWindowDimensions} from 'react-native';
+import {expenseList,ExpenseSurface} from '../shared/ExpenseList';
 import EspaceExplication from './EspaceExplication';
 import type {CibleAjustement} from '../domain/exploration';
 import RestesEngagements,{restesPaiements} from './RestesEngagements';
@@ -1413,11 +1415,12 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgr
   cible?:CibleAjustement;
 }) {
   const [ouvert,setOuvert]=useState(false),[plus,setPlus]=useState(false),[poste,setPoste]=useState(false);
-  return <View style={{paddingVertical:8,borderBottomWidth:1,borderColor:Colors.hairline}}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);if(cible)setPoste(true);else setOuvert(true);}} style={{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}><View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1}]}>{formatMontant(amount)} ›</Text></TouchableOpacity>
+  const carteDepense=useWindowDimensions().width<=480&&!!cible&&['charge','besoin','engagement'].includes(cible.type);
+  return <View style={{paddingVertical:carteDepense?4:8,borderBottomWidth:carteDepense?0:1,borderColor:Colors.hairline}}>
+   <TouchableOpacity accessibilityRole="button" testID={carteDepense?'f4-expense-card':undefined} accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);setOuvert(true);}} style={[{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8},carteDepense&&expenseList.card]}>{carteDepense?<ExpenseSurface/>:null}<View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1},carteDepense&&expenseList.amount]}>{formatMontant(amount)} ›</Text></TouchableOpacity>
    {programmeLie&&onProgramme?<LienFiche label="Détails de la Mini-F4" onPress={onProgramme}/>:null}
    {poste&&cible?<EspaceExplication mode="poste" cible={cible} onClose={()=>setPoste(false)} onPlanification={()=>{setPoste(false);onEdit();}} onOptionsPoste={()=>{setPoste(false);setPlus(true);setOuvert(true);}}/>:null}
-   <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}><Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/><LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
+   <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}><Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/><LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{cible?<LienFiche label="Comprendre et ajuster ce poste" onPress={()=>{setOuvert(false);setPoste(true);}}/>:null}{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
   </View>;
 }
 

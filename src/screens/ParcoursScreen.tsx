@@ -1,3 +1,4 @@
+import DateProgramme from '../programmes/DateProgramme';
 import FeuilleDeRoute from '../components/FeuilleDeRoute';
 import DiagnosticSynthese from '../components/DiagnosticSynthese';
 import EspaceExplication from '../components/EspaceExplication';
@@ -347,14 +348,7 @@ function BesoinPlanifierForm({
     <ScrollView contentContainerStyle={c.contenu}>
       <Entete surtitre="BESOIN" titre={besoin.libelle} sousTitre={`Montant : ${formatMontant(besoin.montant)}`} />
       <Carte>
-        <Text style={c.champLabel}>Date planifiée (AAAA-MM-JJ)</Text>
-        <TextInput
-          value={dateTexte}
-          onChangeText={setDateTexte}
-          style={c.champ}
-          placeholder="2027-01-15"
-          placeholderTextColor={Colors.gray400}
-        />
+        <DateProgramme label="Date planifiée du besoin" value={dateTexte} onChange={setDateTexte}/>
         <TouchableOpacity
           onPress={() => setRealise(!realise)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}
@@ -622,22 +616,8 @@ export function EtapePeriode({
           </Carte>
         ) : (
           <Carte>
-            {!compact?<><Text style={c.champLabel}>Début du suivi (AAAA-MM-JJ)</Text>
-            <TextInput
-              accessibilityLabel="Début de la période" value={debutTexte}
-              onChangeText={setDebutTexte}
-              style={c.champ}
-              placeholder="2026-11-14"
-              placeholderTextColor={Colors.gray400}
-            />
-            </>:null}<Text style={c.champLabel}>Fin de projection (AAAA-MM-JJ)</Text>
-            <TextInput
-              accessibilityLabel="Fin de projection" value={finTexte}
-              onChangeText={setFinTexte}
-              style={c.champ}
-              placeholder="2027-02-14"
-              placeholderTextColor={Colors.gray400}
-            />
+            {!compact?<><DateProgramme label="Début de la période" value={debutTexte} onChange={setDebutTexte}/>
+            </>:null}<DateProgramme label="Fin de projection" value={finTexte} onChange={setFinTexte} minISO={compact?jourISO():debutTexte}/>
           </Carte>
         )}
       </ScrollView>

@@ -1,0 +1,87 @@
+{
+  "verifiedAt": "2026-11-20T18:16:54.694Z",
+  "bundle": "/_expo/static/js/web/index-387641d86e5975b13d94dc92a3530ec6.js",
+  "sourceFilesVerified": 126,
+  "financialScenarios": 273,
+  "referenceComparisons": 300,
+  "browserScenarios": 95,
+  "browserReports": [
+    {
+      "file": "docs/correctifs-saisie/recette-navigateur.json",
+      "checks": 17,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-listes-depenses-web/recette-navigateur.json",
+      "checks": 6,
+      "bundles": [
+        "/_expo/static/js/web/index-387641d86e5975b13d94dc92a3530ec6.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-exploration-web/recette-navigateur.json",
+      "checks": 13,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-presentation-bloc1/recette-navigateur.json",
+      "checks": 8,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-presentation-bloc2/recette-navigateur.json",
+      "checks": 5,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-ajustement-intelligent-web/recette-navigateur.json",
+      "checks": 5,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-focus-web/recette-navigateur.json",
+      "checks": 15,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-presentation-bloc3/recette-navigateur.json",
+      "checks": 16,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    },
+    {
+      "file": "docs/correctifs-saisie/regression-recette-ecarts-web/recette-navigateur.json",
+      "checks": 10,
+      "bundles": [
+        "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js"
+      ]
+    }
+  ],
+  "finalSpacingRegression": {
+    "beforeBundle": "/_expo/static/js/web/index-8f07d0ab556ed3320c991f35b41bc39e.js",
+    "finalBundle": "/_expo/static/js/web/index-387641d86e5975b13d94dc92a3530ec6.js",
+    "differences": [
+      {
+        "file": "src/components/PrevuPeriode.tsx",
+        "sha256": "66bb21c7fb958b50b9b1d4df937ecd8ff7e4de5ad2643891cb02f6b9edf9b20b"
+      }
+    ],
+    "reviewedChange": "Espacement entre cartes mobiles : 4 px → 8 px ; aucune autre source différente.",
+    "verification": "Régression ciblée des six parcours de listes sur le bundle final ; autres parcours sur le bundle immédiatement précédent."
+  },
+  "failures": 0,
+  "physicalIPhoneSafariVoiceOver": "Non testé sur appareil physique ; dimensions, texte et géométrie simulés dans Edge."
+}

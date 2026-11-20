@@ -40,7 +40,7 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
   if(lie&&!h.vueReelle.contexteMini){nav.ouvrir(lie.id);return;}
   const m:ModificationPlan={id:'essai-'+Date.now().toString(36),cible:{...cible,dateISO:e.source.dateISO},libelle:cfg?.libelle||e.libelle,montant:n,motif:motif.trim()||labels[outil]};
   if(outil==='exclusion'||outil==='exception'||reguliere&&!cible.dateISO&&['montant','pourcentage','moyenne','maximum'].includes(outil)){
-   m.cible={...cible,dateISO:undefined};m.regle={type:outil==='exclusion'?'exclusion':'exception',debutISO:debut,finISO:fin,sansObligation:accord};
+   m.cible={...cible,dateISO:undefined};m.regle={conserverPlanning:true,type:outil==='exclusion'?'exclusion':'exception',debutISO:debut,finISO:fin,sansObligation:accord};
   }else if(outil==='decaler'){m.montant=e.reste;m.nouvelleDateISO=nouvelleDate;}
   else if(outil==='fractionner'){const a=nombre(montantFraction);m.montant=e.reste;m.fractions=[{dateISO:e.dateISO,montant:a},{dateISO:nouvelleDate,montant:e.reste-a}];}
   h.ajouter(m);setErreur('');setEtape('impact');
@@ -56,8 +56,8 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
   {calendrier?<><Text style={u.meta}>Échéance du {e?formaterDate(e.dateISO):'…'} · {formatMontant(e?.reste||0)}</Text>{futur.length>1?<LienFiche label="Choisir une autre échéance" onPress={()=>setDetails(!details)}/>:null}{details?futur.slice(0,5).map(x=><LienFiche key={x.cle} label={formaterDate(x.dateISO)} onPress={()=>{setDateCible(x.source.dateISO);setDetails(false);}}/>):null}</>:null}
   {outil==='pourcentage'?<Champ label="Réduction en pourcentage" value={taux} onChange={setTaux} clavier="decimal-pad"/>:!calendrier&&outil!=='exclusion'?<Champ label="Nouveau montant envisagé (FCFA)" value={val} onChange={setVal} clavier="decimal-pad"/>:null}
   {outil==='moyenne'||outil==='maximum'?<Text style={u.meta}>{hist?.comparables} occurrence(s) réglée(s) et comparable(s), du {hist?formaterDate(hist.du):''} au {hist?formaterDate(hist.au):''}. Ce montant reste modifiable.</Text>:null}
-  {calendrier?<>{outil==='fractionner'?<Champ label="Première fraction (FCFA)" value={montantFraction} onChange={setMontantFraction} clavier="decimal-pad"/>:null}<Champ label={outil==='fractionner'?'Date de la seconde fraction':'Date envisagée'} value={nouvelleDate} onChange={setNouvelleDate}/></>:null}
-  {!calendrier&&reguliere&&!cible.dateISO||outil==='exception'||outil==='exclusion'?<><Champ label="Début de la mesure" value={debut} onChange={setDebut}/><Champ label="Fin de la mesure" value={fin} onChange={setFin}/></>:null}
+  {calendrier?<>{outil==='fractionner'?<Champ label="Première fraction (FCFA)" value={montantFraction} onChange={setMontantFraction} clavier="decimal-pad"/>:null}<Champ label={outil==='fractionner'?'Date de la seconde fraction':'Date envisagée'} value={nouvelleDate} onChange={setNouvelleDate} date/></>:null}
+  {!calendrier&&reguliere&&!cible.dateISO||outil==='exception'||outil==='exclusion'?<><Champ label="Début de la mesure" value={debut} onChange={setDebut} date/><Champ label="Fin de la mesure" value={fin} onChange={setFin} date/></>:null}
   {(!variable||calendrier||outil==='exclusion')?<Choix label={outil==='exclusion'?'Aucune obligation ne reste due aux dates suspendues':'Cette modification est autorisée pour cette obligation'} actif={accord} onPress={()=>setAccord(!accord)}/>:null}
   <LienFiche label="Ajouter une raison personnelle" onPress={()=>setDetails(!details)}/>{details?<Champ label="Raison de cette mesure" value={motif} onChange={setMotif}/>:null}
   <Action label="Tester cette mesure" onPress={ajouter}/>

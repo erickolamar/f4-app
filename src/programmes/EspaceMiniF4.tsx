@@ -1,3 +1,4 @@
+import SaisieOperation from '../components/SaisieOperation';
 import {LienFiche} from '../components/NavigationFiche';
 import DossierFinancier from '../components/DossierFinancier';
 import {HistoriqueAjustements} from '../components/EspaceExplication';
@@ -37,6 +38,7 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
  const fermer=()=>{setFenetre(null);setAjoutFonds(false);setHistoriqueFonds(false);setParametresVisibles(false);setErreur('');};
  const titre=fenetre==='operation'?'Enregistrer une opération':fenetre==='fonds'?'Entrées et fonds du projet':fenetre==='cloture'?'Clôturer le projet':fenetre==='historique'?'Historique du projet':fenetre==='source'?'Affectation depuis mon F4':'Options du projet';
  const actif=p.statut!=='termine';
+ if(fenetre==='operation')return <F4StoreContext.Provider value={vue}><SaisieOperation miniId={p.id} initialOccurrence={occurrence} onClose={fermer}/></F4StoreContext.Provider>;
  return <View style={u.racine} nativeID="f4-mini-espace">
   <JyoHeader onLogo={onBibliotheque} onSettings={()=>setFenetre('options')} contexte={{titre:p.titre,onRetour:onClose,onChoisir:onBibliotheque}}/>
   <View nativeID="f4-mini-context-desktop" style={[u.ligne,{paddingHorizontal:16,borderBottomWidth:1,borderColor:Colors.hairline}]}>
@@ -59,7 +61,6 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
    <View style={{backgroundColor:Colors.card,padding:16}}><View style={u.ligne}><Text style={[u.section,{flex:1}]}>{titre}</Text><TouchableOpacity onPress={fermer} accessibilityRole="button" accessibilityLabel="Fermer la fenêtre du projet" style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}><Text style={u.titre}>×</Text></TouchableOpacity></View>
     <ScrollView contentContainerStyle={{gap:12,paddingVertical:16}} keyboardShouldPersistTaps="handled">
      {erreur?<Message texte={erreur} erreur/>:null}
-     {fenetre==='operation'&&<OperationForm p={p} occurrence={occurrence} executer={executer} onDone={fermer}/>}
      {fenetre==='fonds'&&<>{p.source&&montantAffecteSource(root.programmes,p)<p.budget&&<Action label="Régler l’affectation prévue dans F4" onPress={()=>setFenetre('source')}/>}{ajoutFonds?<FinancementForm p={p} executer={executer} onDone={fermer}/>:<><Mesure label="Disponible dans le projet" valeur={formatMontant(fondsProgramme(root.programmes,p.id))}/><LienFiche label="Ajouter un financement" onPress={()=>setAjoutFonds(true)}/><LienFiche label="Financements et entrées à venir" onPress={()=>setHistoriqueFonds(!historiqueFonds)}/>{historiqueFonds?<FinancementForm p={p} executer={executer} onDone={fermer} lectureSeule/>:null}</>}</>}
      {fenetre==='historique'&&<HistoriqueVue p={p} executer={executer}/>}
      {fenetre==='options'&&<>{!actif&&<Action label="Réouvrir pour corriger" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'reouvrir'}))fermer();}}/>}<Action label="Consulter les entrées et les fonds" onPress={()=>setFenetre('fonds')}/>{p.source&&<Action secondaire label="Régler l’affectation depuis mon F4" onPress={()=>setFenetre('source')}/>}<Action secondaire label="Revoir la consultation" onPress={()=>{fermer();allerParcours('consultation');}}/><Action secondaire label="Clôturer le projet" onPress={()=>setFenetre('cloture')}/><LienFiche label="Modifier les paramètres du projet" onPress={()=>setParametresVisibles(!parametresVisibles)}/>{parametresVisibles?<ParametresForm p={p} executer={executer} onDone={fermer}/>:null}</>}
