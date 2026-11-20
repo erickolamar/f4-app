@@ -83,5 +83,29 @@
     "verification": "Régression ciblée des six parcours de listes sur le bundle final ; autres parcours sur le bundle immédiatement précédent."
   },
   "failures": 0,
-  "physicalIPhoneSafariVoiceOver": "Non testé sur appareil physique ; dimensions, texte et géométrie simulés dans Edge."
+  "physicalIPhoneSafariVoiceOver": "Non testé sur appareil physique ; dimensions, texte et géométrie simulés dans Edge.",
+  "publicVerification": {
+    "url": "https://f4-jyo-premium.vercel.app/",
+    "deploymentId": "dpl_kC5W33AmhE9wRS1MMio85xfEJATw",
+    "sourceCommit": "fef5c13df06b5d6e2d5559d0b65670dec7a4f76e",
+    "bundle": "/_expo/static/js/web/index-387641d86e5975b13d94dc92a3530ec6.js",
+    "bundleSha256": "387641d86e5975b13d94dc92a3530ec698e1548a8e1d17b95956820495e72157",
+    "checks": 23,
+    "reports": [
+      {
+        "report": "recette-publique-saisie/recette-navigateur.json",
+        "checks": 17,
+        "bundles": [
+          "/_expo/static/js/web/index-387641d86e5975b13d94dc92a3530ec6.js"
+        ]
+      },
+      {
+        "report": "recette-publique-listes/recette-navigateur.json",
+        "checks": 6,
+        "bundles": [
+          "/_expo/static/js/web/index-387641d86e5975b13d94dc92a3530ec6.js"
+        ]
+      }
+    ]
+  }
 }

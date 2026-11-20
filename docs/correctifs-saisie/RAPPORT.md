@@ -78,6 +78,13 @@ SuiviScreen devient l’hôte du formulaire commun SaisieOperation. Les raccourc
 
 ## Vérification et publication
 
+Publication vérifiée : https://f4-jyo-premium.vercel.app/
+Source publiée : fef5c13df06b5d6e2d5559d0b65670dec7a4f76e
+Déploiement : dpl_kC5W33AmhE9wRS1MMio85xfEJATw
+
+273 contrôles financiers, 300 comparaisons de référence, 95 parcours navigateur cumulés et 23 parcours rejoués sur le site public : aucun échec. Les états avant/après de la dernière retouche d’espacement sont conservés.
+
+
 Les 95 parcours de la recette globale sont passés. Le dernier changement est limité à l’espacement entre cartes mobiles, passé de 4 à 8 px ; comparaison-sources.json vérifie par empreintes qu’aucune autre source ne diffère. Les six contrôles de listes sont rejoués sur cette dernière construction, puis les parcours de saisie et de listes sont rejoués sur la publication.
 
 Voir BILAN-TESTS.json pour les résultats finaux de cette révision, construction.json pour l’empreinte du code construit et publication.json pour le contrôle du site réellement publié. Les sources financières d’origine et les sept fichiers JYO d’origine sont vérifiés par scripts/verify-migration.cjs. Les preuves financières de cette passe sont copiées dans preuves-financieres ; les preuves des anciennes publications restent inchangées.

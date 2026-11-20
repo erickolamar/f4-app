@@ -1,0 +1,17 @@
+{
+  "projectId": "prj_dAam5izCJ8AqGQ3LbC9xrwud8UXD",
+  "projectName": "f4-jyo-premium",
+  "teamId": "team_EsovGfgwvowmgMXMLs8r40R8",
+  "sourceCommit": "fef5c13df06b5d6e2d5559d0b65670dec7a4f76e",
+  "previousDeploymentId": "dpl_2qgBhSw8ffUpqRaniTGQyPiG7zaJ",
+  "createdAt": "2026-11-20T18:19:12.434Z",
+  "deploymentId": "dpl_kC5W33AmhE9wRS1MMio85xfEJATw",
+  "url": "https://f4-jyo-premium-iksjlipz9-arnaudbanaken-7136.vercel.app",
+  "readyState": "READY",
+  "aliases": [
+    "https://f4-jyo-premium.vercel.app",
+    "https://f4-jyo-premium-arnaudbanaken-7136.vercel.app"
+  ],
+  "errorCode": null,
+  "errorMessage": null
+}
