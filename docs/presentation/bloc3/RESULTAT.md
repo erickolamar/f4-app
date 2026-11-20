@@ -35,3 +35,8 @@ Compréhension en trois secondes : objectif de présentation, aucune étude util
 ## Résultats de la recette locale finale
 
 Construction web et TypeScript réussis. 67 groupes de contrôle navigateur réussis sur le bundle 941580b341d05303b53417df32c42d4d, aucune erreur enregistrée. 232 contrôles financiers historiques et 14 contrôles supplémentaires réussis ; 300 comparaisons avec la référence financière réussies. Les sept sources JYO intégrées, la clé de stockage et les ressources web sont vérifiées. Les empreintes des 118 sources de construction sont enregistrées.
+
+
+## Publication vérifiée
+
+https://f4-jyo-premium.vercel.app/ — déploiement dpl_hsCyXZj9kuAZzdfUD2QMrtedUyat, source 3ae0e5451004d3c7380142b11677c376b59497e0. La vérification publique contrôle les empreintes du JavaScript, des styles et des polices, puis les parcours progressifs, le rapport final et le menu fixé à 844 px dans une vue de 844 px de hauteur. Aucune erreur navigateur enregistrée.
