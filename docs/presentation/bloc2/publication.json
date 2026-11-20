@@ -1,0 +1,20 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "deploymentId": "dpl_2nvXaRBRYhDBSjbPUUnTEybvQkVN",
+  "sourceCommit": "48e26b16659664ec61c9195643db2cf275ed8688",
+  "checks": [
+    "HTML 200 et application publiée identique à la construction testée",
+    "Styles, manifeste et police d’icônes accessibles et identiques aux fichiers testés",
+    "Explication progressive de l’ISF, filtres, simulation sans application et rapport final conservé vérifiés sur la publication",
+    "Bloc 2 : Plan payé ouvre le réalisé ; Suivi démarre par l’exécution ; menu fixé vérifié",
+    "Mini F4 disponible sur le lien principal, sans données financières fictives initiales"
+  ],
+  "errors": [],
+  "bundle": "/_expo/static/js/web/index-924a1ba8909a6077b7e0ef3f8a4a27d8.js",
+  "bundleSha256": "924a1ba8909a6077b7e0ef3f8a4a27d8c4e54a13519d7373945674bbb66d6b29",
+  "menu": {
+    "bottom": 844,
+    "position": "fixed"
+  },
+  "verifiedAt": "2026-11-20T07:03:12.344Z"
+}
