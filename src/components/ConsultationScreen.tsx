@@ -1,3 +1,5 @@
+import EspaceExplication from './EspaceExplication';
+import type {CibleAjustement} from '../domain/exploration';
 import RestesEngagements,{restesPaiements} from './RestesEngagements';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import FicheInfo from './FicheInfo';
@@ -1398,7 +1400,7 @@ export function InvestissementForm({ initial, onSave, onClose }: {
 }
 
 // ---- Item Row ----
-function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgramme,programmeLie }: {
+function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgramme,programmeLie,cible }: {
   title: string;
   subtitle?: string;
   date?: string;
@@ -1408,11 +1410,13 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgr
   onDelete: () => void;
   onProgramme?: () => void;
   programmeLie?:boolean;
+  cible?:CibleAjustement;
 }) {
-  const [ouvert,setOuvert]=useState(false),[plus,setPlus]=useState(false);
+  const [ouvert,setOuvert]=useState(false),[plus,setPlus]=useState(false),[poste,setPoste]=useState(false);
   return <View style={{paddingVertical:8,borderBottomWidth:1,borderColor:Colors.hairline}}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);setOuvert(true);}} style={{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}><View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1}]}>{formatMontant(amount)} ›</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);if(cible)setPoste(true);else setOuvert(true);}} style={{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8}}><View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1}]}>{formatMontant(amount)} ›</Text></TouchableOpacity>
    {programmeLie&&onProgramme?<LienFiche label="Détails de la Mini-F4" onPress={onProgramme}/>:null}
+   {poste&&cible?<EspaceExplication mode="poste" cible={cible} onClose={()=>setPoste(false)} onPlanification={()=>{setPoste(false);onEdit();}} onOptionsPoste={()=>{setPoste(false);setPlus(true);setOuvert(true);}}/>:null}
    <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}><Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/><LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
   </View>;
 }
@@ -1798,7 +1802,7 @@ export default function ConsultationScreen({
                         date={getChargeDate(c)}
                         amount={montantAffiche}
                         tag={c.categorie}
-                        onEdit={() => openEdit('charge', c)}
+                        cible={{type:'charge',id:c.id}} onEdit={() => openEdit('charge', c)}
                         programmeLie={sourceLiee('charge',c.id)} onProgramme={parcours||mini?undefined:()=>ouvrirProgramme('charge',c)}
                         onDelete={() => sourceLiee('charge',c.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', c.libelle, [
                           { text: 'Annuler' },
@@ -1837,7 +1841,7 @@ export default function ConsultationScreen({
                       subtitle={`Engagement · Remboursement${e.echelonne ? ' · échelonné' : ''}`}
                       date={e.datePrevueRemb ? `Remb. le ${formatDateDisplay(e.datePrevueRemb)}` : undefined}
                       amount={e.montant}
-                      onEdit={() => openEdit('engagement', e)}
+                      cible={{type:'engagement',id:e.id}} onEdit={() => openEdit('engagement', e)}
                       programmeLie={sourceLiee('engagement',e.id)} onProgramme={parcours||mini?undefined:()=>ouvrirProgramme('engagement',e)}
                       onDelete={() => Alert.alert('Supprimer ?', e.libelle, [
                         { text: 'Annuler' },
@@ -1876,7 +1880,7 @@ export default function ConsultationScreen({
                       subtitle="Besoin / Achat planifié"
                       date={b.datePrevue ? `Prévu le ${formatDateDisplay(b.datePrevue)}` : undefined}
                       amount={b.montant}
-                      onEdit={() => openEdit('besoin', b)}
+                      cible={{type:'besoin',id:b.id}} onEdit={() => openEdit('besoin', b)}
                       programmeLie={sourceLiee('besoin',b.id)} onProgramme={parcours||mini?undefined:()=>ouvrirProgramme('besoin',b)}
                       onDelete={() => sourceLiee('besoin',b.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', b.libelle, [
                         { text: 'Annuler' },

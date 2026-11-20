@@ -1,0 +1,25 @@
+# Ajustement intelligent — trois blocs
+
+Base : bd41210, branche ajustement/intelligent-trois-blocs. Spécification : PDF du 20 novembre 2026, 31 pages.
+
+| Bloc | Contenu | Avancement |
+| --- | --- | --- |
+| 1 | Fiche poste et ajustement spécifique | 90 % |
+| 2 | Programme guidé et leviers contextualisés | 0 % |
+| 3 | Focus, rapport PDF et recette mobile | 0 % |
+
+Pondération par bloc : cadrage 10 %, réalisation 50 %, recette 30 %, publication vérifiée 10 %. Les anciens résultats de test ne valident pas ce nouveau lot.
+
+Conserver moteurs ISF/projection, clé miniF4-storage-v2, données et sept sources vendor JYO. Un poste, une occurrence et un paiement gardent leurs gestes. Deux ou trois informations principales et un bouton principal ; détails facultatifs. Brouillon unique actif par contexte, reprise explicite, aucune écriture financière par une simulation. Mini liée et indépendante isolées.
+
+Conserver domain/operations, charges, echeances, ecarts et resultats. Étendre domain/ajustements et usePlanAjustement pour les modes, cibles, phases et références versionnées. Retoucher PlanAjustementFenetre, StudioAjustement et EspaceExplication pour le guidage et la pile de retours. Ajouter une fiche de poste distincte de FichePaiement et BilanEcheances. Étendre l’impression du rapport figé. Revoir FocusEssentiel et ReperesFocus sans changer la palette. Auditer les derniers accès à AjustementScreen ancien.
+
+Les URL Expo v54 redirigent vers latest ; documentation exacte lue dans le dépôt officiel branche sdk-54, docs/pages/versions/v54.0.0/index.mdx, sdk/print.mdx et sdk/sharing.mdx. Aucune migration SDK.
+
+
+## Bloc 1 — réalisé
+
+Fiche commune depuis Plan, consultation, échéance, paiement et explorations. Déboursé distinct des affectations aux échéances ; comparaisons par occurrence, historique uniquement vérifiable. Outils adaptés et détails à la demande ; même brouillon et rapport contextualisé. Modifications, suppression et Mini restent accessibles. Contrôles financiers : 232 historiques + 14 paiements intelligents + 10 scénarios FD, tous réussis ; 300 comparaisons réussies. Cinq groupes navigateur réussis avant la dernière protection de date de départ ; nouvelle construction en cours de recette finale.
+
+
+Recette finale du bloc 1 : 5 groupes navigateur spécifiques et 15 de régression Focus réussis sur le bundle b88f11bebb381f7fc6625468531816d1. Publication en attente.

@@ -13,7 +13,8 @@ export default function usePlanAjustement(){
  const simulation=useMemo(()=>plan?simulationCommune(root,plan,jour):{valeur:undefined,erreur:''},[root,plan,jour]);
  const modifier=(fn:(p:PlanAjustement,r:typeof root)=>PlanAjustement)=>{useAppStore.setState(r=>{const p=(r.plansAjustement||[]).find(p=>p.contexte===contexte&&p.phase==='brouillon');if(!p)throw Error('Commencez un plan d’ajustement.');const n=fn(p,r);simulerAjustement(r,n);return{plansAjustement:(r.plansAjustement||[]).map(x=>x.id===p.id?n:x)};});};
  return{contexte,plans,plan,simulation:simulation.valeur,erreur:simulation.erreur,vueReelle:scope,
-  commencer:()=>{let id=plan?.id;useAppStore.setState(r=>{const courant=(r.plansAjustement||[]).find(p=>p.contexte===contexte&&p.phase==='brouillon');if(courant){id=courant.id;return{};}const p=commencerAjustement(r,contexte,uid());id=p.id;return{plansAjustement:[...(r.plansAjustement||[]),p]};});return id;},
+  commencer:(options?:Pick<PlanAjustement,'mode'|'cibleInitiale'>)=>{let id=plan?.id;useAppStore.setState(r=>{const courant=(r.plansAjustement||[]).find(p=>p.contexte===contexte&&p.phase==='brouillon');if(courant){id=courant.id;return{};}const p={...commencerAjustement(r,contexte,uid()),...options};id=p.id;return{plansAjustement:[...(r.plansAjustement||[]),p]};});return id;},
+  elargir:()=>modifier(p=>({...p,mode:'complet'})),
   ajouter:(m:ModificationPlan)=>modifier(p=>ajouterModificationPlan(p,m)),
   retirer:(id:string)=>useAppStore.setState(r=>({plansAjustement:(r.plansAjustement||[]).map(p=>p.contexte===contexte&&p.phase==='brouillon'?{...p,modifications:p.modifications.filter(m=>m.id!==id)}:p)})),
   objectif:(objectif:PlanAjustement['objectif'])=>modifier(p=>({...p,objectif})),

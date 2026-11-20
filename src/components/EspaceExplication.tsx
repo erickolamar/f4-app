@@ -1,3 +1,6 @@
+import FicheDepense from './FicheDepense';
+import AjustementSpecifique from './AjustementSpecifique';
+import {cleEcheance} from '../domain/echeances';
 import React,{useState} from 'react';
 import {useAppStore} from '../store/useAppStore';
 import {useProgrammesNavigation} from '../programmes/navigation';
@@ -12,18 +15,21 @@ import ExplorationEcarts from './ExplorationEcarts';
 import FichePaiement from './FichePaiement';
 import type {NatureEcart} from '../domain/ecarts';
 import {Action} from '../programmes/ui';
-type Ecran={mode:'ecarts';initial:NatureEcart;periode?:{debutISO:string;finISO:string}}|{mode:'paiement';id:string}|{mode:'exploration';initial:RacineExplication;archive?:ArchiveExplication;simulation?:boolean}|{mode:'plan';cible?:CibleAjustement;planId?:string;rapport?:boolean}|{mode:'historique'}|{mode:'echeance';cle:string};
-export default function EspaceExplication({initial='isf',mode='exploration',cible,onClose,onTermine,periodeEcarts}:{periodeEcarts?:{debutISO:string;finISO:string};initial?:RacineExplication|'imprevus'|'economies-reelles'|'depenses-reelles';mode?:'exploration'|'plan'|'historique';cible?:CibleAjustement;onClose:()=>void;onTermine?:(plan:PlanAjustement)=>void}){
+type Ecran={mode:'poste';cible:CibleAjustement}|{mode:'ecarts';initial:NatureEcart;periode?:{debutISO:string;finISO:string}}|{mode:'paiement';id:string}|{mode:'exploration';initial:RacineExplication;archive?:ArchiveExplication;simulation?:boolean}|{mode:'plan';cible?:CibleAjustement;planId?:string;rapport?:boolean;periode?:{debutISO:string;finISO:string}}|{mode:'historique'}|{mode:'echeance';cle:string};
+export default function EspaceExplication({initial='isf',mode='exploration',cible,onClose,onTermine,periodeEcarts,onPlanification,onOptionsPoste}:{onOptionsPoste?:()=>void;onPlanification?:()=>void;periodeEcarts?:{debutISO:string;finISO:string};initial?:RacineExplication|'imprevus'|'economies-reelles'|'depenses-reelles';mode?:'exploration'|'plan'|'historique'|'poste';cible?:CibleAjustement;onClose:()=>void;onTermine?:(plan:PlanAjustement)=>void}){
  const [pile,setPile]=useState<Ecran[]>([mode==='exploration'&&['imprevus','economies-reelles','depenses-reelles'].includes(initial)?{mode:'ecarts',periode:periodeEcarts,initial:initial==='economies-reelles'?'economies':initial==='depenses-reelles'?'depenses':'imprevus'}:{mode,initial,cible} as Ecran]),h=usePlanAjustement(),r=useResultatsFinanciers(),nav=useProgrammesNavigation();
  const courant=pile[pile.length-1],push=(e:Ecran)=>setPile(p=>[...p,e]);
+ const ajuster=(c?:CibleAjustement)=>push(c&&['charge','besoin','engagement'].includes(c.type)?{mode:'poste',cible:c}:{mode:'plan',cible:c});
  const fermer=()=>{const p=courant.mode==='plan'?useAppStore.getState().plansAjustement?.find(p=>p.id===courant.planId):undefined;if(p?.phase==='applique'&&onTermine){onClose();onTermine(p);return;}if(pile.length>1)setPile(p=>p.slice(0,-1));else onClose();};
- const rapport=(id:string)=>{const p=h.plans.find(p=>p.id===id);setPile(xs=>[...(xs[xs.length-1].mode==='historique'?xs:xs.slice(0,-1)),{mode:'plan',planId:id||undefined,rapport:id?true:false}]);};
+ const rapport=(id:string)=>{const p=h.plans.find(p=>p.id===id);setPile(xs=>[...(xs[xs.length-1].mode==='historique'?xs:xs.slice(0,-1)),{mode:'plan',planId:id||undefined,rapport:id?true:false,cible:!id&&h.plan?.mode==='specifique'?h.plan.cibleInitiale:undefined}]);};
  const terminer=()=>{if(courant.mode==='plan'){const p=useAppStore.getState().plansAjustement?.find(p=>p.id===courant.planId);if(p&&p.phase==='applique'){onClose();onTermine?.(p);return;}}fermer();};
  return <>{pile.map((ecran,index)=>{const visible=index===pile.length-1;
-  if(ecran.mode==='ecarts')return <ExplorationEcarts key={index+'|ecarts'} visible={visible} initial={ecran.initial} periode={ecran.periode} onClose={fermer} onPaiement={id=>push({mode:'paiement',id})} onAjuster={cible=>push({mode:'plan',cible})} onEcheance={cle=>push({mode:'echeance',cle})}/>;
-  if(ecran.mode==='paiement')return <FichePaiement key={index+'|paiement'} visible={visible} id={ecran.id} onClose={fermer} onAjuster={cible=>push({mode:'plan',cible})}/>;
-  if(ecran.mode==='echeance')return <BilanEcheances key={index+'|echeance'} visible={visible} echeances={r.plan.echeances} initialCle={ecran.cle} onClose={fermer}/>;
-  if(ecran.mode==='exploration')return <ExplorationFinanciere key={index+'|exploration'} visible={visible} initial={ecran.initial} archive={ecran.archive} simulation={ecran.simulation} onClose={fermer} onSimuler={cible=>push({mode:'plan',cible})} onEcheance={cle=>push({mode:'echeance',cle})} onProgramme={id=>{onClose();nav.ouvrir(id);}}/>;
+  if(ecran.mode==='poste')return <FicheDepense key={index+'|poste'} visible={visible} cible={ecran.cible} onClose={fermer} onModifier={index===0?onPlanification:undefined} onOptions={index===0?onOptionsPoste:undefined} onAjuster={(cible,periode)=>push({mode:'plan',cible,periode})} onEcheance={source=>push({mode:'echeance',cle:r.plan.echeances.find(e=>e.source.type===source.type&&e.source.id===source.id&&e.source.dateISO===source.dateISO)?.cle||cleEcheance(source)})} onPaiement={id=>push({mode:'paiement',id})}/>;
+  if(ecran.mode==='plan'&&ecran.cible&&['charge','besoin','engagement'].includes(ecran.cible.type)&&!ecran.rapport&&!ecran.planId)return <AjustementSpecifique key={index+'|specifique'} visible={visible} cible={ecran.cible} periode={ecran.periode} onClose={fermer} onRapport={rapport} onComplet={()=>push({mode:'plan'})}/>;
+  if(ecran.mode==='ecarts')return <ExplorationEcarts key={index+'|ecarts'} visible={visible} initial={ecran.initial} periode={ecran.periode} onClose={fermer} onPaiement={id=>push({mode:'paiement',id})} onAjuster={ajuster} onEcheance={cle=>push({mode:'echeance',cle})}/>;
+  if(ecran.mode==='paiement')return <FichePaiement key={index+'|paiement'} visible={visible} id={ecran.id} onClose={fermer} onPoste={cible=>push({mode:'poste',cible})} onAjuster={ajuster}/>;
+  if(ecran.mode==='echeance')return <BilanEcheances key={index+'|echeance'} visible={visible} echeances={r.plan.echeances} initialCle={ecran.cle} onClose={fermer} onPoste={cible=>push({mode:'poste',cible})}/>;
+  if(ecran.mode==='exploration')return <ExplorationFinanciere key={index+'|exploration'} visible={visible} initial={ecran.initial} archive={ecran.archive} simulation={ecran.simulation} onClose={fermer} onSimuler={ajuster} onEcheance={cle=>push({mode:'echeance',cle})} onProgramme={id=>{onClose();nav.ouvrir(id);}}/>;
   return <PlanAjustementFenetre key={index+'|'+ecran.mode} visible={visible} historique={ecran.mode==='historique'} cible={ecran.mode==='plan'?ecran.cible:undefined} planId={ecran.mode==='plan'?ecran.planId:undefined} rapport={ecran.mode==='plan'&&ecran.rapport} onClose={fermer} onRapport={rapport} onExplorer={(initial,archive)=>push({mode:'exploration',initial,archive,simulation:!archive})} onTermine={terminer}/>;
  })}</>;
 

@@ -133,7 +133,7 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
   {detail==='solde'?<SoldeDisponibleFenetre onClose={()=>setDetail(null)} onActualiser={()=>{setDetail(null);mini?actions.onGoSuivi():setRapprocher(true);}}/>:null}
   <BilanEcheances visible={plan} onClose={()=>setPlan(false)} echeances={r.plan.echeances} initialCle={cle} periodeLabel={plage}/>
   {rapprocher?<RapprochementSolde visible onClose={()=>setRapprocher(false)}/>:null}
-  {ajuster?<StudioAjustement chargeId={h.plan?undefined:chargeCause} visible onClose={()=>setAjuster(false)}/>:null}
+  {ajuster?<StudioAjustement visible onClose={()=>setAjuster(false)}/>:null}
  </View>;
 }
 const s=StyleSheet.create({

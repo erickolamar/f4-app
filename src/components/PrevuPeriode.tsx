@@ -1,3 +1,5 @@
+import EspaceExplication from './EspaceExplication';
+import type {CibleAjustement} from '../domain/exploration';
 import FichePaiement from './FichePaiement';
 import {donneesDiagnostic} from '../domain/resultats';
 import RapportPeriode from './RapportPeriode';
@@ -55,6 +57,7 @@ export default function PrevuPeriode({
     setVueInterne(valeur);
     onVueChange?.(valeur);
   };
+  const [fichePoste,setFichePoste]=useState<{cible:CibleAjustement;groupe:any}>();
   const [paiementAModifier,setPaiementAModifier]=useState<string>();
   const [tout, setTout] = useState(false),[plusActions,setPlusActions]=useState(false),[datesVisibles,setDatesVisibles]=useState(false);
   const [rapportOuvert, setRapportOuvert] = useState(false);
@@ -258,6 +261,8 @@ export default function PrevuPeriode({
                 activeOpacity={0.8}                onPress={() => {
                   if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
                   setPlusActions(false);setDatesVisibles(false);
+                  const source=groupe.source||(groupe.chargeId?{type:'charge' as const,id:groupe.chargeId}:undefined);
+                  if(source){setFichePoste({cible:{type:source.type,id:source.id},groupe:{...groupe}});return;}
                   setGroupeActif({
                     libelle: groupe.libelle,
                     total: groupe.total,
@@ -526,6 +531,7 @@ export default function PrevuPeriode({
         ]}
       />
 
+      {fichePoste?<EspaceExplication mode="poste" cible={fichePoste.cible} onClose={()=>setFichePoste(undefined)} onPlanification={()=>{setGroupeActif(fichePoste.groupe);setFichePoste(undefined);}}/>:null}
       <StudioAjustement
         visible={studioCharge !== undefined}
         onClose={() => setStudioCharge(undefined)}

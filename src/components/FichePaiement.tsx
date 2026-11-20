@@ -1,3 +1,4 @@
+import EspaceExplication from './EspaceExplication';
 import BilanEcheances from './BilanEcheances';
 import React,{useMemo,useState} from 'react';
 import {Text,View} from 'react-native';
@@ -16,7 +17,8 @@ import {Action,Champ,Choix,Message,u} from '../programmes/ui';
 const uid=()=> 'paiement-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 const nombre=(s:string)=>Number(s.replace(/\s/g,'').replace(',','.'));
 /** La fiche source corrige l'écriture réelle ; elle ne lance pas un programme global. */
-export default function FichePaiement({id,visible=true,onClose,onAjuster}:{id:string;visible?:boolean;onClose:()=>void;onAjuster?:(c:CibleAjustement)=>void}){
+export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste}:{id:string;visible?:boolean;onClose:()=>void;onAjuster?:(c:CibleAjustement)=>void;onPoste?:(c:CibleAjustement)=>void}){
+ const [posteOuvert,setPosteOuvert]=useState<CibleAjustement>();
  const store=useAppStore(),root=useAppStore.getState(),mini=store.contexteMini;
  const validation=store.validations.find(v=>v.id===id&&!v.annulePar&&!v.annulationDe),historique=store.imprevus.find(i=>i.id===id);
  const v:ValidationSuivi|undefined=validation||(historique?{id:historique.id,date:historique.date,chargeId:'',libelle:historique.libelle,montantPrevu:0,montantReel:historique.montant,imprévu:true}:undefined);
@@ -53,10 +55,11 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster}:{id:st
  const affectations=v?.affectations||origine?.reference?.affectations||[];
  const esSource=echeance?(store.echeancesMini||enumererEcheances(store,echeance.dateISO,echeance.dateISO)).filter(e=>e.source.type===echeance.type&&e.source.id===echeance.id&&e.source.dateISO===echeance.dateISO):[];
  const info=mode==='repartition'?'':mode==='edition'?'Seule la différence avec le paiement précédent modifie le solde.':mode==='prevoir'?'Cette prévision commence dans le futur. Les dépenses passées restent imprévues par défaut.':mode==='requalifier'?'Prévision créée. Le passé est conservé ; vous pouvez requalifier seulement les paiements choisis, sans changer le solde.':validation?'Paiement enregistré. Consultez son origine ou choisissez une action.':'Dépense historique déclarée. Son enregistrement ne modifie pas le solde.';
- return <><FicheInfo cleContenu={id+'|'+mode} visible={visible&&!echeance} onClose={onClose} onRetour={mode!=='lecture'&&mode!=='requalifier'?()=>setMode('lecture'):undefined} fixerEntete titre={mode==='repartition'?'Échéances réglées':mode==='edition'?'Modifier le paiement':mode==='prevoir'?'Prévoir cette dépense':mode==='requalifier'?'Prévision enregistrée':v?.libelle||'Paiement source'} valeur={v?formatMontant(v.montantReel):'Source à consulter'} unite="" explication={info}
+ return <><FicheInfo cleContenu={id+'|'+mode} visible={visible&&!echeance&&!posteOuvert} onClose={onClose} onRetour={mode!=='lecture'&&mode!=='requalifier'?()=>setMode('lecture'):undefined} fixerEntete titre={mode==='repartition'?'Échéances réglées':mode==='edition'?'Modifier le paiement':mode==='prevoir'?'Prévoir cette dépense':mode==='requalifier'?'Prévision enregistrée':v?.libelle||'Paiement source'} valeur={v?formatMontant(v.montantReel):'Source à consulter'} unite="" explication={info}
   details={mode==='lecture'&&v?[{label:validation?'Payé le':'Date déclarée',valeur:formaterDate(v.date)},{label:'Qualification',valeur:origine?.statut==='depassement'?'Dépassement '+formatMontant(origine.depassement):origine?.statut==='hors_plan'?'Hors plan':origine?.statut==='a_qualifier'?'Référence historique à qualifier':'Prévu'}]:undefined}
   contenuApres={<View style={{gap:12}}>{erreur?<Message erreur texte={erreur}/>:null}{!v?<Text style={u.texte}>Ce paiement a été corrigé. Revenez à la composition pour consulter sa nouvelle version.</Text>:<>
    {mode==='repartition'?<>{affectations.slice(limiteRepartition-5,limiteRepartition).map(a=><Action secondaire key={a.source.id+'|'+a.source.dateISO} label={formaterDate(a.source.dateISO)+' · '+formatMontant(a.montant)+' réglés'} onPress={()=>setEcheance(a.source)}/>)}<>{limiteRepartition>5?<Action secondaire label="Échéances précédentes" onPress={()=>setLimiteRepartition(n=>n-5)}/>:null}</>{affectations.length>limiteRepartition?<Action secondaire label="Voir les échéances suivantes" onPress={()=>setLimiteRepartition(n=>n+5)}/>:null}</>:mode==='lecture'?<>
+    {origine?.source?<Action secondaire label="Comprendre cette dépense" onPress={()=>{const c={type:origine.source!.type,id:origine.source!.id};onPoste?onPoste(c):setPosteOuvert(c);}}/>:null}
     {affectations.length?<Action secondaire label="Voir les échéances réglées" onPress={()=>{setLimiteRepartition(5);setMode('repartition');}}/>:null}
     <Action secondaire label={plus?"Réduire les actions":"Plus d’actions sur ce paiement"} onPress={()=>setPlus(!plus)}/>{plus?<>
     <Action secondaire label="Voir la provenance et les corrections" onPress={()=>setPreuves(!preuves)}/>{preuves?<View style={{gap:8}}><Text style={u.texte}>Qualification initiale : {v.qualificationInitiale?.origine==='hors_plan'?'Hors plan':v.qualificationInitiale?.origine==='prevu'?'Prévu':'Référence initiale à qualifier'}</Text>{v.qualificationCourante?<Text style={u.texte}>Qualification actuelle décidée le {new Date(v.qualificationCourante.dateDecision).toLocaleString('fr-FR')}</Text>:null}{v.correctionDe?<Text style={u.texte}>Paiement précédent : {precedent===undefined?'Montant non disponible':formatMontant(precedent)} · la version précédente est conservée.</Text>:null}<Text style={u.meta}>Les références et décisions enregistrées constituent la trace disponible. Cette fiche n’ajoute aucun justificatif absent du projet.</Text></View>:null}
@@ -83,5 +86,5 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster}:{id:st
     {selection.length?<Text style={u.texte}>{selection.length} paiement(s) à requalifier. Leur montant sera rapproché du plafond ; un surplus éventuel restera un dépassement.</Text>:null}
     <Action secondaire label="Confirmer la requalification sélectionnée" disabled={!selection.length} onPress={requalifier}/>
    </>}
-  </>}</View>}/>{echeance?<BilanEcheances visible echeances={esSource} initialCle={esSource[0]?.cle} onClose={()=>setEcheance(undefined)}/>:null}{confirmation}</>;
+  </>}</View>}/>{echeance?<BilanEcheances visible echeances={esSource} initialCle={esSource[0]?.cle} onClose={()=>setEcheance(undefined)}/>:null}{posteOuvert?<EspaceExplication mode="poste" cible={posteOuvert} onClose={()=>setPosteOuvert(undefined)}/>:null}{confirmation}</>;
 }
