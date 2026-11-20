@@ -1,0 +1,51 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "checks": [
+    {
+      "name": "P1-01 Solde : montant et deux intentions, mouvements seulement au clic",
+      "pass": true,
+      "ms": 5666
+    },
+    {
+      "name": "P1-02 ISF : sens du résultat avant composition et options",
+      "pass": true,
+      "ms": 1401
+    },
+    {
+      "name": "P1-03 Projection : minimum et première difficulté avant la liste",
+      "pass": true,
+      "ms": 723
+    },
+    {
+      "name": "P1-04 Focus : approfondissement dans une fenêtre dédiée",
+      "pass": true,
+      "ms": 745
+    },
+    {
+      "name": "P1-05 Paiement : correction directe, actions rares sur demande",
+      "pass": true,
+      "ms": 2746
+    },
+    {
+      "name": "P1-06 Mobile : menu fixé et texte agrandi",
+      "pass": true,
+      "ms": 18098
+    },
+    {
+      "name": "P1-07 Première visite : consultation, opération ou Focus ; reprise sans attente artificielle",
+      "pass": true,
+      "ms": 14699
+    },
+    {
+      "name": "P1-08 Gros montant et mouvement réduit : lisibilité du solde sans données fictives ajoutées",
+      "pass": true,
+      "ms": 4948
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-924a1ba8909a6077b7e0ef3f8a4a27d8.js"
+  ],
+  "complete": true
+}

@@ -11,9 +11,12 @@ import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import {couleurResultat} from './SyntheseResultats';
 import BilanEcheances from './BilanEcheances';
 import FicheInfo from './FicheInfo';
+import EspaceExplication from './EspaceExplication';
+import SoldeDisponibleFenetre from './SoldeDisponibleFenetre';
+import RapprochementSolde from './RapprochementSolde';
 export type PeriodePlan={debut:Date;fin:Date;total:number};
 export default function PlanHeader({vue='jour',periodeLibre,onOptions}:{vue?:'jour'|'semaine'|'mois';periodeLibre?:PeriodePlan|null;onOptions?:()=>void}){
- const store=useAppStore(),[composition,setComposition]=useState(false),[solde,setSolde]=useState(false),[couverture,setCouverture]=useState(false);
+ const store=useAppStore(),[composition,setComposition]=useState(false),[solde,setSolde]=useState(false),[couverture,setCouverture]=useState(false),[payeOuvert,setPayeOuvert]=useState(false),[resteSeul,setResteSeul]=useState(false),[rapprocher,setRapprocher]=useState(false);
  const bornes=periodeLibre??bornesPeriode(vue,new Date()),debut=jourISO(bornes.debut),fin=jourISO(bornes.fin);
  const resultat=useResultatsFinanciers(fin),suite=useResultatsFinanciers();
  const echeances=store.echeancesMini?.filter(e=>e.dateInitialeISO>=debut&&e.dateInitialeISO<=fin)??enumererEcheances(store,debut,fin);
@@ -27,12 +30,14 @@ export default function PlanHeader({vue='jour',periodeLibre,onOptions}:{vue?:'jo
  const alerteSuite=resultat.sante.etat!=='risque'&&suite.sante.etat==='risque';
  return <View style={s.carte} nativeID="f4-plan-summary">
   <View style={s.haut}><TouchableOpacity style={{flex:1}} accessibilityRole="button" accessibilityLabel="Consulter le solde disponible" onPress={()=>setSolde(true)}><Text style={s.cle}>SOLDE ACTUEL</Text><Text style={s.solde}>{formatMontant(store.soldeActuel)}</Text></TouchableOpacity><TouchableOpacity onPress={onOptions} style={s.options} accessibilityRole="button" accessibilityLabel="Options du plan"><Text style={s.optionsTexte}>⋯</Text></TouchableOpacity></View>
-  <View nativeID="f4-plan-measures" style={s.mesures}>{[{label:'Prévu',montant:total},{label:'Payé',montant:reel},{label:'Reste',montant:restant}].map(v=><TouchableOpacity key={v.label} testID="f4-plan-measure" accessibilityRole="button" accessibilityLabel={'Détailler '+v.label.toLowerCase()} onPress={()=>setComposition(true)} style={s.mesure}><Text style={s.libelle}>{v.label}</Text><Text style={[s.valeur,v.label==='Reste'&&{color:Colors.accent}]} nativeID={v.label==='Prévu'?'f4-plan-prevu':undefined}>{formatMontant(v.montant)}</Text></TouchableOpacity>)}</View>
+  <View nativeID="f4-plan-measures" style={s.mesures}>{[{label:'Prévu',montant:total},{label:'Payé',montant:reel},{label:'Reste',montant:restant}].map(v=><TouchableOpacity key={v.label} testID="f4-plan-measure" accessibilityRole="button" accessibilityLabel={'Détailler '+v.label.toLowerCase()} onPress={()=>{if(v.label==='Payé')setPayeOuvert(true);else{setResteSeul(v.label==='Reste');setComposition(true);}}} style={s.mesure}><Text style={s.libelle}>{v.label}</Text><Text style={[s.valeur,v.label==='Reste'&&{color:Colors.accent}]} nativeID={v.label==='Prévu'?'f4-plan-prevu':undefined}>{formatMontant(v.montant)}</Text></TouchableOpacity>)}</View>
   {total>0&&<View style={s.barre}><View style={[s.barreRemplissage,{width:(avancement*100)+'%' as any}]}/></View>}
   {imprevu>0&&<Text style={s.imprevu}>Dont imprévus payés : {formatMontant(imprevu)}</Text>}
   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Comprendre la couverture du plan" onPress={()=>setCouverture(true)}><Text style={[s.synthese,{color:couleurResultat(resultat.sante.etat)}]}>{resultat.sante.etat==='risque'?'Difficulté dans cette période':resultat.sante.etat==='incomplet'?'Plan à compléter':'Période couverte selon le plan'}{alerteSuite?' · Attention aux échéances suivantes':' · Détails ›'}</Text></TouchableOpacity>
-  <BilanEcheances visible={composition} onClose={()=>setComposition(false)} echeances={echeances}/>
-  <FicheInfo visible={solde} onClose={()=>setSolde(false)} titre="Solde disponible" valeur={store.soldeActuel.toLocaleString('fr-FR')} explication="Argent actuellement disponible. Le paiement d’une prévision réduit ce solde une seule fois. La couverture dépend aussi des dates des entrées et sorties." details={[{label:'Après la période affichée',valeur:formatMontant(final)},{label:'Minimum projeté',valeur:formatMontant(d.soldeMin)}]}/>
+  <BilanEcheances visible={composition} onClose={()=>setComposition(false)} echeances={resteSeul?echeances.filter(e=>e.reste>0):echeances}/>
+  {solde?<SoldeDisponibleFenetre onClose={()=>setSolde(false)} onActualiser={()=>{setSolde(false);if(store.contexteMini)store.ouvrirOperationMini?.();else setRapprocher(true);}}/>:null}
+  {rapprocher?<RapprochementSolde visible onClose={()=>setRapprocher(false)}/>:null}
+  {payeOuvert?<EspaceExplication initial="depenses-reelles" periodeEcarts={{debutISO:debut,finISO:fin}} onClose={()=>setPayeOuvert(false)}/>:null}
   <FicheInfo visible={couverture} onClose={()=>setCouverture(false)} titre="Couverture du plan" valeur={resultat.sante.conclusion} unite="" explication="La période affichée et la suite du plan sont vérifiées séparément. Les flux incertains sont exclus. Un impayé connu est pris en compte ; une hypothèse d’imprévu reste distincte." details={[{label:'Période affichée',valeur:debut+' → '+fin},{label:'Solde après cette période',valeur:formatMontant(final)},{label:'Minimum sur cette période',valeur:formatMontant(d.soldeMin)},{label:'Suite du plan jusqu’au '+suite.finISO,valeur:suite.sante.conclusion},{label:'Tenue jusqu’au '+suite.tenue.horizonISO,valeur:suite.tenue.conclusion},...resultat.qualite.map(q=>({label:'À préciser',valeur:q}))]}/>
  </View>;
 }

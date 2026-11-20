@@ -9,6 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWin
 import { Colors, Spacing, Weight } from '../constants/theme';
 import PrevuPeriode from '../components/PrevuPeriode';
 import ComposerPlan from '../components/ComposerPlan';
+import RapprochementSolde from '../components/RapprochementSolde';
 import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
@@ -17,6 +18,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<'jour' | 'semaine' | 'mois'>('jour');
   const [menuOuvert, setMenuOuvert] = useState(false);
+  const [rapprocher,setRapprocher]=useState(false);
   const [rapportRequest, setRapportRequest] = useState(0);
   const [periodeLibre, setPeriodeLibre] = useState<PeriodePlan | null>(null);
 
@@ -57,7 +59,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
             <Text style={s.optionTitre}>Gérer mes charges et mes revenus</Text>
             <Text style={s.optionSous}>Déclaration, périodicités, échéances</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={s.option} onPress={() => setMenuOuvert(false)}>
+          <TouchableOpacity accessibilityRole="button" style={s.option} onPress={() => {setMenuOuvert(false);setRapprocher(true);}}>
             <Text style={s.optionTitre}>Écarts non justifiés</Text>
             <Text style={s.optionSous}>
               Se traitent lors d'un rapprochement de solde
@@ -68,6 +70,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
           </TouchableOpacity>
         </View>
       </Modal>
+    <RapprochementSolde visible={rapprocher} onClose={()=>setRapprocher(false)}/>
     <ComposerPlan />
     </View>
   );

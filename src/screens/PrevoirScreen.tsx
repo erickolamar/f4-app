@@ -14,20 +14,22 @@ import { construireDiagnostic, formaterDate } from '../domain/diagnostic';
 import {construireBilan} from '../domain/bilan';
 import EspaceExplication from '../components/EspaceExplication';
 import {Action} from '../programmes/ui';
+import {LienFiche} from '../components/NavigationFiche';
+import BilanEcheances from '../components/BilanEcheances';
 import {jourISO} from '../programmes/finance';
 import { formatMontant } from '../utils/finance';
 import { useAppStore } from '../store/useAppStore';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 import { Icone } from '../components/Icone';
 
-type Vue = 'projection' | 'rapports';
+type Vue = 'execution' | 'projection';
 
 export default function PrevoirScreen() {
   const store = useAppStore();
   const resultats=useResultatsFinanciers();
   const grand = estGrandEcran(useBreakpoint());
-  const [vue, setVue] = useState<Vue>('projection');
-  const [ecartsOuverts,setEcartsOuverts]=useState(false);
+  const [vue, setVue] = useState<Vue>('execution');
+  const [ecartsOuverts,setEcartsOuverts]=useState<'imprevus'|'economies-reelles'|'depenses-reelles'>(),[echeancesOuvertes,setEcheancesOuvertes]=useState(false);
   const [detail, setDetail] = useState(false);
 
   const entrees = {
@@ -57,28 +59,29 @@ export default function PrevoirScreen() {
 
   return (
     <View style={s.racine}>
-      {ecartsOuverts?<EspaceExplication initial="imprevus" periodeEcarts={{debutISO:rapportMois.debutISO,finISO:rapportMois.finISO}} onClose={()=>setEcartsOuverts(false)}/>:null}
+      {ecartsOuverts?<EspaceExplication initial={ecartsOuverts} periodeEcarts={{debutISO:rapportMois.debutISO,finISO:rapportMois.finISO}} onClose={()=>setEcartsOuverts(undefined)}/>:null}
+      <BilanEcheances visible={echeancesOuvertes} echeances={rapportMois.echeances} periodeLabel={formaterDate(rapportMois.debutISO)+' → '+formaterDate(rapportMois.finISO)} onClose={()=>setEcheancesOuvertes(false)}/>
       <View style={[s.contenu, grand && s.contenuLarge]}>
         <View style={s.entete}>
           <Text style={s.surtitre}>SUIVI</Text>
-          <Text style={s.titre}>Réalité & prévision</Text>
+          <Text style={s.titre}>Le suivi de mon plan</Text>
         </View>
 
         <View style={s.segments}>
+          <TouchableOpacity
+            onPress={() => setVue('execution')}
+            style={[s.segment, vue === 'execution' && s.segmentActif]}
+          >
+            <Text style={[s.segmentTexte, vue === 'execution' && s.segmentTexteActif]}>
+              Exécution
+            </Text>
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setVue('projection')}
             style={[s.segment, vue === 'projection' && s.segmentActif]}
           >
             <Text style={[s.segmentTexte, vue === 'projection' && s.segmentTexteActif]}>
-              Projection
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setVue('rapports')}
-            style={[s.segment, vue === 'rapports' && s.segmentActif]}
-          >
-            <Text style={[s.segmentTexte, vue === 'rapports' && s.segmentTexteActif]}>
-              Rapports
+              Prévisions
             </Text>
           </TouchableOpacity>
         </View>
@@ -140,33 +143,16 @@ export default function PrevoirScreen() {
             ) : null}
           </ScrollView>
         ) : (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>
-            <View style={s.carte}>
-              <Text style={s.carteTitre}>RAPPORT DU MOIS</Text>
-              <Ligne label="Ratio des montants réalisés / prévus" valeur={`${rapportMois.tauxRespect} %`} />
-              <Ligne label="Écart" valeur={formatMontant(rapportMois.ecart)} />
-              <Ligne label="Imprévus" valeur={`${rapportMois.nbImprevus} · ${formatMontant(rapportMois.montantImprevus)}`} /><Action secondaire label="Comprendre les écarts réels" onPress={()=>setEcartsOuverts(true)}/>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{gap:16}}>
+            <Text style={s.sousTitre}>Ce mois · {formaterDate(rapportMois.debutISO)} → {formaterDate(rapportMois.finISO)}</Text>
+            <View style={s.carte}><Text style={s.titre}>{rapportMois.conclusion}</Text><Text style={s.sousTitre}>{rapportMois.recommandation}</Text></View>
+            <View>
+             <LienFiche label="Dépenses enregistrées" detail={formatMontant(rapportMois.reel)} onPress={()=>setEcartsOuverts('depenses-reelles')}/>
+             <LienFiche label="Imprévus constatés" detail={formatMontant(rapportMois.montantImprevus)} onPress={()=>setEcartsOuverts('imprevus')}/>
+             <LienFiche label="Économies confirmées" detail={formatMontant(rapportMois.economies)} onPress={()=>setEcartsOuverts('economies-reelles')}/>
+             <LienFiche label="Échéances encore à gérer" detail={formatMontant(rapportMois.reste)} onPress={()=>setEcheancesOuvertes(true)}/>
             </View>
-
-            <View style={s.carte}>
-              <Text style={s.carteTitre}>DÉCISIONS RÉCENTES</Text>
-              {decisions.length === 0 ? (
-                <Text style={s.vide}>Aucune décision enregistrée pour l'instant.</Text>
-              ) : (
-                decisions.map((entree) => (
-                  <View key={entree.id} style={s.decision}>
-                    <Icone nom="journal" taille={14} couleur={Colors.inkMuted} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={s.decisionLibelle} numberOfLines={1}>
-                        {entree.libelle}
-                      </Text>
-                      <Text style={s.decisionDate}>{formaterDate(entree.dateHeure.slice(0, 10))}</Text>
-                    </View>
-                    <Text style={s.decisionType}>{entree.typeObjet}</Text>
-                  </View>
-                ))
-              )}
-            </View>
+            <LienFiche label="Comprendre le prévu, le payé et le restant" detail={'Prévu '+formatMontant(rapportMois.prevu)} onPress={()=>setEcheancesOuvertes(true)}/>
           </ScrollView>
         )}
       </View>
@@ -233,6 +219,7 @@ function Courbe({
 }
 
 const s = StyleSheet.create({
+  sousTitre:{fontSize:16,lineHeight:24,color:Colors.inkSoft},
   racine: { flex: 1, backgroundColor: Colors.canvas },
   contenu: { flex: 1, padding: Spacing.md, gap: Spacing.sm },
   contenuLarge: { maxWidth: 900, width: '100%', alignSelf: 'center' },

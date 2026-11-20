@@ -54,7 +54,7 @@ export default function PrevuPeriode({
     setVueInterne(valeur);
     onVueChange?.(valeur);
   };
-  const [tout, setTout] = useState(false);
+  const [tout, setTout] = useState(false),[plusActions,setPlusActions]=useState(false),[datesVisibles,setDatesVisibles]=useState(false);
   const [rapportOuvert, setRapportOuvert] = useState(false);
   const [compositionGroupe,setCompositionGroupe]=useState<EcheanceResultat[]|null>(null);
   useEffect(() => { if (rapportRequest > 0) setRapportOuvert(true); }, [rapportRequest]);
@@ -255,6 +255,7 @@ export default function PrevuPeriode({
                 style={[s.ligne, compact && s.ligneCompact]}
                 activeOpacity={0.8}                onPress={() => {
                   if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
+                  setPlusActions(false);setDatesVisibles(false);
                   setGroupeActif({
                     libelle: groupe.libelle,
                     total: groupe.total,
@@ -369,18 +370,16 @@ export default function PrevuPeriode({
               </TouchableOpacity>
             </View>
             <Text style={s.feuilleMontant}>{formatMontant(groupeActif?.total || 0)}</Text>
-            {parametrage(groupeActif?.chargeId) ? (
-              <Text style={s.filigrane}>{parametrage(groupeActif?.chargeId)}</Text>
-            ) : null}
+            <Text style={s.filigrane}>{groupeActif?.items.length===1?formaterDate(groupeActif.items[0].dateISO):groupeActif?.items.length+' échéances sur cette période'}</Text>
 
-            {groupeActif && groupeActif.items.length > 1 ? (
+            {groupeActif && groupeActif.items.length > 1 && datesVisibles ? (
               <>
                 <Text style={s.filigrane}>
                   Choisissez les échéances à solder ({selectionDates.length || 'toutes'} sélectionnée
                   {selectionDates.length > 1 ? 's' : ''})
                 </Text>
                 <ScrollView style={{ maxHeight: 180 }} showsVerticalScrollIndicator={false}>
-                  {groupeActif.items.slice(0, 12).map((item, index) => {
+                  {groupeActif.items.map((item, index) => {
                     const choisi = selectionDates.includes(item.dateISO);
                     return (
                       <TouchableOpacity
@@ -413,14 +412,13 @@ export default function PrevuPeriode({
               </>
             ) : null}
 
-            {!store.contexteMini&&groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
-            {!store.contexteMini&&groupeActif?.source&&<TouchableOpacity accessibilityRole="button" style={s.secondaire} onPress={()=>{const g=groupeActif!;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}><Text style={s.secondaireTexte}>Paiement partiel, report ou détail ›</Text></TouchableOpacity>}
-            <TouchableOpacity style={s.principal} onPress={payerGroupe}>
-              <Text style={s.principalTexte}>Payer maintenant</Text>
+            <TouchableOpacity accessibilityRole="button" style={s.principal} onPress={()=>{if(groupeActif&&groupeActif.items.length>1&&!datesVisibles)setDatesVisibles(true);else payerGroupe();}}>
+              <Text style={s.principalTexte}>{groupeActif&&groupeActif.items.length>1&&!datesVisibles?'Choisir les échéances':'Payer maintenant'}</Text>
             </TouchableOpacity>
-            <Text style={s.note}>
-              Le paiement débite le solde réel une seule fois et solde uniquement les échéances sélectionnées.
-            </Text>
+            {!store.contexteMini&&groupeActif?.source?<TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>{const g=groupeActif;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}><Text style={s.lienDiscretTexte}>Choisir un montant ou reporter</Text></TouchableOpacity>:null}
+            <TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>setPlusActions(!plusActions)}><Text style={s.lienDiscretTexte}>Plus d’actions sur cette dépense</Text></TouchableOpacity>
+            {plusActions?<>
+            {!store.contexteMini&&groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
 
             <TouchableOpacity
               style={s.secondaire}
@@ -499,6 +497,7 @@ export default function PrevuPeriode({
                 </TouchableOpacity>
               </>
             ) : null}
+            </>:null}
           </View>
         </View>
       </Modal>
@@ -685,7 +684,7 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 5,
+    minHeight: 48, paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: Colors.gray100,
   },
@@ -704,9 +703,9 @@ const s = StyleSheet.create({
   caseActive: { backgroundColor: Colors.darkSoft, borderColor: Colors.accent },
   caseCoche: { color: Colors.white, fontSize: 12, fontWeight: '600' },
   infoBouton: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: Colors.hairline,
     alignItems: 'center',
@@ -761,8 +760,8 @@ const s = StyleSheet.create({
   feuilleTitre: { fontSize: Typography.base, fontWeight: Weight.heavy, color: Colors.ink, flex: 1 },
   feuilleMontant: { fontSize: 26, fontWeight: '600', color: Colors.ink, letterSpacing: -0.8 },
   fermer: {
-    width: 30,
-    height: 30,
+    width: 48,
+    height: 48,
     borderRadius: 15,
     backgroundColor: Colors.gray100,
     alignItems: 'center',
@@ -780,8 +779,8 @@ const s = StyleSheet.create({
   note: { fontSize: 12, color: Colors.inkMuted, lineHeight: 18 },
   secondaire: { paddingVertical: 12, alignItems: 'center' },
   secondaireTexte: { color: Colors.inkSoft, fontSize: Typography.sm, fontWeight: Weight.strong },
-  lienDiscret: { alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 2 },
-  lienDiscretTexte: { fontSize: 12, color: Colors.inkMuted },
+  lienDiscret: { alignSelf: 'stretch', minHeight:48, justifyContent:'center', paddingVertical: 10, paddingHorizontal: 2 },
+  lienDiscretTexte: { fontSize: 16, lineHeight:23, color: Colors.inkMuted },
   decalageRow: { flexDirection: 'row', gap: 5, marginBottom: 4 },
   decalageChip: {
     paddingHorizontal: 8,

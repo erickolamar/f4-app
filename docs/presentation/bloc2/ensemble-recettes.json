@@ -1,0 +1,41 @@
+{
+  "verifiedAt": "2026-11-20T06:59:24.132Z",
+  "reports": [
+    {
+      "file": "docs/presentation/bloc2/recette-navigateur.json",
+      "checks": 5,
+      "bundles": [
+        "/_expo/static/js/web/index-924a1ba8909a6077b7e0ef3f8a4a27d8.js"
+      ]
+    },
+    {
+      "file": "docs/presentation/bloc2/regression-bloc1.json",
+      "checks": 8,
+      "bundles": [
+        "/_expo/static/js/web/index-924a1ba8909a6077b7e0ef3f8a4a27d8.js"
+      ]
+    },
+    {
+      "file": "docs/exploration/recette-navigateur.json",
+      "checks": 13,
+      "bundles": [
+        "/_expo/static/js/web/index-924a1ba8909a6077b7e0ef3f8a4a27d8.js"
+      ]
+    },
+    {
+      "file": "docs/focus/recette-navigateur.json",
+      "checks": 15,
+      "bundles": [
+        "/_expo/static/js/web/index-924a1ba8909a6077b7e0ef3f8a4a27d8.js"
+      ]
+    },
+    {
+      "file": "docs/ecarts/recette-navigateur.json",
+      "checks": 10,
+      "bundles": [
+        "/_expo/static/js/web/index-924a1ba8909a6077b7e0ef3f8a4a27d8.js"
+      ]
+    }
+  ],
+  "total": 51
+}
