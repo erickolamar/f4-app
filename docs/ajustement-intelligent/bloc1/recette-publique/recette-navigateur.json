@@ -1,0 +1,22 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "AI1-01|AI1-05",
+  "checks": [
+    {
+      "name": "AI1-01 Plan → fiche → essai spécifique → rapport → application unique",
+      "pass": true,
+      "ms": 6190
+    },
+    {
+      "name": "AI1-05 Fiche mobile 320/375/414/480 et lecture agrandie",
+      "pass": true,
+      "ms": 13603
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-b88f11bebb381f7fc6625468531816d1.js"
+  ],
+  "complete": true
+}

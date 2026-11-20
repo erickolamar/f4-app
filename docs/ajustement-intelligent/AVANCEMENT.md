@@ -4,8 +4,8 @@ Base : bd41210, branche ajustement/intelligent-trois-blocs. Spécification : PDF
 
 | Bloc | Contenu | Avancement |
 | --- | --- | --- |
-| 1 | Fiche poste et ajustement spécifique | 90 % |
-| 2 | Programme guidé et leviers contextualisés | 0 % |
+| 1 | Fiche poste et ajustement spécifique | 100 % |
+| 2 | Programme guidé et leviers contextualisés | 15 % |
 | 3 | Focus, rapport PDF et recette mobile | 0 % |
 
 Pondération par bloc : cadrage 10 %, réalisation 50 %, recette 30 %, publication vérifiée 10 %. Les anciens résultats de test ne valident pas ce nouveau lot.
@@ -23,3 +23,6 @@ Fiche commune depuis Plan, consultation, échéance, paiement et explorations. D
 
 
 Recette finale du bloc 1 : 5 groupes navigateur spécifiques et 15 de régression Focus réussis sur le bundle b88f11bebb381f7fc6625468531816d1. Publication en attente.
+
+
+Bloc 1 publié et vérifié : source c51696284f06e5347c78b6df3e8e0a870d11eb1b ; déploiement dpl_2qgBhSw8ffUpqRaniTGQyPiG7zaJ ; https://f4-jyo-premium.vercel.app/. Preuve publication.json et deux groupes publics spécifiques, sans données personnelles. Bloc 2 en réalisation.
