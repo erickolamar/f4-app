@@ -1,0 +1,149 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "fixture": "Données de recette dans des contextes navigateur isolés ; aucune donnée de l’utilisateur.",
+  "checks": [
+    {
+      "name": "F01 Synthèse : période, solde réel et trois indicateurs",
+      "pass": true
+    },
+    {
+      "name": "F02 Annuler une modification de période ne change rien",
+      "pass": true
+    },
+    {
+      "name": "F03 Trois mois mobiles : recalcul et alerte tardive, finances intactes",
+      "pass": true
+    },
+    {
+      "name": "F04 Détails directs : solde final, échéances, jour difficile et ajustement",
+      "pass": true
+    },
+    {
+      "name": "F05 Date fixe : validation, réduction de période et persistance",
+      "pass": true
+    },
+    {
+      "name": "F06 Menu réellement fixé, tailles 320 / 375 / 414 / 480 et changement de hauteur",
+      "pass": true,
+      "detail": [
+        {
+          "width": 320,
+          "height": 81.796875,
+          "top": 618.203125,
+          "bottom": 700,
+          "position": "fixed",
+          "viewport": 700,
+          "offset": 0
+        },
+        {
+          "width": 320,
+          "height": 81.796875,
+          "top": 398.203125,
+          "bottom": 480,
+          "position": "fixed",
+          "viewport": 480,
+          "offset": 0
+        },
+        {
+          "width": 375,
+          "height": 81.796875,
+          "top": 618.203125,
+          "bottom": 700,
+          "position": "fixed",
+          "viewport": 700,
+          "offset": 0
+        },
+        {
+          "width": 375,
+          "height": 81.796875,
+          "top": 398.203125,
+          "bottom": 480,
+          "position": "fixed",
+          "viewport": 480,
+          "offset": 0
+        },
+        {
+          "width": 414,
+          "height": 81.796875,
+          "top": 618.203125,
+          "bottom": 700,
+          "position": "fixed",
+          "viewport": 700,
+          "offset": 0
+        },
+        {
+          "width": 414,
+          "height": 81.796875,
+          "top": 398.203125,
+          "bottom": 480,
+          "position": "fixed",
+          "viewport": 480,
+          "offset": 0
+        },
+        {
+          "width": 480,
+          "height": 81.796875,
+          "top": 618.203125,
+          "bottom": 700,
+          "position": "fixed",
+          "viewport": 700,
+          "offset": 0
+        },
+        {
+          "width": 480,
+          "height": 81.796875,
+          "top": 398.203125,
+          "bottom": 480,
+          "position": "fixed",
+          "viewport": 480,
+          "offset": 0
+        }
+      ]
+    },
+    {
+      "name": "F07 Géométrie de viewport décalé : pas de vide sous le menu",
+      "pass": true,
+      "detail": {
+        "bottom": 545,
+        "limite": "Simulation de géométrie ; pas un clavier iPhone réel."
+      }
+    },
+    {
+      "name": "F08 Texte agrandi à 200 % : navigation et cartes sans coupure",
+      "pass": true
+    },
+    {
+      "name": "F09 Menu du Plan et paiements conservés",
+      "pass": true
+    },
+    {
+      "name": "F10 Mini F4 indépendante : période isolée, fenêtres et retour au F4",
+      "pass": true
+    },
+    {
+      "name": "F11 Desktop : composition et navigation latérale conservées",
+      "pass": true
+    },
+    {
+      "name": "F12 Période mobile avance au retour dans l’application",
+      "pass": true
+    },
+    {
+      "name": "F13 Ancienne configuration fixe reste reconnaissable",
+      "pass": true
+    },
+    {
+      "name": "F14 Date fixe expirée : le réglage original reste visible",
+      "pass": true
+    },
+    {
+      "name": "F15 Sans données : aucune bonne santé financière inventée",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundles": [
+    "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+  ],
+  "complete": true
+}

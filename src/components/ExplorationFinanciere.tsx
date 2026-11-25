@@ -13,12 +13,13 @@ import {formatMontant} from '../utils/finance';
 import {Action,u} from '../programmes/ui';
 export type RacineExplication='isf'|'depenses'|'entrees'|'epargne'|'placements'|'tous'|'projection'|'reste';
 export type ArchiveExplication={plan:PlanAjustement;cote:'avant'|'apres'};
-export default function ExplorationFinanciere({visible=true,initial='isf',archive,simulation=false,onClose,onSimuler,onEcheance,onProgramme}:{visible?:boolean;initial?:RacineExplication;archive?:ArchiveExplication;simulation?:boolean;onClose:()=>void;onSimuler:(cible?:CibleAjustement)=>void;onEcheance:(cle:string)=>void;onProgramme:(id:string)=>void}){
+export default function ExplorationFinanciere({visible=true,initial='isf',archive,simulation=false,dateInitiale,onClose,onSimuler,onEcheance,onProgramme}:{dateInitiale?:string;visible?:boolean;initial?:RacineExplication;archive?:ArchiveExplication;simulation?:boolean;onClose:()=>void;onSimuler:(cible?:CibleAjustement)=>void;onEcheance:(cle:string)=>void;onProgramme:(id:string)=>void}){
  const [compositionVisible,setCompositionVisible]=useState(!['isf','projection'].includes(initial));
  const live=useResultatsFinanciers(),h=usePlanAjustement(),r=simulation&&h.simulation?h.simulation.resultats:live,vue=simulation&&h.simulation?h.simulation.vue:h.vueReelle;
  const [paiementsFuturs,setPaiementsFuturs]=useState(false);
  const [options,setOptions]=useState(false),[methode,setMethode]=useState(false);
- const [racine,setRacine]=useState<RacineExplication>(initial),[chemin,setChemin]=useState<string[]>([]),[filtre,setFiltre]=useState<'jour'|'semaine'|'mois'|'periode'>('periode'),[reference,setReference]=useState(archive?.plan.debutISO||r.referenceISO);
+ const [racine,setRacine]=useState<RacineExplication>(initial),[chemin,setChemin]=useState<string[]>([]),[filtre,setFiltre]=useState<'jour'|'semaine'|'mois'|'periode'>(dateInitiale?'jour':'periode'),[reference,setReference]=useState(dateInitiale||archive?.plan.debutISO||r.referenceISO);
+ const [pages,setPages]=useState<Record<string,number>>({});
  const positions=useRef<Record<string,number>>({});
  const periode=archive?{referenceISO:archive.plan.debutISO,finISO:archive.plan.finISO}:r;
  useEffect(()=>{if(!archive)setReference(ref=>ref<periode.referenceISO?periode.referenceISO:ref>periode.finISO?periode.finISO:ref);},[periode.referenceISO,periode.finISO]);
@@ -30,7 +31,8 @@ export default function ExplorationFinanciere({visible=true,initial='isf',archiv
  const sommet=!chemin.length&&(racine==='isf'||racine==='projection');
  const isf=mesures?mesures.isf:r.diagnostic.isfCalculable===false?null:r.diagnostic.isf;
  const titre=sommet?(racine==='isf'?'Indice de sécurité financière':'Solde projeté') :!noeud.enfants.length&&noeud.flux[0]?formaterDate(noeud.flux[0].dateISO):noeud.titre;
- const cle=racine+'|'+compositionVisible+'|'+chemin.join('/')+'|'+filtre+'|'+reference;
+ const cleBase=racine+'|'+chemin.join('/')+'|'+filtre+'|'+reference,page=pages[cleBase]||0;
+ const cle=racine+'|'+compositionVisible+'|'+chemin.join('/')+'|'+filtre+'|'+reference+'|'+page;
  const aller=(type:RacineExplication)=>{setRacine(type);setChemin([]);setOptions(false);setMethode(false);setCompositionVisible(!['isf','projection'].includes(type));};
  const ouvrir=(n:NoeudExplication)=>{setChemin([...chemin,n.id]);};
  const avance=(sens:number)=>{const d=dateLocale(reference);if(filtre==='mois')d.setMonth(d.getMonth()+sens,1);else d.setDate(d.getDate()+sens*(filtre==='semaine'?7:1));const iso=jourISO(d);const cible=iso<periode.referenceISO?periode.referenceISO:iso;if(cible<=periode.finISO)setReference(cible);};
@@ -55,12 +57,13 @@ export default function ExplorationFinanciere({visible=true,initial='isf',archiv
  return <FicheInfo visible={visible} onClose={onClose} onRetour={chemin.length?()=>setChemin(chemin.slice(0,-1)):racine!==initial?()=>aller(initial):racine==='isf'&&compositionVisible?()=>setCompositionVisible(false):undefined} cleContenu={cle} positionDefilement={positions.current[cle]||0} onDefilement={y=>positions.current[cle]=y}
   titre={titre} valeur={sommet?racine==='isf'?isf===null?'Non calculable':isf.toFixed(1)+' %':formatMontant(mesures?.soldeFinal??r.diagnostic.soldeFinal):formatMontant(noeud.montant)} unite=""
   explication={syntheseISF?isf===null?'Les ressources renseignées ne permettent pas encore de calculer cet indice.':mesures?.etat||r.sante.conclusion:syntheseProjection?'Ce qui resterait à la fin de la période, avec les mouvements certains déjà déclarés.':sommet?racine==='isf'?projet?'L’ISF du projet compare les dépenses prévues au solde mobilisable et aux entrées certaines. Un bon score ne supprime pas une difficulté à une date précise.':'L’ISF mesure la part des entrées certaines restant après les dépenses, l’épargne et les placements sur toute la période. Le solde disponible et le calendrier se vérifient séparément.':'Le solde projeté résulte du solde de départ, des entrées et des sorties datées.':feuille?noeud.flux[0]?.explication||'Détail du mouvement daté.':'Touchez un groupe pour comprendre sa composition, puis un poste pour retrouver ses échéances.'}
-  details={details} contenuAvant={<View style={{gap:12}}>
+  details={details.slice(page*3,page*3+3)} contenuAvant={<View style={{gap:12}}>
    {chemin.length||racine!==initial?<Text style={u.meta}>{cheminTexte.replace(/\d{4}-\d{2}-\d{2}/g,d=>formaterDate(d))}</Text>:null}<Text style={u.meta}>{archive?'Rapport figé · '+archive.cote:'Période globale'} : {formaterDate(periode.referenceISO)} → {formaterDate(periode.finISO)}</Text>
    {!archive&&simulation&&h.plan?<View style={s.bandeau}><Text style={u.texte}>{h.erreur?'Essais à actualiser':'Simulation en cours'} · {h.plan.modifications.length} ajustement(s)</Text><Action secondaire label="Voir mon plan d’ajustement" onPress={()=>onSimuler()}/></View>:null}
    {!syntheseISF&&!syntheseProjection?<><FiltreFiche valeur={filtre} onChange={setFiltre}/>
    {filtre!=='periode'?<View style={u.ligne}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Période précédente" onPress={()=>avance(-1)} style={s.fleche}><Text style={u.texte}>‹</Text></TouchableOpacity><Text style={[u.meta,{flex:1,textAlign:'center'}]}>{bornes.debutISO===bornes.finISO?formaterDate(bornes.debutISO):formaterDate(bornes.debutISO)+' → '+formaterDate(bornes.finISO)}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Période suivante" onPress={()=>avance(1)} style={s.fleche}><Text style={u.texte}>›</Text></TouchableOpacity></View>:null}</>:null}
   </View>} contenuApres={<View style={{gap:12}}>
+   {page>0?<LienFiche label="Groupes précédents" onPress={()=>setPages(p=>({...p,[cleBase]:page-1}))}/>:null}{details.length>(page+1)*3?<LienFiche label="Voir les groupes suivants" onPress={()=>setPages(p=>({...p,[cleBase]:page+1}))}/>:null}
    {syntheseISF?<LienFiche label="Comprendre l’indice" detail="Voir les montants qui composent ce résultat" onPress={()=>setCompositionVisible(true)}/>:null}
    {syntheseProjection?<LienFiche label="Voir les mouvements prévus" onPress={()=>setCompositionVisible(true)}/>:null}
    {racine==='projection'&&!archive&&!simulation&&r.plan.echeances.some(e=>e.paye>0&&e.dateISO>=r.referenceISO)?<><LienFiche label="Voir les échéances déjà couvertes par mes paiements" onPress={()=>setPaiementsFuturs(!paiementsFuturs)}/>{paiementsFuturs?r.plan.echeances.filter(e=>e.paye>0&&e.dateISO>=r.referenceISO).map(e=><LienFiche key={e.cle} label={e.libelle+' · '+formaterDate(e.dateISO)} detail={'Payé '+formatMontant(e.paye)+' · Reste '+formatMontant(e.reste)} onPress={()=>onEcheance(e.cle)}/>):null}</>:null}

@@ -1,0 +1,54 @@
+{
+  "checks": [
+    {
+      "file": "recette-abandonnee.pdf",
+      "pages": 3,
+      "attachment": "rapport-f4.json",
+      "readable": true,
+      "noOverflow": true
+    },
+    {
+      "file": "recette-calendrier-long.pdf",
+      "pages": 19,
+      "attachment": "rapport-f4.json",
+      "readable": true,
+      "noOverflow": true
+    },
+    {
+      "file": "recette-confirmee.pdf",
+      "pages": 3,
+      "attachment": "rapport-f4.json",
+      "readable": true,
+      "noOverflow": true
+    },
+    {
+      "file": "recette-libelles-longs.pdf",
+      "pages": 3,
+      "attachment": "rapport-f4.json",
+      "readable": true,
+      "noOverflow": true
+    },
+    {
+      "file": "recette-mini-isolee.pdf",
+      "pages": 3,
+      "attachment": "rapport-f4.json",
+      "readable": true,
+      "noOverflow": true
+    },
+    {
+      "file": "telechargement-application.pdf",
+      "pages": 3,
+      "attachment": "rapport-f4.json",
+      "readable": true,
+      "noOverflow": true
+    },
+    {
+      "file": "telechargement-feuille-route.pdf",
+      "pages": 3,
+      "attachment": "rapport-f4.json",
+      "readable": true,
+      "noOverflow": true
+    }
+  ],
+  "passed": 7
+}

@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-25T12:22:35.064Z",
+  "checks": [
+    {
+      "id": "PDF-01 Rapport confirmé : vrai PDF ouvrable, aucune mutation de son archive",
+      "pass": true
+    },
+    {
+      "id": "PDF-02 Abandon : statut non appliqué et scénario simulé conservé",
+      "pass": true
+    },
+    {
+      "id": "PDF-03 Brouillon : aucun rapport confirmé inventé",
+      "pass": true
+    },
+    {
+      "id": "PDF-04 Export isolé : empreintes privées et autres comptes exclus",
+      "pass": true
+    },
+    {
+      "id": "PDF-05 Longs libellés, accents et symboles : export complet sans erreur de police",
+      "pass": true
+    },
+    {
+      "id": "PDF-06 Calendrier long : aucune troncature, pages numérotables",
+      "pass": true
+    },
+    {
+      "id": "PDF-07 Annulation explicite : aucun fichier simulé comme terminé",
+      "pass": true
+    },
+    {
+      "id": "PDF-08 Mini F4 : rapport de ses fonds uniquement, sans données du F4 personnel",
+      "pass": true
+    }
+  ],
+  "failed": 0,
+  "fixture": "Rapports de recette fictifs uniquement, sans accès à des données personnelles.",
+  "total": 8
+}

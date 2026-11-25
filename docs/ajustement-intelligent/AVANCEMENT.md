@@ -6,7 +6,7 @@ Base : bd41210, branche ajustement/intelligent-trois-blocs. Spécification : PDF
 | --- | --- | --- |
 | 1 | Fiche poste et ajustement spécifique | 100 % |
 | 2 | Programme guidé et leviers contextualisés | 100 % |
-| 3 | Focus, rapport PDF et recette mobile | 80 % |
+| 3 | Focus, rapport PDF et recette mobile | 90 % |
 
 Pondération par bloc : cadrage 10 %, réalisation 50 %, recette 30 %, publication vérifiée 10 %. Les anciens résultats de test ne valident pas ce nouveau lot.
 

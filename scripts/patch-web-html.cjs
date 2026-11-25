@@ -25,19 +25,27 @@ let html = fs.readFileSync(htmlPath, "utf8");
 
 // Expose Expo icon fonts as public assets. Hosting can omit node_modules paths.
 // Only generated asset URLs change; the application code stays identical.
-const oldFontPrefix = '/assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/';
-const fontDirectory = path.join(distDir, oldFontPrefix.slice(1));
-if (fs.existsSync(fontDirectory)) {
-  fs.mkdirSync(path.join(distDir, 'assets/fonts'), { recursive: true });
-  for (const name of fs.readdirSync(fontDirectory)) {
-    if (name.endsWith('.ttf')) fs.copyFileSync(path.join(fontDirectory, name), path.join(distDir, 'assets/fonts', name));
+const fontAssets = [];
+const fontRoot = path.join(distDir, 'assets/node_modules');
+function collectFonts(folder) {
+  if (!fs.existsSync(folder)) return;
+  for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    const file = path.join(folder, entry.name);
+    if (entry.isDirectory()) collectFonts(file);
+    else if (entry.isFile() && entry.name.endsWith('.ttf')) {
+      fs.mkdirSync(path.join(distDir, 'assets/fonts'), { recursive: true });
+      fs.copyFileSync(file, path.join(distDir, 'assets/fonts', entry.name));
+      fontAssets.push({ from: '/' + path.relative(distDir, file).split(path.sep).join('/'), to: '/assets/fonts/' + entry.name });
+    }
   }
 }
+collectFonts(fontRoot);
 const scripts = [...html.matchAll(/<script[^>]*src="(\/_expo\/static\/js\/web\/[^"\s]+\.js)"/g)];
 for (const [, source] of scripts) {
   const file = path.resolve(distDir, '.' + source);
   const original = fs.readFileSync(file, 'utf8');
-  const patched = original.split(oldFontPrefix).join('/assets/fonts/');
+  let patched = original;
+  for (const font of fontAssets) patched = patched.split(font.from).join(font.to);
   if (patched === original) continue;
   const fingerprint = crypto.createHash('sha256').update(patched).digest('hex').slice(0, 32);
   const nextSource = source.replace(/-[a-f0-9]+\.js$/, '-' + fingerprint + '.js');
@@ -46,7 +54,8 @@ for (const [, source] of scripts) {
   if (source !== nextSource) fs.unlinkSync(file);
   const metadata = path.join(distDir, 'metadata.json');
   if (fs.existsSync(metadata)) {
-    const value = fs.readFileSync(metadata, 'utf8').split(source.slice(1)).join(nextSource.slice(1)).split(oldFontPrefix.slice(1)).join('assets/fonts/');
+    let value = fs.readFileSync(metadata, 'utf8').split(source.slice(1)).join(nextSource.slice(1));
+    for (const font of fontAssets) value = value.split(font.from.slice(1)).join(font.to.slice(1));
     fs.writeFileSync(metadata, value);
   }
   console.log('Bundle : chemins publics des polices et empreinte actualisés.');

@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "checks": [
+    {
+      "name": "P2-01 Paiement partiel : intention puis champs, reste dû conservé",
+      "pass": true,
+      "ms": 5109
+    },
+    {
+      "name": "P2-02 Prévu, payé et reste ouvrent la réponse correspondante",
+      "pass": true,
+      "ms": 2712
+    },
+    {
+      "name": "P2-03 Revenu reçu : montant avant options, crédit unique",
+      "pass": true,
+      "ms": 2168
+    },
+    {
+      "name": "P2-04 Suivi : réalisé avant prévisions, tous les montants consultables",
+      "pass": true,
+      "ms": 2976
+    },
+    {
+      "name": "P2-05 Téléphone : 320/375/414, petit écran et pavé tactile",
+      "pass": true,
+      "ms": 5261
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+  ],
+  "complete": true
+}

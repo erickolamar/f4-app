@@ -1,0 +1,634 @@
+{
+  "version": 1,
+  "id": "recette-pdf",
+  "contexte": "personnel",
+  "titre": "RECETTE - chiffres fictifs",
+  "phase": "applique",
+  "debutISO": "2026-11-25",
+  "finISO": "2026-12-25",
+  "commenceLe": "2026-11-25T12:00:00Z",
+  "actualiseLe": "2026-11-25T12:00:00Z",
+  "objectif": "isf",
+  "avant": {
+    "minimumPrudent": null,
+    "soldesJournaliers": [
+      [
+        "2026-11-25",
+        -2000
+      ],
+      [
+        "2026-11-26",
+        -8000
+      ],
+      [
+        "2026-11-27",
+        -8000
+      ],
+      [
+        "2026-11-28",
+        -8000
+      ],
+      [
+        "2026-11-29",
+        -8000
+      ],
+      [
+        "2026-11-30",
+        92000
+      ],
+      [
+        "2026-12-01",
+        92000
+      ],
+      [
+        "2026-12-02",
+        92000
+      ],
+      [
+        "2026-12-03",
+        92000
+      ],
+      [
+        "2026-12-04",
+        92000
+      ],
+      [
+        "2026-12-05",
+        92000
+      ],
+      [
+        "2026-12-06",
+        92000
+      ],
+      [
+        "2026-12-07",
+        92000
+      ],
+      [
+        "2026-12-08",
+        92000
+      ],
+      [
+        "2026-12-09",
+        92000
+      ],
+      [
+        "2026-12-10",
+        92000
+      ],
+      [
+        "2026-12-11",
+        92000
+      ],
+      [
+        "2026-12-12",
+        92000
+      ],
+      [
+        "2026-12-13",
+        92000
+      ],
+      [
+        "2026-12-14",
+        92000
+      ],
+      [
+        "2026-12-15",
+        92000
+      ],
+      [
+        "2026-12-16",
+        92000
+      ],
+      [
+        "2026-12-17",
+        92000
+      ],
+      [
+        "2026-12-18",
+        92000
+      ],
+      [
+        "2026-12-19",
+        92000
+      ],
+      [
+        "2026-12-20",
+        92000
+      ],
+      [
+        "2026-12-21",
+        92000
+      ],
+      [
+        "2026-12-22",
+        92000
+      ],
+      [
+        "2026-12-23",
+        92000
+      ],
+      [
+        "2026-12-24",
+        92000
+      ],
+      [
+        "2026-12-25",
+        92000
+      ]
+    ],
+    "soldeInitial": 10000,
+    "isf": 82,
+    "joursDifficiles": 5,
+    "premierRisque": "2026-11-25",
+    "manque": 8000,
+    "minimum": -8000,
+    "soldeFinal": 92000,
+    "depenses": 18000,
+    "epargne": 0,
+    "placements": 0,
+    "entrees": 100000,
+    "etat": "risque"
+  },
+  "composition": [
+    {
+      "poste": {
+        "libelle": "Transport",
+        "sens": "sortie",
+        "compartiment": "depenses",
+        "rubrique": "charge",
+        "categorie": "Charges",
+        "source": {
+          "type": "charge",
+          "id": "a"
+        },
+        "explication": "Reste de l’échéance datée, après prise en compte des paiements et décisions connus."
+      },
+      "dates": [
+        [
+          "2026-11-25",
+          12000,
+          "charge|a|2026-11-25"
+        ]
+      ]
+    },
+    {
+      "poste": {
+        "libelle": "Internet",
+        "sens": "sortie",
+        "compartiment": "depenses",
+        "rubrique": "charge",
+        "categorie": "Charges",
+        "source": {
+          "type": "charge",
+          "id": "b"
+        },
+        "explication": "Reste de l’échéance datée, après prise en compte des paiements et décisions connus."
+      },
+      "dates": [
+        [
+          "2026-11-26",
+          6000,
+          "charge|b|2026-11-26"
+        ]
+      ]
+    },
+    {
+      "poste": {
+        "libelle": "Revenu certain",
+        "sens": "entree",
+        "compartiment": "entrees",
+        "rubrique": "entree",
+        "categorie": "Entrées",
+        "source": {
+          "type": "entree",
+          "id": "e"
+        },
+        "explication": "Montant daté de la projection, issu du poste déclaré."
+      },
+      "dates": [
+        [
+          "2026-11-30",
+          100000,
+          null
+        ]
+      ]
+    }
+  ],
+  "modifications": [
+    {
+      "id": "m-0",
+      "cible": {
+        "type": "charge",
+        "id": "a",
+        "dateISO": "2026-11-25"
+      },
+      "libelle": "Transport",
+      "montant": 6000,
+      "motif": "Décision fictive de recette",
+      "qualification": "reduction",
+      "parametresAvant": {
+        "id": "a",
+        "libelle": "Transport",
+        "montant": 12000,
+        "type": "Variable",
+        "periode": "Ponctuel",
+        "dateSpecifique": "2026-11-25"
+      }
+    },
+    {
+      "id": "m-1",
+      "cible": {
+        "type": "charge",
+        "id": "b",
+        "dateISO": "2026-11-26"
+      },
+      "libelle": "Internet",
+      "montant": 3000,
+      "motif": "Décision fictive de recette",
+      "qualification": "reduction",
+      "parametresAvant": {
+        "id": "b",
+        "libelle": "Internet",
+        "montant": 6000,
+        "type": "Variable",
+        "periode": "Ponctuel",
+        "dateSpecifique": "2026-11-26"
+      }
+    }
+  ],
+  "rapport": {
+    "habitudes": {
+      "avant": {
+        "dateISO": "2026-12-25",
+        "sorties": 0,
+        "entrees": 0,
+        "ratio": null
+      },
+      "apres": {
+        "dateISO": "2026-12-25",
+        "sorties": 0,
+        "entrees": 0,
+        "ratio": null
+      }
+    },
+    "limites": [],
+    "effets": {
+      "depenses": 9000,
+      "epargne": 0,
+      "placements": 0,
+      "entrees": 0
+    },
+    "composition": [
+      {
+        "poste": {
+          "libelle": "Transport",
+          "sens": "sortie",
+          "compartiment": "depenses",
+          "rubrique": "charge",
+          "categorie": "Charges",
+          "source": {
+            "type": "charge",
+            "id": "a"
+          },
+          "explication": "Reste de l’échéance datée, après prise en compte des paiements et décisions connus."
+        },
+        "dates": [
+          [
+            "2026-11-25",
+            6000,
+            "charge|a|2026-11-25"
+          ]
+        ]
+      },
+      {
+        "poste": {
+          "libelle": "Internet",
+          "sens": "sortie",
+          "compartiment": "depenses",
+          "rubrique": "charge",
+          "categorie": "Charges",
+          "source": {
+            "type": "charge",
+            "id": "b"
+          },
+          "explication": "Reste de l’échéance datée, après prise en compte des paiements et décisions connus."
+        },
+        "dates": [
+          [
+            "2026-11-26",
+            3000,
+            "charge|b|2026-11-26"
+          ]
+        ]
+      },
+      {
+        "poste": {
+          "libelle": "Revenu certain",
+          "sens": "entree",
+          "compartiment": "entrees",
+          "rubrique": "entree",
+          "categorie": "Entrées",
+          "source": {
+            "type": "entree",
+            "id": "e"
+          },
+          "explication": "Montant daté de la projection, issu du poste déclaré."
+        },
+        "dates": [
+          [
+            "2026-11-30",
+            100000,
+            null
+          ]
+        ]
+      }
+    ],
+    "date": "2026-11-25T12:00:00Z",
+    "avant": {
+      "minimumPrudent": null,
+      "soldesJournaliers": [
+        [
+          "2026-11-25",
+          -2000
+        ],
+        [
+          "2026-11-26",
+          -8000
+        ],
+        [
+          "2026-11-27",
+          -8000
+        ],
+        [
+          "2026-11-28",
+          -8000
+        ],
+        [
+          "2026-11-29",
+          -8000
+        ],
+        [
+          "2026-11-30",
+          92000
+        ],
+        [
+          "2026-12-01",
+          92000
+        ],
+        [
+          "2026-12-02",
+          92000
+        ],
+        [
+          "2026-12-03",
+          92000
+        ],
+        [
+          "2026-12-04",
+          92000
+        ],
+        [
+          "2026-12-05",
+          92000
+        ],
+        [
+          "2026-12-06",
+          92000
+        ],
+        [
+          "2026-12-07",
+          92000
+        ],
+        [
+          "2026-12-08",
+          92000
+        ],
+        [
+          "2026-12-09",
+          92000
+        ],
+        [
+          "2026-12-10",
+          92000
+        ],
+        [
+          "2026-12-11",
+          92000
+        ],
+        [
+          "2026-12-12",
+          92000
+        ],
+        [
+          "2026-12-13",
+          92000
+        ],
+        [
+          "2026-12-14",
+          92000
+        ],
+        [
+          "2026-12-15",
+          92000
+        ],
+        [
+          "2026-12-16",
+          92000
+        ],
+        [
+          "2026-12-17",
+          92000
+        ],
+        [
+          "2026-12-18",
+          92000
+        ],
+        [
+          "2026-12-19",
+          92000
+        ],
+        [
+          "2026-12-20",
+          92000
+        ],
+        [
+          "2026-12-21",
+          92000
+        ],
+        [
+          "2026-12-22",
+          92000
+        ],
+        [
+          "2026-12-23",
+          92000
+        ],
+        [
+          "2026-12-24",
+          92000
+        ],
+        [
+          "2026-12-25",
+          92000
+        ]
+      ],
+      "soldeInitial": 10000,
+      "isf": 82,
+      "joursDifficiles": 5,
+      "premierRisque": "2026-11-25",
+      "manque": 8000,
+      "minimum": -8000,
+      "soldeFinal": 92000,
+      "depenses": 18000,
+      "epargne": 0,
+      "placements": 0,
+      "entrees": 100000,
+      "etat": "risque"
+    },
+    "apres": {
+      "minimumPrudent": null,
+      "soldesJournaliers": [
+        [
+          "2026-11-25",
+          4000
+        ],
+        [
+          "2026-11-26",
+          1000
+        ],
+        [
+          "2026-11-27",
+          1000
+        ],
+        [
+          "2026-11-28",
+          1000
+        ],
+        [
+          "2026-11-29",
+          1000
+        ],
+        [
+          "2026-11-30",
+          101000
+        ],
+        [
+          "2026-12-01",
+          101000
+        ],
+        [
+          "2026-12-02",
+          101000
+        ],
+        [
+          "2026-12-03",
+          101000
+        ],
+        [
+          "2026-12-04",
+          101000
+        ],
+        [
+          "2026-12-05",
+          101000
+        ],
+        [
+          "2026-12-06",
+          101000
+        ],
+        [
+          "2026-12-07",
+          101000
+        ],
+        [
+          "2026-12-08",
+          101000
+        ],
+        [
+          "2026-12-09",
+          101000
+        ],
+        [
+          "2026-12-10",
+          101000
+        ],
+        [
+          "2026-12-11",
+          101000
+        ],
+        [
+          "2026-12-12",
+          101000
+        ],
+        [
+          "2026-12-13",
+          101000
+        ],
+        [
+          "2026-12-14",
+          101000
+        ],
+        [
+          "2026-12-15",
+          101000
+        ],
+        [
+          "2026-12-16",
+          101000
+        ],
+        [
+          "2026-12-17",
+          101000
+        ],
+        [
+          "2026-12-18",
+          101000
+        ],
+        [
+          "2026-12-19",
+          101000
+        ],
+        [
+          "2026-12-20",
+          101000
+        ],
+        [
+          "2026-12-21",
+          101000
+        ],
+        [
+          "2026-12-22",
+          101000
+        ],
+        [
+          "2026-12-23",
+          101000
+        ],
+        [
+          "2026-12-24",
+          101000
+        ],
+        [
+          "2026-12-25",
+          101000
+        ]
+      ],
+      "soldeInitial": 10000,
+      "isf": 91,
+      "joursDifficiles": 0,
+      "premierRisque": null,
+      "manque": 0,
+      "minimum": 1000,
+      "soldeFinal": 101000,
+      "depenses": 9000,
+      "epargne": 0,
+      "placements": 0,
+      "entrees": 100000,
+      "etat": "couvert"
+    },
+    "economiesEnvisagees": 9000,
+    "conclusion": "Le plan couvre les engagements datés.",
+    "calculeLe": "2026-11-25T12:00:00Z"
+  }
+}

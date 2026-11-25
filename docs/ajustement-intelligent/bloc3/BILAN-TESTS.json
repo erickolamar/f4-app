@@ -1,0 +1,151 @@
+{
+  "date": "2026-11-25T12:41:30.575Z",
+  "status": "passed-local",
+  "bundle": {
+    "url": "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js",
+    "sha256": "ed2a93905cc98c20b5fc6b99063dadc743e6f257f1694695b7ac541776358985"
+  },
+  "sourceFilesVerified": 135,
+  "financialScenarios": 299,
+  "financialBreakdown": {
+    "historical": 232,
+    "payments": 14,
+    "input": 17,
+    "ficheEtProgramme": 36
+  },
+  "referenceComparisons": 300,
+  "browserScenarios": 112,
+  "browserReports": [
+    {
+      "file": "recette-navigateur.json",
+      "checks": 17,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-ajustement-intelligent-web/recette-navigateur.json",
+      "checks": 14,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-cloture-web/recette-navigateur.json",
+      "checks": 8,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-ecarts-web/recette-navigateur.json",
+      "checks": 10,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-exploration-web/recette-navigateur.json",
+      "checks": 13,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-focus-web/recette-navigateur.json",
+      "checks": 15,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-listes-depenses-web/recette-navigateur.json",
+      "checks": 6,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-presentation-bloc1/recette-navigateur.json",
+      "checks": 8,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-presentation-bloc2/recette-navigateur.json",
+      "checks": 5,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    },
+    {
+      "file": "regression-recette-presentation-bloc3/recette-navigateur.json",
+      "checks": 16,
+      "bundles": [
+        "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+      ]
+    }
+  ],
+  "pdfChecks": 8,
+  "pdfValidation": {
+    "checks": [
+      {
+        "file": "recette-abandonnee.pdf",
+        "pages": 3,
+        "attachment": "rapport-f4.json",
+        "readable": true,
+        "noOverflow": true
+      },
+      {
+        "file": "recette-calendrier-long.pdf",
+        "pages": 19,
+        "attachment": "rapport-f4.json",
+        "readable": true,
+        "noOverflow": true
+      },
+      {
+        "file": "recette-confirmee.pdf",
+        "pages": 3,
+        "attachment": "rapport-f4.json",
+        "readable": true,
+        "noOverflow": true
+      },
+      {
+        "file": "recette-libelles-longs.pdf",
+        "pages": 3,
+        "attachment": "rapport-f4.json",
+        "readable": true,
+        "noOverflow": true
+      },
+      {
+        "file": "recette-mini-isolee.pdf",
+        "pages": 3,
+        "attachment": "rapport-f4.json",
+        "readable": true,
+        "noOverflow": true
+      },
+      {
+        "file": "telechargement-application.pdf",
+        "pages": 3,
+        "attachment": "rapport-f4.json",
+        "readable": true,
+        "noOverflow": true
+      },
+      {
+        "file": "telechargement-feuille-route.pdf",
+        "pages": 3,
+        "attachment": "rapport-f4.json",
+        "readable": true,
+        "noOverflow": true
+      }
+    ],
+    "passed": 7
+  },
+  "limits": [
+    "Recettes Edge en profils isolés ; validation physique iPhone/Safari, clavier iOS et VoiceOver non réalisée.",
+    "Compréhension en trois secondes : objectif UX non mesuré avec des utilisateurs.",
+    "PDF français ; autres symboles sous forme de code Unicode et libellé original conservé dans la pièce jointe.",
+    "Publication web testée ; partage natif textuel, sans export PDF natif déclaré."
+  ]
+}
