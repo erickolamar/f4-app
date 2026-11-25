@@ -1,6 +1,6 @@
 {
   "date": "2026-11-25T11:46:52.746Z",
-  "status": "passed-local",
+  "status": "published-and-verified",
   "bundle": {
     "url": "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js",
     "sha256": "bd0d949b278d85c9e6e67d13e243385726dd64bebc586a577cfee415d7f4e3ea"
@@ -84,5 +84,7 @@
     "Tests Edge isolés, pas un test physique iPhone/Safari ou VoiceOver.",
     "Objectif de compréhension en 3 secondes non mesuré auprès d’utilisateurs.",
     "PDF prévu au bloc 3."
-  ]
+  ],
+  "publicReplays": 37,
+  "publishedSourceCommit": "45861aa90d5f2b227a6e89399543c49f09caa46e"
 }

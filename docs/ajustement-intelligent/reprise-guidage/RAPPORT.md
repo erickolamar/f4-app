@@ -34,3 +34,7 @@ Consulter BILAN-TESTS.json, construction.json et publication.json pour les nombr
 ## Limites
 
 L’export de feuille de route PDF relève du bloc 3. Les tests de géométrie du clavier, du viewport et des petits écrans restent des simulations Edge ; aucun test physique iPhone/Safari ou VoiceOver n’est déclaré. Le délai de compréhension de trois secondes est un objectif UX, pas un résultat de test utilisateur démontré.
+
+## Publication du bloc 2
+
+Publiée le 25 novembre 2026, source 45861aa90d5f2b227a6e89399543c49f09caa46e, déploiement dpl_AHn1Ce9KczU3X9w4h96TDRySvC3N. Le lien principal et les styles/polices ont été comparés au build ; 37 parcours publics ont été rejoués avec succès sur le bundle bd0d949b278d85c9e6e67d13e2433857.

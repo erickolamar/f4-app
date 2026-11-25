@@ -5,8 +5,8 @@ Base : bd41210, branche ajustement/intelligent-trois-blocs. Spécification : PDF
 | Bloc | Contenu | Avancement |
 | --- | --- | --- |
 | 1 | Fiche poste et ajustement spécifique | 100 % |
-| 2 | Programme guidé et leviers contextualisés | 90 % |
-| 3 | Focus, rapport PDF et recette mobile | 40 % |
+| 2 | Programme guidé et leviers contextualisés | 100 % |
+| 3 | Focus, rapport PDF et recette mobile | 80 % |
 
 Pondération par bloc : cadrage 10 %, réalisation 50 %, recette 30 %, publication vérifiée 10 %. Les anciens résultats de test ne valident pas ce nouveau lot.
 
@@ -34,3 +34,5 @@ Branche de travail `integration/programme-guide-20261120`, basée sur la livrais
 Le bloc 2 propose un défi à la fois, reprend son étape après rechargement, signale explicitement les risques conservés et cumule les essais dans le brouillon existant. Revenus et charges respectent les dates d’effet dans les projections et les opérations réelles. Le rapport est progressif et reste consultable en cas d’abandon. Les preuves courantes sont isolées dans `reprise-guidage/` ; les archives des publications précédentes restent conservées.
 
 Le bloc 3 reste ouvert pour la feuille PDF et sa recette de clôture. Les essais Edge ne valent pas une validation physique iPhone/Safari.
+
+Bloc 2 publié le 25 novembre : source 45861aa90d5f2b227a6e89399543c49f09caa46e, déploiement dpl_AHn1Ce9KczU3X9w4h96TDRySvC3N. Empreintes publiques vérifiées ; 37 parcours rejoués sur le lien principal. Les tentatives d’accès refusées n’ont modifié aucun déploiement.
