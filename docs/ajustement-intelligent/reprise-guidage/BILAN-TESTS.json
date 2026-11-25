@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-25T11:46:52.746Z",
+  "status": "passed-local",
+  "bundle": {
+    "url": "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js",
+    "sha256": "bd0d949b278d85c9e6e67d13e243385726dd64bebc586a577cfee415d7f4e3ea"
+  },
+  "sourceFilesVerified": 132,
+  "financialScenarios": 298,
+  "referenceComparisons": 300,
+  "browserScenarios": 104,
+  "browserReports": [
+    {
+      "file": "recette-navigateur.json",
+      "checks": 17,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-ajustement-intelligent-web/recette-navigateur.json",
+      "checks": 14,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-ecarts-web/recette-navigateur.json",
+      "checks": 10,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-exploration-web/recette-navigateur.json",
+      "checks": 13,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-focus-web/recette-navigateur.json",
+      "checks": 15,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-listes-depenses-web/recette-navigateur.json",
+      "checks": 6,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-presentation-bloc1/recette-navigateur.json",
+      "checks": 8,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-presentation-bloc2/recette-navigateur.json",
+      "checks": 5,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    },
+    {
+      "file": "regression-recette-presentation-bloc3/recette-navigateur.json",
+      "checks": 16,
+      "bundles": [
+        "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+      ]
+    }
+  ],
+  "financialBreakdown": {
+    "historical": 232,
+    "paiements": 14,
+    "saisie": 17,
+    "ficheEtProgramme": 35
+  },
+  "limits": [
+    "Tests Edge isolés, pas un test physique iPhone/Safari ou VoiceOver.",
+    "Objectif de compréhension en 3 secondes non mesuré auprès d’utilisateurs.",
+    "PDF prévu au bloc 3."
+  ]
+}

@@ -1,6 +1,6 @@
 import type {AppStore} from '../store/useAppStore';
 import type {CibleAjustement} from './exploration';
-import {enumererEcheances} from './echeances';
+import {enumererEcheances,configurationChargePourDate} from './echeances';
 import {qualificationPaiement} from './ecarts';
 import {arrondi, dateValide, jourISO, validationsConsommation} from '../programmes/finance';
 
@@ -27,7 +27,7 @@ export function ficheDepense(store:AppStore,cible:CibleAjustement,du:string,au:s
  const realiseOccurrence=(e:typeof echeances[number])=>regles.get(e.source.dateISO)??e.paye;
  const somme=(cle:'prevu'|'paye'|'reste'|'economie')=>arrondi(echeances.reduce((n,e)=>n+e[cle],0));
  const prevu=somme('prevu'),realise=arrondi(echeances.reduce((n,e)=>n+realiseOccurrence(e),0)),reste=somme('reste'),economies=somme('economie');
- const comparables=echeances.filter(e=>e.source.dateISO<reference&&e.reste===0&&e.paye>0&&!['annulee','reportee'].includes(e.statut)&&paiements.some(v=>qualificationPaiement(v)?.affectations.some(a=>concerne(a.source)&&a.source.dateISO===e.source.dateISO)));
+ const comparables=echeances.filter(e=>(cible.type!=='charge'||configurationChargePourDate(store,cible.id,e.source.dateISO)?.periode===(poste as any)?.periode)&&e.source.dateISO<reference&&e.reste===0&&e.paye>0&&!['annulee','reportee'].includes(e.statut)&&paiements.some(v=>qualificationPaiement(v)?.affectations.some(a=>concerne(a.source)&&a.source.dateISO===e.source.dateISO)));
  const incomplets=echeances.filter(e=>e.source.dateISO<reference&&e.reste>0).length;
  return {poste,du,au,prevu,realise,decaisse,reste,economies,ecart:arrondi(realise-prevu),depassement:arrondi(echeances.reduce((n,e)=>n+Math.max(0,realiseOccurrence(e)-e.prevu),0)),echeances,paiements,
   historique:paiements.length>0,complet:paiements.every(v=>qualificationPaiement(v)?.origine==='prevu'),comparables:comparables.length,incomplets,

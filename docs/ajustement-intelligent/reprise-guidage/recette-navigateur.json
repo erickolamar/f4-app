@@ -1,0 +1,97 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "CSW-01 Plan : payer d’abord, analyse et ajustement repliés",
+      "pass": true,
+      "ms": 2484
+    },
+    {
+      "name": "CSW-02 Paiement historique : modifier avant les explications",
+      "pass": true,
+      "ms": 3325
+    },
+    {
+      "name": "CSW-03 + : quatre modes, trois champs, clavier natif et remplacement du montant",
+      "pass": true,
+      "ms": 1736
+    },
+    {
+      "name": "CSW-04 Raccourci : facteur affiché = montant enregistré, réinitialisation manuelle",
+      "pass": true,
+      "ms": 1476
+    },
+    {
+      "name": "CSW-05 Imprévu libre immédiat : aucune création de charge ni analyse forcée",
+      "pass": true,
+      "ms": 1436
+    },
+    {
+      "name": "CSW-06 Entrée via + retrouvée dans Plan et conservée après rechargement",
+      "pass": true,
+      "ms": 2160
+    },
+    {
+      "name": "CSW-07 Demain détecté : prévision visible avant validation, solde inchangé",
+      "pass": true,
+      "ms": 1660
+    },
+    {
+      "name": "CSW-08 Entrée prévue certaine, puis réception rapprochée sans doublon",
+      "pass": true,
+      "ms": 1662
+    },
+    {
+      "name": "CSW-09 Correction dépense : calendrier et différence nette",
+      "pass": true,
+      "ms": 2197
+    },
+    {
+      "name": "CSW-10 Correction recette : un seul crédit net, provenance facultative",
+      "pass": true,
+      "ms": 2322
+    },
+    {
+      "name": "CSW-11 Risque : alerte courte, Continuer explicite avant débit",
+      "pass": true,
+      "ms": 2043
+    },
+    {
+      "name": "CSW-12 Mini indépendante : + commun, avance FIFO, aucune sortie personnelle",
+      "pass": true,
+      "ms": 2277
+    },
+    {
+      "name": "CSW-13 Mobile 320/375/414 : pas de débordement, navigation au fond, texte 200 %",
+      "pass": true,
+      "ms": 4959
+    },
+    {
+      "name": "CSW-14 Horizon : calendrier accessible et diagnostic actualisé sans modifier le solde",
+      "pass": true,
+      "ms": 2102
+    },
+    {
+      "name": "CSW-15 Mini : correction historique de dépense et de recette sans mouvement personnel",
+      "pass": true,
+      "ms": 3640
+    },
+    {
+      "name": "CSW-16 Périodes libres : calendriers aux deux bornes, sans effet sur le diagnostic",
+      "pass": true,
+      "ms": 3009
+    },
+    {
+      "name": "CSW-17 Mini depuis Plan : changer le type ne conserve pas une affectation de dépense",
+      "pass": true,
+      "ms": 3444
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+  ],
+  "complete": true
+}

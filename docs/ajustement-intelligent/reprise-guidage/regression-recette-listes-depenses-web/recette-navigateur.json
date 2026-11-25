@@ -1,0 +1,78 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "L01 Plan : quatre cartes, filtres sobres, entrées après la liste, dégradé de liste plus marqué",
+      "pass": true,
+      "ms": 2033,
+      "detail": {
+        "liste": {
+          "x": 16,
+          "y": 316.1875,
+          "width": 343,
+          "height": 328
+        },
+        "entrees": {
+          "x": 0,
+          "y": 644.1875,
+          "width": 375,
+          "height": 68
+        },
+        "dernier": {
+          "x": 16,
+          "y": 568.1875,
+          "width": 343,
+          "height": 76
+        },
+        "ajout": {
+          "x": 16,
+          "y": 667,
+          "width": 343,
+          "height": 55
+        },
+        "stops": [
+          "#263b4c",
+          "#142c3c",
+          "#0c2030"
+        ],
+        "solde": [
+          "#142c3c",
+          "#0c2030",
+          "#0c2030"
+        ]
+      }
+    },
+    {
+      "name": "L02 Cartes : 320/375/414 et texte 200 %, sans débordement et avec actions atteignables",
+      "pass": true,
+      "ms": 6742
+    },
+    {
+      "name": "L03 Statut court, imprévu = dépassement inclus, détails uniquement au clic",
+      "pass": true,
+      "ms": 4283
+    },
+    {
+      "name": "L04 Badges : multiplicateur seulement pour des occurrences identiques",
+      "pass": true,
+      "ms": 1729
+    },
+    {
+      "name": "L05 Desktop : disposition et surfaces de liste conservées",
+      "pass": true,
+      "ms": 1722
+    },
+    {
+      "name": "L06 Ajouter dans Plan : calendrier natif et prévision sans débit",
+      "pass": true,
+      "ms": 1509
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+  ],
+  "complete": true
+}

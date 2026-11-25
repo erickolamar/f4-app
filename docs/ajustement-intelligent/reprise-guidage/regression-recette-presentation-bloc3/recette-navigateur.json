@@ -1,0 +1,92 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "P3-01 Progrès : train de vie, groupes et bases de comparaison sans écriture",
+      "pass": true,
+      "ms": 3717
+    },
+    {
+      "name": "P3-02 Dossier : rubrique ciblée et valeur consultable avant modification",
+      "pass": true,
+      "ms": 2837
+    },
+    {
+      "name": "P3-03 Diagnostic : conclusion immédiate et horizon réellement recalculé",
+      "pass": true,
+      "ms": 2942
+    },
+    {
+      "name": "P3-04 Ajustement global : défi puis poste, rapport conservé sans application",
+      "pass": true,
+      "ms": 7036
+    },
+    {
+      "name": "P3-05 Rapports : bilan, barres réelles et paiement source sur demande",
+      "pass": true,
+      "ms": 3003
+    },
+    {
+      "name": "P3-06 Mini liée : payé repris en fonds, achat sans second débit, reliquat restitué",
+      "pass": true,
+      "ms": 2753
+    },
+    {
+      "name": "P3-07 Mini indépendante : même consultation, fonds réels puis diagnostic sans train de vie",
+      "pass": true,
+      "ms": 5239
+    },
+    {
+      "name": "P3-08 Consultation personnelle : deux phases, période puis résumé direct",
+      "pass": true,
+      "ms": 5191
+    },
+    {
+      "name": "P3-09 Ergonomie : dossier et rapports à 320/375/414, texte agrandi 200 %",
+      "pass": true,
+      "ms": 6506
+    },
+    {
+      "name": "P3-10 Programmation d’épargne : ajout et édition sans transfert réel",
+      "pass": true,
+      "ms": 4093
+    },
+    {
+      "name": "P3-11 Réglages ciblés, répartition interrogeable et feuille de route",
+      "pass": true,
+      "ms": 4772
+    },
+    {
+      "name": "P3-12 Entrée dans + retrouvée immédiatement dans Plan, sans double crédit après retour et rechargement",
+      "pass": true,
+      "ms": 3314
+    },
+    {
+      "name": "P3-13 Entrée partiellement reçue : reçu et restant attendus séparés, réception du reliquat une seule fois",
+      "pass": true,
+      "ms": 3339
+    },
+    {
+      "name": "P3-14 + natif : avance 1700, projection explicite et modification depuis Plan",
+      "pass": true,
+      "ms": 3667
+    },
+    {
+      "name": "P3-15 + et Plan : 300 partiel visible comme engagement de 200, exception synchronisée",
+      "pass": true,
+      "ms": 8762
+    },
+    {
+      "name": "P3-16 Mini : saisie libre, avance automatique et fonds synchronisés sans débit personnel",
+      "pass": true,
+      "ms": 2167
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-bd0d949b278d85c9e6e67d13e2433857.js"
+  ],
+  "complete": true
+}

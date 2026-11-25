@@ -1,3 +1,4 @@
+import {configurationEntreePourDate,datesEntreeProches} from '../domain/versionsFinancieres';
 import FicheEncaissement from './FicheEncaissement';
 import React,{useState} from 'react';
 import {View,Text,ScrollView} from 'react-native';
@@ -22,8 +23,8 @@ export default function EntreesReelles({initialOuvert=false,onClose,initialEntre
  if(historiqueSeul&&initialEncaissementId)return <FicheEncaissement id={dernier(initialEncaissementId)} editionInitiale={editionInitiale} onClose={fermer}/>;
  const entree=store.entrees.find(e=>e.id===entreeId);
  const receptions=entree?.receptions?.filter(r=>r.occurrenceISO===occurrence)||[],recu=receptions.reduce((n,r)=>n+r.montant,0),terminee=receptions.some(r=>r.soldee);
- const resteAttendu=entree?Math.max(0,entree.montant-recu):0;
- const choisir=(id:string)=>{const e=store.entrees.find(e=>e.id===id);setEntreeId(id);setLibelle(e?.libelle||'');setMontant('');setSoldee(false);if(e){const today=jourISO();const ref=e.periode==='Ponctuel'?e.dateSpecifique?.slice(0,10):today.slice(0,8)+String(e.jourDuMois||1).padStart(2,'0');setOccurrence(ref||today);}};
+ const resteAttendu=entree?Math.max(0,configurationEntreePourDate(store,entree,occurrence).montant-recu):0;
+ const choisir=(id:string)=>{const e=store.entrees.find(e=>e.id===id);setEntreeId(id);setLibelle(e?.libelle||'');setMontant('');setSoldee(false);if(e){const today=jourISO();const ref=datesEntreeProches(store,e,today).find(d=>{const rs=(e.receptions||[]).filter(r=>r.occurrenceISO===d);return !rs.some(r=>r.soldee)&&rs.reduce((n,r)=>n+r.montant,0)<configurationEntreePourDate(store,e,d).montant;});setOccurrence(ref||today);}};
  return <>{!initialOuvert?<Action secondaire label="Enregistrer une entrée reçue" onPress={()=>setOuvert(true)}/>:null}
   <Modal visible={ouvert&&!receptionOuverte&&!enAttente} transparent animationType="slide" onRequestClose={fermer}><ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled">{erreur?<Message erreur texte={erreur}/>:null}<Text style={u.section}>{historiqueSeul?'Provenance de la réception':'Entrée réellement reçue'}</Text>
    {!historiqueSeul?<>

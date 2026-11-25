@@ -1,3 +1,4 @@
+import {configurationEntreePourDate} from './versionsFinancieres';
 import type {AppStore,EntreeFinanciere,Charge} from '../store/useAppStore';
 import {construireDiagnostic,detecterJoursDifficiles,type Diagnostic,type EntreesDiagnostic} from './diagnostic';
 import {enumererEcheances,referencesPlan,configurationChargePourDate,cleEcheance,type EcheanceResultat} from './echeances';
@@ -26,14 +27,23 @@ export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string):E
   const disponible=e.source.type==='charge'?c?.echelonne?(c.echeances||[]).filter(x=>x.date.slice(0,10)===e.dateInitialeISO&&!x.payee).reduce((n,x)=>n+x.montant,0):c&&chargeEstApplicableLeJour(c,date)?getMontantChargePourDate(c,date):0:e.source.type==='engagement'?eng?.echelonne?(eng.echeances||[]).filter(x=>x.date.slice(0,10)===e.dateInitialeISO&&!x.payee).reduce((n,x)=>n+x.montant,0):eng?.datePrevueRemb===e.dateInitialeISO?eng.montant:0:bes?.datePrevue===e.dateInitialeISO&&!bes.realise?bes.montant:0;
   if(disponible<e.reste)charges.push({id:'reste-reference:'+e.cle,libelle:e.libelle,montant:arrondi(e.reste-disponible),type:'Fixe',periode:'Ponctuel',dateSpecifique:e.dateInitialeISO});
  }
- return {charges,entrees:root.entrees,engagements,besoins,investissements:root.investissements,epargnesRegulieres:root.epargnesRegulieres,soldeInitial:root.soldeActuel,programmes:root.programmes};
+ const entrees=debutISO&&finISO?root.entrees.flatMap(c=>{
+  if(!root.journal.some(j=>j.typeObjet==='entree'&&j.ancienneValeur?.id===c.id&&j.periodeDebut))return[c];
+  const jours:EntreeFinanciere[]=[];
+  for(let d=dateLocale(debutISO),n=0;jourISO(d)<=finISO&&n<731;d.setDate(d.getDate()+1),n++){
+   const dateISO=jourISO(d),cfg=configurationEntreePourDate(root,c,dateISO);
+   if(cfg.periode==='Mensuel'&&cfg.jourDuMois===d.getDate()||cfg.periode==='Ponctuel'&&cfg.dateSpecifique?.slice(0,10)===dateISO)jours.push({...cfg,id:c.id,periode:'Ponctuel',dateSpecifique:dateISO,receptions:c.receptions});
+  }
+  return jours;
+ }):root.entrees;
+ return {charges,entrees,engagements,besoins,investissements:root.investissements,epargnesRegulieres:root.epargnesRegulieres,soldeInitial:root.soldeActuel,programmes:root.programmes};
 }
 
-export function prochaineEntreeCertaine(entrees:EntreeFinanciere[],referenceISO:string,maxISO:string):string|null {
+export function prochaineEntreeCertaine(entrees:EntreeFinanciere[],referenceISO:string,maxISO:string,root?:Pick<AppStore,'journal'>):string|null {
  const ds:string[]=[];
  for(const e of entrees){if(e.certain===false||e.dejaRecue||e.periode==='N/A')continue;for(let d=dateLocale(referenceISO),n=0;jourISO(d)<=maxISO&&n<731;d.setDate(d.getDate()+1),n++){
-  const iso=jourISO(d);if(e.periode==='Ponctuel'?e.dateSpecifique?.slice(0,10)!==iso:e.periode==='Mensuel'?e.jourDuMois!==d.getDate():true)continue;
-  const rs=(e.receptions||[]).filter(r=>r.occurrenceISO===iso);if(!rs.some(r=>r.soldee)&&e.montant-rs.reduce((n,r)=>n+r.montant,0)>0){ds.push(iso);break;}
+  const iso=jourISO(d),cfg=root?configurationEntreePourDate(root,e,iso):e;if(cfg.periode==='Ponctuel'?cfg.dateSpecifique?.slice(0,10)!==iso:cfg.periode==='Mensuel'?cfg.jourDuMois!==d.getDate():true)continue;
+  const rs=(e.receptions||[]).filter(r=>r.occurrenceISO===iso);if(!rs.some(r=>r.soldee)&&cfg.montant-rs.reduce((n,r)=>n+r.montant,0)>0){ds.push(iso);break;}
  }}return ds.sort()[0]||null;
 }
 function etatDiagnostic(d:Diagnostic,complet=true):EtatResultat {return d.soldeMin<0||d.serie.some(j=>j.solde<0)||!!d.dateRisqueMini?'risque':!complet?'incomplet':d.isfCalculable!==false&&d.isf<20?'fragile':'couvert';}
@@ -75,13 +85,17 @@ export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO
  const impayes=echeances.filter(e=>e.reste>0&&e.dateISO<referenceISO&&e.statut!=='reportee'&&(references.has(e.cle)||e.source.type!=='charge'||[configurationChargePourDate(root,e.source.id,e.source.dateISO)].some(c=>c&&(c.echelonne||['Mensuel','Ponctuel'].includes(c.periode)))));
  // Les impayés connus sont reportés au point de départ de la projection, sans les transformer en paiement.
  const diagnostic=!mini&&impayes.length?construireDiagnostic({...data,charges:[...data.charges,...impayes.map(e=>({id:'impaye:'+e.cle,libelle:e.libelle+' · impayé',montant:e.reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:referenceISO}))]},dateLocale(referenceISO),dateLocale(finISO)):diag;
+ if(!mini&&root.journal.some(j=>j.id.includes('-revision-'))){
+  const h=construireDiagnostic({charges:root.charges.map(c=>configurationChargePourDate(root,c.id,referenceISO,c)||c),entrees:root.entrees.map(e=>configurationEntreePourDate(root,e,referenceISO)),engagements:[],besoins:[],soldeInitial:0},dateLocale(referenceISO),dateLocale(referenceISO));
+  diagnostic.trainDeVie=h.trainDeVie;diagnostic.trainDeVieAppreciation=h.trainDeVieAppreciation;diagnostic.trainDeVieExplication=h.trainDeVieExplication;
+ }
  if(diagnostic.isfCalculable===undefined)diagnostic.isfCalculable=diagnostic.totalEntrees>0;
  const nonDates=[...root.besoins.filter(b=>!b.realise&&!b.datePrevue),...root.engagements.filter(e=>e.echelonne?!e.echeances?.length:!e.datePrevueRemb),...root.charges.filter(c=>c.echelonne?!c.echeances?.length:c.periode==='Ponctuel'?!c.dateSpecifique:c.periode==='Mensuel'?!c.jourDuMois:!['Tous les jours','Lun-Ven','Sam-Dim'].includes(c.periode)),...root.entrees.filter(e=>e.certain!==false&&!e.dejaRecue&&(e.periode==='Ponctuel'?!e.dateSpecifique:e.periode==='Mensuel'?!e.jourDuMois:e.periode!=='N/A'))];
  if(nonDates.length)qualite.push(nonDates.length+' élément(s) dont la date ou la périodicité reste à préciser, hors couverture complète.');
  if(root.ecartsNonJustifies?.length)qualite.push('Des écarts de solde restent à justifier.');
  const aDesDonnees=!!mini||[root.charges,root.engagements,root.besoins,root.entrees,root.investissements,root.epargnesRegulieres].some(a=>a.length>0);
  const complet=(mini?root.diagnosticMini?.projectionComplete!==false:nonDates.length===0)&&aDesDonnees;if(!aDesDonnees)qualite.push('Déclarez vos informations pour commencer le diagnostic.');
- const revenu=mini?null:prochaineEntreeCertaine(root.entrees,referenceISO,decaler(referenceISO,730));
+ const revenu=mini?null:prochaineEntreeCertaine(root.entrees,referenceISO,decaler(referenceISO,730),root);
  const horizon=mini?mini.finISO:revenu&&revenu<=decaler(referenceISO,92)?revenu:decaler(referenceISO,92);
  const dTenue=mini?(root.diagnosticMini||diagnostic):construireDiagnostic({...data,charges:[...data.charges,...impayes.map(e=>({id:'impaye:'+e.cle,libelle:e.libelle+' · impayé',montant:e.reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:referenceISO}))]},dateLocale(referenceISO),dateLocale(horizon));
  const risque=analyserImprevus(root,diagnostic,referenceISO,finISO);

@@ -5,8 +5,8 @@ Base : bd41210, branche ajustement/intelligent-trois-blocs. Spécification : PDF
 | Bloc | Contenu | Avancement |
 | --- | --- | --- |
 | 1 | Fiche poste et ajustement spécifique | 100 % |
-| 2 | Programme guidé et leviers contextualisés | 15 % |
-| 3 | Focus, rapport PDF et recette mobile | 0 % |
+| 2 | Programme guidé et leviers contextualisés | 90 % |
+| 3 | Focus, rapport PDF et recette mobile | 40 % |
 
 Pondération par bloc : cadrage 10 %, réalisation 50 %, recette 30 %, publication vérifiée 10 %. Les anciens résultats de test ne valident pas ce nouveau lot.
 
@@ -26,3 +26,11 @@ Recette finale du bloc 1 : 5 groupes navigateur spécifiques et 15 de régressio
 
 
 Bloc 1 publié et vérifié : source c51696284f06e5347c78b6df3e8e0a870d11eb1b ; déploiement dpl_2qgBhSw8ffUpqRaniTGQyPiG7zaJ ; https://f4-jyo-premium.vercel.app/. Preuve publication.json et deux groupes publics spécifiques, sans données personnelles. Bloc 2 en réalisation.
+
+## Reprise du 25 novembre 2026
+
+Branche de travail `integration/programme-guide-20261120`, basée sur la livraison corrective f0eb8ac. Le travail guidé sauvegardé dans caf22aa est intégré sélectivement ; les correctifs de saisie, paiement, listes et dates restent prioritaires. Le paiement demeure la première action du Plan.
+
+Le bloc 2 propose un défi à la fois, reprend son étape après rechargement, signale explicitement les risques conservés et cumule les essais dans le brouillon existant. Revenus et charges respectent les dates d’effet dans les projections et les opérations réelles. Le rapport est progressif et reste consultable en cas d’abandon. Les preuves courantes sont isolées dans `reprise-guidage/` ; les archives des publications précédentes restent conservées.
+
+Le bloc 3 reste ouvert pour la feuille PDF et sa recette de clôture. Les essais Edge ne valent pas une validation physique iPhone/Safari.

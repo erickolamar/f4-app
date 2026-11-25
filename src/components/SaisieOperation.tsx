@@ -1,3 +1,4 @@
+import {configurationEntreePourDate,datesEntreeProches} from '../domain/versionsFinancieres';
 import CorrectionOperationMini from './CorrectionOperationMini';
 import React,{useMemo,useRef,useState} from 'react';
 import {View,Text,TextInput,ScrollView,TouchableOpacity,Keyboard} from 'react-native';
@@ -38,7 +39,7 @@ export default function SaisieOperation({onClose,miniId,initialOccurrence}:{onCl
  const resultats=useResultatsFinanciers(),validation=useValidationFinanciere(false),paiement=usePaiementIntelligent();
  const aujourdHui=jourISO(),analyse=analyserOperation(texte,aujourdHui),montant=analyse.montant??Number(saisie.replace(/\s/g,'').replace(',','.'));
  const optionsMini=p?budgetProgramme(root.programmes,p).occurrences.filter(o=>o.ligne.nature===(nature==='entree'?'entree':'depense')&&o.reste>0):[];
- const raccourcis:ChoixPoste[]=useMemo(()=>nature==='sortie'?getRaccourcis({charges:store.charges,validations:store.validations.filter(v=>!!p||!v.programmeId),maxItems:30}).map(r=>({id:r.chargeId||r.libelle,libelle:r.libelle,montant:Math.abs(r.montantHabituel),chargeId:r.chargeId})):store.entrees.filter(e=>!e.dejaRecue&&e.periode!=='N/A').map(e=>({id:e.id,entreeId:e.id,libelle:e.libelle,montant:e.montant})),[nature,contexte,p?.id,root]);
+ const raccourcis:ChoixPoste[]=useMemo(()=>nature==='sortie'?getRaccourcis({charges:store.charges,validations:store.validations.filter(v=>!!p||!v.programmeId),maxItems:30}).map(r=>({id:r.chargeId||r.libelle,libelle:r.libelle,montant:Math.abs(r.montantHabituel),chargeId:r.chargeId})):store.entrees.filter(e=>!e.dejaRecue&&e.periode!=='N/A').map(e=>configurationEntreePourDate(store,e,date)).map(e=>({id:e.id,entreeId:e.id,libelle:e.libelle,montant:e.montant})),[nature,contexte,p?.id,root,date]);
  const preparerSaisie=()=>{verrou.current=false;setErreur('');setInfo('');};
  const changerNature=(n:NatureSaisie)=>{preparerSaisie();setNature(n);setSource(undefined);setSelection(undefined);setCertain(null);setPage(0);};
  const terminer=(message='Opération enregistrée')=>{verrou.current=true;setInfo(message);setErreur('');setSaisie('');setTexte('');setSource(undefined);setSelection(undefined);setCertain(null);setSoldee(false);numero.current=uid();selectionPrete.current=true;Keyboard.dismiss();};
@@ -58,10 +59,7 @@ export default function SaisieOperation({onClose,miniId,initialOccurrence}:{onCl
   if(nature==='sortie'&&e&&n!==e.reste){setDecisionMini({op,reste:e.reste});setVoirParts(false);setPageParts(0);}else envoyerMini(op);
  };
  const receptionsPossibles=(libelle:string,d:string)=>store.entrees.filter(e=>!e.dejaRecue&&e.periode!=='N/A'&&(source?.entreeId?e.id===source.entreeId:e.libelle.trim().toLocaleLowerCase()===libelle.trim().toLocaleLowerCase())).flatMap(e=>{
-  const dates:string[]=[];
-  if(e.periode==='Ponctuel'&&e.dateSpecifique)dates.push(e.dateSpecifique.slice(0,10));
-  else if(e.periode==='Mensuel')for(const decalage of [-1,0,1]){const r=dateLocale(d);r.setDate(1);r.setMonth(r.getMonth()+decalage);const dateCible=jourISO(r).slice(0,8)+String(e.jourDuMois||1).padStart(2,'0');if(dateValide(dateCible))dates.push(dateCible);}
-  return dates.map(occurrenceISO=>{const reçus=(e.receptions||[]).filter(r=>r.occurrenceISO===occurrenceISO);return {entreeId:e.id,occurrenceISO,reste:reçus.some(r=>r.soldee)?0:Math.max(0,e.montant-reçus.reduce((n,r)=>n+r.montant,0))};}).filter(r=>r.reste>0).sort((a,b)=>Math.abs(Date.parse(a.occurrenceISO)-Date.parse(d))-Math.abs(Date.parse(b.occurrenceISO)-Date.parse(d))).slice(0,1);
+  return datesEntreeProches(store,e,d).map(occurrenceISO=>{const cfg=configurationEntreePourDate(store,e,occurrenceISO),reçus=(e.receptions||[]).filter(r=>r.occurrenceISO===occurrenceISO);return {entreeId:e.id,occurrenceISO,reste:reçus.some(r=>r.soldee)?0:Math.max(0,cfg.montant-reçus.reduce((n,r)=>n+r.montant,0))};}).filter(r=>r.reste>0).slice(0,1);
  });
  const recevoir=(libelle:string,n:number,d:string,r?:{entreeId:string;occurrenceISO:string})=>{setVersement(undefined);validation.proposer([{id:numero.current,type:'encaisser',libelle,montant:n,dateISO:d,entreeId:r?.entreeId,occurrenceISO:r?.occurrenceISO,soldeOccurrence:soldee}],()=>terminer('Entrée reçue enregistrée'));};
  const valider=()=>{try{
