@@ -34,5 +34,8 @@
   ],
   "limites": [
     "Dimensions mobiles et texte agrandi testés dans Edge ; clavier et Safari sur téléphone physique encore à vérifier."
-  ]
+  ],
+  "publicBrowserScenarios": 10,
+  "publicReport": "recette-publique-charges/recette-navigateur.json",
+  "publication": "https://f4-jyo-premium.vercel.app/"
 }

@@ -1,0 +1,23 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "deploymentId": "dpl_CRNtov5MvqL8kkUpRRNvMeGXqmx9",
+  "sourceCommit": "20c4c2bbbc4ce7703c53bc4371b67eb157aefb77",
+  "checks": [
+    "HTML 200 et application publiée identique à la construction testée",
+    "Styles, manifeste et police d’icônes accessibles et identiques aux fichiers testés",
+    "Explication progressive de l’ISF, filtres, simulation sans application et rapport final conservé vérifiés sur la publication",
+    "Bloc 2 : Plan payé ouvre le réalisé ; Suivi démarre par l’exécution ; menu fixé vérifié",
+    "Bloc 3 : diagnostic résumé, dossier ciblé, bilan progressif et entrées du Plan vérifiés sur la publication",
+    "Mini F4 disponible sur le lien principal, sans données financières fictives initiales"
+  ],
+  "errors": [],
+  "bundle": "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js",
+  "bundleSha256": "221156f0b37770b78f91cadda7a8097ecd416c525c671fa3a559065e9df7336d",
+  "menu": {
+    "bottom": 844,
+    "position": "fixed"
+  },
+  "verifiedAt": "2026-11-25T19:38:08.277Z",
+  "targetedBrowserScenarios": 10,
+  "targetedReport": "recette-publique-charges/recette-navigateur.json"
+}

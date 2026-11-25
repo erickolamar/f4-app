@@ -23,3 +23,5 @@ Les preuves de publication et la version publique sont consignées dans PUBLICAT
 Version publiée : https://f4-jyo-premium.vercel.app/
 
 Les archives antérieures et les applications originales sont conservées. Le détail des fichiers et des choix est dans CHOIX-UX.md.
+
+La publication a été vérifiée : même JavaScript et mêmes styles que la construction locale, six contrôles généraux réussis et dix scénarios ciblés rejoués sur le lien public. Déploiement : dpl_CRNtov5MvqL8kkUpRRNvMeGXqmx9.
