@@ -1,3 +1,4 @@
+import ReglesChargeGuidees from './ReglesChargeGuidees';
 import {useWindowDimensions} from 'react-native';
 import {expenseList,ExpenseSurface} from '../shared/ExpenseList';
 import EspaceExplication from './EspaceExplication';
@@ -35,7 +36,6 @@ import { fr } from 'date-fns/locale';
 const PERIODES = ['Lun-Ven', 'Sam-Dim', 'Tous les jours', 'Mensuel', 'Ponctuel'];
 const PERIODES_ENTREE = ['Mensuel', 'Ponctuel', 'N/A'];
 const CATEGORIES_CHARGE = ['Alimentation', 'Transport', 'Logement', 'Santé', 'Éducation', 'Loisirs', 'Autre'];
-const JOURS_TRANCHE = ['Lun-Ven', 'Sam-Dim', 'Tous les jours', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const FREQ_INVEST = ['Hebdomadaire', 'Mensuel', 'Trimestriel', 'Annuel'];
 
 const HEADER_COLOR = '#1A1A2E';
@@ -182,11 +182,12 @@ function WizardNav({
   return (
     <View style={wiz.navRow}>
       {!isFirst && (
-        <TouchableOpacity onPress={onBack} activeOpacity={0.7} style={wiz.backBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} activeOpacity={0.7} style={wiz.backBtn}>
           <Text style={wiz.backBtnText}>‹ {backLabel}</Text>
         </TouchableOpacity>
       )}
       <TouchableOpacity
+        accessibilityRole="button" accessibilityLabel={nextLabel}
         onPress={nextDisabled ? undefined : onNext}
         activeOpacity={0.85}
         disabled={nextDisabled}
@@ -415,160 +416,6 @@ function EcheancesEditor({
 }
 
 // ===================================================================
-//  GESTION DES TRANCHES HEBDOMADAIRES (par défaut / exception)
-// ===================================================================
-function TranchesEditor({ tranches, onChange }: { tranches: TrancheHebdo[]; onChange: (t: TrancheHebdo[]) => void }) {
-  const [jours, setJours] = useState('Lun-Ven');
-  const [montant, setMontant] = useState('');
-
-  const add = () => {
-    if (!montant) return;
-    onChange([...tranches, { id: uidLocal(), jours: jours as any, montant: parseFloat(montant) }]);
-    setMontant('');
-  };
-  const remove = (id: string) => onChange(tranches.filter(t => t.id !== id));
-
-  // Détection de chevauchement : deux tranches qui couvrent le même jour
-  // additionneraient leurs montants — la spec impose des tranches disjointes.
-  const joursCouverts = (label: string): number[] => {
-    if (label === 'Tous les jours') return [0, 1, 2, 3, 4, 5, 6];
-    if (label === 'Lun-Ven') return [1, 2, 3, 4, 5];
-    if (label === 'Sam-Dim') return [0, 6];
-    const index = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'].indexOf(label);
-    return index >= 0 ? [index] : [];
-  };
-  const chevauchement = (() => {
-    const vus = new Set<number>();
-    for (const tranche of tranches) {
-      for (const jour of joursCouverts(String(tranche.jours))) {
-        if (vus.has(jour)) return true;
-        vus.add(jour);
-      }
-    }
-    return false;
-  })();
-
-  return (
-    <View style={ech.wrap}>
-      {tranches.map(t => (
-        <View key={t.id} style={ech.row}>
-          <Text style={ech.rowDate}>{t.jours}</Text>
-          <Text style={ech.rowMontant}>{formatMontant(t.montant)}</Text>
-          <TouchableOpacity onPress={() => remove(t.id)}>
-            <Text style={{ fontSize: 15 }}>🗑️</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
-      {chevauchement && (
-        <Text style={{ fontSize: 12, color: Colors.caution, marginBottom: 6 }}>
-          ⚠ Deux tranches couvrent les mêmes jours : leurs montants s'additionneraient.
-        </Text>
-      )}
-      <SelectPill options={JOURS_TRANCHE} value={jours} onChange={setJours} />
-      <TextInput
-        value={montant}
-        onChangeText={setMontant}
-        placeholder="Montant pour ces jours"
-        keyboardType="numeric"
-        placeholderTextColor={Colors.gray400}
-        style={[sf.input, { marginTop: Spacing.sm, marginBottom: Spacing.sm }]}
-      />
-      <Button label="+ Ajouter la tranche" onPress={add} variant="outline" />
-    </View>
-  );
-}
-
-// ===================================================================
-//  GESTION DES PÉRIODES D'EXCEPTION / EXCLUSION
-// ===================================================================
-function PeriodesExceptionEditor({
-  periodes, onAdd, onRemove,
-}: {
-  periodes: PeriodeException[];
-  onAdd: (p: Omit<PeriodeException, 'id'>) => void;
-  onRemove: (id: string) => void;
-}) {
-  const [dateDebut, setDateDebut] = useState('');
-  const [dateFin, setDateFin] = useState('');
-  const [recurrent, setRecurrent] = useState(false);
-  const [tranches, setTranches] = useState<TrancheHebdo[]>([]);
-
-  const add = () => {
-    if (!dateDebut || !dateFin || tranches.length === 0) {
-      return Alert.alert('Champs requis', 'Dates et au moins une tranche sont nécessaires.');
-    }
-    onAdd({ dateDebut, dateFin, recurrentAnnuel: recurrent, tranches });
-    setDateDebut(''); setDateFin(''); setRecurrent(false); setTranches([]);
-  };
-
-  return (
-    <View style={ech.wrap}>
-      <Text style={sf.fieldLabel}>Périodes d'exception (priment sur la config par défaut)</Text>
-      {periodes.map(p => (
-        <View key={p.id} style={pex.card}>
-          <Text style={pex.cardTitle}>
-            {format(new Date(p.dateDebut), 'd MMM', { locale: fr })} → {format(new Date(p.dateFin), 'd MMM', { locale: fr })}
-            {p.recurrentAnnuel ? ' (chaque année)' : ''}
-          </Text>
-          {p.tranches.map(t => (
-            <Text key={t.id} style={pex.cardLine}>{t.jours} : {formatMontant(t.montant)}</Text>
-          ))}
-          <TouchableOpacity onPress={() => onRemove(p.id)} style={{ marginTop: 4 }}>
-            <Text style={{ color: Colors.negative, fontSize: 13, fontWeight: '600' }}>Supprimer cette exception</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
-
-      <DatePickerField label="Début" value={dateDebut} onChange={setDateDebut} />
-      <DatePickerField label="Fin" value={dateFin} onChange={setDateFin} />
-      <Toggle options={['Ponctuelle', 'Récurrente / an']} value={recurrent ? 'Récurrente / an' : 'Ponctuelle'} onChange={(v) => setRecurrent(v === 'Récurrente / an')} />
-      <Text style={[sf.fieldLabel, { marginTop: Spacing.sm }]}>Tranches pendant cette période</Text>
-      <TranchesEditor tranches={tranches} onChange={setTranches} />
-      <Button label="+ Ajouter cette période d'exception" onPress={add} variant="blue" style={{ marginTop: Spacing.sm }} />
-    </View>
-  );
-}
-
-function PeriodesExclusionEditor({
-  periodes, onAdd, onRemove,
-}: {
-  periodes: PeriodeExclusion[];
-  onAdd: (p: Omit<PeriodeExclusion, 'id'>) => void;
-  onRemove: (id: string) => void;
-}) {
-  const [dateDebut, setDateDebut] = useState('');
-  const [dateFin, setDateFin] = useState('');
-  const [recurrent, setRecurrent] = useState(false);
-
-  const add = () => {
-    if (!dateDebut || !dateFin) return Alert.alert('Champs requis', 'Dates de début et de fin obligatoires.');
-    onAdd({ dateDebut, dateFin, recurrentAnnuel: recurrent });
-    setDateDebut(''); setDateFin(''); setRecurrent(false);
-  };
-
-  return (
-    <View style={ech.wrap}>
-      <Text style={sf.fieldLabel}>Périodes d'exclusion (désactive totalement cette rubrique)</Text>
-      {periodes.map(p => (
-        <View key={p.id} style={pex.card}>
-          <Text style={pex.cardTitle}>
-            {format(new Date(p.dateDebut), 'd MMM', { locale: fr })} → {format(new Date(p.dateFin), 'd MMM', { locale: fr })}
-            {p.recurrentAnnuel ? ' (chaque année)' : ''}
-          </Text>
-          <TouchableOpacity onPress={() => onRemove(p.id)} style={{ marginTop: 4 }}>
-            <Text style={{ color: Colors.negative, fontSize: 13, fontWeight: '600' }}>Supprimer cette exclusion</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
-      <DatePickerField label="Début" value={dateDebut} onChange={setDateDebut} />
-      <DatePickerField label="Fin" value={dateFin} onChange={setDateFin} />
-      <Toggle options={['Ponctuelle', 'Récurrente / an']} value={recurrent ? 'Récurrente / an' : 'Ponctuelle'} onChange={(v) => setRecurrent(v === 'Récurrente / an')} />
-      <Button label="+ Ajouter cette exclusion" onPress={add} variant="outline" style={{ marginTop: Spacing.sm }} />
-    </View>
-  );
-}
-
-// ===================================================================
 //  CHARGE FORM — Wizard multi-étapes avec récapitulatif final
 // ===================================================================
 const CHARGE_STEPS = ['Infos', 'Fréquence', 'Avancé', 'Résumé'];
@@ -595,7 +442,6 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const [tranchesHebdo, setTranchesHebdo] = useState<TrancheHebdo[]>(initial?.tranchesHebdo || []);
   const [periodesException, setPeriodesException] = useState<PeriodeException[]>(initial?.periodesException || []);
   const [periodesExclusion, setPeriodesExclusion] = useState<PeriodeExclusion[]>(initial?.periodesExclusion || []);
-  const [showAvance, setShowAvance] = useState(false);
 
   const periodique = periode === 'Lun-Ven' || periode === 'Sam-Dim' || periode === 'Tous les jours';
 
@@ -798,30 +644,8 @@ export function ChargeForm({ initial, onSave, onClose }: {
           {/* ÉTAPE 3 — Configuration avancée (seulement si périodique) */}
           {currentLabel === 'Avancé' && (
             <>
-              <FormHeader icone="reglage" title="Configuration avancée" subtitle="Tranches, exceptions et exclusions (optionnel)" />
-
-              {type === 'Variable' && (
-                <>
-                  <Text style={[sf.fieldLabel, { marginTop: Spacing.sm }]}>Tranches par défaut (ex: Lun-Ven 1000, Sam 500, Dim 200)</Text>
-                  <TranchesEditor tranches={tranchesHebdo} onChange={setTranchesHebdo} />
-                  <Divider />
-                </>
-              )}
-              <View style={{ marginTop: Spacing.sm }}>
-                <PeriodesExceptionEditor
-                  periodes={periodesException}
-                  onAdd={(p) => setPeriodesException([...periodesException, { ...p, id: uidLocal() }])}
-                  onRemove={(id) => setPeriodesException(periodesException.filter(p => p.id !== id))}
-                />
-              </View>
-              <Divider />
-              <View style={{ marginTop: Spacing.sm }}>
-                <PeriodesExclusionEditor
-                  periodes={periodesExclusion}
-                  onAdd={(p) => setPeriodesExclusion([...periodesExclusion, { ...p, id: uidLocal() }])}
-                  onRemove={(id) => setPeriodesExclusion(periodesExclusion.filter(p => p.id !== id))}
-                />
-              </View>
+              {/* ergo mobile: une intention, puis un seul réglage guidé ; aucun formulaire avancé ouvert par défaut. */}
+              <ReglesChargeGuidees libelle={libelle} montant={montantNum} periode={periode} variable={type==='Variable'} tranches={tranchesHebdo} exceptions={periodesException} exclusions={periodesExclusion} onTranches={setTranchesHebdo} onExceptions={setPeriodesException} onExclusions={setPeriodesExclusion}/>
             </>
           )}
 

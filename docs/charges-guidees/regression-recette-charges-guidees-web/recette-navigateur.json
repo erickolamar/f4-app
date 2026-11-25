@@ -1,0 +1,62 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "CG-01 Une intention à la fois, dates seules et annulation sans perte",
+      "pass": true,
+      "ms": 5218
+    },
+    {
+      "name": "CG-02 Exception annuelle : créer, modifier un montant et préserver les règles antérieures",
+      "pass": true,
+      "ms": 11631
+    },
+    {
+      "name": "CG-03 Exclusion : vérification obligatoire, récurrence et retrait confirmé",
+      "pass": true,
+      "ms": 11664
+    },
+    {
+      "name": "CG-04 Montants par jour : groupes disjoints, jours précis et ancienne donnée conservée",
+      "pass": true,
+      "ms": 6790
+    },
+    {
+      "name": "CG-05 Ajustement exception : dates puis montant, essai puis rapport et application explicite",
+      "pass": true,
+      "ms": 7268
+    },
+    {
+      "name": "CG-06 Ajustement exclusion : pas de dette effacée, raison à la demande et report alternatif",
+      "pass": true,
+      "ms": 7302
+    },
+    {
+      "name": "CG-07 Période de diagnostic respectée et obligations fixes protégées",
+      "pass": true,
+      "ms": 6909
+    },
+    {
+      "name": "CG-08 Mobile 320/375/414/480, texte agrandi, boutons et défilement",
+      "pass": true,
+      "ms": 23544
+    },
+    {
+      "name": "CG-09 Exception mensuelle : conserver la cadence et ne pas créer des dépenses quotidiennes",
+      "pass": true,
+      "ms": 6980
+    },
+    {
+      "name": "CG-10 Mini-F4 : même réglage guidé et isolation du compte personnel",
+      "pass": true,
+      "ms": 6276
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js"
+  ],
+  "complete": true
+}

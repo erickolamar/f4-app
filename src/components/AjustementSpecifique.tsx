@@ -1,3 +1,4 @@
+import RegleDepenseGuidee,{type RegleDepenseDraft} from './RegleDepenseGuidee';
 import {useAppStore} from '../store/useAppStore';
 import {chercherDateAdmissible} from '../domain/programmeAjustement';
 import React,{useEffect,useMemo,useState,useRef} from 'react';
@@ -23,6 +24,7 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
  const h=usePlanAjustement(),nav=useProgrammesNavigation(),p=h.plan,cfg=cibleConfig(h.vueReelle,cible);
  const controle=useRef<AbortController|null>(null);
  const [frequenceDurable,setFrequenceDurable]=useState(''),[jourDurable,setJourDurable]=useState(''),[optionsDurables,setOptionsDurables]=useState(false);
+ const [regleOuverte,setRegleOuverte]=useState(false);
  const [avantEssai,setAvantEssai]=useState<MesuresAjustement>();
  const [recherche,setRecherche]=useState<Awaited<ReturnType<typeof chercherDateAdmissible>>>(),[rechercheEtat,setRechercheEtat]=useState(''),[enRecherche,setEnRecherche]=useState(false);
  useEffect(()=>()=>controle.current?.abort(),[]);
@@ -38,7 +40,7 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
  const variable=cible.type==='besoin'||cfg?.type==='Variable',reguliere=cible.type==='charge'&&!cfg?.echelonne&&cfg?.periode!=='Ponctuel';
  const eligibles:Outil[]=[...(hist?.moyenne!==null&&hist?.moyenne!==undefined?['moyenne','maximum'] as Outil[]:[]),...(variable?['montant','pourcentage'] as Outil[]:[]),...(reguliere?['exception','exclusion'] as Outil[]:[]),'decaler','dateSure','fractionner',...(!h.vueReelle.contexteMini&&reguliere?['durable'] as Outil[]:[]),...(!variable?['montant','pourcentage'] as Outil[]:[])];
  const annulerRecherche=()=>{controle.current?.abort();setEnRecherche(false);setRecherche(undefined);setRechercheEtat('');};
- const choisir=(o:Outil)=>{annulerRecherche();setAvantEssai(h.simulation?.rapport.apres||p?.avant);setOutil(o);setOptionsDurables(false);setFrequenceDurable(cfg?.periode||'');setJourDurable(String(cfg?.jourDuMois||1));setPageEcheances(0);setRecherche(undefined);setRechercheEtat('');setVal(String(o==='moyenne'?hist?.moyenne:o==='maximum'?hist?.maximum:e?.reste??cfg?.montant??0));setTaux('');setDebut(o==='dateSure'?p?.debutISO||jourISO():e?.source.dateISO||p?.debutISO||jourISO());setFin(p?.finISO||jourISO());setNouvelleDate(e?.dateISO||jourISO());setMontantFraction(String(Math.floor((e?.reste||0)/2)));setMotif('');setAccord(false);setErreur('');setEtape('edition');};
+ const choisir=(o:Outil)=>{annulerRecherche();setAvantEssai(h.simulation?.rapport.apres||p?.avant);setOutil(o);setOptionsDurables(false);setFrequenceDurable(cfg?.periode||'');setJourDurable(String(cfg?.jourDuMois||1));setPageEcheances(0);setRecherche(undefined);setRechercheEtat('');setVal(String(o==='moyenne'?hist?.moyenne:o==='maximum'?hist?.maximum:e?.reste??cfg?.montant??0));setTaux('');setDebut(o==='dateSure'?p?.debutISO||jourISO():e?.source.dateISO||p?.debutISO||jourISO());setFin(p?.finISO||jourISO());setNouvelleDate(e?.dateISO||jourISO());setMontantFraction(String(Math.floor((e?.reste||0)/2)));setMotif('');setAccord(false);setErreur('');setRegleOuverte(o==='exception'||o==='exclusion');setEtape('edition');};
  const ajouter=()=>{try{
   if(!p||!e)throw Error('Aucune échéance future sans paiement n’est disponible. Les restes déjà payés se gèrent dans leur fiche.');
   const n=outil==='pourcentage'?Math.round(e.reste*(1-nombre(taux)/100)):nombre(val);
@@ -59,6 +61,16 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
  }catch(ex){setErreur((ex as Error).message);}};
  const rechercher=async()=>{if(!p)return;controle.current?.abort();const c=new AbortController();controle.current=c;setEnRecherche(true);setRecherche(undefined);setRechercheEtat('Recherche en cours…');try{const r=await chercherDateAdmissible(useAppStore.getState(),p,{...cible,dateISO:e?.source.dateISO},{debutISO:debut,finISO:fin,autorise:accord,signal:c.signal,onProgress:n=>setRechercheEtat(n+' dates vérifiées')});if(!c.signal.aborted){setRecherche(r);setRechercheEtat(r?'Première date favorable : '+formaterDate(r.dateISO)+(r.risquesRestants?' · d’autres difficultés restent à traiter.':'. Aucun nouveau jour difficile.'):'Aucune date favorable dans cette période. Essayez une réduction ou un fractionnement.');}}catch(e){if(!c.signal.aborted)setRechercheEtat((e as Error).message);}finally{if(!c.signal.aborted)setEnRecherche(false);}};
  const rep=h.simulation?.rapport,calendrier=['decaler','dateSure','fractionner'].includes(outil);
+ // L’essai reste dans le plan commun ; les dates et montants locaux ne sont pas des paiements.
+ const testerRegle=(d:RegleDepenseDraft)=>{
+  if(!p||!e)throw Error('Aucune échéance future sans paiement n’est disponible.');
+  const lie=programmePourSource(h.vueReelle.programmes,e.source.type,e.source.id,e.source.dateISO);
+  if(lie&&!h.vueReelle.contexteMini){nav.ouvrir(lie.id);return;}
+  h.ajouter({id:'essai-'+Date.now().toString(36),cible:{...cible,dateISO:undefined},libelle:cfg?.libelle||e.libelle,montant:outil==='exclusion'?0:d.tranches[0].montant,motif:d.motif.trim()||labels[outil],regle:{type:outil==='exclusion'?'exclusion':'exception',debutISO:d.dateDebut,finISO:d.dateFin,sansObligation:d.sansObligation,conserverPlanning:true}});
+  setRegleOuverte(false);setErreur('');setDetails(false);setEtape('impact');
+ };
+ if(visible&&regleOuverte)return <RegleDepenseGuidee nature={outil==='exclusion'?'exclusion':'exception'} contexte="ajustement" libelle={cfg?.libelle||'Ma dépense'} montantInitial={e?.reste??cfg?.montant??0} minISO={p?.debutISO} maxISO={p?.finISO} initial={{dateDebut:debut,dateFin:fin}} obligation={!variable} onValider={testerRegle} onClose={()=>{setRegleOuverte(false);setEtape('outils');}} onReporter={()=>{setRegleOuverte(false);choisir('decaler');}}/>;
+
  return <FicheInfo visible={visible} onClose={onClose} onRetour={etape!=='outils'?()=>{annulerRecherche();setEtape('outils');setDetails(false);}:undefined} cleContenu={etape+'|'+outil+'|'+plus} titre={etape==='outils'?'Ajuster cette dépense':etape==='impact'?'Effet de mon essai':labels[outil]} natureValeur="texte" valeur={cfg?.libelle||'Poste à vérifier'} unite="" explication={etape==='impact'?'Essai enregistré dans le brouillon. Vos finances réelles sont inchangées.':''} contenuAvant={<Text style={u.meta}>{p?.titre||'Mon F4'} · jusqu’au {p?formaterDate(p.finISO):'…'}{p?.mode!=='specifique'?' · programme en cours':''}</Text>} contenuApres={<View style={{gap:12}}>
  {erreur||h.erreur?<Message erreur texte={erreur||h.erreur}/>:null}{h.erreur?<><LienFiche label="Revoir les mesures du programme" onPress={()=>{h.elargir();onComplet();}}/><Action secondaire label="Actualiser le départ du plan" onPress={()=>{try{h.actualiser();}catch(e){setErreur((e as Error).message);}}}/></>:null}
  {etape==='outils'?<>

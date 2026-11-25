@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-25T19:33:33.268Z",
+  "financialTests": 299,
+  "referenceComparisons": 300,
+  "browserScenarios": 57,
+  "bundle": "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js",
+  "bundleSha256": "221156f0b37770b78f91cadda7a8097ecd416c525c671fa3a559065e9df7336d",
+  "reports": [
+    {
+      "file": "regression-validee/regression-recette-ajustement-intelligent-web-recette-navigateur.json",
+      "checks": 14,
+      "bundle": "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js"
+    },
+    {
+      "file": "regression-validee/regression-recette-ecarts-web-recette-navigateur.json",
+      "checks": 10,
+      "bundle": "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js"
+    },
+    {
+      "file": "regression-validee/recette-navigateur.json",
+      "checks": 17,
+      "bundle": "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js"
+    },
+    {
+      "file": "regression-recette-charges-guidees-web/recette-navigateur.json",
+      "checks": 10,
+      "bundle": "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js"
+    },
+    {
+      "file": "regression-recette-listes-depenses-web/recette-navigateur.json",
+      "checks": 6,
+      "bundle": "/_expo/static/js/web/index-221156f0b37770b78f91cadda7a8097e.js"
+    }
+  ],
+  "limites": [
+    "Dimensions mobiles et texte agrandi testés dans Edge ; clavier et Safari sur téléphone physique encore à vérifier."
+  ]
+}
