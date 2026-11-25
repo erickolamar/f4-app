@@ -1,0 +1,82 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "AI1-01 Plan → fiche → essai spécifique → rapport → application unique",
+      "pass": true,
+      "ms": 6659
+    },
+    {
+      "name": "AI1-02 Paiement partiel : reste distinct des économies, provenance et correction accessibles",
+      "pass": true,
+      "ms": 4987
+    },
+    {
+      "name": "AI1-03 Historique comparable proposé seulement sur faits réglés ; filtre local sans effet sur ISF",
+      "pass": true,
+      "ms": 5218
+    },
+    {
+      "name": "AI1-04 Mini indépendante : fiche et essais isolés du F4 personnel",
+      "pass": true,
+      "ms": 5174
+    },
+    {
+      "name": "AI1-05 Fiche mobile 320/375/414/480 et lecture agrandie",
+      "pass": true,
+      "ms": 23467
+    },
+    {
+      "name": "AI2-01 Programme : premier défi, essai cumulé, difficulté suivante et retour",
+      "pass": true,
+      "ms": 7980
+    },
+    {
+      "name": "AI2-02 Recherche de date favorable : résultat exact, essai sans paiement",
+      "pass": true,
+      "ms": 5719
+    },
+    {
+      "name": "AI2-03 Révision durable : date d’effet, paramètres précédents et aucun paiement créé",
+      "pass": true,
+      "ms": 6768
+    },
+    {
+      "name": "AI2-04 Rebasage explicite : ancienne référence conservée et contexte repris",
+      "pass": true,
+      "ms": 5122
+    },
+    {
+      "name": "AI2-05 Programme mobile : 320/375/414/480 et texte 200 %",
+      "pass": true,
+      "ms": 13782
+    },
+    {
+      "name": "AI2-06 Reprise du défi après rechargement et acceptation explicite des risques",
+      "pass": true,
+      "ms": 6633
+    },
+    {
+      "name": "AI2-07 Deux essais cumulent leurs effets puis se confirment ensemble après bilan",
+      "pass": true,
+      "ms": 12493
+    },
+    {
+      "name": "AI2-08 Mini F4 : trois étapes, fonds propres et aucun train de vie personnel",
+      "pass": true,
+      "ms": 4201
+    },
+    {
+      "name": "AI2-09 + encaisse le salaire à son ancienne date malgré une révision future",
+      "pass": true,
+      "ms": 3119
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+  ],
+  "complete": true
+}

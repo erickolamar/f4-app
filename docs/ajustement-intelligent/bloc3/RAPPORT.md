@@ -44,3 +44,19 @@ Tests Edge à 320 / 375 / 414 / 480 px et texte agrandi à 200 %. La simulation 
 - export/rapportAjustementPdf et exporterAjustement : vrai PDF web figé, données du contexte seulement et partage natif textuel distinct.
 - patch-web-html : chemins publics de polices compatibles avec une installation pnpm.
 - package.json / pnpm-lock / tsconfig.recette : dépendance PDF verrouillée et export inclus dans les recettes.
+
+## Mini-plan de test manuel
+
+1. À 320, 375, 414 et 480 px, ouvrir le Focus, faire défiler et changer de hauteur visible : menu au fond, aucun débordement horizontal.
+2. Agrandir le texte à 200 % : montants lisibles, retour/fermeture et action principale accessibles par défilement.
+3. Ouvrir une valeur puis un groupe et un jour : date, filtre, total et retour correspondent au clic ; les autres informations restent derrière Voir plus.
+4. Vérifier sur iPhone réel l’ouverture/fermeture du clavier, les zones système et le téléchargement du PDF. Les recettes Edge n’attestent pas ce contrôle physique.
+
+## À arbitrer
+
+- Si des libellés hors alphabet Latin doivent être imprimés avec leurs glyphes d’origine, ajouter une police Unicode embarquée ; le texte original est déjà joint sans perte dans le PDF.
+- Vérification physique iPhone/Safari et VoiceOver à effectuer sur appareil. Aucun problème de couleur n’a été corrigé arbitrairement et la palette F4 reste conservée.
+
+## Publication finale
+
+Source 1672d194d93e58b37509a2c75a16f994588e624e, déploiement dpl_8nrXByMd4quzHhJ9rjbgPobydADt, lien https://f4-jyo-premium.vercel.app/. Bundle ed2a93905cc98c20b5fc6b99063dadc743e6f257f1694695b7ac541776358985, identique à la construction testée. 299 scénarios financiers, 300 comparaisons, 112 parcours locaux, 8 contrôles PDF et 45 relectures publiques réussis. Voir BILAN-TESTS.json et publication.json.

@@ -1,0 +1,58 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "CL-01 Rapport confirmé : téléchargement effectif du PDF sans mouvement financier",
+      "pass": true,
+      "ms": 6812,
+      "detail": {
+        "bytes": 7525
+      }
+    },
+    {
+      "name": "CL-02 Difficultés : trois épisodes à la fois, sources ouvertes au jour choisi et retour préservé",
+      "pass": true,
+      "ms": 5908
+    },
+    {
+      "name": "CL-03 Archives : les trois plus récentes, puis les précédentes sans perdre un rapport",
+      "pass": true,
+      "ms": 3957
+    },
+    {
+      "name": "CL-04 Rapport mobile 320/375/414/480 et texte agrandi à 200 %",
+      "pass": true,
+      "ms": 16210
+    },
+    {
+      "name": "CL-05 Explication : pagination des catégories, totaux et position au retour conservés",
+      "pass": true,
+      "ms": 4794
+    },
+    {
+      "name": "CL-06 Feuille de route : même rapport confirmé et PDF accessible depuis ses décisions",
+      "pass": true,
+      "ms": 5235,
+      "detail": {
+        "bytes": 7525
+      }
+    },
+    {
+      "name": "CL-07 Reprendre le lendemain : revoir un essai périmé et retrouver ses anciennes valeurs",
+      "pass": true,
+      "ms": 11115
+    },
+    {
+      "name": "CL-08 Ouvrir le programme depuis un essai spécifique élargit le même brouillon sans perdre la mesure",
+      "pass": true,
+      "ms": 4014
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-ed2a93905cc98c20b5fc6b99063dadc7.js"
+  ],
+  "complete": true
+}
