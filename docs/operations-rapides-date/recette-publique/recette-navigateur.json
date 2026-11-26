@@ -1,0 +1,32 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "QR-(01|02|04|06)",
+  "checks": [
+    {
+      "name": "QR-01 Aujourd’hui, autre date et nature : seulement les prévisions ouvertes, même dans Voir tout",
+      "pass": true,
+      "ms": 7223
+    },
+    {
+      "name": "QR-02 Dépense réglée : disparition immédiate, prochaine occurrence disponible le bon jour",
+      "pass": true,
+      "ms": 5151
+    },
+    {
+      "name": "QR-04 Entrée partiellement reçue : reste visible, puis disparition à réception complète",
+      "pass": true,
+      "ms": 10115
+    },
+    {
+      "name": "QR-06 Mini liée et indépendante : cartes dépenses/entrées retirées sans modifier le compte personnel",
+      "pass": true,
+      "ms": 12090
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-38863159f00f102ccc080f4d774b40f0.js"
+  ],
+  "complete": true
+}
