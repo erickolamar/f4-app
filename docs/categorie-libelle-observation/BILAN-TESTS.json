@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-26T20:20:05.885Z",
+  "date": "2026-11-26T20:28:22.006Z",
   "financialTests": 359,
   "referenceComparisons": 300,
   "typecheck": true,
@@ -32,5 +32,12 @@
     "url": "/_expo/static/js/web/index-deda4ab791c8dd009e9c7f4d5121b5fa.js",
     "sha256": "deda4ab791c8dd009e9c7f4d5121b5fa5a1e8be860c001a95d4d9ceb2dbe63d8"
   },
-  "physicalDeviceValidation": false
+  "physicalDeviceValidation": false,
+  "publication": {
+    "url": "https://f4-jyo-premium.vercel.app/",
+    "sourceCommit": "b7c7d2751e411a9c287ed859365d4d1fa22b678e",
+    "deploymentId": "dpl_D8JsxGeT9LSJ8cvX9vQ7Z3eLfd54",
+    "targetedBrowserScenarios": 5,
+    "verifiedAt": "2026-11-26T20:26:54.891Z"
+  }
 }

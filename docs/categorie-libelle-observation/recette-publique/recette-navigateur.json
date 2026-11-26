@@ -1,0 +1,37 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "CO-(01|02|04|07|10)",
+  "checks": [
+    {
+      "name": "CO-01 Repas seul : catégorie et libellé distincts, libellé léger et observation facultative",
+      "pass": true,
+      "ms": 4143
+    },
+    {
+      "name": "CO-02 Libellé détaillé sans correction du prénom ; observation conservée et consultable au journal",
+      "pass": true,
+      "ms": 9067
+    },
+    {
+      "name": "CO-04 Prévision : note et catégorie conservées sans débit ; observation accessible depuis le prévu",
+      "pass": true,
+      "ms": 7628
+    },
+    {
+      "name": "CO-07 Mini et personnel : notes isolées, conservées après changement de compte et rechargement",
+      "pass": true,
+      "ms": 11406
+    },
+    {
+      "name": "CO-10 Catégorie recalculée après validation clavier et remplacement du texte",
+      "pass": true,
+      "ms": 5418
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-deda4ab791c8dd009e9c7f4d5121b5fa.js"
+  ],
+  "complete": true
+}
