@@ -1,0 +1,32 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "before": true,
+  "checks": [
+    {
+      "mode": "quota-copie",
+      "blocked": true,
+      "text": "F4"
+    },
+    {
+      "mode": "lecture-refusee",
+      "blocked": true,
+      "text": "F4"
+    },
+    {
+      "mode": "json-invalide",
+      "blocked": true,
+      "text": "F4"
+    },
+    {
+      "mode": "version-inconnue",
+      "blocked": true,
+      "text": "F4"
+    },
+    {
+      "mode": "normal",
+      "blocked": false,
+      "text": "F4\n\nJusqu’au 26 déc. 2026\n⌄\nSOLDE ACTUEL\n12 345 FCFA\nDiagnostic à compléter\nCompléter mes informations\n\n\nÀ payer\n0 FCFA\nSur la période\n\nSécurité\nNon calculable\nÀ compléter\n\nHorizon\n12 345 FCFA\nAu 26 déc. 2026\nTenue du plan\nPlan à compléter\n›\nMinimum prévu\n12 345 FCFA\nLes écarts constatés\nImprév"
+    }
+  ],
+  "errors": []
+}

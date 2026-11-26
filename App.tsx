@@ -1,3 +1,4 @@
+import EcranOuverture from './src/components/EcranOuverture';
 import {diagnosticDuPlan} from './src/domain/revisionPlan';
 import SuiviMonPlan from './src/screens/SuiviMonPlan';
 import RevisionPlanProvider from './src/components/RevisionPlanProvider';
@@ -200,7 +201,7 @@ function AppContent() {
   };
 
   // ── Splash ──
-  if (appState === 'splash') return <View style={{flex:1,backgroundColor:Colors.canvas,justifyContent:'center',alignItems:'center'}}><Text style={{fontSize:32,color:Colors.accent,fontWeight:'600'}}>F4</Text></View>;
+  if (appState === 'splash') return <EcranOuverture/>;
 
   // ── Parcours guidé (remplace l'ancien onboarding) ──
   if (appState === 'parcours') {

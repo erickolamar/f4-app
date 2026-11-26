@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "RVW-(00|01|03|14|16|18)",
+  "checks": [
+    {
+      "name": "RVW-00 Hydratation : aucun écrasement du stockage avant lecture, rechargement et abandon",
+      "pass": true,
+      "ms": 2801
+    },
+    {
+      "name": "RVW-01 Modifier une charge : aperçu sans écriture, confirmation et diagnostic conservé",
+      "pass": true,
+      "ms": 8259
+    },
+    {
+      "name": "RVW-03 Période Focus : nouvelle analyse et confirmation avant actualisation du plan",
+      "pass": true,
+      "ms": 4653
+    },
+    {
+      "name": "RVW-14 Mini indépendante et liée : révision, fonds et compte personnel isolés",
+      "pass": true,
+      "ms": 11574
+    },
+    {
+      "name": "RVW-16 Historique : correction d’un paiement et ancienne écriture conservée",
+      "pass": true,
+      "ms": 4894
+    },
+    {
+      "name": "RVW-18 Engagement partiellement payé : modifier le reste sans perdre le paiement",
+      "pass": true,
+      "ms": 11054
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-15fd87b64605da8dc960af03df90c92d.js"
+  ],
+  "complete": true
+}
