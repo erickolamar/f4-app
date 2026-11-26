@@ -5,43 +5,43 @@
     {
       "name": "SX-02 Cartes : trois taps x500 proposent1500, avance confirmée et un seul débit",
       "pass": true,
-      "ms": 4075
+      "ms": 4374
     },
     {
       "name": "SX-03 Saisie conservée lors des réglages, calendrier et remplacement d’une carte",
       "pass": true,
-      "ms": 5775
+      "ms": 5389
     },
     {
       "name": "SX-05 Liste indépendante : aperçu sans effet puis deux sorties et une entrée atomiques",
       "pass": true,
-      "ms": 5639
+      "ms": 5660
     },
     {
       "name": "SX-06 Opération composée : parent30000 et quatre détails sans double débit",
       "pass": true,
-      "ms": 6508
+      "ms": 6837
     },
     {
       "name": "SX-11 Photo : lecture OCR réelle locale, aperçu corrigible et validation explicite",
       "pass": true,
-      "ms": 5752
+      "ms": 9129
     },
     {
       "name": "SX-12 Mobile : 320/375/414/480, saisie compacte et validation accessible avec hauteur réduite",
       "pass": true,
-      "ms": 19178
+      "ms": 14784
     },
     {
       "name": "SX-18 Justification après baisse du parent : corriger progressivement sans toucher au solde",
       "pass": true,
-      "ms": 5205
+      "ms": 5047
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-5721829918dc7c85a805e00e7630ef0e.js"
+    "/_expo/static/js/web/index-deda4ab791c8dd009e9c7f4d5121b5fa.js"
   ],
   "complete": true
 }

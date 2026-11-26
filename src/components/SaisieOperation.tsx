@@ -79,7 +79,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte}
  const rapprocherTexte=()=>{
   const a=analyserOperation(texte,aujourdHui,pref.associations);if(a.erreur){setErreur(a.erreur);return;}
   if(a.montant!==undefined){setSaisie(String(a.montant));selectionPrete.current=true;setTexte(a.libelle);setSelection(undefined);}
-  if(a.categorie&&!categorie)setCategorie(a.categorie);if(a.dateISO)setDate(a.dateISO);if(a.prevue)setPrevue(true);if(a.nature&&a.nature!==nature){setNature(a.nature);setSource(undefined);setSelection(undefined);setPage(0);}
+  if(a.dateISO)setDate(a.dateISO);if(a.prevue)setPrevue(true);if(a.nature&&a.nature!==nature){setNature(a.nature);setSource(undefined);setSelection(undefined);setPage(0);}
  };
  const choisirCarte=(r:ChoixPoste)=>{preparerSaisie();Keyboard.dismiss();const facteur=selection?.id===r.id?(selection.facteur||0)+1:1;setSaisie(String(montantCarte(r.montant,facteur)));setSelection({id:r.id,facteur});setSource(r);setTexte(r.libelle);selectionPrete.current=true;if(r.entreeId)setCertain(store.entrees.find(e=>e.id===r.entreeId)?.certain!==false);};
  const raccourci=(r:ChoixPoste)=>{if((texte.trim()||saisie)&&selection?.id!==r.id){setRemplacement(r);return;}choisirCarte(r);};

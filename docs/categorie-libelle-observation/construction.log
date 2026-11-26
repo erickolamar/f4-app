@@ -1,13 +1,12 @@
 
 Starting Metro Bundler
 Web .\index.ts ░░░░░░░░░░░░░░░░  0.0% (0/1)
-| (node:14864) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+Web .\index.ts ▓▓▓▓▓░░░░░░░░░░░ 33.4% (238/678)
+| (node:12664) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 | (Use `node --trace-warnings ...` to show where the warning was created)
-| (node:29144) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-| (Use `node --trace-warnings ...` to show where the warning was created)
-Web .\index.ts ▓▓▓▓▓▓▓░░░░░░░░░ 46.4% ( 596/1162)
-Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 99.5% (1536/1540)
-Web Bundled 7646ms index.ts (1541 modules)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 94.4% (1288/1341)
+Web .\index.ts ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░ 95.5% (1341/1419)
+Web Bundled 14079ms index.ts (1541 modules)
 
 › Assets (19):
 node_modules\.pnpm\@expo+vector-icons@15.1.1_e_5afa217f5bd85ed894dab05686309387\node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\AntDesign.3f78af31cca60105799838a1a7a59fbd.ttf (130 kB)
@@ -31,7 +30,7 @@ node_modules\.pnpm\@expo+vector-icons@15.1.1_e_5afa217f5bd85ed894dab05686309387\
 node_modules\.pnpm\@expo+vector-icons@15.1.1_e_5afa217f5bd85ed894dab05686309387\node_modules\@expo\vector-icons\build\vendor\react-native-vector-icons\Fonts\Zocial.1681f34aaca71b8dfb70756bca331eb2.ttf (25.8 kB)
 
 › web bundles (2):
-_expo/static/js/web/index-1635fa71b6d5e4ac840c6ab57974a0f1.js (3.22 MB)
+_expo/static/js/web/index-3a5a883c96600c5e8c5ade91bf2e6452.js (3.22 MB)
 _expo/static/js/web/rapportAjustementPdf-306bab624b95001e96c55157b14b3184.js (524 kB)
 
 › Files (3):
