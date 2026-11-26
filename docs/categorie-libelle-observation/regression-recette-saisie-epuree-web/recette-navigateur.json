@@ -1,0 +1,47 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "CO-|SX-(02|03|05|06|11|12|18)",
+  "checks": [
+    {
+      "name": "SX-02 Cartes : trois taps x500 proposent1500, avance confirmée et un seul débit",
+      "pass": true,
+      "ms": 4075
+    },
+    {
+      "name": "SX-03 Saisie conservée lors des réglages, calendrier et remplacement d’une carte",
+      "pass": true,
+      "ms": 5775
+    },
+    {
+      "name": "SX-05 Liste indépendante : aperçu sans effet puis deux sorties et une entrée atomiques",
+      "pass": true,
+      "ms": 5639
+    },
+    {
+      "name": "SX-06 Opération composée : parent30000 et quatre détails sans double débit",
+      "pass": true,
+      "ms": 6508
+    },
+    {
+      "name": "SX-11 Photo : lecture OCR réelle locale, aperçu corrigible et validation explicite",
+      "pass": true,
+      "ms": 5752
+    },
+    {
+      "name": "SX-12 Mobile : 320/375/414/480, saisie compacte et validation accessible avec hauteur réduite",
+      "pass": true,
+      "ms": 19178
+    },
+    {
+      "name": "SX-18 Justification après baisse du parent : corriger progressivement sans toucher au solde",
+      "pass": true,
+      "ms": 5205
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-5721829918dc7c85a805e00e7630ef0e.js"
+  ],
+  "complete": true
+}

@@ -58,6 +58,7 @@ export interface PeriodeExclusion {
 }
 
 export interface Charge {
+  commentaire?:string;
   planification?:Planification;
   reportDe?:import('../domain/resultatsTypes').ReferenceEcheance;
   imprevuOrigine?:boolean; origineImprevuId?:string;
@@ -109,6 +110,7 @@ export interface Besoin {
 }
 
 export interface EntreeFinanciere {
+  categorie?:string;commentaire?:string;
   planification?:Planification;
   dejaRecue?:boolean; imprevuOrigine?:boolean;
   receptions?:{id:string;occurrenceISO:string;montant:number;soldee:boolean}[];

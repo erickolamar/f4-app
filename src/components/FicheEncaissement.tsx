@@ -1,3 +1,4 @@
+import ObservationOperation from './ObservationOperation';
 import React,{useState} from 'react';
 import {View,Text} from 'react-native';
 import {useAppStore} from '../store/useAppStore';
@@ -33,7 +34,7 @@ export default function FicheEncaissement({id,onClose,editionInitiale=false}:{id
  </>:<>
   <Action label="Modifier cette entrée" onPress={()=>setEdition(true)}/>
   <LienFiche label="Provenance et autres actions" onPress={()=>setOptions(!options)}/>{options?<>
-   <Text style={u.meta}>{e.entreeId?'Réception rattachée à une prévision.':'Entrée reçue sans prévision associée.'}{e.correctionDe?' Version corrigée ; écriture précédente conservée.':''} Les bilans courants sont actualisés ; les rapports clôturés restent archivés.</Text>
+   <ObservationOperation id={id} libelle={e.libelle}/><Text style={u.meta}>{e.entreeId?'Réception rattachée à une prévision.':'Entrée reçue sans prévision associée.'}{e.correctionDe?' Version corrigée ; écriture précédente conservée.':''} Les bilans courants sont actualisés ; les rapports clôturés restent archivés.</Text>
    <LienFiche label="Annuler cette réception erronée" onPress={()=>setAnnuler(!annuler)}/>{annuler?<><Champ label="Motif d’annulation de réception" value={motif} onChange={setMotif}/><Action secondaire label="Confirmer l’annulation de réception" onPress={()=>proposer([{id:uid(),type:'annuler_encaissement',encaissementId:e.id,motif}],onClose)}/></>:null}
   </>:null}
  </>:null}

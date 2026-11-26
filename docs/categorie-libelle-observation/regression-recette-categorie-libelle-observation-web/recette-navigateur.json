@@ -1,0 +1,57 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "CO-|SX-(02|03|05|06|11|12|18)",
+  "checks": [
+    {
+      "name": "CO-01 Repas seul : catégorie et libellé distincts, libellé léger et observation facultative",
+      "pass": true,
+      "ms": 10458
+    },
+    {
+      "name": "CO-02 Libellé détaillé sans correction du prénom ; observation conservée et consultable au journal",
+      "pass": true,
+      "ms": 7433
+    },
+    {
+      "name": "CO-03 Une observation vide reste facultative et peut être retirée avant validation",
+      "pass": true,
+      "ms": 4586
+    },
+    {
+      "name": "CO-04 Prévision : note et catégorie conservées sans débit ; observation accessible depuis le prévu",
+      "pass": true,
+      "ms": 6119
+    },
+    {
+      "name": "CO-05 Correction du paiement : catégorie, libellé et observation transmis à la nouvelle écriture",
+      "pass": true,
+      "ms": 7307
+    },
+    {
+      "name": "CO-06 Opération composée : observation du parent conservée et aucun second débit",
+      "pass": true,
+      "ms": 5753
+    },
+    {
+      "name": "CO-07 Mini et personnel : notes isolées, conservées après changement de compte et rechargement",
+      "pass": true,
+      "ms": 9731
+    },
+    {
+      "name": "CO-08 Paiement partiel : confirmation avec catégorie et libellé léger, reliquat conservé",
+      "pass": true,
+      "ms": 4179
+    },
+    {
+      "name": "CO-09 Répétition planifiée : observation conservée dans la préparation et après diagnostic",
+      "pass": true,
+      "ms": 4805
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-5721829918dc7c85a805e00e7630ef0e.js"
+  ],
+  "complete": true
+}

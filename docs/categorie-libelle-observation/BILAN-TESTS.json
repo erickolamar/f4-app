@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-26T17:40:37.503Z",
+  "financialTests": 359,
+  "referenceComparisons": 300,
+  "typecheck": true,
+  "construction": true,
+  "browserScenarios": 16,
+  "browserSuites": [
+    {
+      "file": "regression-recette-categorie-libelle-observation-web/recette-navigateur.json",
+      "scenarios": 9
+    },
+    {
+      "file": "regression-recette-saisie-epuree-web/recette-navigateur.json",
+      "scenarios": 7
+    }
+  ],
+  "mobileWidths": [
+    320,
+    375,
+    414,
+    480
+  ],
+  "textEnlargement": "200 % à320px ; hauteur réduite600px",
+  "reviewedScreens": [
+    "repas-simple-validation.png",
+    "repas-detail-validation.png",
+    "observation-historique.png",
+    "identite-confirmation-partielle.png"
+  ],
+  "bundle": {
+    "url": "/_expo/static/js/web/index-5721829918dc7c85a805e00e7630ef0e.js",
+    "sha256": "5721829918dc7c85a805e00e7630ef0e39698a63fbc1b43a0867b9cf604a5a26"
+  },
+  "physicalDeviceValidation": false
+}

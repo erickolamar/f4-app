@@ -1,3 +1,4 @@
+import IdentiteOperation,{type IdentiteSaisie} from './IdentiteOperation';
 import type {CommandeProgramme} from '../programmes/types';
 import {appliquerCommandeProgramme} from '../programmes/commands';
 import {creerVueF4} from '../programmes/vueF4';
@@ -16,7 +17,7 @@ import {Action,Message,u} from '../programmes/ui';
 import {LienFiche} from './NavigationFiche';
 
 /** La simulation reste en mémoire. La confirmation écrit toutes les échéances en un seul set. */
-export default function useValidationFinanciere(afficherErreur=true){
+export default function useValidationFinanciere(afficherErreur=true,identite?:IdentiteSaisie){
  const api=useRacineF4(),store=useAppStore();
  const [details,setDetails]=useState(false),[ajuster,setAjuster]=useState(false);
  const [attente,setAttente]=useState<{commandes:CommandeFinanciere[];programme?:CommandeProgramme;done?:()=>void;avant:number;apres:number;conclusion:string;dateRisque?:string|null;manqueAvant:number;manqueApres:number}>(),[erreur,setErreur]=useState('');
@@ -37,6 +38,6 @@ export default function useValidationFinanciere(afficherErreur=true){
   const vue=creerVueF4(root,p,()=>{},()=>{}),fin=resoudreHorizon(vue.horizonResultats,undefined,p.finISO),avant=calculerResultats(vue,fin),copie={...root,...appliquerCommandeProgramme(root,commande)},apres=calculerResultats(creerVueF4(copie,copie.programmes.items.find(x=>x.id===p.id)!,()=>{},()=>{}),fin);
   if(impactSignificatif(avant,apres))setAttente({commandes:[],programme:commande,done,avant:avant.analyse.soldeMinimum,apres:apres.analyse.soldeMinimum,conclusion:apres.analyse.conclusion,dateRisque:apres.analyse.dateRisqueISO,manqueAvant:avant.analyse.manque,manqueApres:apres.analyse.manque});else executerProgramme(commande,done);
  }catch(e){setErreur((e as Error).message);}};
- const confirmation=<><Modal visible={!!attente} transparent animationType="slide" onRequestClose={()=>setAttente(undefined)}><View style={u.contenu}><Text style={u.section}>Risque le {attente?.dateRisque}</Text><Text style={u.texte}>Il manquerait {formatMontant(attente?.manqueApres||0)}</Text><LienFiche label="Comprendre l’impact de cette opération" onPress={()=>setDetails(!details)}/>{details?<><Text style={u.texte}>Manque avant : {formatMontant(attente?.manqueAvant||0)}</Text><Text style={u.meta}>Projection du plan, sans nouvelle hypothèse d’imprévu. Rien n’est enregistré avant votre confirmation.</Text></>:null}<Action label="Continuer" onPress={()=>attente&&(attente.programme?executerProgramme(attente.programme,attente.done):executer(attente.commandes,attente.done))}/><Action secondaire label="Ajuster" onPress={()=>{setAttente(undefined);setAjuster(true);}}/></View></Modal>{ajuster?<StudioAjustement visible onClose={()=>setAjuster(false)}/>:null}{afficherErreur&&erreur?<Message erreur texte={erreur}/>:null}</>;
+ const confirmation=<><Modal visible={!!attente} transparent animationType="slide" onRequestClose={()=>setAttente(undefined)}><View style={u.contenu}>{identite?<IdentiteOperation {...identite}/>:null}<Text style={u.section}>Risque le {attente?.dateRisque}</Text><Text style={u.texte}>Il manquerait {formatMontant(attente?.manqueApres||0)}</Text><LienFiche label="Comprendre l’impact de cette opération" onPress={()=>setDetails(!details)}/>{details?<><Text style={u.texte}>Manque avant : {formatMontant(attente?.manqueAvant||0)}</Text><Text style={u.meta}>Projection du plan, sans nouvelle hypothèse d’imprévu. Rien n’est enregistré avant votre confirmation.</Text></>:null}<Action label="Continuer" onPress={()=>attente&&(attente.programme?executerProgramme(attente.programme,attente.done):executer(attente.commandes,attente.done))}/><Action secondaire label="Ajuster" onPress={()=>{setAttente(undefined);setAjuster(true);}}/></View></Modal>{ajuster?<StudioAjustement visible onClose={()=>setAjuster(false)}/>:null}{afficherErreur&&erreur?<Message erreur texte={erreur}/>:null}</>;
  return {proposer,proposerProgramme,confirmation,erreur,enAttente:!!attente||ajuster};
 }

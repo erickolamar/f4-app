@@ -16,7 +16,7 @@ import {Action,Champ,Choix,Message,u} from '../programmes/ui';
 import DateProgramme from '../programmes/DateProgramme';
 import FicheInfo from './FicheInfo';
 import {LienFiche} from './NavigationFiche';
-type Parent={libelle:string;montant:number;nature:'sortie'|'entree';dateISO:string;prevue:boolean};
+type Parent={libelle:string;montant:number;nature:'sortie'|'entree';dateISO:string;prevue:boolean;categorie?:string;commentaire?:string};
 export default function ListeSaisieFenetre({modeInitial='liste',parentInitial,onClose,onDone}:{modeInitial?:'liste'|'compose'|'photo'|'collage';parentInitial?:Parent;onClose:()=>void;onDone:()=>void}){
  const scope=useAppStore(),api=useRacineF4(),root=api.getState(),ctx=scope.contexteMini?.id||'personnel',prefs={...preferencesSaisieDefaut,...root.preferencesSaisie};
  const [vue,setVue]=useState<'choix'|'texte'|'parent'|'revue'|'ligne'|'options'|'impact'|'doublon'|'classement'|'statut'|'certitude'|'rapprochement'|'paiement'|'ambiguite'>(modeInitial==='compose'?'parent':modeInitial==='collage'||modeInitial==='photo'?'texte':'choix'),[compose,setCompose]=useState(modeInitial==='compose'),[texte,setTexte]=useState(''),[lignes,setLignes]=useState<LigneSaisie[]>([]),[page,setPage]=useState(0),[selection,setSelection]=useState<string>(),[erreur,setErreur]=useState(''),[lecture,setLecture]=useState(''),[origine,setOrigine]=useState<'liste'|'photo'|'collage'>('liste'),[parent,setParent]=useState<Parent>(parentInitial||{libelle:'',montant:0,nature:'sortie',dateISO:jourISO(),prevue:false}),[parentMontant,setParentMontant]=useState(String(parentInitial?.montant||'')),[revision,setRevision]=useState(''),[nouveau,setNouveau]=useState(false),[parentPossible,setParentPossible]=useState<number>();
