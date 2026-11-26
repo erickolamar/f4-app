@@ -11,7 +11,7 @@ export default function FinancialModal({ visible = true, children, onRequestClos
  function hasNativeClose(node: React.ReactNode): boolean {
   return Children.toArray(node).some(child => {
    if (typeof child === 'string') return ['✕','×','Fermer','Annuler'].includes(child.trim());
-   return isValidElement(child) && hasNativeClose((child.props as any).children);
+   return isValidElement(child) && ((child.props as any).accessibilityLabel === 'Fermer la fiche' || hasNativeClose((child.props as any).children));
   });
  }
  const nativeClose = hasNativeClose(children);

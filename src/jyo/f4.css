@@ -148,3 +148,20 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 #f4-saisie [data-testid=f4-saisie-validation]>[role=button]{border-radius:20px;background:linear-gradient(110deg,#f6d995,#f4cc7c 55%,#efb561);box-shadow:inset 0 1px 0 #fff5,0 5px 18px #0003;min-height:52px}
 #f4-saisie [data-testid=f4-saisie-pastilles]>[role=button]{border-radius:24px;min-height:48px}
 @media(prefers-reduced-motion:reduce){#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-natural]{transition:none}#f4-saisie [data-testid=f4-saisie-carte]:active{transform:none}}
+
+/* Chronologies : fenêtres immersives JYO, surfaces et dégradés issus de la palette F4. */
+.f4-modal-host:has([data-testid=f4-chronologie-scroll]) .f4-dialog-body{overflow:hidden}
+.f4-modal-host:has([data-testid=f4-chronologie-scroll]) .book-share-dialog>h2{display:none}
+[data-testid=f4-chronologie-barre]{background:linear-gradient(120deg,#142c3c,#0c2030)}
+[data-testid=f4-chronologie-jour]{background:linear-gradient(110deg,#1c394b,#102a3b 65%,#0c2030);box-shadow:inset 0 1px 0 #ffffff0b}
+[data-testid=f4-chronologie-operation]{transition:background .16s ease,transform .16s ease;border-radius:12px}
+[data-testid=f4-chronologie-operation]:hover{background:#ffffff05}
+[data-testid=f4-chronologie-operation]:active{background:#ffffff0a;transform:scale(.99)}
+@media(max-width:480px){
+ /* ergo mobile: liste plein écran sans seconde barre de défilement ni vide sous le contenu. */
+ .f4-modal-host:has([data-testid=f4-chronologie-scroll]) .book-share-overlay{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ .f4-modal-host:has([data-testid=f4-chronologie-scroll]) .book-share-dialog{border-radius:0;height:100%;overflow:hidden}
+ /* ergo mobile: les chiffres longs et les libellés se replient au lieu de déborder. */
+ [data-testid=f4-chronologie-operation] [dir=auto]{overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){[data-testid=f4-chronologie-operation]{transition:none}[data-testid=f4-chronologie-operation]:active{transform:none}}
