@@ -3,4 +3,4 @@ export interface DetailsOperation {contexte:string;operationId:string;categorie?
 export interface AssociationSaisie {id:string;expression:string;categorie:string;validee:boolean;nature?:'entree'|'sortie'}
 export interface PreferencesSaisie {mode:'rapide'|'guide';clavierAuto:boolean;cartes:boolean;epingles:string[];masquees:string[];associations:AssociationSaisie[];gestes:boolean;apprentissage:boolean}
 export const preferencesSaisieDefaut:PreferencesSaisie={mode:'rapide',clavierAuto:true,cartes:true,epingles:[],masquees:[],associations:[],gestes:false,apprentissage:true};
-export interface BrouillonSaisie {texte:string;montant:string;nature:'sortie'|'entree';prevue:boolean;dateISO:string;categorie?:string;observation?:string}
+export interface BrouillonSaisie {texte:string;montant:string;nature:'sortie'|'entree';prevue:boolean;dateISO:string;categorie?:string;observation?:string;texteLitteral?:boolean}

@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-26T21:09:54.665Z",
+  "financialTests": 368,
+  "referenceComparisons": 300,
+  "typecheck": true,
+  "construction": true,
+  "browserScenarios": 16,
+  "browserSuites": [
+    {
+      "file": "regression-recette-operations-rapides-web/recette-navigateur.json",
+      "scenarios": 8
+    },
+    {
+      "file": "regression-recette-categorie-libelle-observation-web/recette-navigateur.json",
+      "scenarios": 6
+    },
+    {
+      "file": "regression-recette-saisie-epuree-web/recette-navigateur.json",
+      "scenarios": 2
+    }
+  ],
+  "mobileWidths": [
+    320,
+    375,
+    414,
+    480
+  ],
+  "textEnlargement": "200 % à320px ; hauteur réduite600px",
+  "reviewedScreens": [
+    "cartes-entrees-date-selectionnee.png",
+    "carte-paiement-partiel.png",
+    "entree-terminee-retiree.png"
+  ],
+  "bundle": {
+    "url": "/_expo/static/js/web/index-38863159f00f102ccc080f4d774b40f0.js",
+    "sha256": "38863159f00f102ccc080f4d774b40f0849199da17aec15c735da9a0293626d3"
+  },
+  "physicalDeviceValidation": false
+}

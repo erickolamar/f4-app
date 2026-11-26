@@ -1,3 +1,4 @@
+import {enumererEcheances} from '../domain/echeances';
 import IdentiteOperation,{type IdentiteSaisie} from './IdentiteOperation';
 import React,{useState} from 'react';
 import {View,Text} from 'react-native';
@@ -24,7 +25,8 @@ export default function usePaiementIntelligent(identite?:IdentiteSaisie){
  const decider=(c:Paiement,e:EcheanceResultat,done?:()=>void)=>{const lie=programmePourSource(store.programmes,e.source.type,e.source.id,e.source.dateISO);if(lie){nav.ouvrir(lie.id,'operation');return;}c={...c,source:e.source};if(c.montant!==e.reste&&c.soldeOccurrence===undefined&&c.avancerSurplus===undefined)setAttente({c,e,done});else envoyer(c,done);};
  const payer=(c:Paiement,done?:()=>void)=>{
   setDetails(false);setLimite(5);
-  const es=r.plan.echeances.filter(e=>e.reste>0&&(!!c.source||e.dateISO>=c.dateISO||e.paye>0||e.source.type!=='charge'||store.charges.some(x=>x.id===e.source.id&&(x.echelonne||['Mensuel','Ponctuel'].includes(x.periode))))&&(c.source?e.source.id===c.source.id&&e.source.type===c.source.type&&e.source.dateISO===c.source.dateISO:e.libelle.trim().toLocaleLowerCase()===c.libelle.trim().toLocaleLowerCase())).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
+  const disponibles=c.source?(store.echeancesMini||enumererEcheances(store,c.source.dateISO,c.source.dateISO)):r.plan.echeances;
+  const es=disponibles.filter(e=>e.reste>0&&(!!c.source||e.dateISO>=c.dateISO||e.paye>0||e.source.type!=='charge'||store.charges.some(x=>x.id===e.source.id&&(x.echelonne||['Mensuel','Ponctuel'].includes(x.periode))))&&(c.source?e.source.id===c.source.id&&e.source.type===c.source.type&&e.source.dateISO===c.source.dateISO:e.libelle.trim().toLocaleLowerCase()===c.libelle.trim().toLocaleLowerCase())).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
   const postes=[...new Map(es.map(e=>[e.source.type+'|'+e.source.id,e])).keys()];
   if(!c.source&&postes.length>1){setAttente({c,candidats:postes.map(id=>es.find(e=>e.source.type+'|'+e.source.id===id)!),done});return;}
   if(es[0])decider(c,es[0],done);else envoyer(c,done);

@@ -1,0 +1,52 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "QR-|CO-(01|02|05|07|08|10)|SX-(02|12)",
+  "checks": [
+    {
+      "name": "QR-01 Aujourd’hui, autre date et nature : seulement les prévisions ouvertes, même dans Voir tout",
+      "pass": true,
+      "ms": 11440
+    },
+    {
+      "name": "QR-02 Dépense réglée : disparition immédiate, prochaine occurrence disponible le bon jour",
+      "pass": true,
+      "ms": 4304
+    },
+    {
+      "name": "QR-03 Paiement partiel : carte au reste200 puis suppression après le dernier paiement",
+      "pass": true,
+      "ms": 4841
+    },
+    {
+      "name": "QR-04 Entrée partiellement reçue : reste visible, puis disparition à réception complète",
+      "pass": true,
+      "ms": 6986
+    },
+    {
+      "name": "QR-05 Carte avec chiffres et mots de date : montant réel, libellé et besoin exact conservés",
+      "pass": true,
+      "ms": 5534
+    },
+    {
+      "name": "QR-06 Mini liée et indépendante : cartes dépenses/entrées retirées sans modifier le compte personnel",
+      "pass": true,
+      "ms": 12366
+    },
+    {
+      "name": "QR-07 Ancienne date hors horizon : paiement partiel sur la bonne échéance, jour courant préservé",
+      "pass": true,
+      "ms": 12793
+    },
+    {
+      "name": "QR-08 Voir tout et sélection d’une entrée numérotée : même périmètre et montant exact",
+      "pass": true,
+      "ms": 5523
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-38863159f00f102ccc080f4d774b40f0.js"
+  ],
+  "complete": true
+}

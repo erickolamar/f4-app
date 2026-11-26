@@ -1,0 +1,22 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "QR-|CO-(01|02|05|07|08|10)|SX-(02|12)",
+  "checks": [
+    {
+      "name": "SX-02 Cartes : trois taps x500 proposent1500, avance confirmée et un seul débit",
+      "pass": true,
+      "ms": 4221
+    },
+    {
+      "name": "SX-12 Mobile : 320/375/414/480, saisie compacte et validation accessible avec hauteur réduite",
+      "pass": true,
+      "ms": 15885
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-38863159f00f102ccc080f4d774b40f0.js"
+  ],
+  "complete": true
+}

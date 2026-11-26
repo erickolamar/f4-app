@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-26T21:02:01.468Z",
+  "checks": [
+    {
+      "id": "RP-01 Un imprévu payé ne crée aucune charge",
+      "pass": true
+    },
+    {
+      "id": "RP-02 Une anticipation ne devient pas une référence validée par sa seule saisie",
+      "pass": true
+    },
+    {
+      "id": "RP-03 Une confirmation future ne réécrit pas les imprévus déjà payés",
+      "pass": true
+    },
+    {
+      "id": "RP-04 Une copie de plan n’altère aucune donnée réelle pendant le diagnostic",
+      "pass": true
+    },
+    {
+      "id": "RP-05 Risque signalé et confirmation explicite avant adoption",
+      "pass": true
+    },
+    {
+      "id": "RP-06 Comparaison avant après sur la même nouvelle période",
+      "pass": true
+    },
+    {
+      "id": "RP-07 Refus de confirmer avec des données financières devenues périmées",
+      "pass": true
+    },
+    {
+      "id": "RP-08 Aucun paiement ou solde fictif dans une révision",
+      "pass": true
+    },
+    {
+      "id": "RP-09 Besoin partiellement payé, réalisé puis nouvellement ajouté",
+      "pass": true
+    },
+    {
+      "id": "RP-10 Engagement réglé retiré de la liste active, paiement conservé",
+      "pass": true
+    },
+    {
+      "id": "RP-11 Une échéance fixe impayée apparaît une fois dans les sommes dues",
+      "pass": true
+    },
+    {
+      "id": "RP-12 Une consommation quotidienne non réalisée ne crée pas une dette artificielle",
+      "pass": true
+    },
+    {
+      "id": "RP-13 Journal et versements de solde dans le même mouvement vérifié",
+      "pass": true
+    },
+    {
+      "id": "RP-14 Plusieurs opérations atomiques restent interrogeables séparément",
+      "pass": true
+    },
+    {
+      "id": "RP-15 Correction d’un paiement : variation nette et ancienne écriture conservée",
+      "pass": true
+    },
+    {
+      "id": "RP-16 Une déclaration historique sans preuve de débit ne fabrique pas de variation de solde",
+      "pass": true
+    },
+    {
+      "id": "RP-17 Retour d’investissement : la variation entière est tracée, pas seulement la plus-value",
+      "pass": true
+    },
+    {
+      "id": "RP-18 Transfert d’épargne : pas de double compte entre trace et ancien registre",
+      "pass": true
+    },
+    {
+      "id": "RP-19 Rapports et diagnostics précédents restent immuables",
+      "pass": true
+    },
+    {
+      "id": "RP-20 Un nouveau paiement rend le diagnostic conservé explicitement périmé",
+      "pass": true
+    },
+    {
+      "id": "RP-21 Les pistes récurrentes s’appuient sur plusieurs dates, sans créer de charges",
+      "pass": true
+    },
+    {
+      "id": "RP-22 Une entrée récurrente observée peut être proposée sans la programmer automatiquement",
+      "pass": true
+    },
+    {
+      "id": "RP-23 Mini liée : reprise du payé sans deuxième débit personnel et relevé de fonds cohérent",
+      "pass": true
+    },
+    {
+      "id": "RP-24 Mini indépendante : diagnostic indépendant des changements personnels",
+      "pass": true
+    },
+    {
+      "id": "RP-25 Une autre révision historique n’est pas écrasée par une confirmation",
+      "pass": true
+    },
+    {
+      "id": "RP-26 Révision du reste partiellement payé : projection actualisée, plafonds historiques inchangés",
+      "pass": true
+    },
+    {
+      "id": "RP-27 Réduction du reste d’un besoin : diagnostic et solde séparés",
+      "pass": true
+    }
+  ],
+  "failed": 0,
+  "total": 27
+}

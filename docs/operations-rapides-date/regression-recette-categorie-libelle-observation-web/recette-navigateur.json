@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "QR-|CO-(01|02|05|07|08|10)|SX-(02|12)",
+  "checks": [
+    {
+      "name": "CO-01 Repas seul : catégorie et libellé distincts, libellé léger et observation facultative",
+      "pass": true,
+      "ms": 4145
+    },
+    {
+      "name": "CO-02 Libellé détaillé sans correction du prénom ; observation conservée et consultable au journal",
+      "pass": true,
+      "ms": 6703
+    },
+    {
+      "name": "CO-05 Correction du paiement : catégorie, libellé et observation transmis à la nouvelle écriture",
+      "pass": true,
+      "ms": 6746
+    },
+    {
+      "name": "CO-07 Mini et personnel : notes isolées, conservées après changement de compte et rechargement",
+      "pass": true,
+      "ms": 9765
+    },
+    {
+      "name": "CO-08 Paiement partiel : confirmation avec catégorie et libellé léger, reliquat conservé",
+      "pass": true,
+      "ms": 4403
+    },
+    {
+      "name": "CO-10 Catégorie recalculée après validation clavier et remplacement du texte",
+      "pass": true,
+      "ms": 4000
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-38863159f00f102ccc080f4d774b40f0.js"
+  ],
+  "complete": true
+}
