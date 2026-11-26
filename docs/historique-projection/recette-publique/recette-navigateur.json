@@ -1,0 +1,22 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "^CHW-0[12]",
+  "checks": [
+    {
+      "name": "CHW-01 Historique chronologique lisible, net réel et correction accessible",
+      "pass": true,
+      "ms": 8024
+    },
+    {
+      "name": "CHW-02 Projection rapprochée, risques et détail direct de l’échéance",
+      "pass": true,
+      "ms": 7031
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-5228c9247d2133a019cf8d3a9f07c621.js"
+  ],
+  "complete": true
+}
