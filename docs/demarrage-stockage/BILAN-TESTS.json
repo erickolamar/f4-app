@@ -1,0 +1,132 @@
+{
+  "date": "2026-11-26T14:43:16.535Z",
+  "demarrage": [
+    {
+      "mode": "quota-copie",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "lecture-refusee",
+      "pass": true,
+      "reprise": true,
+      "exportBrut": false
+    },
+    {
+      "mode": "json-invalide",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": true
+    },
+    {
+      "mode": "version-inconnue",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "version-enveloppe-inconnue",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "normal",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    }
+  ],
+  "regression": [
+    {
+      "name": "RVW-00 Hydratation : aucun écrasement du stockage avant lecture, rechargement et abandon",
+      "pass": true
+    },
+    {
+      "name": "RVW-01 Modifier une charge : aperçu sans écriture, confirmation et diagnostic conservé",
+      "pass": true
+    },
+    {
+      "name": "RVW-03 Période Focus : nouvelle analyse et confirmation avant actualisation du plan",
+      "pass": true
+    },
+    {
+      "name": "RVW-14 Mini indépendante et liée : révision, fonds et compte personnel isolés",
+      "pass": true
+    },
+    {
+      "name": "RVW-16 Historique : correction d’un paiement et ancienne écriture conservée",
+      "pass": true
+    },
+    {
+      "name": "RVW-18 Engagement partiellement payé : modifier le reste sans perdre le paiement",
+      "pass": true
+    }
+  ],
+  "bundle": {
+    "url": "/_expo/static/js/web/index-15fd87b64605da8dc960af03df90c92d.js",
+    "sha256": "15fd87b64605da8dc960af03df90c92d3ae4138ce065ad5cc2302dd79345aad8"
+  },
+  "typecheck": true,
+  "construction": true,
+  "donneesFictives": true,
+  "validationIPhonePhysique": false,
+  "ouvertureIPhoneConfirmeeUtilisateur": true,
+  "publication": {
+    "url": "https://f4-jyo-premium.vercel.app/",
+    "deploymentId": "dpl_DgP3fUQedFgT2c65SrPMQZXw3iCX",
+    "sourceCommit": "89424561bbfc04a5ff4a7941c8d9dbf6c91322ea",
+    "checks": [
+      "HTML 200 et application publiée identique à la construction testée",
+      "Styles, manifeste et police d’icônes accessibles et identiques aux fichiers testés",
+      "Profil neuf sans données fictives ; Focus, trois accès Suivi, reprise, diagnostic rapide confirmé et résultat conservé ; menu fixé au fond"
+    ],
+    "errors": [],
+    "bundle": "/_expo/static/js/web/index-15fd87b64605da8dc960af03df90c92d.js",
+    "bundleSha256": "15fd87b64605da8dc960af03df90c92d3ae4138ce065ad5cc2302dd79345aad8",
+    "menu": {
+      "bottom": 812,
+      "position": "fixed"
+    },
+    "verifiedAt": "2026-11-26T14:45:35.263Z"
+  },
+  "controlesDemarragePublics": [
+    {
+      "mode": "quota-copie",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "lecture-refusee",
+      "pass": true,
+      "reprise": true,
+      "exportBrut": false
+    },
+    {
+      "mode": "json-invalide",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": true
+    },
+    {
+      "mode": "version-inconnue",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "version-enveloppe-inconnue",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "normal",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    }
+  ]
+}

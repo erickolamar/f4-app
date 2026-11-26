@@ -1,5 +1,6 @@
 import {completerJournal} from '../domain/journalComplet';
 import {preferencesSaisieDefaut,type PreferencesSaisie,type DetailsOperation,type BrouillonSaisie} from '../domain/saisieTypes';
+import {stockageSur,debutOuverture} from './stockageSur';
 import {tracerVariationsSolde} from '../domain/historiqueSolde';
 import type {MouvementSolde,Planification,RevisionPlan,DiagnosticPlan} from '../domain/revisionTypes';
 import {demanderRevisionPlan} from '../domain/revisionNavigation';
@@ -984,22 +985,8 @@ const usePersonalStore = create<AppStore>()(
   persist(initialiserPersonnel,
     {
       name: 'miniF4-storage-v2',
-      // Copie locale avant la première écriture de la passe 1, sans changer la clé existante.
-      storage: createJSONStorage(() => ({
-        ...AsyncStorage,
-        getItem: async (key: string) => {
-          const raw = await AsyncStorage.getItem(key);
-          if (raw && !(await AsyncStorage.getItem('miniF4-before-programmes-v1'))) {
-            await AsyncStorage.setItem('miniF4-before-programmes-v1', raw);
-          }
-          if(raw&&!(await AsyncStorage.getItem('miniF4-before-exploration-v1')))await AsyncStorage.setItem('miniF4-before-exploration-v1',raw);
-          if(raw&&!(await AsyncStorage.getItem('miniF4-before-ecarts-v1')))await AsyncStorage.setItem('miniF4-before-ecarts-v1',raw);
-          if(raw&&!(await AsyncStorage.getItem('miniF4-before-revision-plan-v1')))await AsyncStorage.setItem('miniF4-before-revision-plan-v1',raw);
-          if(raw&&!(await AsyncStorage.getItem('miniF4-before-focus-v1')))await AsyncStorage.setItem('miniF4-before-focus-v1',raw);
-          if(raw&&!(await AsyncStorage.getItem('miniF4-before-resultats-v1')))await AsyncStorage.setItem('miniF4-before-resultats-v1',raw);
-          return raw;
-        },
-      })),
+      storage:createJSONStorage(()=>stockageSur),
+      onRehydrateStorage:debutOuverture,
       merge: (persisted, current) => {
         const ancien = (persisted || {}) as Partial<AppStore>;
         return { ...current, ...ancien, programmes: normaliserProgrammes(ancien.programmes),suiviFinancier:normaliserRegistre(ancien.suiviFinancier) };
