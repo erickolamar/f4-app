@@ -1,3 +1,5 @@
+import {completerJournal} from '../domain/journalComplet';
+import {preferencesSaisieDefaut,type PreferencesSaisie,type DetailsOperation,type BrouillonSaisie} from '../domain/saisieTypes';
 import {tracerVariationsSolde} from '../domain/historiqueSolde';
 import type {MouvementSolde,Planification,RevisionPlan,DiagnosticPlan} from '../domain/revisionTypes';
 import {demanderRevisionPlan} from '../domain/revisionNavigation';
@@ -248,6 +250,12 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
+  preferencesSaisie?:PreferencesSaisie;
+  brouillonsSaisie?:Record<string,BrouillonSaisie>;
+  detailsOperations?:Record<string,DetailsOperation>;
+  setPreferencesSaisie:(v:Partial<PreferencesSaisie>)=>void;
+  sauverBrouillonSaisie:(contexte:string,v:BrouillonSaisie|null)=>void;
+  sauverDetailsOperation:(v:DetailsOperation)=>void;
   contexteRevision?:boolean;
   mouvementsSolde?:MouvementSolde[];
   revisionsPlan?:RevisionPlan[];
@@ -443,11 +451,16 @@ function tracer(
 /** Une copie de travail réutilise exactement les mutateurs, sans persistance ni écritures réelles. */
 export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
  const set:typeof setBrut=((partial:Partial<AppStore>|((s:AppStore)=>Partial<AppStore>))=>setBrut(avant=>{
-  const patch=typeof partial==='function'?partial(avant):partial;
+  let patch=typeof partial==='function'?partial(avant):partial;
+  const journal=completerJournal(avant,patch);if(journal!==avant.journal&&journal!==patch.journal)patch={...patch,journal};
   const flux=tracerVariationsSolde(avant,{...avant,...patch});
   return flux.length?{...patch,mouvementsSolde:[...(avant.mouvementsSolde||[]),...flux]}:patch;
  })) as typeof setBrut;
  return ({
+      preferencesSaisie:preferencesSaisieDefaut,brouillonsSaisie:{},detailsOperations:{},
+      setPreferencesSaisie:v=>set(s=>({preferencesSaisie:{...preferencesSaisieDefaut,...s.preferencesSaisie,...v},journal:[...s.journal,tracer('validation','Préférences de saisie',s.preferencesSaisie,v)]})),
+      sauverBrouillonSaisie:(contexte,v)=>set(s=>{const b={...s.brouillonsSaisie};if(v)b[contexte]=v;else delete b[contexte];return{brouillonsSaisie:b};}),
+      sauverDetailsOperation:v=>set(s=>{const total=v.details.reduce((n,d)=>n+d.montant,0);if(v.details.some(d=>!d.libelle.trim()||!Number.isFinite(d.montant)||d.montant<0)||!Number.isFinite(total))throw Error('Détails invalides.');const cle=v.contexte+'|'+v.operationId;return{detailsOperations:{...s.detailsOperations,[cle]:v},journal:[...s.journal,{...tracer('validation','Détails de l’opération',s.detailsOperations?.[cle]||null,v),nouvelleValeur:{...v,contexte:v.contexte}}]};}),
       mouvementsSolde:[],revisionsPlan:[],diagnosticsPlan:[],
       integrerPrevision:id=>{const c=get().charges.find(c=>c.id===id);if(c)get().updateCharge(id,{dateEffet:c.dateEffet,planification:{etat:'confirmee'}});else{const e=get().entrees.find(e=>e.id===id);if(!e)throw Error('Prévision introuvable.');get().updateEntree(id,{planification:{etat:'confirmee'}});}},
       plansAjustement:[],
