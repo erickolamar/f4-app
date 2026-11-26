@@ -5,7 +5,7 @@ import FicheDepense from './FicheDepense';
 import AjustementSpecifique from './AjustementSpecifique';
 import {cleEcheance} from '../domain/echeances';
 import React,{useState} from 'react';
-import {useAppStore} from '../store/useAppStore';
+import {useAppStore,useRacineF4} from '../store/useAppStore';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import usePlanAjustement from '../hooks/usePlanAjustement';
@@ -20,13 +20,14 @@ import type {NatureEcart} from '../domain/ecarts';
 import {Action} from '../programmes/ui';
 type Ecran={mode:'poste';cible:CibleAjustement}|{mode:'ecarts';initial:NatureEcart;periode?:{debutISO:string;finISO:string}}|{mode:'paiement';id:string}|{mode:'exploration';initial:RacineExplication;archive?:ArchiveExplication;simulation?:boolean;dateInitiale?:string}|{mode:'plan';cible?:CibleAjustement;planId?:string;rapport?:boolean;periode?:{debutISO:string;finISO:string}}|{mode:'historique'}|{mode:'echeance';cle:string};
 export default function EspaceExplication({initial='isf',mode='exploration',cible,planId,dateInitiale,onClose,onTermine,periodeEcarts,onPlanification,onOptionsPoste}:{dateInitiale?:string;planId?:string;onOptionsPoste?:()=>void;onPlanification?:()=>void;periodeEcarts?:{debutISO:string;finISO:string};initial?:RacineExplication|'imprevus'|'economies-reelles'|'depenses-reelles';mode?:'exploration'|'plan'|'historique'|'poste';cible?:CibleAjustement;onClose:()=>void;onTermine?:(plan:PlanAjustement)=>void}){
+ const api=useRacineF4();
  const [pile,setPile]=useState<Ecran[]>([mode==='plan'&&planId?{mode:'plan',planId,rapport:true}:mode==='exploration'&&['imprevus','economies-reelles','depenses-reelles'].includes(initial)?{mode:'ecarts',periode:periodeEcarts,initial:initial==='economies-reelles'?'economies':initial==='depenses-reelles'?'depenses':'imprevus'}:{mode,initial,cible,dateInitiale} as Ecran]),h=usePlanAjustement(),r=useResultatsFinanciers(),nav=useProgrammesNavigation();
  const courant=pile[pile.length-1],push=(e:Ecran)=>setPile(p=>[...p,e]);
  const revenirProgramme=()=>setPile(xs=>{const i=xs.map(e=>e.mode==='plan'&&!e.cible&&!e.rapport&&!e.planId).lastIndexOf(true);return i>=0?xs.slice(0,i+1):[...xs.slice(0,-1),{mode:'plan'}];});
  const ajuster=(c?:CibleAjustement)=>push(c&&['charge','besoin','engagement'].includes(c.type)?{mode:'poste',cible:c}:{mode:'plan',cible:c});
- const fermer=()=>{const p=courant.mode==='plan'?useAppStore.getState().plansAjustement?.find(p=>p.id===courant.planId):undefined;if(p?.phase==='applique'&&onTermine){onClose();onTermine(p);return;}if(pile.length>1)setPile(p=>p.slice(0,-1));else onClose();};
+ const fermer=()=>{const p=courant.mode==='plan'?api.getState().plansAjustement?.find(p=>p.id===courant.planId):undefined;if(p?.phase==='applique'&&onTermine){onClose();onTermine(p);return;}if(pile.length>1)setPile(p=>p.slice(0,-1));else onClose();};
  const rapport=(id:string)=>{const p=h.plans.find(p=>p.id===id);setPile(xs=>[...(xs[xs.length-1].mode==='historique'?xs:xs.slice(0,-1)),{mode:'plan',planId:id||undefined,rapport:id?true:false,cible:!id&&h.plan?.mode==='specifique'?h.plan.cibleInitiale:undefined}]);};
- const terminer=()=>{if(courant.mode==='plan'){const p=useAppStore.getState().plansAjustement?.find(p=>p.id===courant.planId);if(p&&p.phase==='applique'){onClose();onTermine?.(p);return;}}fermer();};
+ const terminer=()=>{if(courant.mode==='plan'){const p=api.getState().plansAjustement?.find(p=>p.id===courant.planId);if(p&&p.phase==='applique'){onClose();onTermine?.(p);return;}}fermer();};
  return <>{pile.map((ecran,index)=>{const visible=index===pile.length-1;
   if(ecran.mode==='poste')return <FicheDepense key={index+'|poste'} visible={visible} cible={ecran.cible} onClose={fermer} onModifier={index===0?onPlanification:undefined} onOptions={index===0?onOptionsPoste:undefined} onAjuster={(cible,periode)=>push({mode:'plan',cible,periode})} onEcheance={source=>push({mode:'echeance',cle:r.plan.echeances.find(e=>e.source.type===source.type&&e.source.id===source.id&&e.source.dateISO===source.dateISO)?.cle||cleEcheance(source)})} onPaiement={id=>push({mode:'paiement',id})}/>;
   if(ecran.mode==='plan'&&!ecran.cible&&!ecran.rapport&&!ecran.planId)return <ProgrammeAjustement key={index+'|programme'} visible={visible} onClose={fermer} onPoste={cible=>{if(cible.type==='programme'){onClose();nav.ouvrir(cible.id);return;}push(['charge','besoin','engagement'].includes(cible.type)?{mode:'poste',cible}:{mode:'plan',cible});}} onRapport={rapport} onExplorer={initial=>push({mode:'exploration',initial,simulation:true})}/>;
@@ -42,6 +43,7 @@ export default function EspaceExplication({initial='isf',mode='exploration',cibl
 
 }
 export function HistoriqueAjustements(){
+ const api=useRacineF4();
  const h=usePlanAjustement(),[ouvert,setOuvert]=useState(false);
  return <><Action secondaire label={'Plans d’ajustement · '+h.plans.filter(p=>p.phase!=='brouillon').length+' rapport(s)'+(h.plan?' · essais en cours':'')} onPress={()=>setOuvert(true)}/>{ouvert?<EspaceExplication mode="historique" onClose={()=>setOuvert(false)}/>:null}</>;
 }

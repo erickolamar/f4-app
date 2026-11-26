@@ -1,0 +1,111 @@
+{
+  "date": "2026-11-26T12:50:32.335Z",
+  "total": 26,
+  "failed": 0,
+  "checks": [
+    {
+      "label": "Groupes, postes et dates se rapprochent exactement des dépenses et entrées du moteur",
+      "pass": true
+    },
+    {
+      "label": "Un mensuel ne devient jamais une fausse moyenne quotidienne",
+      "pass": true
+    },
+    {
+      "label": "Filtres bornés à la période principale sans changer les résultats",
+      "pass": true
+    },
+    {
+      "label": "Simulation simple : aucun solde ni historique écrit",
+      "pass": true
+    },
+    {
+      "label": "Plusieurs essais cumulés : une seule comparaison globale",
+      "pass": true
+    },
+    {
+      "label": "Modifier un essai remplace sa version au lieu de la cumuler",
+      "pass": true
+    },
+    {
+      "label": "Confirmer écrit les prévisions et le rapport ensemble, une seule fois",
+      "pass": true
+    },
+    {
+      "label": "Abandonner conserve un rapport sans modifier les finances",
+      "pass": true
+    },
+    {
+      "label": "Une opération concurrente empêche d’appliquer une comparaison périmée",
+      "pass": true
+    },
+    {
+      "label": "Un plan périmé peut toujours être terminé sans appliquer",
+      "pass": true
+    },
+    {
+      "label": "Un changement de jour ou de période exige une nouvelle référence",
+      "pass": true
+    },
+    {
+      "label": "Ajuster toutes les occurrences d’une charge conserve les autres jours et le passé",
+      "pass": true
+    },
+    {
+      "label": "Une échéance partiellement payée ne peut pas perdre ses paiements",
+      "pass": true
+    },
+    {
+      "label": "Report simulé : pas d’économie artificielle ni de débit",
+      "pass": true
+    },
+    {
+      "label": "Entrée simulée : modifie les ressources attendues, jamais le disponible",
+      "pass": true
+    },
+    {
+      "label": "Une réception partielle se corrige dans son historique",
+      "pass": true
+    },
+    {
+      "label": "Un ISF favorable ne masque pas une rupture datée",
+      "pass": true
+    },
+    {
+      "label": "Rapport archivé explicable après évolution des finances",
+      "pass": true
+    },
+    {
+      "label": "Montants invalides et dates hors période refusés sans effet partiel",
+      "pass": true
+    },
+    {
+      "label": "Épargne prévue ajustée sans toucher à l’épargne réellement constituée",
+      "pass": true
+    },
+    {
+      "label": "Mini indépendante : simulation et rapport isolés des charges personnelles",
+      "pass": true
+    },
+    {
+      "label": "Mini F4 : report d’une échéance sans faux transfert ni faux paiement",
+      "pass": true
+    },
+    {
+      "label": "Même libellé dans deux rubriques : aucune source confondue",
+      "pass": true
+    },
+    {
+      "label": "Échéancier : seule la fraction future choisie change, le paiement reste conservé",
+      "pass": true
+    },
+    {
+      "label": "Transfert de programme : classé en financement, pas en consommation",
+      "pass": true
+    },
+    {
+      "label": "Mini liée déjà payée : ajustement sans second débit ni modification des affectations",
+      "pass": true
+    }
+  ]
+}

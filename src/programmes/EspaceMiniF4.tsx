@@ -1,3 +1,6 @@
+import SuiviMonPlan from '../screens/SuiviMonPlan';
+import DiagnosticPlanFenetre from '../components/DiagnosticPlanFenetre';
+import {reevaluerPlan} from '../domain/revisionNavigation';
 import SaisieOperation from '../components/SaisieOperation';
 import {LienFiche} from '../components/NavigationFiche';
 import DossierFinancier from '../components/DossierFinancier';
@@ -25,8 +28,11 @@ const uid=()=> 'espace-'+Date.now().toString(36)+'-'+Math.random().toString(36).
 type Fenetre='operation'|'fonds'|'options'|'cloture'|'historique'|'source'|null;
 export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheque,intention}:{p:Programme;configuration?:boolean;onClose:()=>void;onBibliotheque:()=>void;intention?:'operation'}) {
  const root=useAppStore();
+ const [diagnosticPlan,setDiagnosticPlan]=useState(false);
  const [historiqueFonds,setHistoriqueFonds]=useState(false);
  const [ajoutFonds,setAjoutFonds]=useState(false),[parametresVisibles,setParametresVisibles]=useState(false),[rapportPeriodeVisible,setRapportPeriodeVisible]=useState(false),[archivesVisibles,setArchivesVisibles]=useState(false);
+ const [instanceSuivi,setInstanceSuivi]=useState(0);
+ const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
  const [phase,setPhase]=useState<Phase>('home'),[parcours,setParcours]=useState<'consultation'|'isf'|'ajustement'|null>(configuration?'consultation':null),[revision,setRevision]=useState(0);
  const [fenetre,setFenetre]=useState<Fenetre>(intention?'operation':null),[erreur,setErreur]=useState(''),[occurrence,setOccurrence]=useState<OccurrenceProgramme>(),[rapportId,setRapportId]=useState<string>();
  const [affectation,setAffectation]=useState(String(Math.max(0,p.budget-montantAffecteSource(root.programmes,p))));
@@ -49,21 +55,22 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
   <F4StoreContext.Provider value={vue}>
    <View style={{flex:phase==='ajustement'&&!parcours?0:1,minHeight:0}}>
     {parcours?<ParcoursScreen key={revision} departMini={parcours} onTermine={()=>{setParcours(null);setPhase('home');}}/>:
-     phase==='home'?<HomeScreen onGoConsultation={()=>setPhase('consultation')} onGoDeclaration={()=>allerParcours('consultation')} onGoAnalyse={()=>allerParcours('isf')} onGoAjustement={()=>allerParcours('ajustement')} onGoSuivi={()=>ouvrirOperation()} onRefaireParcours={()=>allerParcours('consultation')}/>:
+     phase==='home'?<HomeScreen onGoConsultation={()=>setPhase('consultation')} onGoDeclaration={()=>setPhase('declaration')} onGoAnalyse={()=>setDiagnosticPlan(true)} onGoAjustement={()=>allerParcours('ajustement')} onGoSuivi={()=>ouvrirOperation()} onRefaireParcours={()=>reevaluerPlan(p.id,'complet')}/>:
      phase==='consultation'?<PlanScreen onGerer={()=>setPhase('declaration')}/>:
      phase==='declaration'?<DossierFinancier onTerminer={()=>setPhase('consultation')}/>:
-     phase==='analyse'?<ScrollView contentContainerStyle={[u.contenu,u.large]}><Text style={u.titre}>Suivi du projet</Text><Text style={u.meta}>Opérations réellement enregistrées, imprévus et corrections.</Text><Action label="Enregistrer une opération" onPress={()=>ouvrirOperation()}/><F4StoreContext.Provider value={null}><HistoriqueVue p={p} executer={executer}/></F4StoreContext.Provider></ScrollView>:null}
+     phase==='analyse'?<SuiviMonPlan key={instanceSuivi}/>:null}
    </View>
+   {diagnosticPlan?<DiagnosticPlanFenetre onClose={()=>setDiagnosticPlan(false)}/>:null}
   </F4StoreContext.Provider>
   {!parcours&&phase==='ajustement'&&<ScrollView contentContainerStyle={[u.contenu,u.large]}><Text style={u.titre}>Rapports</Text><F4StoreContext.Provider value={vue}><HistoriqueAjustements/></F4StoreContext.Provider><LienFiche label="Enregistrer un rapport de période" onPress={()=>setRapportPeriodeVisible(!rapportPeriodeVisible)}/>{rapportPeriodeVisible?<PeriodeRapport p={p} executer={executer} onRapport={setRapportId}/>:null}<LienFiche label="Voir les rapports conservés du projet" onPress={()=>setArchivesVisibles(!archivesVisibles)}/>{archivesVisibles?root.programmes.rapports.filter(r=>r.programmeId===p.id).slice().reverse().map(r=><Carte key={r.id}><TouchableOpacity onPress={()=>setRapportId(r.id)} accessibilityRole="button"><Text style={u.section}>{r.cloture?'Bilan de clôture':'Rapport enregistré'}</Text><Text style={u.meta}>{new Date(r.generatedAt).toLocaleString('fr-FR')}</Text></TouchableOpacity>{rapportId===r.id&&<RapportVue snapshot={r.snapshot} onErreur={setErreur}/>}</Carte>):null}{!root.programmes.rapports.some(r=>r.programmeId===p.id)&&<RapportVue snapshot={snapshotRapport(root.programmes,p,root.soldeActuel,p.debutISO,p.finISO,root)} onErreur={setErreur}/>}{actif&&<Action secondaire label="Clôturer le projet" onPress={()=>setFenetre('cloture')}/>}</ScrollView>}
-  {parcours?<View style={{padding:8}}><Action secondaire label="Revenir au Focus du projet" onPress={()=>setParcours(null)}/></View>:<TabBar active={phase==='declaration'?'consultation':phase} onChange={setPhase} onSuiviPress={()=>ouvrirOperation()}/>}
+  {parcours?<View style={{padding:8}}><Action secondaire label="Revenir au Focus du projet" onPress={()=>setParcours(null)}/></View>:<TabBar active={phase==='declaration'?'consultation':phase} onChange={naviguer} onSuiviPress={()=>ouvrirOperation()}/>}
   <Modal visible={!!fenetre} transparent animationType="slide" onRequestClose={fermer}>
    <View style={{backgroundColor:Colors.card,padding:16}}><View style={u.ligne}><Text style={[u.section,{flex:1}]}>{titre}</Text><TouchableOpacity onPress={fermer} accessibilityRole="button" accessibilityLabel="Fermer la fenêtre du projet" style={{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center'}}><Text style={u.titre}>×</Text></TouchableOpacity></View>
     <ScrollView contentContainerStyle={{gap:12,paddingVertical:16}} keyboardShouldPersistTaps="handled">
      {erreur?<Message texte={erreur} erreur/>:null}
      {fenetre==='fonds'&&<>{p.source&&montantAffecteSource(root.programmes,p)<p.budget&&<Action label="Régler l’affectation prévue dans F4" onPress={()=>setFenetre('source')}/>}{ajoutFonds?<FinancementForm p={p} executer={executer} onDone={fermer}/>:<><Mesure label="Disponible dans le projet" valeur={formatMontant(fondsProgramme(root.programmes,p.id))}/><LienFiche label="Ajouter un financement" onPress={()=>setAjoutFonds(true)}/><LienFiche label="Financements et entrées à venir" onPress={()=>setHistoriqueFonds(!historiqueFonds)}/>{historiqueFonds?<FinancementForm p={p} executer={executer} onDone={fermer} lectureSeule/>:null}</>}</>}
      {fenetre==='historique'&&<HistoriqueVue p={p} executer={executer}/>}
-     {fenetre==='options'&&<>{!actif&&<Action label="Réouvrir pour corriger" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'reouvrir'}))fermer();}}/>}<Action label="Consulter les entrées et les fonds" onPress={()=>setFenetre('fonds')}/>{p.source&&<Action secondaire label="Régler l’affectation depuis mon F4" onPress={()=>setFenetre('source')}/>}<Action secondaire label="Revoir la consultation" onPress={()=>{fermer();allerParcours('consultation');}}/><Action secondaire label="Clôturer le projet" onPress={()=>setFenetre('cloture')}/><LienFiche label="Modifier les paramètres du projet" onPress={()=>setParametresVisibles(!parametresVisibles)}/>{parametresVisibles?<ParametresForm p={p} executer={executer} onDone={fermer}/>:null}</>}
+     {fenetre==='options'&&<>{!actif&&<Action label="Réouvrir pour corriger" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'reouvrir'}))fermer();}}/>}<Action label="Consulter les entrées et les fonds" onPress={()=>setFenetre('fonds')}/>{p.source&&<Action secondaire label="Régler l’affectation depuis mon F4" onPress={()=>setFenetre('source')}/>}<Action secondaire label="Revoir la consultation" onPress={()=>{fermer();reevaluerPlan(p.id,'complet');}}/><Action secondaire label="Clôturer le projet" onPress={()=>setFenetre('cloture')}/><LienFiche label="Modifier les paramètres du projet" onPress={()=>setParametresVisibles(!parametresVisibles)}/>{parametresVisibles?<ParametresForm p={p} executer={executer} onDone={fermer}/>:null}</>}
      {fenetre==='source'&&<><Mesure label="Déjà affecté depuis F4" valeur={formatMontant(montantAffecteSource(root.programmes,p))}/><Champ label="Montant à affecter (FCFA)" value={affectation} onChange={setAffectation} clavier="decimal-pad"/><Message texte="Cette action règle la ligne liée dans F4 et rend la même somme disponible dans le projet. Le débit est effectué une seule fois."/><Action label="Payer dans F4 et rendre disponible" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'payer_source',montant:Number(affectation.replace(/\s/g,''))}))fermer();}}/></>}
      {fenetre==='cloture'&&<ClotureForm p={p} executer={executer} onDone={()=>{fermer();setPhase('ajustement');setParcours(null);}}/>}
     </ScrollView>

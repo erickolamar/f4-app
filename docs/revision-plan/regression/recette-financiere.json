@@ -1,0 +1,151 @@
+{
+  "date": "2026-11-26T12:50:33.922Z",
+  "checks": [
+    {
+      "id": "FD-01 Planification sans paiement ni historique fabriqué",
+      "pass": true
+    },
+    {
+      "id": "FD-02 Partiel 8000 sur 10000 : 2000 dus, aucune économie",
+      "pass": true
+    },
+    {
+      "id": "FD-03 Solde définitif : vraie économie et occurrence comparable",
+      "pass": true
+    },
+    {
+      "id": "FD-04 Dépassement et débit unique",
+      "pass": true
+    },
+    {
+      "id": "FD-05 Avance : montant affecté distinct du déboursé, sans faux dépassement",
+      "pass": true
+    },
+    {
+      "id": "FD-06 Filtre local : horizon et données inchangés",
+      "pass": true
+    },
+    {
+      "id": "FD-07 Exception et exclusion : paiement passé et référence conservés",
+      "pass": true
+    },
+    {
+      "id": "FD-08 Correction conserve les preuves et débite seulement la différence",
+      "pass": true
+    },
+    {
+      "id": "FD-09 Prévoir une ancienne dépense ne requalifie pas automatiquement le passé",
+      "pass": true
+    },
+    {
+      "id": "FD-10 Mini liée : fonds isolés, fiche et paiement sans second débit personnel",
+      "pass": true
+    },
+    {
+      "id": "PC-01 Premier défi borné à la prochaine entrée certaine",
+      "pass": true
+    },
+    {
+      "id": "PC-02 Premier risque supprimé, suivant après le revenu conservé",
+      "pass": true
+    },
+    {
+      "id": "PC-03 Sans prochaine entrée : horizon explicite, aucune date inventée",
+      "pass": true
+    },
+    {
+      "id": "PC-04 Report : premier défi résolu, difficulté ultérieure signalée",
+      "pass": true
+    },
+    {
+      "id": "PC-05 Même horizon et finances réelles intactes pendant les essais",
+      "pass": true
+    },
+    {
+      "id": "PC-06 Logement et revenus futurs : anciennes valeurs avant effet, frais ponctuels hors train de vie",
+      "pass": true
+    },
+    {
+      "id": "PC-08 Réduire une épargne programmée ne crée aucune économie réelle",
+      "pass": true
+    },
+    {
+      "id": "PC-09 Abandon ne modifie ni prévisions ni paiements",
+      "pass": true
+    },
+    {
+      "id": "PC-10 Confirmation idempotente, sans débit de simulation",
+      "pass": true
+    },
+    {
+      "id": "PC-12 Réduction d’un loyer mensuel conserve sa périodicité",
+      "pass": true
+    },
+    {
+      "id": "PC-13 Règles contradictoires refusées sans effacer d’obligation",
+      "pass": true
+    },
+    {
+      "id": "PC-15 Révision durable après paiements : les montants et preuves antérieurs restent conservés",
+      "pass": true
+    },
+    {
+      "id": "PC-16 Revenu déjà reçu : une hausse future ne recrée pas de reliquat aujourd’hui",
+      "pass": true
+    },
+    {
+      "id": "PC-17 Un essai scinde un épisode : les deux difficultés restent guidées",
+      "pass": true
+    },
+    {
+      "id": "PC-18 Encaisser après révision future utilise le montant et la date applicables",
+      "pass": true
+    },
+    {
+      "id": "PC-19 Raccourcis de réception : mêmes anciennes et nouvelles dates que la projection",
+      "pass": true
+    },
+    {
+      "id": "PC-20 Abandon périmé : dernière simulation conservée sans toucher aux finances",
+      "pass": true
+    },
+    {
+      "id": "PC-21 Deux exceptions sur des jours distincts coexistent et préservent la cadence",
+      "pass": true
+    },
+    {
+      "id": "PC-22 Révision antérieure à une révision enregistrée : refus explicite",
+      "pass": true
+    },
+    {
+      "id": "PC-23 Rapport archivé indépendant des opérations ultérieures",
+      "pass": true
+    },
+    {
+      "id": "PC-24 Difficulté créée avant le curseur : revue obligatoire sauf risque explicitement accepté",
+      "pass": true
+    },
+    {
+      "id": "PC-25 Essai ciblé avant une révision future : effet daté conservé dans les deux ordres",
+      "pass": true
+    },
+    {
+      "id": "PC-26 Nouvelle journée : référence actualisée malgré un essai ancien à revoir, sans blocage ni paiement",
+      "pass": true
+    },
+    {
+      "id": "PC-07 Première date favorable réellement soutenable et sans nouveau risque",
+      "pass": true
+    },
+    {
+      "id": "PC-11 Aucun plancher ISF imposé ; option explicite respectée",
+      "pass": true
+    },
+    {
+      "id": "PC-14 Recherche annulable et contraintes de jours respectées",
+      "pass": true
+    }
+  ],
+  "failed": 0,
+  "total": 36
+}

@@ -25,6 +25,7 @@ const isoAujourdhui = () => {
 export default function ComposerPlan() {
   const mobile=useWindowDimensions().width<=480;
   const store = useAppStore();
+  const validation=useValidationFinanciere();
   const {payer,confirmation:confirmationFinanciere}=usePaiementIntelligent();
   const [origineImprevue,setOrigineImprevue]=useState(false);
   const [mode, setMode] = useState<Mode>('a_gerer');
@@ -42,14 +43,9 @@ export default function ComposerPlan() {
 
     const date = dateISO;
     if(mode==='deja_gere'&&store.enregistrerOperationMini){store.enregistrerOperationMini(analyse.libelle,analyse.montant,dateISO);setTexte('');return;}
-    if (mode === 'a_gerer') {      store.addCharge({
-        libelle: analyse.libelle,
-        montant: analyse.montant,
-        type: 'Fixe',imprevuOrigine:origineImprevue,
-        periode: 'Ponctuel',
-        dateSpecifique: dateISO,
-      });
-      setConfirmation(`${analyse.libelle} ajoutée au plan du jour`);
+    if (mode === 'a_gerer') {
+      if(store.contexteMini)store.addCharge({libelle:analyse.libelle,montant:analyse.montant,type:'Fixe',imprevuOrigine:origineImprevue,periode:'Ponctuel',dateSpecifique:dateISO,planification:{etat:'a_integrer'}});
+      else validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:analyse.libelle,montant:analyse.montant,dateISO}],()=>setConfirmation(analyse.libelle+' ajoutée aux anticipations · à intégrer au plan'));
     } else {
       payer({id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO},()=>{setTexte('');setDeplie(false);setConfirmation(analyse.libelle+' enregistrée comme payée');});
 
@@ -64,13 +60,13 @@ export default function ComposerPlan() {
       <><TouchableOpacity accessibilityRole="button" testID="f4-add-expense-toggle" style={[s.replie,mobile&&s.replieMobile]} onPress={() => setDeplie(true)} activeOpacity={0.85}>
         <Text style={[s.repliePlus,mobile&&{color:Colors.canvas,fontSize:26}]}>＋</Text>
         <Text style={[s.replieTexte,mobile&&{color:Colors.canvas,fontSize:16}]}>Ajouter une dépense</Text>
-      </TouchableOpacity>{confirmationFinanciere}</>
+      </TouchableOpacity>{confirmationFinanciere}{validation.confirmation}</>
     );
   }
 
   return (
     <View nativeID="f4-plan-composer" style={s.barre}>
-      {confirmationFinanciere}
+      {confirmationFinanciere}{validation.confirmation}
       <View style={s.modes}>
         <TouchableOpacity
           onPress={() => {setMode('a_gerer');if(dateISO<isoAujourdhui())setDateISO(isoAujourdhui());}}

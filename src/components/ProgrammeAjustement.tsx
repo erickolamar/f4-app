@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {View,Text,TouchableOpacity} from 'react-native';
-import {useAppStore} from '../store/useAppStore';
+import {useAppStore,useRacineF4} from '../store/useAppStore';
 import usePlanAjustement from '../hooks/usePlanAjustement';
 import {programmeAjustement,selectionnerEpisodeProgramme,type EtapeProgramme} from '../domain/programmeAjustement';
 import {fluxExplication,type CibleAjustement} from '../domain/exploration';
@@ -16,7 +16,8 @@ const noms:Record<EtapeProgramme,string>={tenir:'Tenir avec mon argent',avenir:'
 type Vue='defi'|'postes'|'ressources'|'essais'|'etapes'|'details'|'acceptation'|'plus'|'abandon';
 /** Un défi et une action au premier niveau. Les essais n'écrivent aucun mouvement réel. */
 export default function ProgrammeAjustement({visible,onClose,onPoste,onRapport,onExplorer}:{visible:boolean;onClose:()=>void;onPoste:(c:CibleAjustement)=>void;onRapport:(id:string)=>void;onExplorer:(type:RacineExplication)=>void}){
- const h=usePlanAjustement(),root=useAppStore.getState(),p=h.plan;
+ const api=useRacineF4();
+ const h=usePlanAjustement(),root=api.getState(),p=h.plan;
  const [vue,setVue]=useState<Vue>('defi'),[page,setPage]=useState(0),[erreur,setErreur]=useState('');
  useEffect(()=>{h.commencer({mode:'complet'});h.elargir();},[]);
  useEffect(()=>{if(visible){setVue('defi');setPage(0);}},[visible]);

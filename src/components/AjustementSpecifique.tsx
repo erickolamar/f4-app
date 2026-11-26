@@ -1,5 +1,5 @@
 import RegleDepenseGuidee,{type RegleDepenseDraft} from './RegleDepenseGuidee';
-import {useAppStore} from '../store/useAppStore';
+import {useAppStore,useRacineF4} from '../store/useAppStore';
 import {chercherDateAdmissible} from '../domain/programmeAjustement';
 import React,{useEffect,useMemo,useState,useRef} from 'react';
 import {View,Text} from 'react-native';
@@ -21,6 +21,7 @@ const nombre=(s:string)=>Number(s.replace(/\s/g,'').replace(',','.'));
 
 /** Présentation ciblée ; les essais passent tous par le même moteur et le même brouillon. */
 export default function AjustementSpecifique({cible,periode,visible,onClose,onRapport,onComplet,onRetourProgramme}:{cible:CibleAjustement;periode?:{debutISO:string;finISO:string};visible:boolean;onClose:()=>void;onRapport:(id:string)=>void;onComplet:()=>void;onRetourProgramme?:()=>void}){
+ const api=useRacineF4();
  const h=usePlanAjustement(),nav=useProgrammesNavigation(),p=h.plan,cfg=cibleConfig(h.vueReelle,cible);
  const controle=useRef<AbortController|null>(null);
  const [frequenceDurable,setFrequenceDurable]=useState(''),[jourDurable,setJourDurable]=useState(''),[optionsDurables,setOptionsDurables]=useState(false);
@@ -59,7 +60,7 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
   else if(outil==='fractionner'){const a=nombre(montantFraction);m.montant=e.reste;m.fractions=[{dateISO:e.dateISO,montant:a},{dateISO:nouvelleDate,montant:e.reste-a}];}
   h.ajouter(m);setErreur('');setEtape('impact');
  }catch(ex){setErreur((ex as Error).message);}};
- const rechercher=async()=>{if(!p)return;controle.current?.abort();const c=new AbortController();controle.current=c;setEnRecherche(true);setRecherche(undefined);setRechercheEtat('Recherche en cours…');try{const r=await chercherDateAdmissible(useAppStore.getState(),p,{...cible,dateISO:e?.source.dateISO},{debutISO:debut,finISO:fin,autorise:accord,signal:c.signal,onProgress:n=>setRechercheEtat(n+' dates vérifiées')});if(!c.signal.aborted){setRecherche(r);setRechercheEtat(r?'Première date favorable : '+formaterDate(r.dateISO)+(r.risquesRestants?' · d’autres difficultés restent à traiter.':'. Aucun nouveau jour difficile.'):'Aucune date favorable dans cette période. Essayez une réduction ou un fractionnement.');}}catch(e){if(!c.signal.aborted)setRechercheEtat((e as Error).message);}finally{if(!c.signal.aborted)setEnRecherche(false);}};
+ const rechercher=async()=>{if(!p)return;controle.current?.abort();const c=new AbortController();controle.current=c;setEnRecherche(true);setRecherche(undefined);setRechercheEtat('Recherche en cours…');try{const r=await chercherDateAdmissible(api.getState(),p,{...cible,dateISO:e?.source.dateISO},{debutISO:debut,finISO:fin,autorise:accord,signal:c.signal,onProgress:n=>setRechercheEtat(n+' dates vérifiées')});if(!c.signal.aborted){setRecherche(r);setRechercheEtat(r?'Première date favorable : '+formaterDate(r.dateISO)+(r.risquesRestants?' · d’autres difficultés restent à traiter.':'. Aucun nouveau jour difficile.'):'Aucune date favorable dans cette période. Essayez une réduction ou un fractionnement.');}}catch(e){if(!c.signal.aborted)setRechercheEtat((e as Error).message);}finally{if(!c.signal.aborted)setEnRecherche(false);}};
  const rep=h.simulation?.rapport,calendrier=['decaler','dateSure','fractionner'].includes(outil);
  // L’essai reste dans le plan commun ; les dates et montants locaux ne sont pas des paiements.
  const testerRegle=(d:RegleDepenseDraft)=>{

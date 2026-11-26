@@ -53,8 +53,8 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
  if(c.type==='planifier'){
   exige(c.libelle.trim()&&montantValide(c.montant)&&dateValide(c.dateISO)&&c.dateISO>=today,'Montant, libellé et date de prévision valides requis.');
   exige(!charges.some(x=>x.id===c.id)&&!entrees.some(x=>x.id===c.id),'Une prévision utilise déjà cette référence.');
-  if(c.nature==='entree'){exige(typeof c.certain==='boolean','Précisez la certitude de cette entrée attendue.');entrees=[...entrees,{id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),periode:'Ponctuel',dateSpecifique:c.dateISO,certain:c.certain}];}
-  else charges=[...charges,{id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),type:'Fixe',periode:'Ponctuel',dateSpecifique:c.dateISO,dateEffet:today}];
+  if(c.nature==='entree'){exige(typeof c.certain==='boolean','Précisez la certitude de cette entrée attendue.');entrees=[...entrees,{id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),periode:'Ponctuel',dateSpecifique:c.dateISO,certain:c.certain,planification:{etat:'a_integrer'}}];}
+  else charges=[...charges,{id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),type:'Fixe',periode:'Ponctuel',dateSpecifique:c.dateISO,dateEffet:today,planification:{etat:'a_integrer'}}];
  }else if(c.type==='prevoir_depense'){
 
   const v=c.validationId?validations.find(v=>v.id===c.validationId&&!v.annulePar&&!v.annulationDe&&!v.programmeId):undefined;
@@ -80,12 +80,12 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   exige(!c.soldeOccurrence||!!c.source,'Choisissez une obligation avant de confirmer un reste non dû.');
   exige(montantValide(c.montant)&&c.libelle.trim()&&dateValide(c.dateISO)&&c.dateISO<=today,'Libellé, montant et date réelle valides requis.');
   const etat=c.source?verifierSource(c.source):undefined;
-  const imprevu=!c.source;
+  const imprevu=!c.source||c.source.type==='charge'&&charges.find(x=>x.id===c.source!.id)?.planification?.etat==='a_integrer';
   const credite=etat?c.soldeOccurrence?etat.reste:Math.min(c.montant,etat.reste):0;
   const affectations=c.source?[{source:c.source,montant:Math.min(c.montant,etat!.reste)}]:[];
   if(c.source){credit(c.source,credite);reglements.push({id:c.id,chargeId:c.source.type==='charge'?c.source.id:c.source.type+':'+c.source.id,libelle:c.libelle,dateISO:c.source.dateISO,montant:Math.min(c.montant,etat!.reste),regleLe:now});}
   if(c.source?.type==='charge'&&c.avancerSurplus&&c.montant>etat!.reste){let surplus=arrondi(c.montant-etat!.reste);const charge=charges.find(x=>x.id===c.source!.id)!;const d=dateLocale(c.source.dateISO);for(let n=1;n<=420&&surplus>0;n++){d.setDate(d.getDate()+1);const date=jourISO(d);if(!chargeEstApplicableLeJour(charge,d))continue;const du=getMontantChargePourDate(charges.find(x=>x.id===charge.id)!,d);const partie=Math.min(surplus,du);if(partie>0){const s={type:'charge' as const,id:charge.id,dateISO:date};credit(s,partie);affectations.push({source:s,montant:partie});reglements.push({id:c.id+'-avance-'+date,chargeId:charge.id,libelle:c.libelle,dateISO:date,montant:partie,regleLe:now});surplus=arrondi(surplus-partie);}}exige(surplus===0,'L’avance ne trouve pas d’échéance dans les 420 prochains jours.');}
-  const reference:QualificationPaiement={version:1,origine:c.source?'prevu':'hors_plan',dateDecision:now,affectations:affectations.map(a=>({...a,plafond:montantInitialSource(root,a.source)}))};
+  const reference:QualificationPaiement={version:1,origine:imprevu?'hors_plan':'prevu',dateDecision:now,affectations:affectations.map(a=>({...a,plafond:montantInitialSource(root,a.source)}))};
   if(c.source&&!c.avancerSurplus)reference.affectations[0].montant=arrondi(c.montant);
   validations.push({id:c.id,qualificationInitiale:reference,affectations:affectations.length?affectations:undefined,date:c.dateISO,chargeId:c.source?(c.source.type==='charge'?c.source.id:c.source.type+':'+c.source.id):'libre-'+c.id,libelle:c.libelle.trim(),montantPrevu:etat?.reste||0,montantReel:arrondi(c.montant),imprévu:imprevu,typeSource:c.source?.type,occurrenceISO:c.source?.dateISO,montantCredite:credite});
   solde=arrondi(solde-c.montant);

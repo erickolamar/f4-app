@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-26T12:50:31.812Z",
+  "total": 18,
+  "failed": 0,
+  "checks": [
+    {
+      "label": "Ancienne fin explicite conservée comme fixe sans inventer le choix initial",
+      "pass": true
+    },
+    {
+      "label": "Période mobile trois mois avance au changement de jour",
+      "pass": true
+    },
+    {
+      "label": "Une ancienne fin résiduelle ne fige pas un mode mobile explicite",
+      "pass": true
+    },
+    {
+      "label": "La date fixe ne bouge pas au retour le lendemain",
+      "pass": true
+    },
+    {
+      "label": "Fin de mois et année bissextile",
+      "pass": true
+    },
+    {
+      "label": "Une fin expirée ne reconstruit pas un ancien solde",
+      "pass": true
+    },
+    {
+      "label": "Une date invalide ne produit pas une projection invalide",
+      "pass": true
+    },
+    {
+      "label": "Une période au-delà de deux ans est bornée sans modifier la configuration",
+      "pass": true
+    },
+    {
+      "label": "Focus détecte une difficulté après le prochain revenu",
+      "pass": true
+    },
+    {
+      "label": "Raccourcir la période exclut ce risque tardif des indicateurs principaux",
+      "pass": true
+    },
+    {
+      "label": "Premier manque et manque maximal ne sont pas confondus",
+      "pass": true
+    },
+    {
+      "label": "La formule ISF historique est conservée sur la période sélectionnée",
+      "pass": true
+    },
+    {
+      "label": "Une alerte datée demeure prioritaire même avec un bon ISF",
+      "pass": true
+    },
+    {
+      "label": "Une simulation aggravant un manque tardif est significative",
+      "pass": true
+    },
+    {
+      "label": "Les scénarios futurs utilisent toute la période affichée",
+      "pass": true
+    },
+    {
+      "label": "Recalculer ne modifie ni paiements, ni solde, ni historique",
+      "pass": true
+    },
+    {
+      "label": "Mini F4 : projection courte distincte de la durée du projet",
+      "pass": true
+    },
+    {
+      "label": "Mini F4 : la période personnelle et les fonds ne sont jamais modifiés",
+      "pass": true
+    }
+  ]
+}

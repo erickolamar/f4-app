@@ -29,7 +29,19 @@ export function referencesPlan(root:DonneesEcheances){
  }
  return references;
 }
+/** Une révision explicite du reste d’une dette/besoin ne réécrit pas le plafond archivé des paiements.
+ * Seule la prévision courante reprend le nouveau total (payé conservé + reste révisé), prouvé par le journal. */
+function montantRevise(root:DonneesEcheances,s:ReferenceEcheance):number|undefined {
+ if(s.type==='charge')return;
+ const objet=s.type==='engagement'?root.engagements.find(x=>x.id===s.id):root.besoins.find(x=>x.id===s.id);
+ if(!objet||'echelonne' in objet&&objet.echelonne)return;
+ const date=s.type==='engagement'?(objet as Engagement).datePrevueRemb:(objet as Besoin).datePrevue;
+ if(date?.slice(0,10)!==s.dateISO)return;
+ const decision=(root.journal||[]).slice().reverse().find(j=>j.typeObjet===s.type&&j.ancienneValeur?.id===s.id&&j.nouvelleValeur?.id===s.id&&typeof j.nouvelleValeur.montantInitial==='number'&&(j.ancienneValeur.montantInitial??j.ancienneValeur.montant)!==j.nouvelleValeur.montantInitial);
+ return decision&&objet.montantInitial===decision.nouvelleValeur.montantInitial?objet.montantInitial:undefined;
+}
 export function montantInitialSource(root:DonneesEcheances,s:ReferenceEcheance):number {
+ const revise=montantRevise(root,s);if(revise!==undefined)return revise;
  const reference=referencesPlan(root).get(cleEcheance(s));if(reference)return reference.plafond;
  if(s.type==='charge'){const c=configurationChargePourDate(root,s.id,s.dateISO);if(!c)return 0;if(c.echelonne)return (c.echeances||[]).filter(e=>e.date.slice(0,10)===s.dateISO).reduce((n,e)=>n+(e.montantInitial??e.montant),0);return getMontantChargePourDate({...c,avances:[]},dateLocale(s.dateISO));}
  if(s.type==='engagement'){const e=root.engagements.find(e=>e.id===s.id);return e?.echelonne?(e.echeances||[]).filter(e=>e.date.slice(0,10)===s.dateISO).reduce((n,e)=>n+(e.montantInitial??e.montant),0):e?.montantInitial??e?.montant??0;}
@@ -56,7 +68,7 @@ export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:s
  if(!dateValide(debutISO)||!dateValide(finISO)||finISO<debutISO)return [];
  const prepare=preparerProjectionProgrammes({charges:root.charges,engagements:root.engagements,besoins:root.besoins,entrees:[],soldeInitial:0},root.programmes);
  const result:EcheanceResultat[]=[];const fin=dateLocale(finISO);let count=0;const references=referencesPlan(root),presentes=new Set<string>();
- const push=(type:ReferenceEcheance['type'],id:string,date:string,libelle:string,prevu:number,imprevu=false)=>{const source={type,id,dateISO:date},cle=cleEcheance(source);prevu=references.get(cle)?.plafond??prevu;if(prevu>0&&!presentes.has(cle)){presentes.add(cle);result.push(etatEcheance(root,source,libelle,prevu,reference,imprevu));}};
+ const push=(type:ReferenceEcheance['type'],id:string,date:string,libelle:string,prevu:number,imprevu=false)=>{const source={type,id,dateISO:date},cle=cleEcheance(source);prevu=montantRevise(root,source)??references.get(cle)?.plafond??prevu;if(prevu>0&&!presentes.has(cle)){presentes.add(cle);result.push(etatEcheance(root,source,libelle,prevu,reference,imprevu));}};
  for(let d=dateLocale(debutISO);d<=fin&&count<731;d.setDate(d.getDate()+1),count++){
   const iso=jourISO(d);
   for(const actuelle of prepare.charges){const c=configurationChargePourDate(root,actuelle.id,iso,actuelle)||actuelle;if(c.echelonne){const montant=(c.echeances||[]).filter(e=>e.date.slice(0,10)===iso).reduce((n,e)=>n+(e.montantInitial??e.montant),0);push('charge',c.id,iso,c.libelle,montant,!!c.imprevuOrigine);}else if(chargeEstApplicableLeJour(c,d))push('charge',c.id,iso,c.libelle,getMontantChargePourDate({...c,avances:[]},d),!!c.imprevuOrigine);}

@@ -1,3 +1,4 @@
+import PrevisionsAIntegrer from '../components/PrevisionsAIntegrer';
 import Modal from '../jyo/FinancialModal';
 /**
  * Plan — le plan du jour (et de la semaine, du mois, d'une période).
@@ -43,6 +44,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
         rapportRequest={rapportRequest}
       />
       {mobile&&<EntreesPlan vue={vue} periodeLibre={periodeLibre}/>}
+      <View style={{paddingHorizontal:16}}><PrevisionsAIntegrer/></View>
     </ScrollView>
       <Modal visible={menuOuvert} transparent animationType="slide" onRequestClose={() => setMenuOuvert(false)}>
         <Pressable style={s.fond} onPress={() => setMenuOuvert(false)} />

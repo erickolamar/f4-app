@@ -28,7 +28,7 @@ type Detail='isf'|'projection'|'solde'|'jours'|'imprevus'|'economies'|'facteurs'
 /** Composition Essentiel : les fenêtres et les opérations F4 restent les mêmes. */
 export default function FocusEssentiel({resultats:r,...actions}:Props){
  const h=usePlanAjustement();
- const [progres,setProgres]=useState(false);
+ const [progres,setProgres]=useState(false),[pageEspaces,setPageEspaces]=useState(0);
  const [detailsVisibles,setDetailsVisibles]=useState(false),[autres,setAutres]=useState(false),[historique,setHistorique]=useState(false),[tousJours,setTousJours]=useState(false);
  const [pageJours,setPageJours]=useState(0),[pageJour,setPageJour]=useState(0),[plusJour,setPlusJour]=useState(false);
  const [exploration,setExploration]=useState<RacineExplication|'imprevus'|'economies-reelles'>();
@@ -121,15 +121,21 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
   <FicheInfo visible={detailsVisibles} onClose={()=>setDetailsVisibles(false)} onRetour={autres?()=>setAutres(false):undefined} titre={autres?'Mes autres espaces':'Explorer ma situation'} valeur="" unite="" explication="" contenuApres={<View>{!autres?<>
    <LienFiche label="Voir les jours difficiles" detail={jours.length?jours.length+' période(s) à examiner':'Aucun solde négatif projeté'} onPress={()=>{setDetailsVisibles(false);setDetail('jours');}}/>
    <LienFiche label="Tenir jusqu’au prochain revenu" detail={r.tenue.conclusion} onPress={()=>{setDetailsVisibles(false);setDetail('court');}}/>
-   <LienFiche label="Mes postes et autres espaces" onPress={()=>setAutres(true)}/>
+   <LienFiche label="Mes postes et autres espaces" onPress={()=>{setPageEspaces(0);setAutres(true);}}/>
   </>:<>
-   <LienFiche label="Entrées, épargne et placements" onPress={()=>{setDetailsVisibles(false);setDetail('facteurs');}}/>
+   {pageEspaces===0?<>
+<LienFiche label="Entrées, épargne et placements" onPress={()=>{setDetailsVisibles(false);setDetail('facteurs');}}/>
    <LienFiche label="Économies confirmées" onPress={()=>{setDetailsVisibles(false);setExploration('economies-reelles');}}/>
    {!mini?<LienFiche label="Mes programmes" onPress={()=>{setDetailsVisibles(false);nav.ouvrir();}}/>:null}
+   </>:pageEspaces===1?<>
    <LienFiche label="Rapports d’ajustement" onPress={()=>{setDetailsVisibles(false);setExploration(undefined);setHistorique(true);}}/>
    <LienFiche label="Voir mon diagnostic" onPress={()=>{setDetailsVisibles(false);actions.onGoAnalyse();}}/>
    <LienFiche label="Revoir mes déclarations" onPress={()=>{setDetailsVisibles(false);actions.onGoDeclaration();}}/>
+   </>:<>
    {actions.onRefaireParcours?<LienFiche label="Revoir ma consultation et mon diagnostic" onPress={()=>{setDetailsVisibles(false);actions.onRefaireParcours?.();}}/>:null}
+   </>}
+   {pageEspaces<2?<LienFiche label="Autres accès" onPress={()=>setPageEspaces(p=>p+1)}/>:null}
+   {pageEspaces>0?<LienFiche label="Accès précédents" onPress={()=>setPageEspaces(p=>p-1)}/>:null}
   </>}</View>}/>
   {progres?<ProgresFinanciers onClose={()=>setProgres(false)}/>:null}
   {historique?<EspaceExplication mode="historique" onClose={()=>setHistorique(false)}/>:null}

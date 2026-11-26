@@ -1,3 +1,7 @@
+import {diagnosticDuPlan} from './src/domain/revisionPlan';
+import SuiviMonPlan from './src/screens/SuiviMonPlan';
+import RevisionPlanProvider from './src/components/RevisionPlanProvider';
+import {reevaluerPlan} from './src/domain/revisionNavigation';
 import TabBar,{PHASES,type Phase} from './src/components/NavigationF4';
 import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
@@ -105,6 +109,8 @@ function AppContent() {
   const [appState, setAppState] = useState<AppState>('splash');
   useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
   const [phase, setPhase] = useState<Phase>('home');
+  const [instanceSuivi,setInstanceSuivi]=useState(0);
+  const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
   const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'}|null>(null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
   const navigationProgrammes={ouvrir:(id?:string,intention?:'operation')=>{if(id&&!intention)setApercuProgramme(id);else setEspaceProgrammes({id,intention});},creer:(brouillon?:BrouillonProgramme)=>{
@@ -128,6 +134,7 @@ function AppContent() {
 
   const handleParcoursDone = (intention?:'operation') => {
     store.setOnboardingDone(true);
+    const actuel=useAppStore.getState();if([actuel.charges,actuel.besoins,actuel.engagements,actuel.entrees].some(l=>l.length))useAppStore.setState({diagnosticsPlan:[...(actuel.diagnosticsPlan||[]),diagnosticDuPlan(actuel,'personnel','complet')]});
     setAppState('main');
     setPhase('home');
     if(intention==='operation')setShowSuiviFullScreen(true);
@@ -155,7 +162,7 @@ function AppContent() {
             onGoAnalyse={() => setDiagnosticOuvert(true)}
             onGoSuivi={() => setPhase('suivi')}
             onGoReglages={() => setPhase('reglages')}
-            onRefaireParcours={() => setAppState('parcours')}
+            onRefaireParcours={() => reevaluerPlan('personnel','complet')}
           />
         );
       case 'consultation':
@@ -164,7 +171,7 @@ function AppContent() {
         // La déclaration des charges et revenus vit dans les réglages.
         return <DossierFinancier key={declarationInitiale||'dossier'} initial={declarationInitiale} onTerminer={() => setPhase('consultation')} />;
       case 'analyse':
-        return <PrevoirScreen />;
+        return <SuiviMonPlan key={instanceSuivi}/>;
       case 'ajustement':
         return <RapportsScreen />;
       case 'suivi':
@@ -181,7 +188,7 @@ function AppContent() {
         return (
           <AccueilGeneralScreen
             onProgrammes={()=>setEspaceProgrammes({})}
-            onParcours={() => setAppState('parcours')}
+            onParcours={() => reevaluerPlan('personnel','complet')}
             onFocus={()=>setPhase('home')}
             onBesoins={() => ouvrirDossier('BESOINS')}
             onEngagements={() => ouvrirDossier('ENGAGEMENT')}
@@ -207,13 +214,13 @@ function AppContent() {
 
   // ── Main ──
   return (
-    <ProgrammesNavigation.Provider value={navigationProgrammes}>
+    <ProgrammesNavigation.Provider value={navigationProgrammes}><RevisionPlanProvider>
     <View style={{flex:1,minHeight:0}}>
     <View nativeID="f4-main-frame" style={[espaceProgrammes&&{display:'none'},s.safe, { paddingTop: insets.top }, grand && { flexDirection: 'row' }]}>
       <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
 
       {grand ? (
-        <Sidebar large={large} active={phase === 'reglages' ? 'home' : phase} onChange={setPhase} onSuiviPress={handleSuiviPress} />
+        <Sidebar large={large} active={phase === 'reglages' ? 'home' : phase} onChange={naviguer} onSuiviPress={handleSuiviPress} />
       ) : null}
 
       <View style={{ flex: 1, minWidth: 0, alignItems: grand ? 'center' : 'stretch' }}>
@@ -226,7 +233,7 @@ function AppContent() {
           {!showSuiviFullScreen && !grand && (
             <TabBar
               active={phase === 'reglages' ? 'home' : phase}
-              onChange={setPhase}
+              onChange={naviguer}
               onSuiviPress={handleSuiviPress}
             />
           )}
@@ -246,7 +253,7 @@ function AppContent() {
     <ApercuMiniF4 id={apercuProgramme} onClose={()=>setApercuProgramme(undefined)} onOuvrir={id=>{setApercuProgramme(undefined);setEspaceProgrammes({id});}}/>
     {espaceProgrammes&&<ProgrammesScreen key={espaceProgrammes.id||JSON.stringify(espaceProgrammes.brouillon)||'bibliotheque'} initialId={espaceProgrammes.id} intention={espaceProgrammes.intention} brouillon={espaceProgrammes.brouillon} onClose={()=>setEspaceProgrammes(null)}/>}
     </View>
-    </ProgrammesNavigation.Provider>
+    </RevisionPlanProvider></ProgrammesNavigation.Provider>
   );
 }
 

@@ -1,3 +1,8 @@
+import {tracerVariationsSolde} from '../domain/historiqueSolde';
+import type {MouvementSolde,Planification,RevisionPlan,DiagnosticPlan} from '../domain/revisionTypes';
+import {demanderRevisionPlan} from '../domain/revisionNavigation';
+import {createStore,type StoreApi} from 'zustand/vanilla';
+import type {StateCreator} from 'zustand';
 import type {PlanAjustement} from '../domain/ajustements';
 import type {HorizonAnalyse} from '../domain/horizon';
 import type {CommandeFinanciere,RegistreResultats} from '../domain/resultatsTypes';
@@ -48,6 +53,7 @@ export interface PeriodeExclusion {
 }
 
 export interface Charge {
+  planification?:Planification;
   reportDe?:import('../domain/resultatsTypes').ReferenceEcheance;
   imprevuOrigine?:boolean; origineImprevuId?:string;
   id: string;
@@ -76,6 +82,7 @@ export interface Charge {
 }
 
 export interface Engagement {
+  planification?:Planification;
   montantInitial?:number;
   id: string;
   libelle: string;
@@ -86,6 +93,7 @@ export interface Engagement {
 }
 
 export interface Besoin {
+  planification?:Planification;
   montantInitial?:number; imprevuOrigine?:boolean;
   id: string;
   libelle: string;
@@ -96,6 +104,7 @@ export interface Besoin {
 }
 
 export interface EntreeFinanciere {
+  planification?:Planification;
   dejaRecue?:boolean; imprevuOrigine?:boolean;
   receptions?:{id:string;occurrenceISO:string;montant:number;soldee:boolean}[];
   origineProgramme?: string; mouvementProgrammeId?:string;
@@ -239,6 +248,11 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
+  contexteRevision?:boolean;
+  mouvementsSolde?:MouvementSolde[];
+  revisionsPlan?:RevisionPlan[];
+  diagnosticsPlan?:DiagnosticPlan[];
+  integrerPrevision:(id:string)=>void;
   plansAjustement?:PlanAjustement[];
   horizonResultats?:HorizonAnalyse;
   setHorizonResultats:(horizon:HorizonAnalyse)=>void;
@@ -426,9 +440,16 @@ function tracer(
   };
 }
 
-const usePersonalStore = create<AppStore>()(
-  persist(
-    (set, get) => ({
+/** Une copie de travail réutilise exactement les mutateurs, sans persistance ni écritures réelles. */
+export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
+ const set:typeof setBrut=((partial:Partial<AppStore>|((s:AppStore)=>Partial<AppStore>))=>setBrut(avant=>{
+  const patch=typeof partial==='function'?partial(avant):partial;
+  const flux=tracerVariationsSolde(avant,{...avant,...patch});
+  return flux.length?{...patch,mouvementsSolde:[...(avant.mouvementsSolde||[]),...flux]}:patch;
+ })) as typeof setBrut;
+ return ({
+      mouvementsSolde:[],revisionsPlan:[],diagnosticsPlan:[],
+      integrerPrevision:id=>{const c=get().charges.find(c=>c.id===id);if(c)get().updateCharge(id,{dateEffet:c.dateEffet,planification:{etat:'confirmee'}});else{const e=get().entrees.find(e=>e.id===id);if(!e)throw Error('Prévision introuvable.');get().updateEntree(id,{planification:{etat:'confirmee'}});}},
       plansAjustement:[],
       horizonResultats:{mode:'mobile',mois:1},
       horizonsMini:{},
@@ -735,7 +756,13 @@ const usePersonalStore = create<AppStore>()(
           journal: [...s.journal, tracer('engagement', engagement.libelle, undefined, engagement)],
         }));
       },
-      updateEngagement: (id, e) => set((s) => ({ engagements: s.engagements.map((x) => x.id === id ? { ...x, ...e } : x) })),
+      updateEngagement: (id, e) => set((s) => {
+        const ancien=s.engagements.find(x=>x.id===id);if(!ancien)throw Error('Engagement introuvable.');
+        const paye=s.validations.some(v=>!v.annulePar&&!v.annulationDe&&v.montantReel>0&&v.typeSource==='engagement'&&v.chargeId==='engagement:'+id);
+        if(paye&&e.datePrevueRemb!==undefined&&e.datePrevueRemb!==ancien.datePrevueRemb)throw Error('Cet engagement a déjà des paiements. Reportez le reste depuis sa fiche d’échéance pour conserver les règlements passés.');
+        const montantInitial=e.montant===undefined?ancien.montantInitial:Math.max(0,(ancien.montantInitial??ancien.montant)+e.montant-ancien.montant);
+        const nouveau={...ancien,...e,montantInitial};return{engagements:s.engagements.map(x=>x.id===id?nouveau:x),journal:[...s.journal,tracer('engagement',nouveau.libelle,ancien,nouveau)]};
+      }),
       deleteEngagement: (id) => {
         if(get().programmes.items.some(p=>p.source?.type==='engagement'&&p.source.id===id))throw Error('Cette source est liée à un programme et doit être conservée.');
         const ancien = get().engagements.find((x) => x.id === id);
@@ -752,7 +779,13 @@ const usePersonalStore = create<AppStore>()(
           journal: [...s.journal, tracer('besoin', besoin.libelle, undefined, besoin)],
         }));
       },
-      updateBesoin: (id, b) => set((s) => ({ besoins: s.besoins.map((x) => x.id === id ? { ...x, ...b } : x) })),
+      updateBesoin: (id, b) => set((s) => {
+        const ancien=s.besoins.find(x=>x.id===id);if(!ancien)throw Error('Besoin introuvable.');
+        const paye=s.validations.some(v=>!v.annulePar&&!v.annulationDe&&v.montantReel>0&&v.typeSource==='besoin'&&v.chargeId==='besoin:'+id);
+        if(paye&&b.datePrevue!==undefined&&b.datePrevue!==ancien.datePrevue)throw Error('Ce besoin a déjà des paiements. Reportez le reste depuis sa fiche d’échéance pour conserver les règlements passés.');
+        const montantInitial=b.montant===undefined?ancien.montantInitial:Math.max(0,(ancien.montantInitial??ancien.montant)+b.montant-ancien.montant);
+        const nouveau={...ancien,...b,montantInitial};return{besoins:s.besoins.map(x=>x.id===id?nouveau:x),journal:[...s.journal,tracer('besoin',nouveau.libelle,ancien,nouveau)]};
+      }),
       marquerBesoinRealise: (id) => {
         const ancien = get().besoins.find((x) => x.id === id);
         set((s) => ({
@@ -777,7 +810,7 @@ const usePersonalStore = create<AppStore>()(
           journal: [...s.journal, tracer('entree', entree.libelle, undefined, entree)],
         }));
       },
-      updateEntree: (id, e) => set((s) => ({ entrees: s.entrees.map((x) => x.id === id ? { ...x, ...e } : x) })),
+      updateEntree: (id, e) => set((s) => {const ancienne=s.entrees.find(x=>x.id===id);if(!ancienne)throw Error('Entrée introuvable.');if(ancienne.dejaRecue)throw Error('Cette entrée est déjà reçue. Modifiez la réception depuis son historique pour corriger le solde et conserver la trace.');const nouvelle={...ancienne,...e};return{entrees:s.entrees.map(x=>x.id===id?nouvelle:x),journal:[...s.journal,tracer('entree',nouvelle.libelle,ancienne,nouvelle)]};}),
       deleteEntree: (id) => {
         const ancienne = get().entrees.find((x) => x.id === id);
         set((s) => ({
@@ -915,7 +948,27 @@ const usePersonalStore = create<AppStore>()(
       }),
 
       setPhase: (phase) => set({ phaseActuelle: phase }),
-    }),
+    });
+};
+const methodesPlan=['addCharge','updateCharge','deleteCharge','addEngagement','updateEngagement','deleteEngagement','addBesoin','updateBesoin','deleteBesoin','marquerBesoinRealise','addEntree','updateEntree','deleteEntree','addEpargneReguliere','updateEpargneReguliere','deleteEpargneReguliere','addInvestissement','updateInvestissement','deleteInvestissement','addEcheanceCharge','removeEcheanceCharge','addEcheanceEngagement','removeEcheanceEngagement','setTranchesHebdo','addPeriodeException','removePeriodeException','addPeriodeExclusion','removePeriodeExclusion','setHorizonResultats','setHorizonMini','integrerPrevision','convertirImprevuEnCharge','executerFinancier','executerFinanciers','executerProgramme'] as const;
+const initialiserPersonnel:StateCreator<AppStore>=(set,get,api)=>{
+ const etat=initialiserF4(set,get,api);
+ const originaux={...etat};
+for(const methode of methodesPlan){const origine=originaux[methode] as (...args:any[])=>unknown;
+ (etat as any)[methode]=(...args:any[])=>{
+  const courant=get();let contexte='personnel',planification=true;
+  if(methode==='executerProgramme'){const c=args[0],p=courant.programmes.items.find(p=>p.id===c.programmeId);contexte=c.programmeId;planification=!!p&&p.statut!=='brouillon'&&['ligne','supprimer_ligne','modifier'].includes(c.type)&&!(c.type==='ligne'&&(c.ligne.planification?.etat==='a_integrer'||c.ligne.configuration?.planification?.etat==='a_integrer'));}
+  if(methode==='setHorizonMini')contexte=args[0];
+  if(methode==='executerFinancier'||methode==='executerFinanciers'){const cs=methode==='executerFinancier'?[args[0]]:args[0];planification=cs.some((c:any)=>['prevoir_depense','requalifier_historique'].includes(c.type));}
+  if(courant.onboardingDone&&planification&&demanderRevisionPlan({methode,args,contexte}))return;
+  return origine(...args);
+ };
+}
+
+ return etat;
+};
+const usePersonalStore = create<AppStore>()(
+  persist(initialiserPersonnel,
     {
       name: 'miniF4-storage-v2',
       // Copie locale avant la première écriture de la passe 1, sans changer la clé existante.
@@ -928,6 +981,7 @@ const usePersonalStore = create<AppStore>()(
           }
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-exploration-v1')))await AsyncStorage.setItem('miniF4-before-exploration-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-ecarts-v1')))await AsyncStorage.setItem('miniF4-before-ecarts-v1',raw);
+          if(raw&&!(await AsyncStorage.getItem('miniF4-before-revision-plan-v1')))await AsyncStorage.setItem('miniF4-before-revision-plan-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-focus-v1')))await AsyncStorage.setItem('miniF4-before-focus-v1',raw);
           if(raw&&!(await AsyncStorage.getItem('miniF4-before-resultats-v1')))await AsyncStorage.setItem('miniF4-before-resultats-v1',raw);
           return raw;
@@ -941,10 +995,16 @@ const usePersonalStore = create<AppStore>()(
   )
 );
 
+export function donneesF4(s:AppStore):Partial<AppStore>{return JSON.parse(JSON.stringify(s));}
+export function copieF4(s:AppStore){const copie=createStore<AppStore>()(initialiserF4);copie.setState(donneesF4(s));return copie;}
+
+export const RacineF4Context=createContext<StoreApi<AppStore>|null>(null);
+export const useRacineF4=()=>useContext(RacineF4Context)||usePersonalStore;
 export const F4StoreContext = createContext<AppStore|null>(null);
 function useScopedStore<T=AppStore>(selector?: (state:AppStore)=>T):T {
  const personnel=usePersonalStore();
- const contexte=useContext(F4StoreContext);
+ const transaction=useContext(RacineF4Context);
+ const contexte=useContext(F4StoreContext)||transaction?.getState();
  return selector?selector(contexte||personnel):(contexte||personnel) as T;
 }
 export const useAppStore = Object.assign(useScopedStore, {getState:usePersonalStore.getState,setState:usePersonalStore.setState,subscribe:usePersonalStore.subscribe,persist:usePersonalStore.persist});

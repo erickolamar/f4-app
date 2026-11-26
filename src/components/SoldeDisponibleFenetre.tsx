@@ -1,3 +1,4 @@
+import HistoriqueSoldeFenetre from './HistoriqueSoldeFenetre';
 import React,{useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
 import {useAppStore} from '../store/useAppStore';
@@ -12,6 +13,7 @@ import {formaterDate} from '../domain/diagnostic';
 export default function SoldeDisponibleFenetre({onClose,onActualiser}:{onClose:()=>void;onActualiser:()=>void}){
  const store=useAppStore(),[mouvementsVisibles,setMouvementsVisibles]=useState(false),[preuve,setPreuve]=useState(false),[paiement,setPaiement]=useState<string>();
  const mouvements=[...store.validations.filter(v=>!v.annulePar&&!v.annulationDe&&(!!store.contexteMini||!v.programmeId)).map(v=>({id:v.id,date:v.date,libelle:v.libelle,montant:-v.montantReel,paiement:true})),...store.suiviFinancier.encaissements.filter(e=>!e.annulePar&&!e.annulationDe).map(e=>({id:e.id,date:e.dateISO,libelle:e.libelle,montant:e.montant,paiement:false}))].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ if(mouvementsVisibles)return <HistoriqueSoldeFenetre onClose={()=>setMouvementsVisibles(false)}/>;
  return <><FicheInfo visible={!paiement} fixerEntete cleContenu={mouvementsVisibles?'mouvements':'solde'} onClose={onClose} onRetour={mouvementsVisibles?()=>setMouvementsVisibles(false):undefined} titre={mouvementsVisibles?'Paiements et entrées':'Solde disponible'} valeur={mouvementsVisibles?'':store.soldeActuel.toLocaleString('fr-FR')} unite={mouvementsVisibles?'':'FCFA'} explication=""
  contenuApres={<View>{!mouvementsVisibles?<View style={s.intentions}>
  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voir les mouvements du solde" style={s.intention} onPress={()=>setMouvementsVisibles(true)}><View style={s.icone}><Icone nom="historique" taille={20} couleur={Colors.ink}/></View><Text style={s.texte}>Mouvements</Text></TouchableOpacity>

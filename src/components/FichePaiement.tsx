@@ -2,7 +2,7 @@ import EspaceExplication from './EspaceExplication';
 import BilanEcheances from './BilanEcheances';
 import React,{useMemo,useState} from 'react';
 import {Text,View} from 'react-native';
-import {useAppStore,type ValidationSuivi} from '../store/useAppStore';
+import {useAppStore,useRacineF4,type ValidationSuivi} from '../store/useAppStore';
 import {calculerEcartsPeriode} from '../domain/ecarts';
 import {enumererEcheances} from '../domain/echeances';
 import type {ReferenceEcheance} from '../domain/resultatsTypes';
@@ -19,7 +19,7 @@ const nombre=(s:string)=>Number(s.replace(/\s/g,'').replace(',','.'));
 /** La fiche source corrige l'écriture réelle ; elle ne lance pas un programme global. */
 export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste}:{id:string;visible?:boolean;onClose:()=>void;onAjuster?:(c:CibleAjustement)=>void;onPoste?:(c:CibleAjustement)=>void}){
  const [posteOuvert,setPosteOuvert]=useState<CibleAjustement>();
- const store=useAppStore(),root=useAppStore.getState(),mini=store.contexteMini;
+ const store=useAppStore(),root=useRacineF4().getState(),mini=store.contexteMini;
  const validation=store.validations.find(v=>v.id===id&&!v.annulePar&&!v.annulationDe),historique=store.imprevus.find(i=>i.id===id);
  const v:ValidationSuivi|undefined=validation||(historique?{id:historique.id,date:historique.date,chargeId:'',libelle:historique.libelle,montantPrevu:0,montantReel:historique.montant,imprévu:true}:undefined);
  const operation=mini?root.programmes.operations.find(o=>o.id===id&&o.programmeId===mini.id):undefined;
@@ -35,7 +35,7 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
  const {proposer,confirmation,proposerProgramme,enAttente}=useValidationFinanciere();
  const tenter=(fn:()=>void)=>{try{fn();setErreur('');}catch(e){setErreur((e as Error).message);}};
  const precedent=v?.correctionDe?(mini?root.programmes.operations.find(o=>o.id===v.correctionDe)?.montant:root.validations.find(x=>x.id===v.correctionDe)?.montantReel):undefined;
- const corrigeable=!!v&&(!!operation||!!store.suiviFinancier.commandes.includes(v.id));
+ const corrigeable=!store.contexteRevision&&!!v&&(!!operation||!!store.suiviFinancier.commandes.includes(v.id));
  const enregistrer=()=>tenter(()=>{
   if(!v)return;
   if(mini){proposerProgramme({id:uid(),programmeId:mini.id,type:'corriger_operation',operationId:id,montant:nombre(montant),dateISO:date,libelle,motif},onClose);}
@@ -43,7 +43,7 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
  });
  const prevoir=()=>tenter(()=>{
   if(!v)return;const chargeId=uid(),charge={id:chargeId,libelle,montant:nombre(montant),type:'Variable' as const,periode:frequence,dateEffet:debut,dateDebut:debut,dateSpecifique:frequence==='Ponctuel'?debut:undefined,jourDuMois:frequence==='Mensuel'?Number(debut.slice(-2)):undefined};
-  if(mini){const p=root.programmes.items.find(p=>p.id===mini.id)!;root.executerProgramme({id:uid(),programmeId:mini.id,type:'ligne',ligne:ligneDepuisF4(p,'charge',{...charge,origineImprevuId:id})});}else root.executerFinancier({id:uid(),type:'prevoir_depense',validationId:validation?.id,imprevuId:validation?undefined:historique?.id,charge});setNouvelleCharge(chargeId);setMode('requalifier');
+  if(mini){const p=root.programmes.items.find(p=>p.id===mini.id)!;root.executerProgramme({id:uid(),programmeId:mini.id,type:'ligne',ligne:ligneDepuisF4(p,'charge',{...charge,origineImprevuId:id})});}else root.executerFinancier({id:uid(),type:'prevoir_depense',validationId:validation?.id,imprevuId:validation?undefined:historique?.id,charge});onClose();
  });
  const candidats=store.validations.filter(x=>!x.annulePar&&!x.annulationDe&&!x.programmeId&&x.libelle===v?.libelle&&x.date<debut&&(x.qualificationCourante||x.qualificationInitiale)?.origine!=='prevu'&&x.imprévu);
  const requalifier=()=>tenter(()=>{
@@ -59,7 +59,7 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
   details={mode==='lecture'&&v?[{label:validation?'Payé le':'Date déclarée',valeur:formaterDate(v.date)},{label:'Qualification',valeur:origine?.statut==='depassement'?'Dépassement '+formatMontant(origine.depassement):origine?.statut==='hors_plan'?'Hors plan':origine?.statut==='a_qualifier'?'Référence historique à qualifier':'Prévu'}]:undefined}
   contenuApres={<View style={{gap:12}}>{erreur?<Message erreur texte={erreur}/>:null}{!v?<Text style={u.texte}>Ce paiement a été corrigé. Revenez à la composition pour consulter sa nouvelle version.</Text>:<>
    {mode==='repartition'?<>{affectations.slice(limiteRepartition-5,limiteRepartition).map(a=><Action secondaire key={a.source.id+'|'+a.source.dateISO} label={formaterDate(a.source.dateISO)+' · '+formatMontant(a.montant)+' réglés'} onPress={()=>setEcheance(a.source)}/>)}<>{limiteRepartition>5?<Action secondaire label="Échéances précédentes" onPress={()=>setLimiteRepartition(n=>n-5)}/>:null}</>{affectations.length>limiteRepartition?<Action secondaire label="Voir les échéances suivantes" onPress={()=>setLimiteRepartition(n=>n+5)}/>:null}</>:mode==='lecture'?<>
-    {corrigeable?<Action label="Modifier le paiement" onPress={()=>setMode('edition')}/>:<Text style={u.meta}>Cette ancienne écriture n’a pas de preuve de débit suffisante pour une correction automatique du solde.</Text>}
+    {corrigeable?<Action label="Modifier le paiement" onPress={()=>setMode('edition')}/>:<Text style={u.meta}>{store.contexteRevision?'Préparation du plan · les paiements réels se modifient depuis leur historique.':'Cette ancienne écriture n’a pas de preuve de débit suffisante pour une correction automatique du solde.'}</Text>}
     <Action secondaire label={plus?"Réduire les actions":"Plus d’actions sur ce paiement"} onPress={()=>setPlus(!plus)}/>{plus?<>
     {origine?.source?<Action secondaire label="Comprendre cette dépense" onPress={()=>{const c={type:origine.source!.type,id:origine.source!.id};onPoste?onPoste(c):setPosteOuvert(c);}}/>:null}
     {affectations.length?<Action secondaire label="Voir les échéances réglées" onPress={()=>{setLimiteRepartition(5);setMode('repartition');}}/>:null}
@@ -67,6 +67,7 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
     <Action secondaire label="Voir la provenance et les corrections" onPress={()=>setPreuves(!preuves)}/>{preuves?<View style={{gap:8}}><Text style={u.texte}>Qualification initiale : {v.qualificationInitiale?.origine==='hors_plan'?'Hors plan':v.qualificationInitiale?.origine==='prevu'?'Prévu':'Référence initiale à qualifier'}</Text>{v.qualificationCourante?<Text style={u.texte}>Qualification actuelle décidée le {new Date(v.qualificationCourante.dateDecision).toLocaleString('fr-FR')}</Text>:null}{v.correctionDe?<Text style={u.texte}>Paiement précédent : {precedent===undefined?'Montant non disponible':formatMontant(precedent)} · la version précédente est conservée.</Text>:null}<Text style={u.meta}>Les références et décisions enregistrées constituent la trace disponible. Cette fiche n’ajoute aucun justificatif absent du projet.</Text></View>:null}
 
     {origine?.statut==='hors_plan'?<Action secondaire label="Prévoir à l’avenir" onPress={()=>setMode('prevoir')}/>:null}
+    {store.charges.some(c=>c.origineImprevuId===id)?<Action secondaire label="Requalifier des paiements passés explicitement" onPress={()=>{setNouvelleCharge(store.charges.find(c=>c.origineImprevuId===id)!.id);setSelection([]);setMode('requalifier');}}/>:null}
     {!mini&&corrigeable?<Action secondaire label="Rattacher à une prévision" onPress={()=>{setMode('edition');setChoisirSource(true);}}/>:null}
     {corrigeable?<><Action secondaire label="Annuler ce paiement erroné" onPress={()=>setAnnuler(!annuler)}/>{annuler?<><Champ label="Motif de l’annulation du paiement" value={motif} onChange={setMotif}/><Action secondaire label="Confirmer l’annulation du paiement" onPress={()=>tenter(()=>{if(mini){root.executerProgramme({id:uid(),programmeId:mini.id,type:'annuler_operation',operationId:id,motif});onClose();}else proposer([{id:uid(),type:'annuler_paiement',validationId:id,motif}],onClose);})}/></>:null}</>:null}
     {origine?.source&&onAjuster?<Action secondaire label="Ajuster les prochaines dépenses de ce poste" onPress={()=>onAjuster({type:origine.source!.type,id:origine.source!.id})}/>:null}

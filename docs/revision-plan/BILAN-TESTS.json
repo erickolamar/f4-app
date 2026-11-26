@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-26T12:57:39.214Z",
+  "financialTests": 326,
+  "referenceComparisons": 300,
+  "typecheck": true,
+  "construction": true,
+  "browserScenarios": 29,
+  "browserSuites": [
+    {
+      "file": "regression-recette-revision-plan-web/recette-navigateur.json",
+      "scenarios": 19
+    },
+    {
+      "file": "regression-recette-regression-charges-revision-web/recette-navigateur.json",
+      "scenarios": 10
+    }
+  ],
+  "mobileWidths": [
+    320,
+    375,
+    414,
+    480
+  ],
+  "textEnlargement": "200 % appliqué aux textes du Suivi à 320 px ; autre recette 320 px sur les règles guidées",
+  "reviewedScreens": [
+    "revision-impact-rapide.png",
+    "suivi-mobile-375.png",
+    "historique-filtre-regroupe.png",
+    "focus-periode-revisee.png"
+  ],
+  "bundle": {
+    "url": "/_expo/static/js/web/index-1b2df027d496d31e8eb4def4e6d9505f.js",
+    "sha256": "1b2df027d496d31e8eb4def4e6d9505f5f1fc1d70eb4a375e73ca932f8cab245"
+  },
+  "physicalDeviceValidation": false
+}

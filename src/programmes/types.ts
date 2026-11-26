@@ -1,3 +1,4 @@
+import type {Planification} from '../domain/revisionTypes';
 import type {Charge, Engagement, Besoin, EntreeFinanciere} from '../store/useAppStore';
 export type SourceProgramme = { type: 'charge' | 'besoin' | 'engagement'; id: string; dateISO: string };
 export type StatutProgramme = 'brouillon' | 'planifie' | 'en_cours' | 'suspendu' | 'termine';
@@ -10,6 +11,7 @@ export interface Programme {
  createdAt: string; updatedAt: string;
 }
 export interface LigneProgramme {
+ planification?:Planification;
  id: string; programmeId: string; nature: 'depense' | 'entree'; libelle: string; montant: number;
  dateISO?: string; finISO?: string; frequence: 'Ponctuel' | 'Mensuel' | 'Tous les jours' | 'Hebdomadaire';
  payeur: 'principal' | 'programme'; certain: boolean; categorie?: string; annulee?: boolean;

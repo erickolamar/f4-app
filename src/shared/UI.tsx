@@ -196,7 +196,7 @@ export function Toggle({ options, value, onChange }: { options: string[]; value:
 // ---- FAB (Floating Action Button) ----
 export function FAB({ onPress }: { onPress: () => void }) {
   return (
-    <TouchableOpacity onPress={onPress} style={s.fab} activeOpacity={0.8}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter un poste" onPress={onPress} style={s.fab} activeOpacity={0.8}>
       <Text style={s.fabIcon}>+</Text>
     </TouchableOpacity>
   );

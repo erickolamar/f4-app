@@ -98,8 +98,9 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
     else if(o.compte==='principal'){solde=arrondi(solde+o.montant);p.reserve=arrondi(p.reserve+o.montant);}
     let affectations:import('../domain/ecarts').QualificationPaiement['affectations']=occurrence?[{source:{type:occurrence.ligne.rubrique==='engagement'?'engagement':occurrence.ligne.rubrique==='besoin'?'besoin':'charge',id:occurrence.ligne.id,dateISO:occurrence.dateISO},plafond:occurrence.prevu,montant:o.montant}]:[];
     if(o.avancerSurplus){exige(o.nature==='depense'&&occurrence&&!o.soldeOccurrence,'Une avance concerne une dépense prévue, sans clôture exceptionnelle.');let restant=arrondi(o.montant);affectations=[];for(const x of occurrencesProgramme(state,p).filter(x=>x.ligne.id===o.ligneId&&x.dateISO>=occurrence!.dateISO&&x.reste>0&&!x.soldee)){const part=Math.min(restant,x.reste);if(part>0)affectations.push({source:{type:x.ligne.rubrique==='engagement'?'engagement':x.ligne.rubrique==='besoin'?'besoin':'charge',id:x.ligne.id,dateISO:x.dateISO},plafond:x.prevu,montant:part});restant=arrondi(restant-part);if(restant<=0)break;}exige(restant===0,'Le projet ne comporte pas assez d’échéances pour cette avance.');}
-    const qualificationInitiale:import('../domain/ecarts').QualificationPaiement={version:1,origine:occurrence?'prevu':'hors_plan',dateDecision:now,affectations};
-    const operation={...o,id:c.id,programmeId:p.id,createdAt:now,reserveConsommee,libelle:o.libelle.trim(),imprevuOrigine:o.nature==='depense'&&!o.ligneId,qualificationInitiale};
+    const enAttente=occurrence?.ligne.planification?.etat==='a_integrer'||occurrence?.ligne.configuration?.planification?.etat==='a_integrer';
+    const qualificationInitiale:import('../domain/ecarts').QualificationPaiement={version:1,origine:occurrence&&!enAttente?'prevu':'hors_plan',dateDecision:now,affectations};
+    const operation={...o,id:c.id,programmeId:p.id,createdAt:now,reserveConsommee,libelle:o.libelle.trim(),imprevuOrigine:o.nature==='depense'&&(!o.ligneId||enAttente),qualificationInitiale};
     state.operations.push(operation);p.statut='en_cours';
     if(o.nature==='depense'&&p.liaison!=='independant'){
      const ligne=state.lignes.find(l=>l.id===o.ligneId);

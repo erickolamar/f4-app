@@ -1,3 +1,6 @@
+import {Action,Champ,Choix,Message,u} from '../programmes/ui';
+import FicheInfo from '../components/FicheInfo';
+import {LienFiche} from '../components/NavigationFiche';
 import DateProgramme from '../programmes/DateProgramme';
 import FeuilleDeRoute from '../components/FeuilleDeRoute';
 import DiagnosticSynthese from '../components/DiagnosticSynthese';
@@ -250,81 +253,13 @@ function Apercu({ solde, entrees, sorties }: { solde: number; entrees: number; s
   );
 }
 
-export function EpargneRegleForm({
-  onSave,
-  onClose, initial,
-}: {
-  onSave: (regle: Omit<EpargneReguliere, 'id'>) => void;
-  onClose: () => void; initial?:EpargneReguliere;
-}) {
-  const [libelle, setLibelle] = useState(initial?.libelle||'Épargne régulière');
-  const [montant, setMontant] = useState(initial?String(initial.montant):'');
-  const [frequence, setFrequence] = useState<EpargneReguliere['frequence']>(initial?.frequence||'Mensuel');
-  const [jour, setJour] = useState(String(initial?.jourDuMois||5));
-
-  const valider = () => {
-    const valeur = parseFloat(montant.replace(/\s/g, '').replace(',', '.'));
-    if (!valeur || valeur <= 0||!Number.isFinite(valeur)) return;
-    if(frequence!=='Hebdomadaire'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)){Alert.alert('Jour à vérifier','Choisissez un jour du mois entre 1 et 31.');return;}
-    onSave({
-      libelle: libelle.trim() || 'Épargne régulière',
-      montant: valeur,
-      frequence,
-      jourDuMois: parseInt(jour, 10) || 5,
-    });
-  };
-
-  return (
-    <ScrollView contentContainerStyle={c.contenu}>
-      <Entete
-        surtitre="ÉPARGNE"
-        titre="Nouvelle règle d'épargne"
-        sousTitre="Un montant mis de côté régulièrement, dans la réserve d'épargne."
-      />
-      <Carte>
-        <Text style={c.champLabel}>Libellé</Text>
-        <TextInput accessibilityLabel="Libellé de la règle d’épargne" value={libelle} onChangeText={setLibelle} style={c.champ} placeholderTextColor={Colors.gray400} />
-        <Text style={c.champLabel}>Montant (FCFA)</Text>
-        <TextInput
-          accessibilityLabel="Montant de la règle d’épargne" value={montant}
-          onChangeText={setMontant}
-          keyboardType="numeric"
-          style={c.champ}
-          placeholder="20000"
-          placeholderTextColor={Colors.gray400}
-        />
-        <Text style={c.champLabel}>Fréquence</Text>
-        <View style={c.filtres}>
-          {(['Hebdomadaire', 'Mensuel', 'Trimestriel', 'Annuel'] as const).map((option) => (
-            <TouchableOpacity
-              key={option}
-              onPress={() => setFrequence(option)}
-              style={[c.filtre, frequence === option && c.filtreActif]}
-            >
-              <Text style={[c.filtreTexte, frequence === option && c.filtreTexteActif]}>{option}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-        {frequence !== 'Hebdomadaire' ? (
-          <>
-            <Text style={c.champLabel}>Jour du mois</Text>
-            <TextInput
-              accessibilityLabel="Jour de la règle d’épargne" value={jour}
-              onChangeText={setJour}
-              keyboardType="numeric"
-              style={c.champ}
-              placeholder="5"
-              placeholderTextColor={Colors.gray400}
-            />
-          </>
-        ) : null}
-      </Carte>
-      <Bouton label="Enregistrer la règle" onPress={valider} />
-      <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', paddingVertical: 12 }}>
-        <Text style={c.retourTexte}>Annuler</Text>
-      </TouchableOpacity>
-    </ScrollView>
-  );
+export function EpargneRegleForm({onSave,onClose,initial}:{onSave:(r:Omit<EpargneReguliere,'id'>)=>void;onClose:()=>void;initial?:EpargneReguliere}){
+ const store=useAppStore(),[etape,setEtape]=useState(0),[libelle,setLibelle]=useState(initial?.libelle||'Épargne régulière'),[montant,setMontant]=useState(initial?String(initial.montant):''),[frequence,setFrequence]=useState<EpargneReguliere['frequence']>(initial?.frequence||'Mensuel'),[jour,setJour]=useState(String(initial?.jourDuMois||5)),[debut,setDebut]=useState(initial?.dateDebut||''),[fin,setFin]=useState(initial?.dateFin||''),[dates,setDates]=useState(false),[page,setPage]=useState(0),[erreur,setErreur]=useState('');
+ const options=['Hebdomadaire','Mensuel','Trimestriel','Annuel'] as const;
+ const valider=()=>{const n=Number(montant.replace(/\s/g,'').replace(',','.'));if(!libelle.trim()||!Number.isFinite(n)||n<=0){setErreur('Précisez un libellé et un montant positif.');return;}if(etape===0){setEtape(1);setErreur('');return;}if(frequence!=='Hebdomadaire'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)||debut&&!dateValide(debut)||fin&&(!dateValide(fin)||debut&&fin<debut)){setErreur('Vérifiez le jour et les dates de programmation.');return;}onSave({libelle:libelle.trim(),montant:n,frequence,jourDuMois:Number(jour),dateDebut:debut||undefined,dateFin:fin||undefined});};
+ return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><Text style={u.meta}>PROGRAMMATION DE L’ÉPARGNE · {etape+1} / 2</Text><Text style={u.section}>{etape===0?'Quelle somme mettre de côté ?':'À quel rythme ?'}</Text>{erreur?<Message erreur texte={erreur}/>:null}{etape===0?<><Champ label="Libellé de la règle d’épargne" value={libelle} onChange={setLibelle}/><Champ label="Montant de la règle d’épargne" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:<><View style={u.wrap}>{options.slice(page*3,page*3+3).map(f=><Choix key={f} label={f} actif={frequence===f} onPress={()=>setFrequence(f)}/>)}</View>{page>0?<LienFiche label="Rythmes précédents" onPress={()=>setPage(0)}/>:<LienFiche label="Autres rythmes d’épargne" onPress={()=>setPage(1)}/>} {frequence!=='Hebdomadaire'?<Champ label="Jour de la règle d’épargne" value={jour} onChange={setJour} clavier="number-pad"/>:null}<LienFiche label="Préciser les dates de programmation" onPress={()=>setDates(true)}/></>}
+ <Action label={etape===0?'Continuer':store.contexteRevision?'Garder dans ma préparation':store.onboardingDone?'Examiner l’impact':'Enregistrer la règle'} onPress={valider}/>{etape>0?<LienFiche label="Revenir au montant de l’épargne" onPress={()=>setEtape(0)}/>:null}<LienFiche label="Annuler" onPress={onClose}/>
+ <FicheInfo visible={dates} onClose={()=>setDates(false)} titre="Dates de programmation" valeur="" unite="" explication="Ces dates concernent les contributions prévues, pas un transfert déjà effectué." contenuApres={<View style={{gap:12}}><DateProgramme label="Début de l’épargne programmée" value={debut} onChange={setDebut}/><DateProgramme label="Fin de l’épargne programmée" value={fin} onChange={setFin}/><Action label="Garder ces dates" onPress={()=>setDates(false)}/></View>}/></ScrollView>;
 }
 
 function BesoinPlanifierForm({

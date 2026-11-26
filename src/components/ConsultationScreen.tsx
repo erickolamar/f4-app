@@ -1,3 +1,7 @@
+import {EpargneRegleForm} from '../screens/ParcoursScreen';
+import {Action,Champ,Choix,Message,u} from '../programmes/ui';
+import DateProgramme from '../programmes/DateProgramme';
+import {engagementsActifs,besoinsActifs,restesDusConsultation} from '../domain/consultationActualisee';
 import ReglesChargeGuidees from './ReglesChargeGuidees';
 import {useWindowDimensions} from 'react-native';
 import {expenseList,ExpenseSurface} from '../shared/ExpenseList';
@@ -360,59 +364,11 @@ function ImpactBanner({ ancien, nouveau, label }: { ancien: number; nouveau: num
 // ===================================================================
 //  GESTION DES ÉCHÉANCES (paiement échelonné) — réutilisable
 // ===================================================================
-function EcheancesEditor({
-  total,
-  echeances,
-  onAdd,
-  onRemove,
-}: {
-  total: number;
-  echeances: Echeance[];
-  onAdd: (e: Omit<Echeance, 'id'>) => void;
-  onRemove: (id: string) => void;
-}) {
-  const [date, setDate] = useState('');
-  const [montant, setMontant] = useState('');
-  const somme = echeances.reduce((a, e) => a + e.montant, 0);
-  const reste = total - somme;
-
-  const add = () => {
-    if (!date || !montant) return Alert.alert('Champs requis', 'Date et montant sont obligatoires.');
-    onAdd({ date, montant: parseFloat(montant) });
-    setDate('');
-    setMontant('');
-  };
-
-  return (
-    <View style={ech.wrap}>
-      <Text style={sf.fieldLabel}>Paiements partiels</Text>
-      {echeances.map((e) => (
-        <View key={e.id} style={ech.row}>
-          <Text style={ech.rowDate}>{format(new Date(e.date), 'd MMM yyyy', { locale: fr })}</Text>
-          <Text style={ech.rowMontant}>{formatMontant(e.montant)}</Text>
-          <TouchableOpacity onPress={() => onRemove(e.id)}>
-            <Text style={{ fontSize: 15 }}>🗑️</Text>
-          </TouchableOpacity>
-        </View>
-      ))}
-      <View style={ech.addRow}>
-        <DatePickerField value={date} onChange={setDate} placeholder="Date" />
-        <TextInput
-          value={montant}
-          onChangeText={setMontant}
-          placeholder="Montant"
-          keyboardType="numeric"
-          placeholderTextColor={Colors.gray400}
-          style={[sf.input, { marginBottom: Spacing.sm }]}
-        />
-        <Button label="+ Ajouter ce paiement" onPress={add} variant="outline" />
-      </View>
-      <Text style={[ech.resume, reste !== 0 && { color: Colors.negative }]}>
-        Total réparti : {formatMontant(somme)} / {formatMontant(total)}
-        {reste !== 0 ? `  (reste ${formatMontant(reste)})` : '  ✓ complet'}
-      </Text>
-    </View>
-  );
+function EcheancesEditor({total,echeances,onAdd,onRemove}:{total:number;echeances:Echeance[];onAdd:(e:Omit<Echeance,'id'>)=>void;onRemove:(id:string)=>void}){
+ const [ouvert,setOuvert]=useState(false),[date,setDate]=useState(''),[montant,setMontant]=useState(''),[page,setPage]=useState(0),[erreur,setErreur]=useState(''),[retrait,setRetrait]=useState<string>();
+ const somme=echeances.reduce((n,e)=>n+e.montant,0);
+ return <View style={{gap:12}}><Text style={u.meta}>Réparti : {formatMontant(somme)} sur {formatMontant(total)}</Text>{echeances.slice(page*3,page*3+3).map(e=><View key={e.id}><Text style={u.texte}>{formatDateDisplay(e.date)} · {formatMontant(e.montant)}</Text>{!e.payee&&(e.montantInitial===undefined||e.montantInitial===e.montant)?<LienFiche label="Retirer ce paiement prévu" onPress={()=>setRetrait(e.id)}/>:<Text style={u.meta}>Règlement existant conservé.</Text>}</View>)}{page>0?<LienFiche label="Paiements prévus précédents" onPress={()=>setPage(p=>p-1)}/>:null}{echeances.length>(page+1)*3?<LienFiche label="Autres paiements prévus" onPress={()=>setPage(p=>p+1)}/>:null}<LienFiche label={echeances.length?'Prévoir un autre paiement':'Répartir en paiements'} onPress={()=>{setDate('');setMontant('');setErreur('');setOuvert(true);}}/>
+ <FicheInfo visible={ouvert||!!retrait} onClose={()=>{setOuvert(false);setRetrait(undefined);}} titre={retrait?'Retirer ce paiement prévu ?':'Prévoir un paiement'} valeur="" unite="" explication="" contenuApres={<View style={{gap:12}}>{erreur?<Message erreur texte={erreur}/>:null}{retrait?<><Text style={u.texte}>Ce retrait concerne la préparation, pas un paiement déjà effectué.</Text><Action label="Confirmer le retrait prévu" onPress={()=>{onRemove(retrait);setRetrait(undefined);setPage(0);}}/></>:<><DateProgramme label="Date du paiement prévu" value={date} onChange={setDate}/><Champ label="Montant du paiement prévu (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/><Action label="Garder ce paiement prévu" onPress={()=>{const n=Number(montant.replace(',','.'));if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(n)||n<=0){setErreur('Choisissez une date et un montant positif.');return;}onAdd({date,montant:n});setOuvert(false);setPage(0);}}/></>}</View>}/></View>;
 }
 
 // ===================================================================
@@ -425,6 +381,9 @@ export function ChargeForm({ initial, onSave, onClose }: {
   onSave: (c: Omit<Charge, 'id'>) => void;
   onClose: () => void;
 }) {
+  const contextePlan=useAppStore(),enEdition=!!initial?.id;
+  const [recapOuvert,setRecapOuvert]=useState(false),[pageRecap,setPageRecap]=useState(0);
+  const [optionsInfos,setOptionsInfos]=useState(false),[pageCategories,setPageCategories]=useState(0);
   const [libelle, setLibelle] = useState(initial?.libelle || '');
   const [categorie, setCategorie] = useState(initial?.categorie || '');
   const [montant, setMontant] = useState(initial?.montant?.toString() || '');
@@ -452,7 +411,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const isFirst = stepIndex === 0;
 
   const validateStep1 = () => {
-    if (!libelle.trim() || !montant.trim()) {
+    if (!libelle.trim() || !montant.trim() || !Number.isFinite(montantNum) || montantNum<=0) {
       Alert.alert('Champs requis', 'Libellé et montant sont obligatoires.');
       return false;
     }
@@ -466,10 +425,10 @@ export function ChargeForm({ initial, onSave, onClose }: {
     }
     if (periode === 'Ponctuel' && echelonne) {
       const somme = echeances.reduce((a, e) => a + e.montant, 0);
-      if (Math.round(somme) !== Math.round(parseFloat(montant) || 0)) {
+      if (Math.round(somme) !== Math.round(Number(montant.replace(/\s/g,'').replace(',','.')) || 0)) {
         Alert.alert(
           'Vérification',
-          `La somme des paiements (${formatMontant(somme)}) ne correspond pas au total (${formatMontant(parseFloat(montant) || 0)}). Vous pourrez ajuster avant de valider.`,
+          `La somme des paiements (${formatMontant(somme)}) ne correspond pas au total (${formatMontant(Number(montant.replace(/\s/g,'').replace(',','.')) || 0)}). Vous pourrez ajuster avant de valider.`,
         );
       }
     }
@@ -496,7 +455,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
     onSave({
       libelle: libelle.trim(),
       categorie: categorie || undefined,
-      montant: parseFloat(montant),
+      montant: Number(montant.replace(/\s/g,'').replace(',','.')),
       type,
       periode,
       jourDuMois: periode === 'Mensuel' ? (parseInt(jourDuMois) || undefined) : undefined,
@@ -513,7 +472,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   };
 
   const currentLabel = steps[stepIndex];
-  const montantNum = parseFloat(montant) || 0;
+  const montantNum = Number(montant.replace(/\s/g,'').replace(',','.')) || 0;
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -526,7 +485,6 @@ export function ChargeForm({ initial, onSave, onClose }: {
             <>
               <FormHeader icone="depense" title="Dépense / Charge" subtitle="Renseignez les détails de votre charge" />
 
-              {initial && <ImpactBanner ancien={initial.montant || 0} nouveau={montantNum} label={libelle || 'Montant'} />}
 
               <Text style={sf.fieldLabel}>Nom de la dépense *</Text>
               <TextInput
@@ -537,23 +495,6 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 style={sf.input}
                 autoFocus
               />
-
-              <Text style={sf.fieldLabel}>Catégorie</Text>
-              <TouchableOpacity style={sf.catBtn} onPress={() => setShowCats(!showCats)}>
-                <Text style={[sf.catBtnText, categorie ? { color: Colors.black } : { color: Colors.gray400 }]}>
-                  {categorie || 'Sélectionner une catégorie…'}
-                </Text>
-                <Text style={{ color: Colors.gray400 }}>▾</Text>
-              </TouchableOpacity>
-              {showCats && (
-                <View style={sf.catList}>
-                  {CATEGORIES_CHARGE.map(c => (
-                    <TouchableOpacity key={c} onPress={() => { setCategorie(c); setShowCats(false); }} style={sf.catItem}>
-                      <Text style={sf.catItemText}>{c}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
 
               <Text style={sf.fieldLabel}>Montant {periode === 'Ponctuel' ? 'total ' : ''}(FCFA) *</Text>
               <TextInput
@@ -572,12 +513,35 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 onChange={(v) => setType(v as 'Fixe' | 'Variable')}
               />
 
+              <LienFiche label="Catégorie et date de début" onPress={()=>setOptionsInfos(true)}/>
+              <FicheInfo visible={optionsInfos} onClose={()=>setOptionsInfos(false)} titre="Préciser cette charge" valeur="" unite="" explication="" contenuApres={<View style={{gap:12}}>
+              <Text style={sf.fieldLabel}>Catégorie</Text>
+              <TouchableOpacity style={sf.catBtn} onPress={() => setShowCats(!showCats)}>
+                <Text style={[sf.catBtnText, categorie ? { color: Colors.black } : { color: Colors.gray400 }]}>
+                  {categorie || 'Sélectionner une catégorie…'}
+                </Text>
+                <Text style={{ color: Colors.gray400 }}>▾</Text>
+              </TouchableOpacity>
+              {showCats && (
+                <View style={sf.catList}>
+                  {CATEGORIES_CHARGE.slice(pageCategories*3,pageCategories*3+3).map(c => (
+                    <TouchableOpacity key={c} onPress={() => { setCategorie(c); setShowCats(false); }} style={sf.catItem}>
+                      <Text style={sf.catItemText}>{c}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+
+
+                {showCats&&CATEGORIES_CHARGE.length>(pageCategories+1)*3?<LienFiche label="Autres catégories" onPress={()=>setPageCategories(p=>p+1)}/>:null}{showCats&&pageCategories>0?<LienFiche label="Catégories précédentes" onPress={()=>setPageCategories(p=>p-1)}/>:null}
               <DatePickerField
                 label="Date de début (optionnel)"
                 value={dateDebut}
                 onChange={setDateDebut}
                 placeholder="Choisir la date de début"
               />
+                <Action label="Garder ces précisions" onPress={()=>setOptionsInfos(false)}/>
+              </View>}/>
             </>
           )}
 
@@ -654,47 +618,11 @@ export function ChargeForm({ initial, onSave, onClose }: {
             <>
               <RecapHeader icone="depense" montant={montantNum} sousTitre={libelle || 'Dépense'} />
 
-              <RecapSection title="Informations générales">
-                <RecapRow label="Nom" value={libelle} />
-                <RecapRow label="Catégorie" value={categorie || '—'} />
-                <RecapRow label="Type" value={type} />
-                <RecapRow label="Montant" value={formatMontant(montantNum)} highlight />
-                {dateDebut && <RecapRow label="Date de début" value={formatDateDisplay(dateDebut) || ''} />}
-              </RecapSection>
-
-              <RecapSection title="Fréquence">
-                <RecapRow label="Fréquence" value={periode} />
-                {periode === 'Mensuel' && jourDuMois && <RecapRow label="Jour du mois" value={jourDuMois} />}
-                {periode === 'Ponctuel' && dateSpecifique && (
-                  <RecapRow label="Date prévue" value={formatDateDisplay(dateSpecifique) || ''} />
-                )}
-                {periode === 'Ponctuel' && (
-                  <RecapRow label="Paiement" value={echelonne ? `Échelonné (${echeances.length} paiement(s))` : 'Unique'} />
-                )}
-                <RecapRow label="Prise d'effet" value={formatDateDisplay(dateEffet) || "Aujourd'hui"} />
-              </RecapSection>
-
-              {periodique && (tranchesHebdo.length > 0 || periodesException.length > 0 || periodesExclusion.length > 0) && (
-                <RecapSection title="Configuration avancée">
-                  {tranchesHebdo.length > 0 && (
-                    <RecapRow label="Tranches par défaut" value={`${tranchesHebdo.length} configurée(s)`} />
-                  )}
-                  {periodesException.length > 0 && (
-                    <RecapRow label="Périodes d'exception" value={`${periodesException.length} configurée(s)`} />
-                  )}
-                  {periodesExclusion.length > 0 && (
-                    <RecapRow label="Périodes d'exclusion" value={`${periodesExclusion.length} configurée(s)`} />
-                  )}
-                </RecapSection>
-              )}
-
-              {periode === 'Ponctuel' && echelonne && echeances.length > 0 && (
-                <RecapSection title="Détail des paiements">
-                  {echeances.map(e => (
-                    <RecapRow key={e.id} label={formatDateDisplay(e.date) || ''} value={formatMontant(e.montant)} />
-                  ))}
-                </RecapSection>
-              )}
+              <Text style={u.texte}>{periode}{periode==='Mensuel'&&jourDuMois?' · jour '+jourDuMois:''}{periode==='Ponctuel'&&dateSpecifique?' · '+formatDateDisplay(dateSpecifique):''}</Text>
+              <LienFiche label="Vérifier les détails de cette charge" onPress={()=>{setPageRecap(0);setRecapOuvert(true);}}/>
+              <FicheInfo visible={recapOuvert} onClose={()=>setRecapOuvert(false)} cleContenu={'charge-recap|'+pageRecap} titre="Détails de la charge" valeur="" unite="" explication="" details={[
+               {label:'Catégorie',valeur:categorie||'Non précisée'},{label:'Montant',valeur:formatMontant(montantNum)},{label:'Type',valeur:type},{label:'Fréquence',valeur:periode},{label:'Début',valeur:formatDateDisplay(dateDebut)||'Non précisé'},{label:'Prise d’effet',valeur:formatDateDisplay(dateEffet)||'Aujourd’hui'},...echeances.map(e=>({label:formatDateDisplay(e.date)||e.date,valeur:formatMontant(e.montant)})),{label:'Montants par jour',valeur:tranchesHebdo.length+' groupe(s)'},{label:'Exceptions',valeur:periodesException.length+' période(s)'},{label:'Exclusions',valeur:periodesExclusion.length+' période(s)'}
+              ].slice(pageRecap*3,pageRecap*3+3)} contenuApres={<>{pageRecap>0?<LienFiche label="Détails précédents" onPress={()=>setPageRecap(p=>p-1)}/>:null}{(pageRecap+1)*3<9+echeances.length?<LienFiche label="Détails suivants" onPress={()=>setPageRecap(p=>p+1)}/>:null}</>}/>
             </>
           )}
 
@@ -702,7 +630,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
             isFirst={isFirst}
             onBack={goBack}
             onNext={goNext}
-            nextLabel={isLast ? (initial ? 'Modifier' : 'Confirmer et ajouter') : 'Suivant'}
+            nextLabel={isLast ? (contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':enEdition?'Modifier':'Confirmer et ajouter') : 'Suivant'}
           />
         </View>
       </ScrollView>
@@ -713,13 +641,14 @@ export function ChargeForm({ initial, onSave, onClose }: {
 // ===================================================================
 //  ENGAGEMENT FORM — Wizard 2 étapes (Infos → Résumé)
 // ===================================================================
-const ENGAGEMENT_STEPS = ['Infos', 'Résumé'];
+const ENGAGEMENT_STEPS = ['Infos', 'Échéances', 'Résumé'];
 
 export function EngagementForm({ initial, onSave, onClose }: {
   initial?: Partial<Engagement>;
   onSave: (e: Omit<Engagement, 'id'>) => void;
   onClose: () => void;
 }) {
+  const contextePlan=useAppStore();
   const [libelle, setLibelle] = useState(initial?.libelle || '');
   const [montant, setMontant] = useState(initial?.montant?.toString() || '');
   const [date, setDate] = useState(initial?.datePrevueRemb || '');
@@ -727,6 +656,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
   const [echeances, setEcheances] = useState<Echeance[]>(initial?.echeances || []);
 
   const [stepIndex, setStepIndex] = useState(0);
+  const [detailEcheances,setDetailEcheances]=useState(false),[pageEcheances,setPageEcheances]=useState(0);
   const isLast = stepIndex === ENGAGEMENT_STEPS.length - 1;
   const isFirst = stepIndex === 0;
   const montantNum = parseFloat(montant) || 0;
@@ -794,7 +724,11 @@ export function EngagementForm({ initial, onSave, onClose }: {
                 placeholder="Choisir la date"
               />
 
-              <Text style={sf.fieldLabel}>Remboursement échelonné</Text>
+
+            </>
+          )}
+
+          {stepIndex === 1 && <View style={{gap:12}}><Text style={u.section}>Comment rembourser ?</Text>              <Text style={sf.fieldLabel}>Remboursement échelonné</Text>
               <Toggle
                 options={['Paiement unique', 'Plusieurs paiements']}
                 value={echelonne ? 'Plusieurs paiements' : 'Paiement unique'}
@@ -807,24 +741,22 @@ export function EngagementForm({ initial, onSave, onClose }: {
                   onAdd={(e) => setEcheances([...echeances, { ...e, id: uidLocal() }])}
                   onRemove={(id) => setEcheances(echeances.filter(e => e.id !== id))}
                 />
-              )}
-            </>
-          )}
-
-          {stepIndex === 1 && (
+              )}</View>}
+          {stepIndex === 2 && (
             <>
               <RecapHeader icone="plan" montant={montantNum} sousTitre={libelle || 'Engagement'} />
               <RecapSection title="Détails de l'engagement">
-                <RecapRow label="Libellé" value={libelle} />
                 <RecapRow label="Montant" value={formatMontant(montantNum)} highlight />
                 {date && <RecapRow label="Remboursement prévu" value={formatDateDisplay(date) || ''} />}
                 <RecapRow label="Paiement" value={echelonne ? `Échelonné (${echeances.length} paiement(s))` : 'Unique'} />
               </RecapSection>
-              {echelonne && echeances.length > 0 && (
+              {echelonne && echeances.length > 0 && <LienFiche label="Voir les échéances" onPress={()=>setDetailEcheances(true)}/>}{detailEcheances && (
                 <RecapSection title="Détail des paiements">
-                  {echeances.map(e => (
+                  {echeances.slice(pageEcheances*3,pageEcheances*3+3).map(e => (
                     <RecapRow key={e.id} label={formatDateDisplay(e.date) || ''} value={formatMontant(e.montant)} />
                   ))}
+                  {echeances.length>3?<LienFiche label="Autres échéances" onPress={()=>setPageEcheances((pageEcheances+1)%Math.ceil(echeances.length/3))}/>:null}
+                  <LienFiche label="Masquer les échéances" onPress={()=>setDetailEcheances(false)}/>
                 </RecapSection>
               )}
             </>
@@ -834,7 +766,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
             isFirst={isFirst}
             onBack={goBack}
             onNext={goNext}
-            nextLabel={isLast ? (initial ? 'Modifier' : "Confirmer l'engagement") : 'Suivant'}
+            nextLabel={isLast ? (contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':initial?.id?'Modifier':"Confirmer l'engagement") : 'Suivant'}
           />
         </View>
       </ScrollView>
@@ -899,82 +831,10 @@ export function BesoinForm({ initial, onSave, onClose }: {
 }
 
 // ---- Entrée Form (court — reste en une seule étape) ----
-export function EntreeForm({ initial, onSave, onClose }: {
-  initial?: Partial<EntreeFinanciere>;
-  onSave: (e: Omit<EntreeFinanciere, 'id'>) => void;
-  onClose: () => void;
-}) {
-  const [libelle, setLibelle] = useState(initial?.libelle || '');
-  const [montant, setMontant] = useState(initial?.montant?.toString() || '');
-  const [periode, setPeriode] = useState<string>(initial?.periode || 'Mensuel');
-  const [jourDuMois, setJourDuMois] = useState(initial?.jourDuMois?.toString() || '');
-  const [dateSpecifique, setDateSpecifique] = useState(initial?.dateSpecifique || '');
-
-  const save = () => {
-    if (!libelle.trim() || !montant.trim()) return Alert.alert('Champs requis', 'Libellé et montant sont obligatoires.');
-    onSave({
-      libelle: libelle.trim(),
-      amount: parseFloat(montant),
-      montant: parseFloat(montant),
-      periode,
-      jourDuMois: periode === 'Mensuel' ? parseInt(jourDuMois) : undefined,
-      dateSpecifique: periode === 'Ponctuel' ? dateSpecifique : undefined,
-    });
-    onClose();
-  };
-
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View style={{ padding: Spacing.sm }}>
-          <FormHeader icone="revenu" title="Entrée d'argent" subtitle="Revenus et ressources financières" />
-
-          <Text style={sf.fieldLabel}>Libellé *</Text>
-          <TextInput
-            value={libelle}
-            onChangeText={setLibelle}
-            placeholder="Ex: Salaire, Freelance, Loyer reçu…"
-            placeholderTextColor={Colors.gray400}
-            style={sf.input}
-            autoFocus
-          />
-
-          <Text style={sf.fieldLabel}>Montant (FCFA) *</Text>
-          <TextInput
-            value={montant}
-            onChangeText={setMontant}
-            placeholder="0"
-            placeholderTextColor={Colors.gray400}
-            keyboardType="numeric"
-            style={[sf.input, sf.bigMontant]}
-          />
-
-          <Text style={sf.fieldLabel}>Fréquence *</Text>
-          <SelectPill options={PERIODES_ENTREE} value={periode} onChange={setPeriode} />
-
-          {periode === 'Mensuel' && (
-            <Input
-              label="Jour du mois (ex: 25)"
-              value={jourDuMois}
-              onChangeText={setJourDuMois}
-              keyboardType="numeric"
-              placeholder="Ex: 25"
-            />
-          )}
-          {periode === 'Ponctuel' && (
-            <DatePickerField
-              label="Date de l'entrée *"
-              value={dateSpecifique}
-              onChange={setDateSpecifique}
-              placeholder="Choisir la date"
-            />
-          )}
-
-          <Button label={initial ? 'Modifier' : 'Ajouter l\'entrée'} onPress={save} variant="blue" size="lg" style={{ marginTop: Spacing.md }} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
+export function EntreeForm({initial,onSave,onClose}:{initial?:Partial<EntreeFinanciere>;onSave:(e:Omit<EntreeFinanciere,'id'>)=>void;onClose:()=>void}){
+ const contextePlan=useAppStore(),[etape,setEtape]=useState(0),[libelle,setLibelle]=useState(initial?.libelle||''),[montant,setMontant]=useState(String(initial?.montant||'')),[periode,setPeriode]=useState(initial?.periode||'Mensuel'),[jour,setJour]=useState(String(initial?.jourDuMois||'')),[date,setDate]=useState(initial?.dateSpecifique||''),[certain,setCertain]=useState<boolean|undefined>(initial?.id?initial.certain!==false:initial?.certain),[erreur,setErreur]=useState('');
+ const suivant=()=>{const n=Number(montant.replace(',','.'));if(etape===0&&(!libelle.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez un libellé et un montant positif.');return;}if(etape===1&&(periode==='Mensuel'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)||periode==='Ponctuel'&&!/^\d{4}-\d{2}-\d{2}$/.test(date)||certain===undefined)){setErreur('Précisez la date ou le jour, et la certitude de cette entrée.');return;}setErreur('');if(etape<2)setEtape(e=>e+1);else{onSave({libelle:libelle.trim(),montant:n,amount:n,periode,jourDuMois:periode==='Mensuel'?Number(jour):undefined,dateSpecifique:periode==='Ponctuel'?date:undefined,certain});onClose();}};
+ return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={['Entrée','Planning','Vérifier']} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{etape===0?<><Text style={u.section}>Quelle entrée prévoir ?</Text><Champ label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/><Champ label="Montant de l’entrée (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:etape===1?<><Text style={u.section}>Quand et avec quelle certitude ?</Text><SelectPill options={PERIODES_ENTREE} value={periode} onChange={setPeriode}/>{periode==='Mensuel'?<Champ label="Jour mensuel de l’entrée" value={jour} onChange={setJour} clavier="number-pad"/>:periode==='Ponctuel'?<DateProgramme label="Date prévue de l’entrée" value={date} onChange={setDate}/>:null}<View style={u.wrap}><Choix label="Entrée certaine" actif={certain===true} onPress={()=>setCertain(true)}/><Choix label="Entrée incertaine" actif={certain===false} onPress={()=>setCertain(false)}/></View></>:<><Text style={u.section}>{libelle}</Text><Text style={u.texte}>{formatMontant(Number(montant.replace(',','.')))}</Text><Text style={u.meta}>{periode}{periode==='Mensuel'?' · jour '+jour:periode==='Ponctuel'?' · '+formatDateDisplay(date):''} · {certain?'Certaine':'Incertaine'}</Text></>}<WizardNav isFirst={etape===0} onBack={()=>setEtape(e=>Math.max(0,e-1))} onNext={suivant} nextLabel={etape<2?'Suivant':contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':initial?.id?'Modifier':"Ajouter l’entrée"}/></ScrollView>;
 }
 
 // ---- Épargne : formulaire de transfert (court — reste en une seule étape) ----
@@ -1039,190 +899,14 @@ export function EpargneTransfertForm({ sens, soldeDisponible, soldeEpargne, onSa
 // ===================================================================
 const INVEST_STEPS = ['Infos', 'Planning', 'Résumé'];
 
-export function InvestissementForm({ initial, onSave, onClose }: {
-  initial?: Partial<Investissement>;
-  onSave: (i: Omit<Investissement, 'id'>) => void;
-  onClose: () => void;
-}) {
-  const [libelle, setLibelle] = useState(initial?.libelle || '');
-  const [type, setType] = useState<TypeInvestissement>(initial?.type || 'cotisation');
-  const [montantPeriodique, setMontantPeriodique] = useState(initial?.montantPeriodique?.toString() || '');
-  const [frequence, setFrequence] = useState(initial?.frequence || 'Mensuel');
-  const [dateDebut, setDateDebut] = useState(initial?.dateDebut || '');
-  const [dateFin, setDateFin] = useState(initial?.dateFin || '');
-  const [retourMontant, setRetourMontant] = useState(initial?.retourMontant?.toString() || '');
-  const [retourDate, setRetourDate] = useState(initial?.retourDate || '');
-  const [commentaire, setCommentaire] = useState(initial?.commentaire || '');
-
-  const [stepIndex, setStepIndex] = useState(0);
-  const isLast = stepIndex === INVEST_STEPS.length - 1;
-  const isFirst = stepIndex === 0;
-  const montantNum = parseFloat(montantPeriodique) || 0;
-  const retourNum = parseFloat(retourMontant) || 0;
-
-  const validateStep1 = () => {
-    if (!libelle.trim() || !montantPeriodique) {
-      Alert.alert('Champs requis', 'Libellé et montant périodique sont obligatoires.');
-      return false;
-    }
-    return true;
-  };
-  const validateStep2 = () => {
-    if (!dateDebut) {
-      Alert.alert('Champ requis', 'La date de début est obligatoire.');
-      return false;
-    }
-    return true;
-  };
-
-  const goNext = () => {
-    if (stepIndex === 0 && !validateStep1()) return;
-    if (stepIndex === 1 && !validateStep2()) return;
-    if (isLast) { doSave(); return; }
-    setStepIndex(stepIndex + 1);
-  };
-  const goBack = () => { if (!isFirst) setStepIndex(stepIndex - 1); };
-
-  const doSave = () => {
-    onSave({
-      libelle: libelle.trim(),
-      type,
-      montantPeriodique: montantNum,
-      frequence,
-      dateDebut,
-      dateFin: dateFin || undefined,
-      retourMontant: type === 'cotisation' ? retourNum || undefined : undefined,
-      retourDate: type === 'cotisation' ? (retourDate || undefined) : undefined,
-      statut: 'actif',
-      commentaire: commentaire || undefined,
-    });
-    onClose();
-  };
-
-  return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StepHeader steps={INVEST_STEPS} current={stepIndex} />
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View style={{ padding: Spacing.sm }}>
-
-          {/* ÉTAPE 1 — Infos de base */}
-          {stepIndex === 0 && (
-            <>
-              <FormHeader icone="investissement" title="Dépense d'investissement" subtitle="Sortie en attente d'un retour" />
-
-              <Text style={sf.fieldLabel}>Libellé *</Text>
-              <TextInput
-                value={libelle}
-                onChangeText={setLibelle}
-                placeholder="Ex: Tontine, Plan épargne…"
-                placeholderTextColor={Colors.gray400}
-                style={sf.input}
-                autoFocus
-              />
-
-              <Text style={sf.fieldLabel}>Type d'investissement *</Text>
-              <Toggle
-                options={['cotisation', 'epargne_programmee']}
-                value={type}
-                onChange={(v) => setType(v as TypeInvestissement)}
-              />
-              <Text style={s.itemSub}>
-                {type === 'cotisation'
-                  ? 'Sorties périodiques avec un retour global attendu à une date donnée.'
-                  : "Sorties récurrentes vers l'épargne, sans retour promis."}
-              </Text>
-
-              <Text style={[sf.fieldLabel, { marginTop: Spacing.sm }]}>Montant périodique (FCFA) *</Text>
-              <TextInput
-                value={montantPeriodique}
-                onChangeText={setMontantPeriodique}
-                placeholder="0"
-                placeholderTextColor={Colors.gray400}
-                keyboardType="numeric"
-                style={[sf.input, sf.bigMontant]}
-              />
-
-              <Text style={sf.fieldLabel}>Fréquence *</Text>
-              <SelectPill options={FREQ_INVEST} value={frequence} onChange={setFrequence} />
-            </>
-          )}
-
-          {/* ÉTAPE 2 — Planning / Retour attendu */}
-          {stepIndex === 1 && (
-            <>
-              <FormHeader icone="calendrier" title="Planning" subtitle="Dates et retour attendu" />
-
-              <DatePickerField label="Date de début *" value={dateDebut} onChange={setDateDebut} />
-              <DatePickerField label="Date de fin (optionnel)" value={dateFin} onChange={setDateFin} />
-
-              {type === 'cotisation' && (
-                <>
-                  <Divider />
-                  <Text style={[sf.fieldLabel, { marginTop: Spacing.sm }]}>Retour attendu</Text>
-                  <TextInput
-                    value={retourMontant}
-                    onChangeText={setRetourMontant}
-                    placeholder="Montant global du retour"
-                    placeholderTextColor={Colors.gray400}
-                    keyboardType="numeric"
-                    style={sf.input}
-                  />
-                  <DatePickerField label="Date de réception prévue" value={retourDate} onChange={setRetourDate} />
-                </>
-              )}
-
-              <Text style={[sf.fieldLabel, { marginTop: Spacing.sm }]}>Commentaire</Text>
-              <TextInput
-                value={commentaire}
-                onChangeText={setCommentaire}
-                placeholder="Optionnel"
-                placeholderTextColor={Colors.gray400}
-                style={sf.input}
-              />
-            </>
-          )}
-
-          {/* ÉTAPE FINALE — Récapitulatif */}
-          {stepIndex === 2 && (
-            <>
-              <RecapHeader icone="investissement" montant={montantNum} sousTitre={libelle || 'Investissement'} />
-
-              <RecapSection title="Détails">
-                <RecapRow label="Libellé" value={libelle} />
-                <RecapRow label="Type" value={type === 'cotisation' ? 'Cotisation' : 'Épargne programmée'} />
-                <RecapRow label="Montant périodique" value={formatMontant(montantNum)} highlight />
-                <RecapRow label="Fréquence" value={frequence} />
-              </RecapSection>
-
-              <RecapSection title="Planning">
-                <RecapRow label="Date de début" value={formatDateDisplay(dateDebut) || ''} />
-                {dateFin && <RecapRow label="Date de fin" value={formatDateDisplay(dateFin) || ''} />}
-                {type === 'cotisation' && retourNum > 0 && (
-                  <RecapRow label="Retour attendu" value={formatMontant(retourNum)} />
-                )}
-                {type === 'cotisation' && retourDate && (
-                  <RecapRow label="Date de réception" value={formatDateDisplay(retourDate) || ''} />
-                )}
-              </RecapSection>
-
-              {commentaire && (
-                <RecapSection title="Commentaire">
-                  <RecapRow label="Note" value={commentaire} />
-                </RecapSection>
-              )}
-            </>
-          )}
-
-          <WizardNav
-            isFirst={isFirst}
-            onBack={goBack}
-            onNext={goNext}
-            nextLabel={isLast ? (initial ? 'Modifier' : "Confirmer l'investissement") : 'Suivant'}
-          />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
+export function InvestissementForm({initial,onSave,onClose}:{initial?:Partial<Investissement>;onSave:(v:Omit<Investissement,'id'>)=>void;onClose:()=>void}){
+ const contexte=useAppStore(),[etape,setEtape]=useState(0),[nom,setNom]=useState(initial?.libelle||''),[type,setType]=useState<TypeInvestissement>(initial?.type||'cotisation'),[montant,setMontant]=useState(String(initial?.montantPeriodique||'')),[frequence,setFrequence]=useState(initial?.frequence||'Mensuel'),[debut,setDebut]=useState(initial?.dateDebut||''),[fin,setFin]=useState(initial?.dateFin||''),[retour,setRetour]=useState(String(initial?.retourMontant||'')),[dateRetour,setDateRetour]=useState(initial?.retourDate||''),[sur,setSur]=useState(initial?.retourSur!==false),[commentaire,setCommentaire]=useState(initial?.commentaire||''),[annexe,setAnnexe]=useState<'frequence'|'note'|'resume'>(),[page,setPage]=useState(0),[erreur,setErreur]=useState('');
+ const steps=type==='cotisation'?['Infos','Planning','Retour','Vérifier']:['Infos','Planning','Vérifier'],courant=steps[etape],n=Number(montant.replace(/\s/g,'').replace(',','.')),r=Number(retour.replace(/\s/g,'').replace(',','.'));
+ const suivant=()=>{if(courant==='Infos'&&(!nom.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez le nom et un montant positif.');return;}if(courant==='Planning'&&(!/^\d{4}-\d{2}-\d{2}$/.test(debut)||fin&&fin<debut)){setErreur('Choisissez des dates de planning valides.');return;}if(courant==='Retour'&&retour&&(!Number.isFinite(r)||r<0||!dateRetour)){setErreur('Précisez un retour positif et sa date, ou laissez le retour vide.');return;}setErreur('');if(etape<steps.length-1){setEtape(e=>e+1);return;}onSave({libelle:nom.trim(),type,montantPeriodique:n,frequence,dateDebut:debut,dateFin:fin||undefined,retourMontant:type==='cotisation'&&retour?r:undefined,retourDate:type==='cotisation'?dateRetour||undefined:undefined,retourSur:sur,statut:initial?.statut||'actif',commentaire:commentaire||undefined});onClose();};
+ const details=[{label:'Type',valeur:type==='cotisation'?'Cotisation':'Épargne programmée'},{label:'Fréquence',valeur:frequence},{label:'Début',valeur:formatDateDisplay(debut)||'À préciser'},{label:'Fin',valeur:formatDateDisplay(fin)||'Non précisée'},{label:'Retour attendu',valeur:retour?formatMontant(r):'Non défini'},{label:'Date du retour',valeur:formatDateDisplay(dateRetour)||'Non définie'},{label:'Retour garanti',valeur:sur?'Oui':'Non'},{label:'Note',valeur:commentaire||'Aucune'}];
+ return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={steps} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{courant==='Infos'?<><Text style={u.section}>Quel investissement suivre ?</Text><Champ label="Nom de l’investissement" value={nom} onChange={setNom}/><View style={u.wrap}><Choix label="Cotisation avec retour" actif={type==='cotisation'} onPress={()=>setType('cotisation')}/><Choix label="Épargne programmée" actif={type==='epargne_programmee'} onPress={()=>setType('epargne_programmee')}/></View><Champ label="Montant périodique (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:courant==='Planning'?<><LienFiche label={'Fréquence : '+frequence} onPress={()=>{setAnnexe('frequence');setPage(0);}}/><DateProgramme label="Début de l’investissement" value={debut} onChange={setDebut}/><DateProgramme label="Fin de l’investissement (facultatif)" value={fin} onChange={setFin}/></>:courant==='Retour'?<><Champ label="Retour attendu (FCFA, facultatif)" value={retour} onChange={setRetour} clavier="decimal-pad"/><DateProgramme label="Date du retour attendu" value={dateRetour} onChange={setDateRetour}/><Choix label="Ce retour est garanti" actif={sur} onPress={()=>setSur(!sur)}/></>:<><Text style={u.section}>{nom}</Text><Text style={u.texte}>{formatMontant(n)} · {frequence}</Text><Text style={u.meta}>À partir du {formatDateDisplay(debut)}</Text><LienFiche label="Vérifier les autres détails" onPress={()=>{setPage(0);setAnnexe('resume');}}/><LienFiche label={commentaire?'Modifier ma note':'Ajouter une note'} onPress={()=>setAnnexe('note')}/></>}
+ <WizardNav isFirst={etape===0} onBack={()=>setEtape(e=>Math.max(0,e-1))} onNext={suivant} nextLabel={etape<steps.length-1?'Suivant':contexte.contexteRevision?'Garder dans ma préparation':contexte.onboardingDone?'Examiner l’impact':'Confirmer l’investissement'}/>
+ <FicheInfo visible={!!annexe} onClose={()=>setAnnexe(undefined)} cleContenu={'invest|'+annexe+'|'+page} titre={annexe==='frequence'?'Quel rythme ?':annexe==='note'?'Votre note':'Détails de l’investissement'} valeur="" unite="" explication="" details={annexe==='resume'?details.slice(page*3,page*3+3):undefined} contenuApres={<View style={{gap:12}}>{annexe==='frequence'?<>{FREQ_INVEST.slice(page*3,page*3+3).map(f=><Choix key={f} label={f} actif={f===frequence} onPress={()=>{setFrequence(f);setAnnexe(undefined);}}/>)}{page>0?<LienFiche label="Rythmes précédents" onPress={()=>setPage(p=>p-1)}/>:null}{FREQ_INVEST.length>(page+1)*3?<LienFiche label="Autres rythmes" onPress={()=>setPage(p=>p+1)}/>:null}</>:annexe==='note'?<><Champ label="Note de l’investissement" value={commentaire} onChange={setCommentaire}/><Action label="Garder ma note" onPress={()=>setAnnexe(undefined)}/></>:annexe==='resume'?<>{page>0?<LienFiche label="Détails précédents" onPress={()=>setPage(p=>p-1)}/>:null}{details.length>(page+1)*3?<LienFiche label="Voir les autres détails" onPress={()=>setPage(p=>p+1)}/>:null}</>:null}</View>}/></ScrollView>;
 }
 
 // ---- Item Row ----
@@ -1276,6 +960,16 @@ function getChargeDate(c: Charge): string | undefined {
 }
 
 // ---- Main Component ----
+function EpargneConsultation(){
+ const s=useAppStore(),[vue,setVue]=useState<'choix'|'regles'|'reserve'>(s.contexteRevision?'regles':'choix'),[page,setPage]=useState(0),[regle,setRegle]=useState<string>(),[form,setForm]=useState(false),[sens,setSens]=useState<'vers_epargne'|'vers_solde'>(),[retrait,setRetrait]=useState(false);
+ const selection=s.epargnesRegulieres.find(r=>r.id===regle),fermer=()=>{setForm(false);setSens(undefined);setRegle(undefined);setRetrait(false);};
+ return <View style={{padding:16,gap:12}}>{vue==='choix'?<><LienFiche label="Mon épargne programmée" detail={s.epargnesRegulieres.length+' règle(s) de contribution'} onPress={()=>setVue('regles')}/><LienFiche label="Ma réserve et ses mouvements" detail={formatMontant(s.epargne.solde)+' disponibles dans la réserve'} onPress={()=>setVue('reserve')}/></>:vue==='regles'?<><Text style={u.section}>Mon épargne programmée</Text><Text style={u.meta}>Prévisions de mise de côté · réserve réelle : {formatMontant(s.epargne.solde)}</Text>{s.epargnesRegulieres.slice(page*3,page*3+3).map(r=><LienFiche key={r.id} label={r.libelle} detail={formatMontant(r.montant)+' · '+r.frequence} onPress={()=>setRegle(r.id)}/>)}{page>0?<LienFiche label="Règles précédentes" onPress={()=>setPage(p=>p-1)}/>:null}{s.epargnesRegulieres.length>(page+1)*3?<LienFiche label="Autres règles d’épargne" onPress={()=>setPage(p=>p+1)}/>:null}<Action label="Programmer une mise de côté" onPress={()=>{setRegle(undefined);setForm(true);}}/>{!s.contexteRevision?<LienFiche label="Consulter ma réserve réelle" onPress={()=>{setPage(0);setVue('reserve');}}/>:null}</>:<><Text style={u.section}>{formatMontant(s.epargne.solde)} dans la réserve</Text><View style={u.wrap}><Action label="Vers l’épargne" onPress={()=>setSens('vers_epargne')}/><Action secondaire label="Vers mon solde" onPress={()=>setSens('vers_solde')}/></View>{s.epargne.transferts.slice().reverse().slice(page*3,page*3+3).map(t=><View key={t.id}><Text style={u.texte}>{t.sens==='vers_solde'?'Vers le disponible':'Vers l’épargne'} · {formatMontant(t.montant)}</Text><Text style={u.meta}>{formatDateDisplay(t.date)}</Text></View>)}{s.epargne.transferts.length>(page+1)*3?<LienFiche label="Autres transferts" onPress={()=>setPage(p=>p+1)}/>:null}<LienFiche label="Revenir à l’épargne programmée" onPress={()=>{setPage(0);setVue('regles');}}/></>}
+ <FicheInfo visible={!!selection&&!form} onClose={fermer} titre={selection?.libelle||'Épargne programmée'} valeur={selection?formatMontant(selection.montant):''} unite="" explication={selection?.frequence||''} contenuApres={<View style={{gap:12}}>{retrait?<><Text style={u.texte}>Ce retrait arrête la programmation. Les transferts passés restent conservés.</Text><Action label="Confirmer le retrait de la règle" onPress={()=>{if(selection)s.deleteEpargneReguliere(selection.id);fermer();}}/></>:<><Action label="Modifier cette programmation" onPress={()=>setForm(true)}/><LienFiche label="Retirer cette programmation" onPress={()=>setRetrait(true)}/></>}</View>}/>
+ <BottomSheet visible={form} fullScreen contenuFixe title="Préparer mon épargne" onClose={fermer}><EpargneRegleForm initial={selection} onClose={fermer} onSave={r=>{if(selection)s.updateEpargneReguliere(selection.id,r);else s.addEpargneReguliere(r);fermer();}}/></BottomSheet>
+ <BottomSheet visible={!!sens} fullScreen contenuFixe title="Transfert réel" onClose={fermer}>{sens?<EpargneTransfertForm sens={sens} soldeDisponible={s.soldeActuel} soldeEpargne={s.epargne.solde} onClose={fermer} onSave={(n,type,commentaire)=>{if(sens==='vers_epargne')s.transfererVersEpargne(n,type,commentaire);else s.transfererVersDisponible(n,commentaire);}}/>:null}</BottomSheet>
+ </View>;
+}
+
 export default function ConsultationScreen({
   onTerminer,
   parcours = false,
@@ -1288,7 +982,10 @@ export default function ConsultationScreen({
 }) {
   const store = useAppStore();
   const navProgrammes=useProgrammesNavigation();
-  const resultatPartiels=useResultatsFinanciers(),partiels=restesPaiements(resultatPartiels.plan.echeances);
+  const [receptionHistorique,setReceptionHistorique]=useState<string>();
+  const resultatPartiels=useResultatsFinanciers(),partiels=restesDusConsultation(store,resultatPartiels),engagementsCourants=engagementsActifs(store,resultatPartiels),besoinsCourants=besoinsActifs(store,resultatPartiels);
+  const chargesRecurrentes=store.charges.filter(c=>c.periode!=='Ponctuel'&&!c.echelonne);
+  const ponctuelles=store.charges.filter(c=>c.periode==='Ponctuel'||c.echelonne).filter(c=>{const es=resultatPartiels.plan.echeances.filter(e=>e.source.type==='charge'&&e.source.id===c.id);return es.length?es.some(e=>e.reste>0&&e.dateISO>=jourISO()):!c.echeances?.every(e=>e.payee);});
   const sourceLiee=(type:string,id:string)=>!!programmePourSource(store.programmes,type,id);
   const ouvrirProgramme=(type:'charge'|'besoin'|'engagement',item:any)=>{
     let date=item.dateSpecifique?.slice(0,10)||item.datePrevue?.slice(0,10)||item.datePrevueRemb?.slice(0,10)||'';
@@ -1431,7 +1128,7 @@ export default function ConsultationScreen({
   // Le financement (épargne, placements) vit désormais dans les Réglages :
   // ce n'est pas une dépense de gestion quotidienne.
   const subTabs: ActiveTab[] = ['TOUTES', 'CHARGES', 'ENGAGEMENT', 'BESOINS'];
-  const canContinue = store.entrees.length > 0 || store.soldeActuel > 0 || store.charges.length > 0;
+  const canContinue = store.entrees.length > 0 || store.soldeActuel > 0 || chargesRecurrentes.length > 0;
   const ordi = useBreakpoint() === 'ordi';
 
   const getSheetTitle = () => {
@@ -1557,6 +1254,7 @@ export default function ConsultationScreen({
         </ScrollView>
       )}
 
+      {receptionHistorique?<EntreesReelles initialOuvert historiqueSeul initialEncaissementId={receptionHistorique} onClose={()=>setReceptionHistorique(undefined)}/>:null}
       {/* Lists Rendering */}
       <View style={ordi ? s.zoneDeuxPanneaux : { flex: 1 }}>
       <ScrollView style={{ flex: 1, backgroundColor: Colors.card }} contentContainerStyle={{ paddingBottom: ordi ? 24 : 120 }}>
@@ -1579,7 +1277,7 @@ export default function ConsultationScreen({
                   subtitle={`${e.periode}${e.jourDuMois ? ` · le ${e.jourDuMois}` : ''}`}
                   date={e.dateSpecifique ? formatDateDisplay(e.dateSpecifique) : undefined}
                   amount={e.montant}
-                  onEdit={() => e.origineProgramme?Alert.alert('Entrée reçue','Ce retour est tracé dans l’historique du projet. Son montant est déjà inclus dans le solde F4.'):openEdit('entree', e)}
+                  onEdit={() => e.origineProgramme?Alert.alert('Entrée reçue','Ce retour est tracé dans l’historique du projet. Son montant est déjà inclus dans le solde F4.'):e.dejaRecue?setReceptionHistorique(e.id):openEdit('entree', e)}
                   onDelete={() => e.origineProgramme?Alert.alert('Entrée reçue','Le retour reste conservé pour la traçabilité.'):sourceLiee('engagement',e.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', e.libelle, [
                     { text: 'Annuler' },
                     { text: 'Supprimer', onPress: () => store.deleteEntree(e.id), style: 'destructive' },
@@ -1596,7 +1294,7 @@ export default function ConsultationScreen({
             {/* CHARGES Sub-section */}
             {(activeTab === 'TOUTES' || activeTab === 'CHARGES') && (
               <View style={{ paddingHorizontal: Spacing.md }}>
-                {activeTab === 'TOUTES' && store.charges.length > 0 && <Text style={s.groupLabel}>CHARGES</Text>}
+                {activeTab === 'TOUTES' && chargesRecurrentes.length > 0 && <Text style={s.groupLabel}>CHARGES</Text>}
 
                 {/* Saisie rapide façon "Rappels" : "Loyer 100000" + Entrée → ajouté instantanément */}
                 {activeTab === 'CHARGES' && (
@@ -1607,13 +1305,13 @@ export default function ConsultationScreen({
                   />
                 )}
 
-                {store.charges.length === 0 && activeTab !== 'TOUTES' ? (
+                {chargesRecurrentes.length === 0 && activeTab !== 'TOUTES' ? (
                   <View style={s.emptyWrap}>
                     <Icone nom="finances" taille={30} couleur={Colors.gray300} />
                     <Text style={s.emptyText}>Pas de charge enregistrée pour l'instant</Text>
                   </View>
                 ) : (
-                  store.charges.map(c => {
+                  chargesRecurrentes.map(c => {
                     // Pour une charge Variable avec tranches, le montant "brut" n'a plus de sens :
                     // on affiche le montant réellement calculé pour aujourd'hui.
                     const aDesTranches = c.type === 'Variable' && (c.tranchesHebdo?.length ?? 0) > 0;
@@ -1645,7 +1343,7 @@ export default function ConsultationScreen({
             {/* ENGAGEMENTS Sub-section */}
             {(activeTab === 'TOUTES' || activeTab === 'ENGAGEMENT') && (
               <View style={{ paddingHorizontal: Spacing.md }}>
-                {activeTab === 'TOUTES' && store.engagements.length > 0 && <Text style={s.groupLabel}>ENGAGEMENTS</Text>}
+                {activeTab === 'TOUTES' && engagementsCourants.length > 0 && <Text style={s.groupLabel}>ENGAGEMENTS</Text>}
 
                 {activeTab === 'ENGAGEMENT' && (
                   <QuickAddBar
@@ -1655,13 +1353,13 @@ export default function ConsultationScreen({
                   />
                 )}
 
-                {store.engagements.length === 0 && !partiels.length && activeTab !== 'TOUTES' ? (
+                {engagementsCourants.length === 0 && !partiels.length && activeTab !== 'TOUTES' ? (
                   <View style={s.emptyWrap}>
                     <Icone nom="plan" taille={30} couleur={Colors.gray300} />
                     <Text style={s.emptyText}>Pas d'engagement enregistré pour l'instant</Text>
                   </View>
                 ) : (
-                  store.engagements.map(e => (
+                  engagementsCourants.map(e => (
                     <ItemRow
                       key={e.id}
                       title={e.libelle}
@@ -1684,7 +1382,7 @@ export default function ConsultationScreen({
             {/* BESOINS Sub-section */}
             {(activeTab === 'TOUTES' || activeTab === 'BESOINS') && (
               <View style={{ paddingHorizontal: Spacing.md }}>
-                {activeTab === 'TOUTES' && store.besoins.length > 0 && <Text style={s.groupLabel}>BESOINS</Text>}
+                {activeTab === 'TOUTES' && besoinsCourants.length > 0 && <Text style={s.groupLabel}>BESOINS</Text>}
 
                 {activeTab === 'BESOINS' && (
                   <QuickAddBar
@@ -1694,13 +1392,13 @@ export default function ConsultationScreen({
                   />
                 )}
 
-                {store.besoins.length === 0 && activeTab !== 'TOUTES' ? (
+                {besoinsCourants.length === 0 && ponctuelles.length===0 && activeTab !== 'TOUTES' ? (
                   <View style={s.emptyWrap}>
                     <Icone nom="depense" taille={30} couleur={Colors.gray300} />
                     <Text style={s.emptyText}>Pas de besoin enregistré pour l'instant</Text>
                   </View>
                 ) : (
-                  store.besoins.map(b => (
+                  besoinsCourants.map(b => (
                     <ItemRow
                       key={b.id}
                       title={b.libelle}
@@ -1716,54 +1414,12 @@ export default function ConsultationScreen({
                     />
                   ))
                 )}
+                {ponctuelles.map(c=><ItemRow key={c.id} title={c.libelle} subtitle={c.planification?.etat==='a_integrer'?'Dépense ponctuelle · à intégrer au plan':'Dépense ponctuelle prévue'} amount={resultatPartiels.plan.echeances.filter(e=>e.source.type==='charge'&&e.source.id===c.id&&e.reste>0).reduce((n,e)=>n+e.reste,0)||c.montant} date={c.dateSpecifique?formatDateDisplay(c.dateSpecifique):undefined} cible={{type:'charge',id:c.id}} onEdit={()=>openEdit('charge',c)} onDelete={()=>store.deleteCharge(c.id)}/>)}
               </View>
             )}
 
             {/* ÉPARGNE Sub-section */}
-            {activeTab === 'EPARGNE' && (
-              <View style={{ paddingHorizontal: Spacing.md, paddingTop: Spacing.sm }}>
-                <View style={epa.dashboard}>
-                  <View style={epa.dashItem}>
-                    <Text style={epa.dashVal}>{formatMontant(store.epargne.solde)}</Text>
-                    <Text style={epa.dashLabel}>Solde épargne</Text>
-                  </View>
-                  <View style={epa.dashItem}>
-                    <Text style={epa.dashVal}>
-                      {totalEntrees > 0 ? `${((store.epargne.solde / totalEntrees) * 100).toFixed(1)}%` : '—'}
-                    </Text>
-                    <Text style={epa.dashLabel}>Taux d'épargne</Text>
-                  </View>
-                </View>
-
-                <View style={{ flexDirection: 'row', gap: 8, marginBottom: Spacing.sm }}>
-                  <Button label="↗ Vers l'épargne" onPress={() => openAdd('epargne_in')} variant="blue" style={{ flex: 1 }} />
-                  <Button label="↙ Vers le solde" onPress={() => openAdd('epargne_out')} variant="outline" style={{ flex: 1 }} />
-                </View>
-
-                <Text style={s.groupLabel}>HISTORIQUE DES TRANSFERTS</Text>
-                {store.epargne.transferts.length === 0 ? (
-                  <View style={s.emptyWrap}>
-                    <Text style={s.emptyIcon}>🏦</Text>
-                    <Text style={s.emptyText}>Aucun transfert pour l'instant</Text>
-                  </View>
-                ) : (
-                  [...store.epargne.transferts].reverse().map(t => (
-                    <View key={t.id} style={s.itemRow}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={s.itemTitle}>
-                          {t.sens === 'vers_epargne' ? '↗ Vers épargne' : '↙ Vers disponible'}
-                          {t.sens === 'vers_epargne' && t.type === 'investissement' ? ' (investissement)' : ''}
-                        </Text>
-                        <Text style={s.itemSub}>{formatDateDisplay(t.date)}{t.commentaire ? ` · ${t.commentaire}` : ''}</Text>
-                      </View>
-                      <Text style={[s.itemAmount, { color: t.sens === 'vers_epargne' ? Colors.positive : Colors.negative }]}>
-                        {t.sens === 'vers_epargne' ? '+' : '-'}{formatMontant(t.montant)}
-                      </Text>
-                    </View>
-                  ))
-                )}
-              </View>
-            )}
+            {activeTab==='EPARGNE'&&<EpargneConsultation/>}
 
             {/* INVESTISSEMENT Sub-section */}
             {activeTab === 'INVESTISSEMENT' && (
@@ -1794,7 +1450,7 @@ export default function ConsultationScreen({
                           </Text>
                         )}
                         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                          {inv.type === 'cotisation' && inv.statut === 'actif' && inv.retourMontant && (
+                          {!store.contexteRevision && inv.type === 'cotisation' && inv.statut === 'actif' && inv.retourMontant && (
                             <TouchableOpacity
                               onPress={() => Alert.alert(
                                 'Encaisser le retour',
@@ -1826,7 +1482,7 @@ export default function ConsultationScreen({
               </View>
             )}
 
-            {activeTab === 'TOUTES' && store.charges.length === 0 && store.engagements.length === 0 && store.besoins.length === 0 && (
+            {activeTab === 'TOUTES' && chargesRecurrentes.length === 0 && engagementsCourants.length === 0 && besoinsCourants.length === 0 && (
               <View style={s.emptyWrap}>
                 <Icone nom="finances" taille={30} couleur={Colors.gray300} />
                 <Text style={s.emptyText}>Pas de sortie financière enregistrée.</Text>
@@ -1873,7 +1529,7 @@ export default function ConsultationScreen({
       ) : null}
 
       {/* Bouton d'ajout — masqué quand la saisie rapide est visible (elle le remplace) */}
-      {mainTab === 'ENTREES' || activeTab === 'TOUTES' ? null : (
+      {mainTab === 'ENTREES' || activeTab === 'TOUTES'||activeTab==='EPARGNE' ? null : (
         <View style={s.fabWrap}>
           <FAB onPress={getFabAction()} />
         </View>

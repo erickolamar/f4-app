@@ -59,6 +59,7 @@ export function creerVueF4(root:AppStore,p:Programme,onErreur:(message:string)=>
    const occurrence=l?occurrencesProgramme(root.programmes,p).find(o=>o.ligne.id===l.id&&o.dateISO===dateISO&&o.reste>0):undefined;
    envoyer({id:uid(),programmeId:p.id,type:'operation',operation:{libelle,montant,dateISO,nature:'depense',compte:occurrence?.ligne.payeur||'programme',ligneId:occurrence?.ligne.id,occurrenceISO:occurrence?.dateISO,imprevuOrigine:!occurrence,soldeOccurrence:false}});
   },
+  integrerPrevision:(id:string)=>{const l=lignes.find(l=>l.id===id);if(!l)throw Error('Prévision introuvable.');envoyer({id:uid(),programmeId:p.id,type:'ligne',ligne:{...l,planification:{etat:'confirmee'},configuration:l.configuration?{...l.configuration,planification:{etat:'confirmee'}}:undefined}});},
   addCharge:(c:any)=>sauver('charge',undefined,c),updateCharge:(id:string,c:any)=>sauver('charge',id,c),deleteCharge:supprimer,
   addEngagement:(c:any)=>sauver('engagement',undefined,c),updateEngagement:(id:string,c:any)=>sauver('engagement',id,c),deleteEngagement:supprimer,
   addBesoin:(c:any)=>sauver('besoin',undefined,c),updateBesoin:(id:string,c:any)=>sauver('besoin',id,c),deleteBesoin:supprimer,
