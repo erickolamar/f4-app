@@ -1,0 +1,107 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "SX-01 Saisie rapide : vente reconnue comme entrée, validation unique et libellé conservé",
+      "pass": true,
+      "ms": 8595
+    },
+    {
+      "name": "SX-02 Cartes : trois taps x500 proposent1500, avance confirmée et un seul débit",
+      "pass": true,
+      "ms": 10630
+    },
+    {
+      "name": "SX-03 Saisie conservée lors des réglages, calendrier et remplacement d’une carte",
+      "pass": true,
+      "ms": 5969
+    },
+    {
+      "name": "SX-04 Rapprochement : choix explicite, détail du libellé et aucun doublon de charge",
+      "pass": true,
+      "ms": 4570
+    },
+    {
+      "name": "SX-05 Liste indépendante : aperçu sans effet puis deux sorties et une entrée atomiques",
+      "pass": true,
+      "ms": 5596
+    },
+    {
+      "name": "SX-06 Opération composée : parent30000 et quatre détails sans double débit",
+      "pass": true,
+      "ms": 7582
+    },
+    {
+      "name": "SX-07 Historique : entrées/sorties et prévisions visibles avec filtre discret",
+      "pass": true,
+      "ms": 8576
+    },
+    {
+      "name": "SX-08 Justification partielle : ajouter35000 pour un parent50000 ne change pas le solde",
+      "pass": true,
+      "ms": 7420
+    },
+    {
+      "name": "SX-09 Conversion d’un paiement en Mini : déjà consommé, fonds0 et origine conservée",
+      "pass": true,
+      "ms": 4615
+    },
+    {
+      "name": "SX-10 Ancienne échéance : à vérifier, non-consommation variable sans économie ni dette",
+      "pass": true,
+      "ms": 6056
+    },
+    {
+      "name": "SX-11 Photo : lecture OCR réelle locale, aperçu corrigible et validation explicite",
+      "pass": true,
+      "ms": 11598
+    },
+    {
+      "name": "SX-12 Mobile : 320/375/414/480, saisie compacte et validation accessible avec hauteur réduite",
+      "pass": true,
+      "ms": 20981
+    },
+    {
+      "name": "SX-13 Changement de compte : brouillons distincts et entrée Mini sans crédit personnel",
+      "pass": true,
+      "ms": 6454
+    },
+    {
+      "name": "SX-14 Appui long : paramétrage du poste, diagnostic puis confirmation unique",
+      "pass": true,
+      "ms": 7138
+    },
+    {
+      "name": "SX-15 Association locale : suggestion puis règle validée, suppression sans reclasser le passé",
+      "pass": true,
+      "ms": 5952
+    },
+    {
+      "name": "SX-16 Liste ambiguë : choix parent explicite et répartition sans double comptage",
+      "pass": true,
+      "ms": 9199
+    },
+    {
+      "name": "SX-17 Référence visuelle : quatre cartes F4, sélection dorée et aperçu sans écriture",
+      "pass": true,
+      "ms": 6337
+    },
+    {
+      "name": "SX-18 Justification après baisse du parent : corriger progressivement sans toucher au solde",
+      "pass": true,
+      "ms": 5891
+    },
+    {
+      "name": "SX-19 Déclaration ancienne sans date : retrouvable et identifiée, aucun crédit inventé",
+      "pass": true,
+      "ms": 4211
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-e375d1d3aed548292b72114d5e0ebc1c.js"
+  ],
+  "complete": true
+}

@@ -1,3 +1,5 @@
+import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
+import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
 import {completerJournal} from '../domain/journalComplet';
 import {preferencesSaisieDefaut,type PreferencesSaisie,type DetailsOperation,type BrouillonSaisie} from '../domain/saisieTypes';
 import {stockageSur,debutOuverture} from './stockageSur';
@@ -115,6 +117,7 @@ export interface EntreeFinanciere {
   libelle: string;
   montant: number;
   periode: 'N/A' | 'Mensuel' | 'Ponctuel' | string;
+  dateDebut?:string;dateFin?:string;
   jourDuMois?: number;
   dateSpecifique?: string;
   amount?: number;
@@ -251,6 +254,9 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
+  creerMiniDepuisOperation:(id:string,finISO:string)=>void;
+  lotsSaisie?:string[];
+  enregistrerLotSaisie:(contexte:string,id:string,lignes:LigneSaisie[],origine?:DetailsOperation['origine'])=>void;
   preferencesSaisie?:PreferencesSaisie;
   brouillonsSaisie?:Record<string,BrouillonSaisie>;
   detailsOperations?:Record<string,DetailsOperation>;
@@ -453,15 +459,19 @@ function tracer(
 export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
  const set:typeof setBrut=((partial:Partial<AppStore>|((s:AppStore)=>Partial<AppStore>))=>setBrut(avant=>{
   let patch=typeof partial==='function'?partial(avant):partial;
+  if(patch.validations||patch.suiviFinancier){let details=patch.detailsOperations||avant.detailsOperations;for(const v of patch.validations||[]){if(avant.validations.some(a=>a.id===v.id))continue;const contexte=v.programmeId||'personnel',source=v.correctionDe||v.qualificationInitiale?.affectations[0]?.source.id,ancien=source?details?.[contexte+'|'+source]:undefined;if(ancien&&!details?.[contexte+'|'+v.id])details={...details,[contexte+'|'+v.id]:{...ancien,operationId:v.id}};}for(const e of patch.suiviFinancier?.encaissements||[]){const source=e.correctionDe||e.entreeId,ancien=source?details?.['personnel|'+source]:undefined;if(ancien&&!details?.['personnel|'+e.id])details={...details,['personnel|'+e.id]:{...ancien,operationId:e.id}};}if(details!==avant.detailsOperations)patch={...patch,detailsOperations:details};}
+  if(patch.validations&&patch.validations!==avant.validations)patch={...patch,...suivreReprises({...avant,...patch})};
   const journal=completerJournal(avant,patch);if(journal!==avant.journal&&journal!==patch.journal)patch={...patch,journal};
   const flux=tracerVariationsSolde(avant,{...avant,...patch});
   return flux.length?{...patch,mouvementsSolde:[...(avant.mouvementsSolde||[]),...flux]}:patch;
  })) as typeof setBrut;
  return ({
+      creerMiniDepuisOperation:(id,finISO)=>set(s=>miniDepuisOperation(s,id,finISO)),
+      lotsSaisie:[],enregistrerLotSaisie:(contexte,id,lignes,origine)=>set(s=>preparerLotSaisie(s,contexte,id,lignes,origine)),
       preferencesSaisie:preferencesSaisieDefaut,brouillonsSaisie:{},detailsOperations:{},
       setPreferencesSaisie:v=>set(s=>({preferencesSaisie:{...preferencesSaisieDefaut,...s.preferencesSaisie,...v},journal:[...s.journal,tracer('validation','Préférences de saisie',s.preferencesSaisie,v)]})),
       sauverBrouillonSaisie:(contexte,v)=>set(s=>{const b={...s.brouillonsSaisie};if(v)b[contexte]=v;else delete b[contexte];return{brouillonsSaisie:b};}),
-      sauverDetailsOperation:v=>set(s=>{const total=v.details.reduce((n,d)=>n+d.montant,0);if(v.details.some(d=>!d.libelle.trim()||!Number.isFinite(d.montant)||d.montant<0)||!Number.isFinite(total))throw Error('Détails invalides.');const cle=v.contexte+'|'+v.operationId;return{detailsOperations:{...s.detailsOperations,[cle]:v},journal:[...s.journal,{...tracer('validation','Détails de l’opération',s.detailsOperations?.[cle]||null,v),nouvelleValeur:{...v,contexte:v.contexte}}]};}),
+      sauverDetailsOperation:v=>set(s=>{const paiement=s.validations.find(x=>x.id===v.operationId),reception=s.suiviFinancier.encaissements.find(x=>x.id===v.operationId),mini=s.programmes.operations.find(x=>x.id===v.operationId&&x.programmeId===v.contexte),prevision=[...s.charges,...s.entrees].find(x=>x.id===v.operationId);validerVentilation(v.details,paiement?.montantReel??reception?.montant??mini?.montant??prevision?.montant,s.detailsOperations?.[v.contexte+'|'+v.operationId]?.details.reduce((n,d)=>n+d.montant,0));const cle=v.contexte+'|'+v.operationId;return{detailsOperations:{...s.detailsOperations,[cle]:v},journal:[...s.journal,{...tracer('validation','Détails de l’opération',s.detailsOperations?.[cle]||null,v),nouvelleValeur:{...v,contexte:v.contexte}}]};}),
       mouvementsSolde:[],revisionsPlan:[],diagnosticsPlan:[],
       integrerPrevision:id=>{const c=get().charges.find(c=>c.id===id);if(c)get().updateCharge(id,{dateEffet:c.dateEffet,planification:{etat:'confirmee'}});else{const e=get().entrees.find(e=>e.id===id);if(!e)throw Error('Prévision introuvable.');get().updateEntree(id,{planification:{etat:'confirmee'}});}},
       plansAjustement:[],
@@ -982,7 +992,7 @@ for(const methode of methodesPlan){const origine=originaux[methode] as (...args:
  return etat;
 };
 const usePersonalStore = create<AppStore>()(
-  persist(initialiserPersonnel,
+  persist<AppStore>(initialiserPersonnel,
     {
       name: 'miniF4-storage-v2',
       storage:createJSONStorage(()=>stockageSur),

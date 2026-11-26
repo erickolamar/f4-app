@@ -1,3 +1,6 @@
+import FichePaiement from './FichePaiement';
+import {F4StoreContext} from '../store/useAppStore';
+import {vueAjustement} from '../domain/ajustements';
 import React,{useState} from 'react';
 import {View,Text} from 'react-native';
 import {useAppStore} from '../store/useAppStore';
@@ -12,6 +15,8 @@ export default function CorrectionOperationMini({id,programmeId,onClose}:{id:str
  const store=useAppStore(),root=useAppStore.getState(),o=root.programmes.operations.find(o=>o.id===id&&o.programmeId===programmeId);
  const [edition,setEdition]=useState(false),[val,setVal]=useState(String(o?.montant||0)),[date,setDate]=useState(o?.dateISO||''),[libelle,setLibelle]=useState(o?.libelle||''),[motif,setMotif]=useState(''),[plus,setPlus]=useState(false),[ligne,setLigne]=useState(o?.ligneId||''),[occurrence,setOccurrence]=useState(o?.occurrenceISO||o?.dateISO||'');
  const v=useValidationFinanciere(false),active=o&&!o.annulationDe&&!root.programmes.operations.some(a=>a.annulationDe===o.id);
+ const sourceReprise=root.programmes.items.find(p=>p.id===programmeId)?.operationSourceCouranteId;
+ if(o?.origineReprise&&sourceReprise)return <F4StoreContext.Provider value={vueAjustement(root,'personnel')}><FichePaiement id={sourceReprise} onClose={onClose}/></F4StoreContext.Provider>;
  return <><FicheInfo visible={!v.enAttente} onClose={onClose} onRetour={edition?()=>setEdition(false):undefined} titre={edition?'Modifier l’opération du projet':o?.libelle||'Opération du projet'} valeur={formatMontant(o?.montant||0)} unite="" explication={o?'Réalisée le '+formaterDate(o.dateISO):''} contenuApres={<View style={{gap:12}}>
  {v.erreur?<Message erreur texte={v.erreur}/>:null}
  {active?edition?<>

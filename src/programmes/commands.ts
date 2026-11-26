@@ -12,7 +12,7 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
  exige(c.id&&c.programmeId,'Référence de commande manquante.');
  if(c.type==='corriger_operation'){
   const avant=initial.operations.find(o=>o.id===c.operationId&&o.programmeId===c.programmeId);
-  exige(avant,'Opération introuvable.');
+  exige(avant,'Opération introuvable.');exige(!avant.origineReprise,'Cette reprise se corrige depuis son paiement d’origine dans F4.');
   const intermediaire={...root,...appliquerCommandeProgramme(root,{id:c.id+'-annulation',programmeId:c.programmeId,now:c.now,type:'annuler_operation',operationId:avant.id,motif:c.motif})};
   const nouveau=appliquerCommandeProgramme(intermediaire,{id:c.id+'-operation',programmeId:c.programmeId,now:c.now,type:'operation',operation:{nature:avant.nature,compte:avant.compte,ligneId:c.horsPlan?undefined:c.ligneId||avant.ligneId,occurrenceISO:c.horsPlan?undefined:c.occurrenceISO||avant.occurrenceISO||avant.dateISO,soldeOccurrence:avant.soldeOccurrence,imprevuOrigine:c.horsPlan?true:c.ligneId?false:avant.imprevuOrigine,avancerSurplus:c.horsPlan?false:avant.avancerSurplus,montant:c.montant,dateISO:c.dateISO,libelle:c.libelle}});
   const programmes={...nouveau.programmes!,commandes:[...nouveau.programmes!.commandes,c.id],operations:nouveau.programmes!.operations.map(o=>o.id!==c.id+'-operation'?o:{...o,correctionDe:avant.id,qualificationCourante:!c.horsPlan&&!c.ligneId&&avant.qualificationCourante?{...avant.qualificationCourante,dateDecision:o.createdAt,affectations:avant.qualificationCourante.affectations.map(a=>({...a,montant:c.montant}))}:undefined,qualificationInitiale:o.qualificationInitiale?{...o.qualificationInitiale,affectations:o.qualificationInitiale.affectations.map(a=>({...a,plafond:avant.qualificationInitiale?.affectations.find(x=>x.source.type===a.source.type&&x.source.id===a.source.id&&x.source.dateISO===a.source.dateISO)?.plafond??a.plafond}))}:o.qualificationInitiale})};
@@ -65,6 +65,8 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
     state.lignes=state.lignes.filter(x=>x.id!==l.id);state.lignes.push({...l,programmeId:p.id,libelle:l.libelle.trim(),montant:arrondi(l.montant)});
     if(p.statut==='brouillon')p.statut='planifie';break;
    }
+   case 'verifier_echeance':{
+    const l=state.lignes.find(l=>l.id===c.ligneId&&l.programmeId===p!.id);exige(l&&dateValide(c.dateISO)&&c.dateISO<=today,'Échéance à vérifier introuvable.');if(c.etat==='non_consomme'){exige(l.nature==='depense'&&(l.configuration as Charge|undefined)?.type==='Variable','Une obligation fixe ne disparaît pas par non-consommation.');exige(!occurrencesProgramme(state,p,c.dateISO,c.dateISO).some(o=>o.ligne.id===l.id&&o.dateISO===c.dateISO&&o.paye>0),'Un paiement partiel doit être conservé : confirmez ou soldez explicitement son reste.');}state.lignes=state.lignes.map(x=>x!==l?x:{...x,verifications:[...(x.verifications||[]).filter(v=>v.dateISO!==c.dateISO),{dateISO:c.dateISO,etat:c.etat}]});break;}
    case 'supprimer_ligne':
     exige(!state.operations.some(o=>o.ligneId===c.ligneId),'Cette ligne possède des opérations. Conservez-la et ajustez les prochaines échéances.');
     state.lignes=state.lignes.filter(l=>!(l.programmeId===p!.id&&l.id===c.ligneId));break;
@@ -110,7 +112,7 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
     break;
    }
    case 'annuler_operation':{
-    exige(c.motif.trim(),'Précisez le motif de correction.');const o=state.operations.find(o=>o.id===c.operationId&&o.programmeId===p!.id);exige(o&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id),'Cette opération ne peut plus être annulée.');
+    exige(c.motif.trim(),'Précisez le motif de correction.');const o=state.operations.find(o=>o.id===c.operationId&&o.programmeId===p!.id);exige(!o?.origineReprise,'Cette reprise s’annule depuis son paiement d’origine dans F4.');exige(o&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id),'Cette opération ne peut plus être annulée.');
     if(o.compte==='principal'){if(o.nature==='depense'){solde=arrondi(solde+o.montant);p.reserve=arrondi(p.reserve+(o.reserveConsommee||0));}else{exige(o.montant<=solde-(reserveTotale(state)-p.reserve),'Solde insuffisant pour annuler cette entrée.');solde=arrondi(solde-o.montant);p.reserve=Math.max(0,arrondi(p.reserve-o.montant));}}
     else if(o.nature==='entree')exige(o.montant<=fondsProgramme(state,p.id),'Ces fonds ont déjà été consommés.');
     state.operations.push({...o,id:c.id,nature:o.nature==='depense'?'entree':'depense',ligneId:undefined,soldeOccurrence:false,annulationDe:o.id,createdAt:now});

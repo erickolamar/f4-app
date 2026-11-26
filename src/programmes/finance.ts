@@ -1,3 +1,4 @@
+import {entreeApplicable} from '../domain/versionsFinancieres';
 import type {ValidationSuivi} from '../store/useAppStore';
 import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme, OperationProgramme } from './types';
 import {getMontantChargePourDate} from '../domain/charges';
@@ -40,7 +41,7 @@ export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut
     if(ligne.rubrique==='charge'){const charge=cfg as import('../store/useAppStore').Charge;if(charge.echelonne){brut=(charge.echeances||[]).filter(x=>x.date.slice(0,10)===iso&&!x.payee).reduce((n,x)=>n+x.montant,0);applicable=brut>0;}else{applicable=charge.periode==='Hebdomadaire'?Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0:chargeEstApplicableLeJour(charge,d);brut=applicable?getMontantChargePourDate(charge,d):0;}}
     else if(ligne.rubrique==='engagement'){const e=cfg as import('../store/useAppStore').Engagement;brut=e.echelonne?(e.echeances||[]).filter(x=>x.date.slice(0,10)===iso&&!x.payee).reduce((n,x)=>n+x.montant,0):e.datePrevueRemb?.slice(0,10)===iso?e.montant:0;applicable=brut>0;}
     else if(ligne.rubrique==='besoin'){const b=cfg as import('../store/useAppStore').Besoin;applicable=!b.realise&&b.datePrevue?.slice(0,10)===iso;}
-    else {const e=cfg as import('../store/useAppStore').EntreeFinanciere;applicable=e.periode==='Mensuel'?d.getDate()===e.jourDuMois:e.dateSpecifique?.slice(0,10)===iso;}
+    else {const e=cfg as import('../store/useAppStore').EntreeFinanciere;applicable=entreeApplicable(e,iso);}
    }
    else if(ligne.frequence==='Hebdomadaire') applicable=Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0;
    else applicable=chargeEstApplicableLeJour({id:ligne.id,libelle:ligne.libelle,montant:ligne.montant,type:'Fixe',periode:ligne.frequence,jourDuMois:dateLocale(ligne.dateISO!).getDate(),dateSpecifique:ligne.dateISO,dateDebut:ligne.dateISO},d);
@@ -50,7 +51,7 @@ export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut
    const paye=arrondi(effectives.reduce((n,o)=>n+partOperationProgramme(o,ligne.id,iso),0));
    const reference=effectives.flatMap(o=>o.qualificationInitiale?.affectations||[]).find(a=>a.source.id===ligne.id&&a.source.dateISO===iso);if(reference)brut=reference.plafond;
    const soldee=effectives.some(o=>o.soldeOccurrence);
-   items.push({ligne,dateISO:iso,prevu:brut,paye,reste:soldee?0:Math.max(0,arrondi(brut-paye)),soldee});
+   items.push({ligne,dateISO:iso,prevu:brut,paye,reste:soldee||paye===0&&ligne.verifications?.some(v=>v.dateISO===iso&&v.etat==='non_consomme')?0:Math.max(0,arrondi(brut-paye)),soldee});
   }
  }
  // Une nouvelle date de configuration ne réécrit pas une obligation déjà partiellement exécutée.

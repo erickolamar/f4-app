@@ -4,6 +4,7 @@ export type SourceProgramme = { type: 'charge' | 'besoin' | 'engagement'; id: st
 export type StatutProgramme = 'brouillon' | 'planifie' | 'en_cours' | 'suspendu' | 'termine';
 export type ModeProgramme = 'reserve' | 'transfert' | 'plus_tard';
 export interface Programme {
+ origineOperationId?:string;operationSourceCouranteId?:string;
  observation?:{debutISO:string;finISO:string};
  id: string; titre: string; budget: number; debutISO: string; finISO: string;
  mode: ModeProgramme; statut: StatutProgramme; reserve: number; source?: SourceProgramme;
@@ -11,6 +12,7 @@ export interface Programme {
  createdAt: string; updatedAt: string;
 }
 export interface LigneProgramme {
+ verifications?:{dateISO:string;etat:'du'|'non_consomme'}[];
  planification?:Planification;
  id: string; programmeId: string; nature: 'depense' | 'entree'; libelle: string; montant: number;
  dateISO?: string; finISO?: string; frequence: 'Ponctuel' | 'Mensuel' | 'Tous les jours' | 'Hebdomadaire';
@@ -24,6 +26,7 @@ export interface MouvementProgramme {
  sourceF4?: boolean; reglementsSource?: string[];
 }
 export interface OperationProgramme {
+ origineReprise?:boolean;
  qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
  qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
  correctionDe?:string;
@@ -51,6 +54,7 @@ export type CommandeProgramme = { id: string; programmeId: string; now?: string 
  | { type: 'synchroniser_source' }
  | { type: 'modifier'; titre: string; budget: number; debutISO: string; finISO: string }
  | { type: 'ligne'; ligne: Omit<LigneProgramme, 'programmeId'> }
+ | { type:'verifier_echeance';ligneId:string;dateISO:string;etat:'du'|'non_consomme' }
  | { type: 'supprimer_ligne'; ligneId: string }
  | { type: 'mode'; mode: ModeProgramme }
  | { type: 'reserver'; montant: number }

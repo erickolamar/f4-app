@@ -4,7 +4,7 @@ import {registreVide} from './resultatsTypes';
 import {chargeEstApplicableLeJour,getMontantChargePourDate} from './charges';
 import {jourISO,dateLocale,dateValide,arrondi,preparerProjectionProgrammes,programmePourSource,validationsConsommation} from '../programmes/finance';
 export type DonneesEcheances=Pick<AppStore,'charges'|'engagements'|'besoins'|'validations'|'reglements'|'programmes'|'suiviFinancier'>&Partial<Pick<AppStore,'journal'>>;
-export interface EcheanceResultat {cle:string;source:ReferenceEcheance;dateISO:string;dateInitialeISO:string;libelle:string;prevu:number;paye:number;reste:number;economie:number;statut:'a_venir'|'ouverte'|'partielle'|'reglee'|'soldee'|'annulee'|'reportee'|'impayee';imprevuOrigine:boolean}
+export interface EcheanceResultat {cle:string;source:ReferenceEcheance;dateISO:string;dateInitialeISO:string;libelle:string;prevu:number;paye:number;reste:number;economie:number;statut:'a_venir'|'ouverte'|'partielle'|'reglee'|'soldee'|'annulee'|'reportee'|'impayee';imprevuOrigine:boolean;verification?:'du'|'non_consomme'|'a_verifier'}
 export const cleEcheance=(s:ReferenceEcheance)=>s.type+'|'+s.id+'|'+s.dateISO;
 /** Le journal existant conserve les configurations : réutiliser ces preuves, sans inventer le passé. */
 export function configurationChargePourDate(root:DonneesEcheances,id:string,dateISO:string,courante?:Charge):Charge|undefined {
@@ -58,10 +58,12 @@ export function etatEcheance(root:DonneesEcheances,s:ReferenceEcheance,libelle:s
  const creditDeclare=decision?0:Math.max(avance,Math.max(0,prevu-residuelEchelonne));
  const paiement=arrondi(Math.max(vs.reduce((n,v)=>n+(v.affectations?v.affectations.filter(a=>cleEcheance(a.source)===cleEcheance(s)).reduce((n,a)=>n+a.montant,0):v.montantReel),0),regles.reduce((n,r)=>n+r.montant,0),creditDeclare));
  const realise=s.type==='besoin'&&root.besoins.find(b=>b.id===s.id)?.realise;
- const reste=decision||realise?0:Math.max(0,arrondi(prevu-paiement));
+ const verification=registre.verifications?.find(v=>cleEcheance(v.source)===cleEcheance(s))?.etat;
+ const nonConsomme=verification==='non_consomme'&&s.type==='charge'&&root.charges.find(c=>c.id===s.id)?.type==='Variable';
+ const reste=decision||realise||nonConsomme?0:Math.max(0,arrondi(prevu-paiement));
  const date=decision?.type==='reportee'?decision.nouvelleDateISO!:s.dateISO;
  const statut:EcheanceResultat['statut']=decision?.type==='annulee'?'annulee':decision?.type==='soldee'?'soldee':decision?.type==='reportee'?'reportee':reste===0?'reglee':date<reference?'impayee':paiement>0?'partielle':date>reference?'a_venir':'ouverte';
- return {cle:cleEcheance(s),source:s,dateISO:date,dateInitialeISO:s.dateISO,libelle,prevu:arrondi(prevu),paye:paiement,reste,economie:decision?.economieConfirmee||0,statut,imprevuOrigine};
+ return {cle:cleEcheance(s),source:s,dateISO:date,dateInitialeISO:s.dateISO,libelle,prevu:arrondi(prevu),paye:paiement,reste,economie:decision?.economieConfirmee||0,statut,imprevuOrigine,verification:verification||(date<reference&&paiement===0&&!decision?'a_verifier':undefined)};
 }
 /** Une occurrence, un reste dû. Les avances et validations ne sont jamais additionnées deux fois. */
 export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:string,reference=jourISO()):EcheanceResultat[] {

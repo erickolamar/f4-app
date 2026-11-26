@@ -1,0 +1,32 @@
+import type {AppStore,ValidationSuivi} from '../store/useAppStore';
+import type {Programme,OperationProgramme,MouvementProgramme} from '../programmes/types';
+import type {MouvementSolde} from './revisionTypes';
+import {dateValide,jourISO} from '../programmes/finance';
+const cle=(v:ValidationSuivi)=>'mini-reprise-'+v.id;
+function ecritures(p:Programme,v:ValidationSuivi,op:OperationProgramme,m:MouvementProgramme,now:string):MouvementSolde[]{return[{id:m.id,contexte:p.id,dateISO:v.date,dateHeure:now,libelle:'Reprise du décaissement déjà effectué dans F4',montant:v.montantReel,nature:'mini',references:[m.id],preuve:'ecriture'},{id:op.id,contexte:p.id,dateISO:v.date,dateHeure:now,libelle:v.libelle,montant:-v.montantReel,nature:v.imprévu?'imprevu':'charge',source:{type:'paiement',id:op.id},references:[op.id],preuve:'ecriture'}];}
+/** Reprise consommée : le paiement personnel n’est ni déplacé ni débité une seconde fois. */
+export function miniDepuisOperation(root:AppStore,id:string,finISO:string):Partial<AppStore>{
+ const v=root.validations.find(v=>v.id===id&&!v.annulePar&&!v.annulationDe&&!v.programmeId);if(!v||!root.suiviFinancier.commandes.includes(id))throw Error('Une dépense réelle avec preuve de débit est nécessaire.');
+ if(root.programmes.items.some(p=>p.origineOperationId===id||p.operationSourceCouranteId===id))throw Error('Cette opération possède déjà sa Mini F4.');
+ if(!dateValide(finISO)||finISO<jourISO()||finISO<v.date)throw Error('Choisissez une fin de projet à partir d’aujourd’hui.');
+ const now=new Date().toISOString(),p:Programme={id:cle(v),titre:v.libelle,budget:v.montantReel,debutISO:v.date,finISO,mode:'transfert',statut:'en_cours',reserve:0,liaison:'independant',interfaceF4:true,createdAt:now,updatedAt:now,origineOperationId:v.id,operationSourceCouranteId:v.id};
+ const m:MouvementProgramme={id:p.id+'-reprise',programmeId:p.id,nature:'apport',source:'historique:'+id,destination:p.id,montant:v.montantReel,dateISO:v.date,statut:'confirme',certain:true,commentaire:'Reprise comptable d’un paiement déjà effectué ; aucune nouvelle entrée de fonds personnels.'};
+ const op:OperationProgramme={id:p.id+'-consomme',programmeId:p.id,nature:'depense',compte:'programme',libelle:v.libelle,montant:v.montantReel,dateISO:v.date,soldeOccurrence:false,imprevuOrigine:v.imprévu,createdAt:now,origineReprise:true};
+ const ancien=root.detailsOperations?.['personnel|'+id],details={...root.detailsOperations,['personnel|'+id]:{contexte:'personnel',operationId:id,details:[],...ancien,programmeId:p.id},[p.id+'|'+op.id]:{...ancien,contexte:p.id,operationId:op.id,details:ancien?.details||[],programmeId:p.id}};
+ return{programmes:{...root.programmes,items:[...root.programmes.items,p],mouvements:[...root.programmes.mouvements,m],operations:[...root.programmes.operations,op],evenements:[...root.programmes.evenements,{id:p.id,dateHeure:now,programmeId:p.id,action:'reprise_operation',apres:{operationId:id}}]},detailsOperations:details,mouvementsSolde:[...(root.mouvementsSolde||[]),...ecritures(p,v,op,m,now)],journal:[...root.journal,{id:p.id,dateHeure:now,typeObjet:'programme',libelle:'Mini F4 issue de '+v.libelle,nouvelleValeur:{contexte:p.id,operationId:id,soldeDisponible:0,budgetConsomme:v.montantReel},commentaire:'Paiement déjà consommé repris dans un suivi indépendant. Aucun second débit personnel.'}]};
+}
+/** Les corrections de la source passent dans la reprise par contre-écritures, sans nouveau cash. */
+export function suivreReprises(root:AppStore):Partial<AppStore>{
+ let programmes=root.programmes,details={...root.detailsOperations},flux=[...(root.mouvementsSolde||[])],journal=root.journal,change=false;
+ for(const p of programmes.items.filter(p=>p.origineOperationId)){
+  const courant=p.operationSourceCouranteId||p.origineOperationId!,ancien=programmes.operations.filter(o=>o.programmeId===p.id&&o.origineReprise&&!o.annulationDe&&!programmes.operations.some(a=>a.annulationDe===o.id)).slice(-1)[0];
+  let v=root.validations.find(v=>v.id===courant&&!v.annulePar&&!v.annulationDe);if(!v)v=root.validations.find(v=>v.correctionDe===courant&&!v.annulePar&&!v.annulationDe);
+  if(!ancien||v&&v.id===courant&&v.montantReel===ancien.montant&&v.libelle===ancien.libelle)continue;
+  const now=new Date().toISOString(),uid='sync-reprise-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),contre:OperationProgramme={...ancien,id:uid+'-contre',nature:'entree',annulationDe:ancien.id,createdAt:now},next=v?{...ancien,id:uid+'-corrige',libelle:v.libelle,montant:v.montantReel,dateISO:v.date,createdAt:now}:undefined,delta=(v?.montantReel||0)-ancien.montant;
+  const m:MouvementProgramme|undefined=delta?{id:uid+'-fonds',programmeId:p.id,nature:delta>0?'apport':'restitution',source:delta>0?'historique:'+courant:p.id,destination:delta>0?p.id:'historique:'+courant,montant:Math.abs(delta),dateISO:jourISO(),statut:'confirme',certain:true,commentaire:'Synchronisation de la reprise corrigée dans F4 ; aucun nouveau cash.'}:undefined;
+  programmes={...programmes,items:programmes.items.map(x=>x.id===p.id?{...x,operationSourceCouranteId:v?.id||courant,updatedAt:now}:x),operations:[...programmes.operations,contre,...next?[next]:[]],mouvements:[...programmes.mouvements,...m?[m]:[]],evenements:[...programmes.evenements,{id:uid,programmeId:p.id,dateHeure:now,action:'correction_reprise',avant:{operationId:courant},apres:{operationId:v?.id||null}}]};
+  flux.push({id:contre.id,contexte:p.id,dateISO:jourISO(),dateHeure:now,libelle:'Contre-écriture · '+ancien.libelle,montant:ancien.montant,nature:'mini',references:[contre.id],preuve:'ecriture'});if(next)flux.push({id:next.id,contexte:p.id,dateISO:next.dateISO,dateHeure:now,libelle:next.libelle,montant:-next.montant,nature:'charge',references:[next.id],source:{type:'paiement',id:next.id},preuve:'ecriture'});if(m)flux.push({id:m.id,contexte:p.id,dateISO:m.dateISO,dateHeure:now,libelle:m.commentaire!,montant:delta,nature:'mini',references:[m.id],preuve:'ecriture'});
+  if(next&&v)details[p.id+'|'+next.id]={...root.detailsOperations?.['personnel|'+v.id],contexte:p.id,operationId:next.id,details:root.detailsOperations?.['personnel|'+v.id]?.details||[]};journal=[...journal,{id:uid,dateHeure:now,typeObjet:'programme',libelle:'Reprise actualisée · '+p.titre,nouvelleValeur:{contexte:p.id,source:v?.id||null},commentaire:'Correction historique liée au paiement personnel, sans variation des fonds disponibles du projet.'}];change=true;
+ }
+ return change?{programmes,detailsOperations:details,mouvementsSolde:flux,journal}:{};
+}

@@ -136,3 +136,15 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 }
 
 @media(max-width:480px){/* ergo mobile: le clavier système réduit la saisie sans masquer ses commandes. */#f4-saisie{max-height:var(--f4-visual-height,100dvh);min-height:0}}
+
+/* Saisie : relief discret inspiré de la référence validée ; palette F4 existante. */
+#f4-saisie [data-testid=f4-saisie-natural]{background:linear-gradient(125deg,#1b3545,#0c202e);box-shadow:0 0 0 3px #f4cc7c0a,0 8px 24px #0002;transition:box-shadow .2s,border-color .2s}
+#f4-saisie [data-testid=f4-saisie-natural]:focus-within{box-shadow:0 0 0 3px #f4cc7c18,0 0 22px #f4cc7c15}
+#f4-saisie [data-testid=f4-saisie-natural] input{outline:none!important;background:transparent!important;box-shadow:none!important}
+#f4-saisie [data-testid=f4-saisie-preview],#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-solde]{background:linear-gradient(135deg,#1c394b,#0b202f 85%);box-shadow:inset 0 1px 0 #ffffff0b,0 5px 14px #0002}
+#f4-saisie [data-testid=f4-saisie-carte]{transition:transform .16s,box-shadow .16s}
+#f4-saisie [data-testid=f4-saisie-carte][aria-pressed=true]{box-shadow:inset 0 0 14px #f4cc7c0b,0 0 14px #f4cc7c15}
+#f4-saisie [data-testid=f4-saisie-carte]:active{transform:scale(.96)}
+#f4-saisie [data-testid=f4-saisie-validation]>[role=button]{border-radius:20px;background:linear-gradient(110deg,#f6d995,#f4cc7c 55%,#efb561);box-shadow:inset 0 1px 0 #fff5,0 5px 18px #0003;min-height:52px}
+#f4-saisie [data-testid=f4-saisie-pastilles]>[role=button]{border-radius:24px;min-height:48px}
+@media(prefers-reduced-motion:reduce){#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-natural]{transition:none}#f4-saisie [data-testid=f4-saisie-carte]:active{transform:none}}

@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-26T16:36:38.322Z",
+  "financialTests": 359,
+  "referenceComparisons": 300,
+  "typecheck": true,
+  "construction": true,
+  "browserScenarios": 48,
+  "browserSuites": [
+    {
+      "file": "regression-recette-saisie-epuree-web/recette-navigateur.json",
+      "scenarios": 19
+    },
+    {
+      "file": "regression-recette-revision-plan-saisie-web/recette-navigateur.json",
+      "scenarios": 19
+    },
+    {
+      "file": "regression-recette-regression-charges-revision-web/recette-navigateur.json",
+      "scenarios": 10
+    }
+  ],
+  "storageScenarios": 6,
+  "mobileWidths": [
+    320,
+    375,
+    414,
+    480
+  ],
+  "textEnlargement": "200 % à320px, saisie et Suivi ; hauteur réduite600px",
+  "ocr": "Reconnaissance réelle Tesseract français dans le navigateur, aucune requête OCR hors origine",
+  "reviewedScreens": [
+    "saisie-reference-visuelle.png",
+    "saisie-mobile-375.png",
+    "photo-reconnue-a-verifier.png",
+    "justification-partielle.png"
+  ],
+  "bundle": {
+    "url": "/_expo/static/js/web/index-e375d1d3aed548292b72114d5e0ebc1c.js",
+    "sha256": "e375d1d3aed548292b72114d5e0ebc1c38e61950bcced4884d0772d69e85abda"
+  },
+  "ouvertureIPhoneConfirmeeUtilisateur": true,
+  "physicalDeviceValidation": false,
+  "blocks": {
+    "historique": 97,
+    "saisie": 97,
+    "listes": 97
+  }
+}

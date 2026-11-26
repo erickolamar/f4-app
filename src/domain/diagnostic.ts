@@ -1,3 +1,4 @@
+import {entreeApplicable} from './versionsFinancieres';
 import type { ProgrammesState } from '../programmes/types';
 import { preparerProjectionProgrammes, type FluxProgramme } from '../programmes/finance';
 /**
@@ -28,6 +29,7 @@ const OCCURRENCES: Record<string, { semaine: number; mois: number; annee: number
   'Lun-Ven': { semaine: 5, mois: 22, annee: 261 },
   'Sam-Dim': { semaine: 2, mois: 8.67, annee: 104 },
   'Tous les jours': { semaine: 7, mois: 30.44, annee: 365 },
+  Hebdomadaire: {semaine:1,mois:52/12,annee:52},
   Mensuel: { semaine: 12 / 52, mois: 1, annee: 12 },
   Ponctuel: { semaine: 0, mois: 0, annee: 0 },
 };
@@ -249,12 +251,12 @@ function totalJour(
   for (const e of inputs.entrees) {
     if (e.periode === 'N/A'||e.dejaRecue) continue;
     if (e.certain === false) continue; // entrée non confirmée : hors projection
-    if (e.periode === 'Ponctuel' && e.dateSpecifique === jour) {
+    if (['Ponctuel','Hebdomadaire','Tous les jours'].includes(e.periode) && entreeApplicable(e,jour)) {
       const receptions=(e.receptions||[]).filter(r=>r.occurrenceISO===jour);const restant=receptions.some(r=>r.soldee)?0:Math.max(0,e.montant-receptions.reduce((n,r)=>n+r.montant,0));
       entrees += restant;
       details.push({ libelle: e.libelle, montant: restant, type: 'entree' });
     }
-    if (e.periode === 'Mensuel' && e.jourDuMois === date.getDate()) {
+    if (e.periode === 'Mensuel' && entreeApplicable(e,jour)) {
       const receptions=(e.receptions||[]).filter(r=>r.occurrenceISO===jour);const restant=receptions.some(r=>r.soldee)?0:Math.max(0,e.montant-receptions.reduce((n,r)=>n+r.montant,0));
       entrees += restant;
       details.push({ libelle: e.libelle, montant: restant, type: 'entree' });
@@ -597,6 +599,7 @@ function prochaineEntree(entrees: EntreeFinanciere[], today: Date): Date | null 
       if (date && date > today) candidates.push(date);
       continue;
     }
+    if(['Hebdomadaire','Tous les jours'].includes(entree.periode)){for(let n=1;n<=8;n++){const d=new Date(today);d.setDate(d.getDate()+n);if(entreeApplicable(entree,iso(d))){candidates.push(d);break;}}continue;}
     if (entree.periode === 'Mensuel' && entree.jourDuMois) {
       const cette = new Date(today.getFullYear(), today.getMonth(), entree.jourDuMois);
       const suivante =

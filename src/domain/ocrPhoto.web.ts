@@ -1,0 +1,8 @@
+let chargement:Promise<any>|undefined;
+function moteur(){if((globalThis as any).Tesseract)return Promise.resolve((globalThis as any).Tesseract);if(!chargement)chargement=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/ocr/tesseract.min.js';script.onload=()=>resolve((globalThis as any).Tesseract);script.onerror=()=>{chargement=undefined;reject(Error('Le moteur photo ne peut pas être chargé. Réessayez ou collez le texte.'));};document.head.appendChild(script);});return chargement;}
+export async function lirePhotoLocale(fichier:File,progression:(v:string)=>void,signal:AbortSignal){
+ if(fichier.size>20*1024*1024)throw Error('Choisissez une image de moins de 20 Mo.');
+ const api=await moteur();if(signal.aborted)throw Error('Lecture annulée.');const worker=await api.createWorker('fra',1,{workerPath:'/ocr/worker.min.js',corePath:'/ocr/core',langPath:'/ocr',logger:(m:any)=>progression(m.status==='recognizing text'?'Lecture de la photo · '+Math.round(m.progress*100)+' %':'Préparation de la lecture locale…')});
+ const annuler=()=>worker.terminate();signal.addEventListener('abort',annuler,{once:true});try{if(signal.aborted)throw Error('Lecture annulée.');const {data}=await worker.recognize(fichier);if(!data.text.trim())throw Error('Aucun texte lisible. Essayez une image plus nette ou collez les lignes.');return data.text;}finally{signal.removeEventListener('abort',annuler);await worker.terminate();}
+}
+export function choisirPhoto():Promise<File|undefined>{return new Promise(resolve=>{const input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('capture','environment');input.onchange=()=>resolve(input.files?.[0]);input.oncancel=()=>resolve(undefined);input.click();});}

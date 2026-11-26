@@ -131,3 +131,6 @@ html = html.replace('</head>', '<meta data-f4-meta name="theme-color" content="#
 fs.copyFileSync(path.join(__dirname,'../src/jyo/manifest.webmanifest'),path.join(distDir,'manifest.webmanifest'));
 fs.copyFileSync(path.join(__dirname,'../src/jyo/f4-icon.svg'),path.join(distDir,'f4-icon.svg'));
 fs.writeFileSync(htmlPath, html, 'utf8');
+
+// OCR chargé à la demande, sans envoi de photo à un service distant.
+require('./prepare-ocr.cjs');

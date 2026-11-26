@@ -1,0 +1,107 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "RVW-00 Hydratation : aucun écrasement du stockage avant lecture, rechargement et abandon",
+      "pass": true,
+      "ms": 3014
+    },
+    {
+      "name": "RVW-01 Modifier une charge : aperçu sans écriture, confirmation et diagnostic conservé",
+      "pass": true,
+      "ms": 6187
+    },
+    {
+      "name": "RVW-02 Annuler la préparation conserve le plan et toutes les opérations réelles",
+      "pass": true,
+      "ms": 6139
+    },
+    {
+      "name": "RVW-03 Période Focus : nouvelle analyse et confirmation avant actualisation du plan",
+      "pass": true,
+      "ms": 5525
+    },
+    {
+      "name": "RVW-04 Suivi : trois accès au même plan, feuille de route et résultat de diagnostic",
+      "pass": true,
+      "ms": 7601
+    },
+    {
+      "name": "RVW-05 Parcours complet : données préremplies et gardées dans le brouillon jusqu’au diagnostic",
+      "pass": true,
+      "ms": 9394
+    },
+    {
+      "name": "RVW-06 Anticipation via + : alertes et calendrier, puis intégration facultative avec diagnostic",
+      "pass": true,
+      "ms": 5494
+    },
+    {
+      "name": "RVW-07 Une dépense imprévue réelle reste historique sans créer de charge",
+      "pass": true,
+      "ms": 7345
+    },
+    {
+      "name": "RVW-08 Historique : filtres jour/mois/période, regroupement et retour de détail conservé",
+      "pass": true,
+      "ms": 7972
+    },
+    {
+      "name": "RVW-09 Engagements et besoins : soldés hors liste active, impayé fixe visible une fois",
+      "pass": true,
+      "ms": 4420
+    },
+    {
+      "name": "RVW-10 Diagnostic conservé périmé après une opération, avec accès au journal",
+      "pass": true,
+      "ms": 8198
+    },
+    {
+      "name": "RVW-11 Ampoule : observations récurrentes proposées, pas de création automatique",
+      "pass": true,
+      "ms": 4114
+    },
+    {
+      "name": "RVW-12 Ajuster dans la préparation, puis confirmation unique du plan réel",
+      "pass": true,
+      "ms": 9311
+    },
+    {
+      "name": "RVW-13 Mobile : 320/375/414/480 et texte agrandi, trois accès et menu au fond",
+      "pass": true,
+      "ms": 20768
+    },
+    {
+      "name": "RVW-14 Mini indépendante et liée : révision, fonds et compte personnel isolés",
+      "pass": true,
+      "ms": 14572
+    },
+    {
+      "name": "RVW-15 Épargne programmée : étapes, confirmation et aucun transfert fictif",
+      "pass": true,
+      "ms": 5311
+    },
+    {
+      "name": "RVW-16 Historique : correction d’un paiement et ancienne écriture conservée",
+      "pass": true,
+      "ms": 6734
+    },
+    {
+      "name": "RVW-17 Essais abandonnés : rapport conservé, aucune prévision ni opération réelle appliquée",
+      "pass": true,
+      "ms": 9473
+    },
+    {
+      "name": "RVW-18 Engagement partiellement payé : modifier le reste sans perdre le paiement",
+      "pass": true,
+      "ms": 6751
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-e375d1d3aed548292b72114d5e0ebc1c.js"
+  ],
+  "complete": true
+}
