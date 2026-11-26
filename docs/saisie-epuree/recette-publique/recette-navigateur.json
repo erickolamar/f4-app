@@ -1,0 +1,37 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "SX-(01|02|11|13|17)",
+  "checks": [
+    {
+      "name": "SX-01 Saisie rapide : vente reconnue comme entrée, validation unique et libellé conservé",
+      "pass": true,
+      "ms": 4690
+    },
+    {
+      "name": "SX-02 Cartes : trois taps x500 proposent1500, avance confirmée et un seul débit",
+      "pass": true,
+      "ms": 6634
+    },
+    {
+      "name": "SX-11 Photo : lecture OCR réelle locale, aperçu corrigible et validation explicite",
+      "pass": true,
+      "ms": 11589
+    },
+    {
+      "name": "SX-13 Changement de compte : brouillons distincts et entrée Mini sans crédit personnel",
+      "pass": true,
+      "ms": 6273
+    },
+    {
+      "name": "SX-17 Référence visuelle : quatre cartes F4, sélection dorée et aperçu sans écriture",
+      "pass": true,
+      "ms": 6606
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-e375d1d3aed548292b72114d5e0ebc1c.js"
+  ],
+  "complete": true
+}

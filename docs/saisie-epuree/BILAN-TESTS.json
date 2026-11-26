@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-26T16:36:38.322Z",
+  "date": "2026-11-26T16:44:10.492Z",
   "financialTests": 359,
   "referenceComparisons": 300,
   "typecheck": true,
@@ -41,8 +41,16 @@
   "ouvertureIPhoneConfirmeeUtilisateur": true,
   "physicalDeviceValidation": false,
   "blocks": {
-    "historique": 97,
-    "saisie": 97,
-    "listes": 97
+    "historique": 100,
+    "saisie": 100,
+    "listes": 100
+  },
+  "publication": {
+    "url": "https://f4-jyo-premium.vercel.app/",
+    "sourceCommit": "50adaa94d03a6aa34078aca9c51217e3a103e715",
+    "deploymentId": "dpl_95tDoCFb7TzsiUBhWWkSVYLy289P",
+    "targetedBrowserScenarios": 5,
+    "storageScenarios": 6,
+    "verifiedAt": "2026-11-26T16:42:38.099Z"
   }
 }
