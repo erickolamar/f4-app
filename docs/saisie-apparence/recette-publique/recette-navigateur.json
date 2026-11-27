@@ -1,0 +1,32 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "SA-01 Suggestions et clavier 320",
+      "pass": true,
+      "ms": 4537
+    },
+    {
+      "name": "SA-01 Suggestions et clavier 375",
+      "pass": true,
+      "ms": 4824
+    },
+    {
+      "name": "SA-01 Suggestions et clavier 414",
+      "pass": true,
+      "ms": 11079
+    },
+    {
+      "name": "SA-02 Fenêtres et icônes mémorisées",
+      "pass": true,
+      "ms": 6532
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-015718d563c0807c5559a713a7f6b3e2.js"
+  ],
+  "complete": true
+}
