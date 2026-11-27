@@ -5,18 +5,18 @@
     {
       "name": "QR-02 Dépense réglée : disparition immédiate, prochaine occurrence disponible le bon jour",
       "pass": true,
-      "ms": 4078
+      "ms": 5807
     },
     {
       "name": "QR-04 Entrée partiellement reçue : reste visible, puis disparition à réception complète",
       "pass": true,
-      "ms": 7021
+      "ms": 10388
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+    "/_expo/static/js/web/index-22412437d5414b1ae90001fd3f0a5775.js"
   ],
   "complete": true
 }

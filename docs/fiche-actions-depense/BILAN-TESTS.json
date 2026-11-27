@@ -1,9 +1,9 @@
 {
   "bundle": {
-    "url": "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js",
-    "sha256": "66634e223460cd07e8122039c2a7289765c987a0888c27ad4221b2e6caab2cc6"
+    "url": "/_expo/static/js/web/index-22412437d5414b1ae90001fd3f0a5775.js",
+    "sha256": "22412437d5414b1ae90001fd3f0a5775a5ce50c6508b020f59cda2e8d60b4025"
   },
-  "financialTests": 415,
+  "financialTests": 416,
   "referenceComparisons": 300,
   "browserScenarios": 43,
   "widths": [
@@ -18,5 +18,11 @@
   ],
   "textEnlargement": "200 % dans la recette des modales et de la chronologie",
   "physicalIPhoneTest": false,
-  "date": "2026-11-27T19:50:01.885Z"
+  "date": "2026-11-27T20:17:35.575Z",
+  "publication": {
+    "url": "https://f4-jyo-premium.vercel.app/",
+    "sourceCommit": "9a2b1abbbb3caa19908c57c701976375e121d878",
+    "deploymentId": "dpl_6SxKWBxr3DYSMeeDY7HdXiHcXYfP",
+    "browserScenarios": 15
+  }
 }

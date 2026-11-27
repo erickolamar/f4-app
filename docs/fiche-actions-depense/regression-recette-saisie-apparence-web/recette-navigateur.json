@@ -5,28 +5,28 @@
     {
       "name": "SA-01 Suggestions et clavier 320",
       "pass": true,
-      "ms": 3410
+      "ms": 7852
     },
     {
       "name": "SA-01 Suggestions et clavier 375",
       "pass": true,
-      "ms": 4280
+      "ms": 7759
     },
     {
       "name": "SA-01 Suggestions et clavier 414",
       "pass": true,
-      "ms": 4347
+      "ms": 10886
     },
     {
       "name": "SA-02 Fenêtres et icônes mémorisées",
       "pass": true,
-      "ms": 5644
+      "ms": 12206
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+    "/_expo/static/js/web/index-22412437d5414b1ae90001fd3f0a5775.js"
   ],
   "complete": true
 }

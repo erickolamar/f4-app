@@ -5,38 +5,38 @@
     {
       "name": "CHW-01 Historique chronologique lisible, net réel et correction accessible",
       "pass": true,
-      "ms": 3072
+      "ms": 5468
     },
     {
       "name": "CHW-02 Projection rapprochée, risques et détail direct de l’échéance",
       "pass": true,
-      "ms": 3730
+      "ms": 6268
     },
     {
       "name": "CHW-03 Filtre quotidien : période de diagnostic et données inchangées",
       "pass": true,
-      "ms": 25042
+      "ms": 5767
     },
     {
       "name": "CHW-04 Ergonomie 320, 414 et 480 px, textes longs et liste complète",
       "pass": true,
-      "ms": 10635
+      "ms": 18091
     },
     {
       "name": "CHW-05 Historique : filtres à prévoir et journal toujours accessibles",
       "pass": true,
-      "ms": 6211
+      "ms": 7412
     },
     {
       "name": "CHW-06 Texte agrandi 200 %, navigation clavier et réduction des mouvements",
       "pass": true,
-      "ms": 3784
+      "ms": 7748
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+    "/_expo/static/js/web/index-22412437d5414b1ae90001fd3f0a5775.js"
   ],
   "complete": true
 }

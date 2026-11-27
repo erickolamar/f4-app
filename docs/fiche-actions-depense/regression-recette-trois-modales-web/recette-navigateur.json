@@ -5,68 +5,68 @@
     {
       "name": "M3-01 Image 1 : période, déficit, trois lignes et calcul exact",
       "pass": true,
-      "ms": 4492
+      "ms": 4098
     },
     {
       "name": "M3-02 Image 2 : deux voies, sous-options à la demande et choix préservés",
       "pass": true,
-      "ms": 13921
+      "ms": 6791
     },
     {
       "name": "M3-03 Image 3 : état corrigé bleu nuit, vrai solde nul, confirmation distincte",
       "pass": true,
-      "ms": 12264
+      "ms": 9005
     },
     {
       "name": "M3-04 Une simulation se modifie et se supprime sans double création",
       "pass": true,
-      "ms": 8661
+      "ms": 5854
     },
     {
       "name": "M3-05 Épargne : retrait réel seul crédité et métadonnées conservées après réouverture",
       "pass": true,
-      "ms": 12449
+      "ms": 8477
     },
     {
       "name": "M3-06 Emprunt : période corrigée et autre risque distinct, acceptation explicite",
       "pass": true,
-      "ms": 11859
+      "ms": 10764
     },
     {
       "name": "M3-07 Trois écrans utilisables à320,375 et414 px",
       "pass": true,
-      "ms": 12971
+      "ms": 13457
     },
     {
       "name": "M3-08 Quatre styles mémorisés, sans changement financier ni commande inaccessible",
       "pass": true,
-      "ms": 6426
+      "ms": 7047
     },
     {
       "name": "M3-09 Le Plan garde Payer maintenant comme action initiale",
       "pass": true,
-      "ms": 2839
+      "ms": 4291
     },
     {
       "name": "M3-10 Les entrées incertaines restent interrogeables sans crédit fictif",
       "pass": true,
-      "ms": 3704
+      "ms": 5611
     },
     {
       "name": "M3-11 Texte200 %, défilement, Échap et mouvement réduit sur les trois fenêtres",
       "pass": true,
-      "ms": 4107
+      "ms": 6531
     },
     {
       "name": "M3-12 Mini F4 : difficulté initiale corrigée et financement futur distinct",
       "pass": true,
-      "ms": 7420
+      "ms": 8598
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+    "/_expo/static/js/web/index-22412437d5414b1ae90001fd3f0a5775.js"
   ],
   "complete": true
 }

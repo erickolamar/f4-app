@@ -5,28 +5,28 @@
     {
       "name": "SP-08 Modification d’un report préparé : un seul choix et aucun débit",
       "pass": true,
-      "ms": 6626
+      "ms": 8413
     },
     {
       "name": "SP-10 Paramétrage : trois étapes, exclusion séparée et impact avant confirmation",
       "pass": true,
-      "ms": 6547
+      "ms": 14841
     },
     {
       "name": "SP-13 Fiche de dépense : action visible sans défilement à320x568",
       "pass": true,
-      "ms": 5399
+      "ms": 7454
     },
     {
       "name": "SP-14 Dépense imprévue déjà payée : correction ou prévision future sans créer une charge",
       "pass": true,
-      "ms": 5600
+      "ms": 5499
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+    "/_expo/static/js/web/index-22412437d5414b1ae90001fd3f0a5775.js"
   ],
   "complete": true
 }
