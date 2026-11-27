@@ -32,8 +32,9 @@ export default function ProjectionChronologique({visible,flux,soldes,initial,deb
   {ecran==='detail'&&selection?<>
    {selection.soldeApres!==null?<Text style={u.texte}>Solde après ce mouvement : {formatMontant(selection.soldeApres)}</Text>:null}
    {!archive&&selection.cleEcheance?<Action label="Voir l’échéance et ses actions" onPress={()=>onEcheance(selection.cleEcheance!)}/>:!archive&&selection.source?.type==='programme'?<Action label="Ouvrir la Mini F4" onPress={()=>onProgramme(selection.source!.id)}/>:null}
+   {!archive&&selection.source&&['charge','besoin','engagement'].includes(selection.source.type)?<Action secondaire label="Ajuster cette dépense" onPress={()=>onAjuster(selection)}/>:null}
    <LienFiche label="Pourquoi ce montant ?" onPress={()=>setPlus(!plus)}/>
-   {plus?<><Text style={u.texte}>{selection.explication}</Text><Text style={u.meta}>{selection.categorie} · Ordre indicatif dans la journée, sans horaire déclaré.{archive?' Rapport conservé, sans modification des finances actuelles.':''}</Text>{!archive?<LienFiche label="Tester un ajustement" onPress={()=>onAjuster(selection)}/>:null}</>:null}
+   {plus?<><Text style={u.texte}>{selection.explication}</Text><Text style={u.meta}>{selection.categorie} · Ordre indicatif dans la journée, sans horaire déclaré.{archive?' Rapport conservé, sans modification des finances actuelles.':''}</Text>{!archive&&!['charge','besoin','engagement'].includes(selection.source?.type||'')?<LienFiche label="Tester un ajustement" onPress={()=>onAjuster(selection)}/>:null}</>:null}
   </>:null}
   {ecran==='options'?<><Text style={u.texte}>Chaque bandeau montre la variation prévue et le solde en fin de journée calculés par le diagnostic F4.</Text><Text style={u.texte}>Les soldes entre les lignes suivent l’ordre du moteur, sans horaire déclaré. Ils sont masqués si les mouvements ne suffisent pas à expliquer exactement le solde du jour.</Text><LienFiche label="Voir la composition et les hypothèses" onPress={onComprendre}/></>:null}
  </View>}/>;

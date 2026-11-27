@@ -6,7 +6,8 @@ import DateProgramme from '../programmes/DateProgramme';
 import {Action,Champ,Choix,Message,u} from '../programmes/ui';
 import {formatMontant} from '../utils/finance';
 import {formaterDate} from '../domain/diagnostic';
-import FicheInfo from './FicheInfo';
+import FicheInfo from './FeuilleGuidee';
+import {ActionCorrection} from './ModaleCorrection';
 import {LienFiche} from './NavigationFiche';
 
 export type RegleDepenseDraft={dateDebut:string;dateFin:string;tranches:TrancheHebdo[];recurrentAnnuel:boolean;sansObligation:boolean;motif:string};
@@ -48,18 +49,19 @@ export default function RegleDepenseGuidee({nature,contexte='configuration',libe
   onValider(d);
  }catch(e){setErreur((e as Error).message);}};
  const titre=etape==='dates'?'Sur quelle période ?':etape==='montant'?'Quel montant prévoir ?':etape==='jours'?'Pour quels jours ?':etape==='options'?'Une situation récurrente ?':etape==='raison'?'Votre raison, si utile':etape==='supprimer'?'Retirer ce montant ?':etape==='supprimerRegle'?'Retirer cette règle ?':exclusion?'Vérifier la suspension':tranchesSeules?'Vos montants par jour':'Vérifier l’exception';
- return <FicheInfo visible onClose={onClose} onRetour={etape!=='dates'&&!(tranchesSeules&&etape==='montant'&&!d.tranches.length)?(tranchesSeules&&etape==='resume'?onClose:retour):undefined} cleContenu={'regle|'+etape+'|'+pageJours+'|'+pageTranches} titre={titre} valeur="" unite="" explication="" contenuAvant={<Text style={u.meta}>{libelle} · {etape==='dates'?'1 · Dates':etape==='montant'?'2 · Montant':etape==='resume'?'Dernière étape · Vérifier':'Réglage à la demande'}</Text>} contenuApres={<View testID="f4-regle-guidee" style={{gap:12}}>
+ const principale=etape==='dates'?{label:'Continuer',onPress:datesSuivantes}:etape==='montant'?{label:'Vérifier ce montant',onPress:garderMontant}:etape==='resume'?{label:ajustement?'Voir l’effet':tranchesSeules?'Valider ces montants':exclusion?'Valider cette exclusion':'Valider cette exception',onPress:valider}:undefined;
+ return <FicheInfo pied={principale?<ActionCorrection label={principale.label} icone={ajustement?'simulation':'valider'} onPress={principale.onPress} disabled={etape==='resume'&&!exclusion&&!tranchesSeules&&!d.tranches.length}/>:undefined} visible onClose={onClose} onRetour={etape!=='dates'&&!(tranchesSeules&&etape==='montant'&&!d.tranches.length)?(tranchesSeules&&etape==='resume'?onClose:retour):undefined} cleContenu={'regle|'+etape+'|'+pageJours+'|'+pageTranches} titre={titre} valeur="" unite="" explication="" contenuAvant={<Text style={u.meta}>{libelle} · {etape==='dates'?'1 · Dates':etape==='montant'?'2 · Montant':etape==='resume'?'Dernière étape · Vérifier':'Réglage à la demande'}</Text>} contenuApres={<View testID="f4-regle-guidee" style={{gap:12}}>
   {erreur?<Message erreur texte={erreur}/>:null}
   {etape==='dates'?<>
    <Text style={u.texte}>{exclusion?'Choisissez les dates où cette dépense ne sera réellement pas due.':'Choisissez les dates où le montant habituel sera différent.'}</Text>
    <DateProgramme label="Début de la mesure" value={d.dateDebut} onChange={v=>setD({...d,dateDebut:v})} minISO={minISO} maxISO={maxISO}/>
    <DateProgramme label="Fin de la mesure" value={d.dateFin} onChange={v=>setD({...d,dateFin:v})} minISO={minISO} maxISO={maxISO}/>
-   <Action label="Continuer" onPress={datesSuivantes}/>
+
   </>:etape==='montant'?<>
    <Champ label="Nouveau montant envisagé (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    <Text style={u.meta}>{ajustement?'Ce montant s’appliquera à chaque échéance existante dans la période. La fréquence est conservée.':'Montant par jour sélectionné. Pendant une exception, ces groupes remplacent le planning habituel.'}</Text>
    {!ajustement?<LienFiche label={'Jours : '+groupe} onPress={()=>{setPageJours(0);aller('jours');}}/>:null}
-   <Action label="Vérifier ce montant" onPress={garderMontant}/>
+
    {edition&&!ajustement?<LienFiche label="Retirer ce groupe de jours" onPress={()=>aller('supprimer')}/>:null}
   </>:etape==='jours'?<>
    {jours.slice(pageJours*3,pageJours*3+3).map(j=><Choix key={j} label={j} actif={groupe===j} onPress={()=>{setGroupe(j);aller('montant');}}/>)}
@@ -83,8 +85,8 @@ export default function RegleDepenseGuidee({nature,contexte='configuration',libe
    {!exclusion?d.tranches.slice(pageTranches*3,pageTranches*3+3).map(t=><LienFiche key={t.id} label={formatMontant(t.montant)} detail={ajustement?'Par échéance · fréquence conservée':t.jours} onPress={()=>editer(t)}/>):<Text style={u.texte}>Aucune dépense prévue sur ces dates. Une somme encore due doit être reportée, pas exclue.</Text>}
    {!exclusion&&d.tranches.length>(pageTranches+1)*3?<LienFiche label="Autres montants configurés" onPress={()=>setPageTranches(n=>n+1)}/>:null}
    {pageTranches>0?<LienFiche label="Montants précédents" onPress={()=>setPageTranches(n=>n-1)}/>:null}
-   {(exclusion||obligation)?<Choix label={exclusion?'Aucune obligation ne reste due aux dates suspendues':'Cette modification est autorisée pour cette obligation'} actif={d.sansObligation} onPress={()=>setD({...d,sansObligation:!d.sansObligation})}/>:null}
-   <Action label={ajustement?'Tester cette mesure':tranchesSeules?'Valider ces montants':exclusion?'Valider cette exclusion':'Valider cette exception'} disabled={!exclusion&&!tranchesSeules&&!d.tranches.length} onPress={valider}/>
+   {(exclusion||obligation)?<Choix label={exclusion?'Cette dépense ne sera pas due pendant cette période':'Je peux modifier cette dépense'} actif={d.sansObligation} onPress={()=>setD({...d,sansObligation:!d.sansObligation})}/>:null}
+
    {!ajustement&&!exclusion?<LienFiche label={d.tranches.length?'Ajouter un autre groupe de jours':'Définir un montant par jour'} onPress={()=>editer()}/>:null}
    {!ajustement&&!tranchesSeules?<LienFiche label="Répéter chaque année" onPress={()=>aller('options')}/>:null}
    {ajustement?<LienFiche label={d.motif?'Modifier ma raison':'Ajouter une raison personnelle'} onPress={()=>aller('raison')}/>:null}

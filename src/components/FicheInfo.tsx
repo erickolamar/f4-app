@@ -6,7 +6,7 @@ import Modal from '../jyo/FinancialModal';
  * et les actions possibles. Aucune valeur affichée ne doit rester muette.
  */
 import React,{useEffect,useRef,useState} from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { Line, Path } from 'react-native-svg';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
@@ -25,7 +25,7 @@ export default function FicheInfo({
   courbe,
   courbeTitre,
   details,
-  actions,contenuAvant,contenuApres,onRetour,cleContenu,positionDefilement=0,onDefilement,fixerEntete=false,
+  actions,contenuAvant,contenuApres,pied,onRetour,cleContenu,positionDefilement=0,onDefilement,fixerEntete=false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -37,9 +37,10 @@ export default function FicheInfo({
   courbeTitre?: string;
   details?: { label: string; valeur: string; couleur?: string; onPress?:()=>void }[];
   actions?: ActionFiche[];
-  fixerEntete?:boolean;
+  fixerEntete?:boolean; pied?:React.ReactNode;
   contenuAvant?:React.ReactNode;contenuApres?:React.ReactNode;onRetour?:()=>void;cleContenu?:string;positionDefilement?:number;onDefilement?:(y:number)=>void;
 }) {
+  const {height}=useWindowDimensions();
   const grand = estGrandEcran(useBreakpoint());
   const defilement=useRef<ScrollView>(null);
   const mouvement=useRef(new Animated.Value(1)).current,[mouvementReduit,setMouvementReduit]=useState(false);
@@ -50,7 +51,7 @@ export default function FicheInfo({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.fond} onPress={onClose} />
       <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
-      <View testID="f4-reading-sheet" style={[s.feuille, grand && s.feuilleCentre]}>
+      <View testID="f4-reading-sheet" style={[s.feuille, grand && s.feuilleCentre, !!pied&&!grand&&{height:Math.min(height*.85,860)}]}>
         <View style={s.poignee} />
         <View testID={fixerEntete||cleContenu!==undefined?'f4-progressif-header':undefined} style={s.entete}>{onRetour?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Revenir au niveau précédent" onPress={onRetour} style={{minWidth:48,minHeight:48,justifyContent:'center'}}><Text style={{fontSize:24,color:Colors.accent}}>‹</Text></TouchableOpacity>:null}
           <Text style={s.titre}>{titre}</Text>
@@ -59,7 +60,7 @@ export default function FicheInfo({
           </TouchableOpacity>
         </View>
 
-        <Animated.ScrollView style={{opacity:mouvement,transform:[{translateY:mouvement.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} ref={defilement} scrollEventThrottle={100} onScroll={e=>onDefilement?.(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>{contenuAvant}
+        <Animated.ScrollView style={{...(pied?{flex:1,minHeight:0}:{}),opacity:mouvement,transform:[{translateY:mouvement.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} ref={defilement} scrollEventThrottle={100} onScroll={e=>onDefilement?.(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>{contenuAvant}
           {valeur||unite?<View testID="f4-key-row" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Text testID="f4-key-value" style={[s.valeur,natureValeur==='texte'&&{fontSize:26,lineHeight:34,letterSpacing:-.4}]}>{valeur}</Text>
             <Text style={s.unite}>{unite}</Text>
@@ -103,6 +104,7 @@ export default function FicheInfo({
             </View>
           ) : null}
         </Animated.ScrollView>
+        {pied?<View testID="f4-fiche-footer" style={{flexShrink:0,paddingTop:8}}>{pied}</View>:null}
       </View>
       </View>
     </Modal>

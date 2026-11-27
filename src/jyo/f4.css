@@ -177,3 +177,6 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
    flex de180 px réservée aux anciennes rangées de chiffres. */
 .f4-modal-host [data-testid^=f4-correction-] [data-testid=f4-key-value]{flex:0 0 auto}
 @media(max-width:480px){[data-testid^=f4-correction-] [dir=auto]{overflow-wrap:anywhere}}
+
+/* ergo mobile: même relief discret des cartes de choix F4, sans changer la palette. */
+.f4-modal-host [data-testid=f4-correction-option]{background-image:linear-gradient(125deg,#18354544,#0c203000)}

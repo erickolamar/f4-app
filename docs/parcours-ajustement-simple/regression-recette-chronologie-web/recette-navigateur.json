@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "^(SP|M3|CHW|QR-0[24])",
+  "checks": [
+    {
+      "name": "CHW-01 Historique chronologique lisible, net réel et correction accessible",
+      "pass": true,
+      "ms": 4351
+    },
+    {
+      "name": "CHW-02 Projection rapprochée, risques et détail direct de l’échéance",
+      "pass": true,
+      "ms": 5644
+    },
+    {
+      "name": "CHW-03 Filtre quotidien : période de diagnostic et données inchangées",
+      "pass": true,
+      "ms": 5045
+    },
+    {
+      "name": "CHW-04 Ergonomie 320, 414 et 480 px, textes longs et liste complète",
+      "pass": true,
+      "ms": 17062
+    },
+    {
+      "name": "CHW-05 Historique : filtres à prévoir et journal toujours accessibles",
+      "pass": true,
+      "ms": 7228
+    },
+    {
+      "name": "CHW-06 Texte agrandi 200 %, navigation clavier et réduction des mouvements",
+      "pass": true,
+      "ms": 5452
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-9479fe5a20b785a113d8c49e4495ea8b.js"
+  ],
+  "complete": true
+}

@@ -1297,24 +1297,8 @@ function EtapeAjustement({
           />
       </View>
 
-      <Modal visible={edition !== null} animationType="slide" onRequestClose={() => setEdition(null)}>
-        <View style={c.modal}>
-          <TouchableOpacity
-            onPress={() => setEdition(null)}
-            style={c.modalFermer}
-            accessibilityLabel="Fermer sans enregistrer"
-          >
-            <Text style={c.modalFermerTexte}>✕</Text>
-          </TouchableOpacity>
-          {edition ? (
-            <ChargeForm
-              initial={edition}
-              onSave={(donnees) => appliquer(edition, donnees)}
-              onClose={() => setEdition(null)}
-            />
-          ) : null}
-        </View>
-      </Modal>
+      {edition?<ChargeForm initial={edition} onSave={donnees=>appliquer(edition,donnees)} onClose={()=>setEdition(null)}/>:null}
+
     </View>
   );
 }

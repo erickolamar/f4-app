@@ -1,0 +1,50 @@
+{
+  "pdfReport": {
+    "pages": 3,
+    "sha256": "585059dea742c345051142a3bf4a7cb5decb7a7f178a668689d8d982de109c62",
+    "attachment": "rapport-f4.json"
+  },
+  "date": "2026-11-27T14:05:20.501Z",
+  "financialTests": 408,
+  "referenceComparisons": 300,
+  "typecheck": true,
+  "construction": true,
+  "browserScenarios": 34,
+  "browserSuites": [
+    {
+      "file": "regression-recette-ajustement-simple-web/recette-navigateur.json",
+      "scenarios": 14
+    },
+    {
+      "file": "regression-recette-trois-modales-web/recette-navigateur.json",
+      "scenarios": 12
+    },
+    {
+      "file": "regression-recette-chronologie-web/recette-navigateur.json",
+      "scenarios": 6
+    },
+    {
+      "file": "regression-recette-operations-rapides-web/recette-navigateur.json",
+      "scenarios": 2
+    }
+  ],
+  "mobileWidths": [
+    320,
+    375,
+    414
+  ],
+  "textEnlargement": "200 % à375px, trois nouvelles fenêtres et chronologie",
+  "reviewedScreens": [
+    "choix-375.png",
+    "date-320.png",
+    "charge-quoi.png",
+    "charge-verifier.png",
+    "resultat-report.png",
+    "fiche-action-fixe.png"
+  ],
+  "bundle": {
+    "url": "/_expo/static/js/web/index-9479fe5a20b785a113d8c49e4495ea8b.js",
+    "sha256": "9479fe5a20b785a113d8c49e4495ea8b1c1df8cbfa35502c2badecc8f9a55a10"
+  },
+  "physicalDeviceValidation": false
+}

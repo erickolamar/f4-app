@@ -60,6 +60,7 @@ export default function PrevuPeriode({
     setVueInterne(valeur);
     onVueChange?.(valeur);
   };
+  const [ajusterCible,setAjusterCible]=useState<CibleAjustement>();
   const [fichePoste,setFichePoste]=useState<{cible:CibleAjustement;groupe:any}>();
   const [paiementAModifier,setPaiementAModifier]=useState<string>();
   const [tout, setTout] = useState(false),[plusActions,setPlusActions]=useState(false),[datesVisibles,setDatesVisibles]=useState(false);
@@ -363,6 +364,7 @@ export default function PrevuPeriode({
       </View>
       {paiementAModifier?<FichePaiement id={paiementAModifier} onClose={()=>setPaiementAModifier(undefined)}/>:null}
       <RapportPeriode key={vue+du+au} visible={rapportOuvert} onClose={()=>setRapportOuvert(false)} vueInitiale={vue} periodeInitiale={liberte&&du&&au?{du,au}:undefined}/>
+      {ajusterCible?<EspaceExplication mode="ajuster" cible={ajusterCible} onClose={()=>setAjusterCible(undefined)}/>:null}
       <BilanEcheances visible={!!compositionGroupe} onClose={()=>setCompositionGroupe(null)} echeances={compositionGroupe?enumererEcheances(store,compositionGroupe[0]?.dateInitialeISO||'',compositionGroupe[compositionGroupe.length-1]?.dateInitialeISO||'').filter(e=>compositionGroupe.some(x=>x.cle===e.cle)):[]}/>
 
       <Modal visible={groupeActif !== null} transparent animationType="slide" onRequestClose={() => setGroupeActif(null)}>
@@ -422,21 +424,11 @@ export default function PrevuPeriode({
               <Text style={s.principalTexte}>{groupeActif&&groupeActif.items.length>1&&!datesVisibles?'Choisir les échéances':'Payer maintenant'}</Text>
             </TouchableOpacity>
             {!store.contexteMini&&groupeActif?.source?<TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>{const g=groupeActif;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}><Text style={s.lienDiscretTexte}>Choisir un montant ou reporter</Text></TouchableOpacity>:null}
+            {groupeActif?.source||groupeActif?.chargeId?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajuster cette dépense" style={s.secondaire} onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setAjusterCible({type:source.type,id:source.id,dateISO:g.items.length===1?g.items[0].dateISO:undefined});setGroupeActif(null);}}><Text style={s.secondaireTexte}>Ajuster cette dépense</Text></TouchableOpacity>:null}
             <TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>setPlusActions(!plusActions)}><Text style={s.lienDiscretTexte}>Plus d’actions sur cette dépense</Text></TouchableOpacity>
             {plusActions?<>
             {groupeActif?.source||groupeActif?.chargeId?<TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setFichePoste({cible:{type:source.type,id:source.id},groupe:g});setGroupeActif(null);}}><Text style={s.lienDiscretTexte}>Comprendre cette dépense</Text></TouchableOpacity>:null}
             {!store.contexteMini&&groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
-
-            <TouchableOpacity
-              style={s.secondaire}
-              onPress={() => {
-                const chargeId = groupeActif?.chargeId;
-                setGroupeActif(null);
-                setStudioCharge(chargeId);
-              }}
-            >
-              <Text style={s.secondaireTexte}>Ajuster cette dépense</Text>
-            </TouchableOpacity>
 
             {groupeActif?.chargeId &&
             store.charges.find((charge) => charge.id === groupeActif.chargeId)?.periode === 'Ponctuel' ? (

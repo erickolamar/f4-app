@@ -1,3 +1,4 @@
+import {OptionCorrection} from './ModaleCorrection';
 import React,{useState} from 'react';
 import {Text,View} from 'react-native';
 import type {TrancheHebdo,PeriodeException,PeriodeExclusion} from '../store/useAppStore';
@@ -35,11 +36,11 @@ export default function ReglesChargeGuidees({libelle,montant,periode,variable,tr
  const periodes=liste==='exception'?exceptions:exclusions;
  return <View testID="f4-regles-charge" style={{gap:12}}>
   {!liste?<>
-   <Text style={u.section}>Une situation particulière ?</Text>
+
    <Text style={u.texte}>Choisissez seulement ce qui vous concerne. Le montant habituel s’applique le reste du temps.</Text>
-   {variable?<LienFiche label="Montants différents selon les jours" detail={tranches.length?tranches.length+' groupe(s) configuré(s)':'Facultatif'} onPress={()=>choisir('tranches')}/>:null}
-   <LienFiche label="Montant différent sur une période" detail={exceptions.length?exceptions.length+' exception(s) configurée(s)':'Exemple : pendant des vacances'} onPress={()=>choisir('exception')}/>
-   <LienFiche label="Aucune dépense sur une période" detail={exclusions.length?exclusions.length+' exclusion(s) configurée(s)':'Seulement si rien ne reste dû'} onPress={()=>choisir('exclusion')}/>
+   {variable?<OptionCorrection icone="ajustement" label="Montants différents selon les jours" detail={tranches.length?tranches.length+' groupe(s) configuré(s)':'Facultatif'} onPress={()=>choisir('tranches')}/>:null}
+   <OptionCorrection icone="calendrier" label="Montant différent sur une période" detail={exceptions.length?exceptions.length+' exception(s) configurée(s)':'Exemple : pendant des vacances'} onPress={()=>choisir('exception')}/>
+   <OptionCorrection icone="historique" label="Aucune dépense sur une période" detail={exclusions.length?exclusions.length+' exclusion(s) configurée(s)':'Seulement si rien ne reste dû'} onPress={()=>choisir('exclusion')}/>
   </>:<>
    <LienFiche label="Revenir aux situations particulières" onPress={()=>setListe(undefined)}/>
    <Text style={u.section}>{liste==='exception'?'Mes exceptions':'Mes exclusions'}</Text>

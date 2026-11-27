@@ -1,7 +1,7 @@
 import ObservationOperation from './ObservationOperation';
 import EspaceExplication from './EspaceExplication';
 import BilanEcheances from './BilanEcheances';
-import React,{useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useState} from 'react';
 import {Text,View} from 'react-native';
 import {useAppStore,useRacineF4,type ValidationSuivi} from '../store/useAppStore';
 import {calculerEcartsPeriode} from '../domain/ecarts';
@@ -18,14 +18,15 @@ import {Action,Champ,Choix,Message,u} from '../programmes/ui';
 const uid=()=> 'paiement-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
 const nombre=(s:string)=>Number(s.replace(/\s/g,'').replace(',','.'));
 /** La fiche source corrige l'écriture réelle ; elle ne lance pas un programme global. */
-export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste}:{id:string;visible?:boolean;onClose:()=>void;onAjuster?:(c:CibleAjustement)=>void;onPoste?:(c:CibleAjustement)=>void}){
+export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste,lancerAjustement=false}:{id:string;visible?:boolean;lancerAjustement?:boolean;onClose:()=>void;onAjuster?:(c:CibleAjustement)=>void;onPoste?:(c:CibleAjustement)=>void}){
+ const [ajustementOuvert,setAjustementOuvert]=useState<CibleAjustement>();
  const [posteOuvert,setPosteOuvert]=useState<CibleAjustement>();
  const store=useAppStore(),root=useRacineF4().getState(),mini=store.contexteMini;
  const validation=store.validations.find(v=>v.id===id&&!v.annulePar&&!v.annulationDe),historique=store.imprevus.find(i=>i.id===id);
  const v:ValidationSuivi|undefined=validation||(historique?{id:historique.id,date:historique.date,chargeId:'',libelle:historique.libelle,montantPrevu:0,montantReel:historique.montant,imprévu:true}:undefined);
  const operation=mini?root.programmes.operations.find(o=>o.id===id&&o.programmeId===mini.id):undefined;
  const origine=useMemo(()=>v?calculerEcartsPeriode(store,v.date,v.date).observations.find(o=>o.id===v.id):undefined,[store,v]);
- const [mode,setMode]=useState<'lecture'|'edition'|'prevoir'|'requalifier'|'repartition'>('lecture'),[montant,setMontant]=useState(String(v?.montantReel||0)),[date,setDate]=useState(v?.date||jourISO()),[libelle,setLibelle]=useState(v?.libelle||''),[motif,setMotif]=useState(''),[erreur,setErreur]=useState('');
+ const [mode,setMode]=useState<'ajuster'|'lecture'|'edition'|'prevoir'|'requalifier'|'repartition'>('lecture'),[montant,setMontant]=useState(String(v?.montantReel||0)),[date,setDate]=useState(v?.date||jourISO()),[libelle,setLibelle]=useState(v?.libelle||''),[motif,setMotif]=useState(''),[erreur,setErreur]=useState('');
  const [echeance,setEcheance]=useState<ReferenceEcheance>();
  const [limiteRepartition,setLimiteRepartition]=useState(5);
  const [preuves,setPreuves]=useState(false),[plus,setPlus]=useState(false);
@@ -55,12 +56,15 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
  const sources=choisirSource?enumererEcheances(store,date,date).filter(e=>e.reste>0):[];
  const affectations=v?.affectations||origine?.reference?.affectations||[];
  const esSource=echeance?(store.echeancesMini||enumererEcheances(store,echeance.dateISO,echeance.dateISO)).filter(e=>e.source.type===echeance.type&&e.source.id===echeance.id&&e.source.dateISO===echeance.dateISO):[];
- const info=mode==='repartition'?'':mode==='edition'?'Seule la différence avec le paiement précédent modifie le solde.':mode==='prevoir'?'Cette prévision commence dans le futur. Les dépenses passées restent imprévues par défaut.':mode==='requalifier'?'Prévision créée. Le passé est conservé ; vous pouvez requalifier seulement les paiements choisis, sans changer le solde.':validation?'Paiement enregistré. Consultez son origine ou choisissez une action.':'Dépense historique déclarée. Son enregistrement ne modifie pas le solde.';
- return <><FicheInfo cleContenu={id+'|'+mode} visible={visible&&!echeance&&!posteOuvert&&!enAttente} onClose={onClose} onRetour={mode!=='lecture'&&mode!=='requalifier'?()=>setMode('lecture'):undefined} fixerEntete titre={mode==='repartition'?'Échéances réglées':mode==='edition'?'Modifier le paiement':mode==='prevoir'?'Prévoir cette dépense':mode==='requalifier'?'Prévision enregistrée':v?.libelle||'Paiement source'} valeur={v?formatMontant(v.montantReel):'Source à consulter'} unite="" explication={info}
+ const ajuster=()=>{const c=origine?.source||store.charges.find(c=>c.origineImprevuId===id)&&{type:'charge' as const,id:store.charges.find(c=>c.origineImprevuId===id)!.id};if(c){const cible={type:c.type,id:c.id};onAjuster?onAjuster(cible):setAjustementOuvert(cible);}else setMode('ajuster');};
+ useEffect(()=>{if(lancerAjustement)ajuster();},[]);
+ const info=mode==='ajuster'?'Ce paiement est déjà enregistré. Vous pouvez corriger son écriture ou préparer une dépense future.':mode==='repartition'?'':mode==='edition'?'Seule la différence avec le paiement précédent modifie le solde.':mode==='prevoir'?'Cette prévision commence dans le futur. Les dépenses passées restent imprévues par défaut.':mode==='requalifier'?'Prévision créée. Le passé est conservé ; vous pouvez requalifier seulement les paiements choisis, sans changer le solde.':validation?'Paiement enregistré. Consultez son origine ou choisissez une action.':'Dépense historique déclarée. Son enregistrement ne modifie pas le solde.';
+ return <><FicheInfo cleContenu={id+'|'+mode} visible={visible&&!echeance&&!posteOuvert&&!ajustementOuvert&&!enAttente} onClose={onClose} onRetour={mode!=='lecture'&&mode!=='requalifier'?()=>setMode('lecture'):undefined} fixerEntete titre={mode==='ajuster'?'Ajuster la suite':mode==='repartition'?'Échéances réglées':mode==='edition'?'Modifier le paiement':mode==='prevoir'?'Prévoir cette dépense':mode==='requalifier'?'Prévision enregistrée':v?.libelle||'Paiement source'} valeur={v?formatMontant(v.montantReel):'Source à consulter'} unite="" explication={info}
   details={mode==='lecture'&&v?[{label:validation?'Payé le':'Date déclarée',valeur:formaterDate(v.date)},{label:'Qualification',valeur:origine?.statut==='depassement'?'Dépassement '+formatMontant(origine.depassement):origine?.statut==='hors_plan'?'Hors plan':origine?.statut==='a_qualifier'?'Référence historique à qualifier':'Prévu'}]:undefined}
   contenuApres={<View style={{gap:12}}>{erreur?<Message erreur texte={erreur}/>:null}{!v?<Text style={u.texte}>Ce paiement a été corrigé. Revenez à la composition pour consulter sa nouvelle version.</Text>:<>
    {mode==='repartition'?<>{affectations.slice(limiteRepartition-5,limiteRepartition).map(a=><Action secondaire key={a.source.id+'|'+a.source.dateISO} label={formaterDate(a.source.dateISO)+' · '+formatMontant(a.montant)+' réglés'} onPress={()=>setEcheance(a.source)}/>)}<>{limiteRepartition>5?<Action secondaire label="Échéances précédentes" onPress={()=>setLimiteRepartition(n=>n-5)}/>:null}</>{affectations.length>limiteRepartition?<Action secondaire label="Voir les échéances suivantes" onPress={()=>setLimiteRepartition(n=>n+5)}/>:null}</>:mode==='lecture'?<>
     {corrigeable?<Action label="Modifier le paiement" onPress={()=>setMode('edition')}/>:<Text style={u.meta}>{store.contexteRevision?'Préparation du plan · les paiements réels se modifient depuis leur historique.':'Cette ancienne écriture n’a pas de preuve de débit suffisante pour une correction automatique du solde.'}</Text>}
+    <Action secondaire label="Ajuster cette dépense" onPress={ajuster}/>
     <Action secondaire label={plus?"Réduire les actions":"Plus d’actions sur ce paiement"} onPress={()=>setPlus(!plus)}/>{plus?<>
     <ObservationOperation id={id} libelle={v.libelle}/>{origine?.source?<Action secondaire label="Comprendre cette dépense" onPress={()=>{const c={type:origine.source!.type,id:origine.source!.id};onPoste?onPoste(c):setPosteOuvert(c);}}/>:null}
     {affectations.length?<Action secondaire label="Voir les échéances réglées" onPress={()=>{setLimiteRepartition(5);setMode('repartition');}}/>:null}
@@ -71,9 +75,9 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
     {store.charges.some(c=>c.origineImprevuId===id)?<Action secondaire label="Requalifier des paiements passés explicitement" onPress={()=>{setNouvelleCharge(store.charges.find(c=>c.origineImprevuId===id)!.id);setSelection([]);setMode('requalifier');}}/>:null}
     {!mini&&corrigeable?<Action secondaire label="Rattacher à une prévision" onPress={()=>{setMode('edition');setChoisirSource(true);}}/>:null}
     {corrigeable?<><Action secondaire label="Annuler ce paiement erroné" onPress={()=>setAnnuler(!annuler)}/>{annuler?<><Champ label="Motif de l’annulation du paiement" value={motif} onChange={setMotif}/><Action secondaire label="Confirmer l’annulation du paiement" onPress={()=>tenter(()=>{if(mini){root.executerProgramme({id:uid(),programmeId:mini.id,type:'annuler_operation',operationId:id,motif});onClose();}else proposer([{id:uid(),type:'annuler_paiement',validationId:id,motif}],onClose);})}/></>:null}</>:null}
-    {origine?.source&&onAjuster?<Action secondaire label="Ajuster les prochaines dépenses de ce poste" onPress={()=>onAjuster({type:origine.source!.type,id:origine.source!.id})}/>:null}
+
     </>:null}
-   </>:mode==='edition'?<>
+   </>:mode==='ajuster'?<>{corrigeable?<Action label="Modifier le paiement" onPress={()=>setMode('edition')}/>:null}<Action secondaire label="Prévoir à l’avenir" onPress={()=>setMode('prevoir')}/></>:mode==='edition'?<>
     <Champ label="Montant corrigé (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
     <Champ label="Date du paiement (AAAA-MM-JJ)" value={date} onChange={setDate} date modeDate="reel"/><Champ label="Motif de la dépense" value={libelle} onChange={setLibelle}/><Champ label="Raison de la correction" value={motif} onChange={setMotif}/>
     <Text style={u.texte}>Variation du solde : {montant.trim()&&Number.isFinite(nombre(montant))?formatMontant(v.montantReel-nombre(montant)):'Montant à compléter'}</Text>
@@ -89,5 +93,5 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
     {selection.length?<Text style={u.texte}>{selection.length} paiement(s) à requalifier. Leur montant sera rapproché du plafond ; un surplus éventuel restera un dépassement.</Text>:null}
     <Action secondaire label="Confirmer la requalification sélectionnée" disabled={!selection.length} onPress={requalifier}/>
    </>}
-  </>}</View>}/>{echeance?<BilanEcheances visible echeances={esSource} initialCle={esSource[0]?.cle} onClose={()=>setEcheance(undefined)}/>:null}{posteOuvert?<EspaceExplication mode="poste" cible={posteOuvert} onClose={()=>setPosteOuvert(undefined)}/>:null}{confirmation}</>;
+  </>}</View>}/>{ajustementOuvert?<EspaceExplication mode="ajuster" cible={ajustementOuvert} onClose={()=>setAjustementOuvert(undefined)}/>:null}{echeance?<BilanEcheances visible echeances={esSource} initialCle={esSource[0]?.cle} onClose={()=>setEcheance(undefined)}/>:null}{posteOuvert?<EspaceExplication mode="poste" cible={posteOuvert} onClose={()=>setPosteOuvert(undefined)}/>:null}{confirmation}</>;
 }

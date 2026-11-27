@@ -1,3 +1,5 @@
+import FeuilleGuidee from './FeuilleGuidee';
+import {ActionCorrection,mc} from './ModaleCorrection';
 import {EpargneRegleForm} from '../screens/ParcoursScreen';
 import {Action,Champ,Choix,Message,u} from '../programmes/ui';
 import DateProgramme from '../programmes/DateProgramme';
@@ -382,6 +384,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const contextePlan=useAppStore(),enEdition=!!initial?.id;
+  const [reglesVisibles,setReglesVisibles]=useState(false);
   const [recapOuvert,setRecapOuvert]=useState(false),[pageRecap,setPageRecap]=useState(0);
   const [optionsInfos,setOptionsInfos]=useState(false),[pageCategories,setPageCategories]=useState(0);
   const [libelle, setLibelle] = useState(initial?.libelle || '');
@@ -405,7 +408,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const periodique = periode === 'Lun-Ven' || periode === 'Sam-Dim' || periode === 'Tous les jours';
 
   // Étape "Avancé" n'est pertinente que pour les charges périodiques ; on la saute sinon
-  const steps = periodique ? CHARGE_STEPS : CHARGE_STEPS.filter(s => s !== 'Avancé');
+  const steps = CHARGE_STEPS.filter(s => s !== 'Avancé');
   const [stepIndex, setStepIndex] = useState(0);
   const isLast = stepIndex === steps.length - 1;
   const isFirst = stepIndex === 0;
@@ -475,15 +478,11 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const montantNum = Number(montant.replace(/\s/g,'').replace(',','.')) || 0;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StepHeader steps={steps} current={stepIndex} />
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View style={{ padding: Spacing.sm }}>
-
+    <FeuilleGuidee visible onClose={onClose} onRetour={!isFirst?goBack:undefined} titre={currentLabel==='Infos'?'Quoi et combien ?':currentLabel==='Fréquence'?'Quand prévoir cette dépense ?':'Vérifier cette dépense'} icone="depense" valeur="" unite="" explication="" cleContenu={'charge-guide|'+currentLabel} contenuAvant={<Text style={u.meta}>{enEdition?'Modifier':'Préparer'} une dépense · {stepIndex+1} / 3</Text>} pied={<ActionCorrection label={isLast?(contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':enEdition?'Modifier':'Confirmer et ajouter'):'Continuer'} icone={isLast?'simulation':'fleche'} onPress={goNext}/>} contenuApres={<View style={{gap:12}}>
           {/* ÉTAPE 1 — Infos de base */}
           {currentLabel === 'Infos' && (
             <>
-              <FormHeader icone="depense" title="Dépense / Charge" subtitle="Renseignez les détails de votre charge" />
+
 
 
               <Text style={sf.fieldLabel}>Nom de la dépense *</Text>
@@ -492,7 +491,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 onChangeText={setLibelle}
                 placeholder="Ex: Loyer, Carburant, Internet…"
                 placeholderTextColor={Colors.gray400}
-                style={sf.input}
+                style={[sf.input,{backgroundColor:Colors.darkSoft,borderWidth:1,borderColor:Colors.hairline,borderRadius:16}]}
                 autoFocus
               />
 
@@ -503,7 +502,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 placeholder="0"
                 placeholderTextColor={Colors.gray400}
                 keyboardType="numeric"
-                style={[sf.input, sf.bigMontant]}
+                style={[sf.input,sf.bigMontant,{backgroundColor:Colors.darkSoft,borderWidth:1,borderColor:Colors.hairline,borderRadius:16}]}
               />
 
               <Text style={sf.fieldLabel}>Type de dépense</Text>
@@ -514,7 +513,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
               />
 
               <LienFiche label="Catégorie et date de début" onPress={()=>setOptionsInfos(true)}/>
-              <FicheInfo visible={optionsInfos} onClose={()=>setOptionsInfos(false)} titre="Préciser cette charge" valeur="" unite="" explication="" contenuApres={<View style={{gap:12}}>
+              <FeuilleGuidee visible={optionsInfos} onClose={()=>setOptionsInfos(false)} titre="Préciser cette charge" valeur="" unite="" explication="" contenuApres={<View style={{gap:12}}>
               <Text style={sf.fieldLabel}>Catégorie</Text>
               <TouchableOpacity style={sf.catBtn} onPress={() => setShowCats(!showCats)}>
                 <Text style={[sf.catBtnText, categorie ? { color: Colors.black } : { color: Colors.gray400 }]}>
@@ -548,7 +547,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
           {/* ÉTAPE 2 — Fréquence / Dates */}
           {currentLabel === 'Fréquence' && (
             <>
-              <FormHeader icone="calendrier" title="Fréquence" subtitle="Quand cette dépense intervient-elle ?" />
+
 
               <Text style={sf.fieldLabel}>Fréquence *</Text>
               <SelectPill options={PERIODES} value={periode} onChange={setPeriode} />
@@ -597,7 +596,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
               )}
 
               <DatePickerField
-                label="Date de prise d'effet de cette config (non-rétroactif)"
+                label="Appliquer à partir du"
                 value={dateEffet}
                 onChange={setDateEffet}
                 placeholder="Par défaut : aujourd'hui"
@@ -605,36 +604,22 @@ export function ChargeForm({ initial, onSave, onClose }: {
             </>
           )}
 
-          {/* ÉTAPE 3 — Configuration avancée (seulement si périodique) */}
-          {currentLabel === 'Avancé' && (
-            <>
-              {/* ergo mobile: une intention, puis un seul réglage guidé ; aucun formulaire avancé ouvert par défaut. */}
-              <ReglesChargeGuidees libelle={libelle} montant={montantNum} periode={periode} variable={type==='Variable'} tranches={tranchesHebdo} exceptions={periodesException} exclusions={periodesExclusion} onTranches={setTranchesHebdo} onExceptions={setPeriodesException} onExclusions={setPeriodesExclusion}/>
-            </>
-          )}
-
+          {periodique&&currentLabel==='Fréquence'?<><LienFiche label="Exceptions et règles particulières" onPress={()=>setReglesVisibles(true)}/><FeuilleGuidee visible={reglesVisibles} onClose={()=>setReglesVisibles(false)} titre="Une situation particulière ?" valeur="" unite="" explication="" pied={<ActionCorrection label="Revenir à ma dépense" icone="valider" onPress={()=>setReglesVisibles(false)}/>} contenuApres={<ReglesChargeGuidees libelle={libelle} montant={montantNum} periode={periode} variable={type==='Variable'} tranches={tranchesHebdo} exceptions={periodesException} exclusions={periodesExclusion} onTranches={setTranchesHebdo} onExceptions={setPeriodesException} onExclusions={setPeriodesExclusion}/>}/></>:null}
           {/* ÉTAPE FINALE — Récapitulatif */}
           {currentLabel === 'Résumé' && (
             <>
-              <RecapHeader icone="depense" montant={montantNum} sousTitre={libelle || 'Dépense'} />
+              <View style={mc.carte}><Text style={mc.optionTitre}>{libelle || 'Dépense'}</Text><Text style={mc.montant}>{formatMontant(montantNum)}</Text></View>
 
               <Text style={u.texte}>{periode}{periode==='Mensuel'&&jourDuMois?' · jour '+jourDuMois:''}{periode==='Ponctuel'&&dateSpecifique?' · '+formatDateDisplay(dateSpecifique):''}</Text>
               <LienFiche label="Vérifier les détails de cette charge" onPress={()=>{setPageRecap(0);setRecapOuvert(true);}}/>
-              <FicheInfo visible={recapOuvert} onClose={()=>setRecapOuvert(false)} cleContenu={'charge-recap|'+pageRecap} titre="Détails de la charge" valeur="" unite="" explication="" details={[
+              <FeuilleGuidee visible={recapOuvert} onClose={()=>setRecapOuvert(false)} cleContenu={'charge-recap|'+pageRecap} titre="Détails de la charge" valeur="" unite="" explication="" details={[
                {label:'Catégorie',valeur:categorie||'Non précisée'},{label:'Montant',valeur:formatMontant(montantNum)},{label:'Type',valeur:type},{label:'Fréquence',valeur:periode},{label:'Début',valeur:formatDateDisplay(dateDebut)||'Non précisé'},{label:'Prise d’effet',valeur:formatDateDisplay(dateEffet)||'Aujourd’hui'},...echeances.map(e=>({label:formatDateDisplay(e.date)||e.date,valeur:formatMontant(e.montant)})),{label:'Montants par jour',valeur:tranchesHebdo.length+' groupe(s)'},{label:'Exceptions',valeur:periodesException.length+' période(s)'},{label:'Exclusions',valeur:periodesExclusion.length+' période(s)'}
               ].slice(pageRecap*3,pageRecap*3+3)} contenuApres={<>{pageRecap>0?<LienFiche label="Détails précédents" onPress={()=>setPageRecap(p=>p-1)}/>:null}{(pageRecap+1)*3<9+echeances.length?<LienFiche label="Détails suivants" onPress={()=>setPageRecap(p=>p+1)}/>:null}</>}/>
             </>
           )}
 
-          <WizardNav
-            isFirst={isFirst}
-            onBack={goBack}
-            onNext={goNext}
-            nextLabel={isLast ? (contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':enEdition?'Modifier':'Confirmer et ajouter') : 'Suivant'}
-          />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </View>}/>
+
   );
 }
 
@@ -922,13 +907,14 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgr
   programmeLie?:boolean;
   cible?:CibleAjustement;
 }) {
-  const [ouvert,setOuvert]=useState(false),[plus,setPlus]=useState(false),[poste,setPoste]=useState(false);
+  const [ouvert,setOuvert]=useState(false),[plus,setPlus]=useState(false),[poste,setPoste]=useState(false),[ajuster,setAjuster]=useState(false);
   const carteDepense=useWindowDimensions().width<=480&&!!cible&&['charge','besoin','engagement'].includes(cible.type);
   return <View style={{paddingVertical:carteDepense?4:8,borderBottomWidth:carteDepense?0:1,borderColor:Colors.hairline}}>
    <TouchableOpacity accessibilityRole="button" testID={carteDepense?'f4-expense-card':undefined} accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);setOuvert(true);}} style={[{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8},carteDepense&&expenseList.card]}>{carteDepense?<ExpenseSurface/>:null}<View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1},carteDepense&&expenseList.amount]}>{formatMontant(amount)} ›</Text></TouchableOpacity>
    {programmeLie&&onProgramme?<LienFiche label="Détails de la Mini-F4" onPress={onProgramme}/>:null}
+   {ajuster&&cible?<EspaceExplication mode="ajuster" cible={cible} onClose={()=>setAjuster(false)}/>:null}
    {poste&&cible?<EspaceExplication mode="poste" cible={cible} onClose={()=>setPoste(false)} onPlanification={()=>{setPoste(false);onEdit();}} onOptionsPoste={()=>{setPoste(false);setPlus(true);setOuvert(true);}}/>:null}
-   <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}><Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/><LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{cible?<LienFiche label="Comprendre et ajuster ce poste" onPress={()=>{setOuvert(false);setPoste(true);}}/>:null}{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
+   <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}><Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/>{cible&&['charge','besoin','engagement'].includes(cible.type)?<LienFiche label="Ajuster cette dépense" onPress={()=>{setOuvert(false);setAjuster(true);}}/>:null}<LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{cible?<LienFiche label="Comprendre et ajuster ce poste" onPress={()=>{setOuvert(false);setPoste(true);}}/>:null}{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
   </View>;
 }
 
@@ -1536,15 +1522,14 @@ export default function ConsultationScreen({
       )}
 
       {/* Bottom Sheet Modal Management — plein écran pour un confort de saisie maximal */}
+      {activeSheet==='charge'?<ChargeForm initial={editItem} onSave={editItem ? (c) => store.updateCharge(editItem.id,c) : store.addCharge} onClose={closeSheet}/>:null}
       <BottomSheet
-        visible={activeSheet !== null}
+        visible={activeSheet !== null&&activeSheet!=='charge'}
         onClose={closeSheet}
         title={getSheetTitle()}
         fullScreen
       >
-        {activeSheet === 'charge' && (
-          <ChargeForm initial={editItem} onSave={editItem ? (c) => store.updateCharge(editItem.id, c) : store.addCharge} onClose={closeSheet} />
-        )}
+
         {activeSheet === 'engagement' && (
           <EngagementForm initial={editItem} onSave={editItem ? (e) => store.updateEngagement(editItem.id, e) : store.addEngagement} onClose={closeSheet} />
         )}

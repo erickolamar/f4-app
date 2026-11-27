@@ -1,0 +1,82 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "^(SP|M3|CHW|QR-0[24])",
+  "checks": [
+    {
+      "name": "SP-01 Focus : liste directe puis trois choix à320,375 et414 px",
+      "pass": true,
+      "ms": 13768
+    },
+    {
+      "name": "SP-02 Décaler : résultat immédiat puis confirmation et rapport sans paiement créé",
+      "pass": true,
+      "ms": 8430
+    },
+    {
+      "name": "SP-03 Suspension : deux dates, confirmation explicite puis résultat et application",
+      "pass": true,
+      "ms": 7697
+    },
+    {
+      "name": "SP-04 Plan : Payer reste premier ; charges, besoins et engagements ouvrent le même éditeur",
+      "pass": true,
+      "ms": 11277
+    },
+    {
+      "name": "SP-05 Projection : ajustement visible sans Plus d’options",
+      "pass": true,
+      "ms": 9813
+    },
+    {
+      "name": "SP-06 Historique : agir sur les prochaines échéances conserve le paiement passé",
+      "pass": true,
+      "ms": 4292
+    },
+    {
+      "name": "SP-07 Explication : accès visible sur les groupes et sur le poste choisi",
+      "pass": true,
+      "ms": 6247
+    },
+    {
+      "name": "SP-08 Modification d’un report préparé : un seul choix et aucun débit",
+      "pass": true,
+      "ms": 6576
+    },
+    {
+      "name": "SP-09 Mobile : action fixe sur petit écran et texte200 %",
+      "pass": true,
+      "ms": 5380
+    },
+    {
+      "name": "SP-10 Paramétrage : trois étapes, exclusion séparée et impact avant confirmation",
+      "pass": true,
+      "ms": 7609
+    },
+    {
+      "name": "SP-11 Mini F4 : même report direct, compte personnel intact",
+      "pass": true,
+      "ms": 7534
+    },
+    {
+      "name": "SP-12 Outils avancés : trois familles puis options pertinentes seulement",
+      "pass": true,
+      "ms": 5165
+    },
+    {
+      "name": "SP-13 Fiche de dépense : action visible sans défilement à320x568",
+      "pass": true,
+      "ms": 5016
+    },
+    {
+      "name": "SP-14 Dépense imprévue déjà payée : correction ou prévision future sans créer une charge",
+      "pass": true,
+      "ms": 4730
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-9479fe5a20b785a113d8c49e4495ea8b.js"
+  ],
+  "complete": true
+}

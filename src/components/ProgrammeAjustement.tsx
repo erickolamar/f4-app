@@ -1,3 +1,4 @@
+import ModaleCorrection,{OptionCorrection} from './ModaleCorrection';
 import VuesCorrection,{type VueCorrection} from './VuesCorrection';
 import {calculerResultats} from '../domain/resultats';
 import {resultatCorrection} from '../domain/correctionJour';
@@ -11,32 +12,35 @@ import {View,Text,TouchableOpacity} from 'react-native';
 import {useAppStore,useRacineF4} from '../store/useAppStore';
 import usePlanAjustement from '../hooks/usePlanAjustement';
 import {programmeAjustement,selectionnerEpisodeProgramme,type EtapeProgramme} from '../domain/programmeAjustement';
-import {fluxExplication,type CibleAjustement} from '../domain/exploration';
+import {fenetreExploration,fluxExplication,type CibleAjustement} from '../domain/exploration';
 import {cibleConfig} from '../domain/ajustements';
 import {formaterDate} from '../domain/diagnostic';
 import {formatMontant} from '../utils/finance';
 import {Colors} from '../constants/theme';
 import {Action,Message,u} from '../programmes/ui';
-import {LienFiche} from './NavigationFiche';
+import {FiltreFiche,LienFiche,type FiltrePeriode} from './NavigationFiche';
 import type {RacineExplication} from './ExplorationFinanciere';
 import FicheInfo from './FicheInfo';
 const noms:Record<EtapeProgramme,string>={tenir:'Tenir avec mon argent',avenir:'Mes prochaines difficultés',isf:'Améliorer ma sécurité',habitudes:'Améliorer mes habitudes'};
-type Vue='solutions'|'resultat'|'confirmation'|'probleme'|'groupes'|'groupe'|'calcul'|'entrees'|'nouvelle-ressource'|'defi'|'postes'|'ressources'|'essais'|'etapes'|'details'|'acceptation'|'plus'|'abandon';
+type Vue='depenses'|'solutions'|'resultat'|'confirmation'|'probleme'|'groupes'|'groupe'|'calcul'|'entrees'|'nouvelle-ressource'|'defi'|'postes'|'ressources'|'essais'|'etapes'|'details'|'acceptation'|'plus'|'abandon';
 /** Un défi et une action au premier niveau. Les essais n'écrivent aucun mouvement réel. */
-export default function ProgrammeAjustement({visible,onClose,onPoste,onRapport,onExplorer}:{visible:boolean;onClose:()=>void;onPoste:(c:CibleAjustement,simulation?:boolean)=>void;onRapport:(id:string)=>void;onExplorer:(type:RacineExplication,simulation?:boolean)=>void}){
+export default function ProgrammeAjustement({visible,onClose,onPoste,onRapport,onExplorer,onAjuster,onModifier,vueInitiale='probleme'}:{visible:boolean;vueInitiale?:VueCorrection;onModifier:(m:ModificationPlan)=>void;onAjuster:(c:CibleAjustement)=>void;onClose:()=>void;onPoste:(c:CibleAjustement,simulation?:boolean)=>void;onRapport:(id:string)=>void;onExplorer:(type:RacineExplication,simulation?:boolean)=>void}){
  const api=useRacineF4();
  const h=usePlanAjustement(),root=api.getState(),p=h.plan;
- const [vue,setVue]=useState<Vue>('probleme'),[page,setPage]=useState(0),[erreur,setErreur]=useState('');
+ const [vue,setVue]=useState<Vue>(vueInitiale),[page,setPage]=useState(0),[erreur,setErreur]=useState('');
  useEffect(()=>{h.commencer({mode:'complet'});h.elargir();},[]);
+ const [filtreDepenses,setFiltreDepenses]=useState<FiltrePeriode>('periode');
  const [groupeChoisi,setGroupeChoisi]=useState(''),[mesureRessource,setMesureRessource]=useState<ModificationPlan>();
  const calc=useMemo(()=>{try{return p?{v:programmeAjustement(root,p),erreur:''}:{v:undefined,erreur:''};}catch(e){return{v:undefined,erreur:(e as Error).message};}},[root,p,h.erreur]);
  const [retourDetails,setRetourDetails]=useState<VueCorrection>('probleme'),[detailsSimules,setDetailsSimules]=useState(false),[natureRessource,setNatureRessource]=useState<RessourceCorrection['nature']>(),[retourRessource,setRetourRessource]=useState<VueCorrection>('solutions'),[accepteRisque,setAccepteRisque]=useState(false);
  const mesuresDepart=useRef<ModificationPlan[]|undefined>(undefined),vueDepart=useRef<Vue>('probleme');
- useEffect(()=>{if(!visible){mesuresDepart.current=p?.modifications;vueDepart.current=vue;return;}if(mesuresDepart.current&&p?.modifications!==mesuresDepart.current&&['groupe','resultat','solutions'].includes(vueDepart.current)){setVue(vueDepart.current==='resultat'?'resultat':'solutions');setPage(0);}},[visible]);
+ useEffect(()=>{if(!visible){mesuresDepart.current=p?.modifications;vueDepart.current=vue;return;}if(mesuresDepart.current&&p?.modifications!==mesuresDepart.current&&['depenses','groupe','resultat','solutions'].includes(vueDepart.current)){setVue('resultat');setPage(0);}},[visible]);
  const depart=useMemo(()=>{if(!calc.v||!p)return undefined;const r=calculerResultats(h.vueReelle,p.finISO,p.debutISO);return {r,s:syntheseCorrection(h.vueReelle,r,root)};},[p?.empreinte,p?.debutISO,p?.finISO,!!calc.v]);
  const resultat=depart&&calc.v?resultatCorrection(depart.s,calc.v.vue,calc.v.r):undefined;
  const bornesDetails=depart&&p?{debutISO:detailsSimules&&retourDetails==='resultat'?p.debutISO:depart.s.debutISO,finISO:depart.s.finISO}:undefined;
  const correction=calc.v&&depart?syntheseCorrection(detailsSimules?calc.v.vue:h.vueReelle,detailsSimules?calc.v.r:depart.r,detailsSimules?calc.v.simulation.propose:root,bornesDetails):undefined;
+ const bornesListe=p?fenetreExploration(filtreDepenses,depart?.s.debutISO||p.debutISO,{referenceISO:p.debutISO,finISO:p.finISO}):undefined;
+ const listeDepenses=calc.v&&bornesListe?fluxExplication(calc.v.vue,calc.v.r).filter(f=>f.compartiment==='depenses'&&f.dateISO>=bornesListe.debutISO&&f.dateISO<=bornesListe.finISO):[];
  const v=calc.v,etape=p?.etape||'tenir',etapes:EtapeProgramme[]=h.vueReelle.contexteMini?['tenir','avenir','isf']:['tenir','avenir','isf','habitudes'];
  const episode=v&&p?selectionnerEpisodeProgramme(v.episodes,p):0,ep=v?.episodes[episode];
  const jusqua=etape==='tenir'?v?.risqueCourt?.iso||v?.finCourt:etape==='avenir'?ep?.courant?.debutISO||ep?.debutISO:p?.finISO;
@@ -60,8 +64,15 @@ export default function ProgrammeAjustement({visible,onClose,onPoste,onRapport,o
  const valeur=!v?'À vérifier':etape==='isf'?v.r.diagnostic.isfCalculable===false?'À préciser':v.r.diagnostic.isf.toFixed(1)+' %':etape==='habitudes'?v.apresHabitudes?.ratio==null?'À préciser':v.apresHabitudes.ratio.toFixed(1)+' %':formatMontant(actuel);
  const indication=etape==='tenir'||etape==='avenir'?actuel>0?'Manque à traiter le '+(jusqua?formaterDate(jusqua):'…'):etape==='avenir'&&!ep?'Aucun autre épisode difficile projeté.':'Aucun manque projeté sur cette étape.':etape==='isf'?'Sécurité sur la période affichée, après les essais.':'Charges régulières / revenus réguliers.';
  const titres:Partial<Record<Vue,string>>={probleme:'Comprendre la difficulté',groupes:'Dépenses de la période difficile',groupe:groupeChoisi,calcul:'Comment ce manque apparaît',entrees:'Entrées de la période difficile',postes:'Les postes concernés',ressources:'Entrées et programmations',essais:'Mes mesures préparées',etapes:'Les étapes du programme',details:'Comprendre ce défi',acceptation:'Poursuivre avec ce risque ?',plus:'Options du programme',abandon:'Terminer sans appliquer ?'};
+ if(vue==='depenses'&&correction)return <ModaleCorrection visible={visible} titre="Choisir une dépense" sousTitre="Touchez la dépense à ajuster" icone="depense" etape="choisir-depense" onClose={onClose} onRetour={()=>montrer('solutions')} pied={null}>
+ <FiltreFiche valeur={filtreDepenses} onChange={f=>{setFiltreDepenses(f);setPage(0);}}/>
+ {listeDepenses.slice(page*6,page*6+6).map(f=><OptionCorrection key={f.cle} label={f.libelle} detail={formatMontant(f.montant)+' · '+formaterDate(f.dateISO)} icone="depense" onPress={()=>f.source?onAjuster(f.source):onExplorer('depenses',true)}/>)}
+ {!listeDepenses.length?<Text style={u.texte}>Aucune sortie dans cet épisode. Consultez les dépenses précédentes ou le solde de départ.</Text>:null}
+ {page>0?<LienFiche label="Dépenses précédentes" onPress={()=>setPage(n=>n-1)}/>:null}{listeDepenses.length>(page+1)*6?<LienFiche label="Autres dépenses" onPress={()=>setPage(n=>n+1)}/>:null}
+ <LienFiche label="Voir les dépenses regroupées" onPress={()=>montrer('groupes')}/>
+ </ModaleCorrection>;
  if(vue==='nouvelle-ressource')return visible?<NouvelleRessourceCorrection initial={mesureRessource} natureInitiale={natureRessource} onClose={()=>montrer(retourRessource)} onPrepare={()=>montrer(retourRessource)} onRapport={onRapport}/>:null;
- if(['probleme','solutions','resultat'].includes(vue)&&depart&&resultat&&p)return <VuesCorrection visible={visible} vue={vue as VueCorrection} initial={depart.s} diagnosticInitial={depart.r} resultat={resultat} plan={p} onClose={onClose} onVue={montrer} onDepenses={sim=>{setRetourDetails(vue as VueCorrection);setDetailsSimules(sim);montrer('groupes');}} onEntrees={sim=>{setRetourDetails(vue as VueCorrection);setDetailsSimules(sim);montrer('entrees');}} onCalcul={()=>{setRetourDetails(vue as VueCorrection);setDetailsSimules(vue!=='probleme');montrer('calcul');}} onRessource={nature=>{if(nature==='epargne'&&h.contexte!=='personnel'){setErreur('Cette Mini F4 ne possède pas de compte d’épargne distinct. Prévoyez une entrée pour un apport externe.');return;}setMesureRessource(undefined);setNatureRessource(nature);setRetourRessource('solutions');montrer('nouvelle-ressource');}} onMesure={m=>{if(m.ressource){setMesureRessource(m);setNatureRessource(undefined);setRetourRessource('resultat');montrer('nouvelle-ressource');}else onPoste(m.cible,true);}} onRetirer={m=>{try{h.retirer(m.id);}catch(e){setErreur((e as Error).message);}}} onValider={()=>{setAccepteRisque(false);montrer('confirmation');}} onPlus={()=>montrer('plus')} erreur={erreur}/>;
+ if(['probleme','solutions','resultat'].includes(vue)&&depart&&resultat&&p)return <VuesCorrection visible={visible} vue={vue as VueCorrection} initial={depart.s} diagnosticInitial={depart.r} diagnosticSimule={calc.v!.r} resultat={resultat} plan={p} onClose={onClose} onVue={montrer} onDepenses={sim=>{setRetourDetails(vue as VueCorrection);setDetailsSimules(sim);montrer(sim?'depenses':'groupes');}} onEntrees={sim=>{setRetourDetails(vue as VueCorrection);setDetailsSimules(sim);montrer('entrees');}} onCalcul={()=>{setRetourDetails(vue as VueCorrection);setDetailsSimules(vue!=='probleme');montrer('calcul');}} onRessource={nature=>{if(nature==='epargne'&&h.contexte!=='personnel'){setErreur('Cette Mini F4 ne possède pas de compte d’épargne distinct. Prévoyez une entrée pour un apport externe.');return;}setMesureRessource(undefined);setNatureRessource(nature);setRetourRessource('solutions');montrer('nouvelle-ressource');}} onMesure={m=>{if(m.ressource){setMesureRessource(m);setNatureRessource(undefined);setRetourRessource('resultat');montrer('nouvelle-ressource');}else onModifier(m);}} onRetirer={m=>{try{h.retirer(m.id);}catch(e){setErreur((e as Error).message);}}} onValider={()=>{setAccepteRisque(false);montrer('confirmation');}} onPlus={()=>montrer('plus')} erreur={erreur}/>;
  return <FicheInfo visible={visible} onClose={onClose} onRetour={vue==='probleme'?undefined:()=>montrer(vue==='confirmation'?'resultat':vue==='groupe'?'groupes':['groupes','calcul','entrees'].includes(vue)?retourDetails:'defi')} cleContenu={etape+'|'+vue+'|'+episode+'|'+page} titre={vue==='confirmation'?'Confirmer les corrections':titres[vue]||noms[etape]} valeur={vue==='probleme'&&correction?formatMontant(correction.manque):''} unite="" explication={vue==='probleme'&&correction?(correction.dateRisque?'À trouver avant le '+formaterDate(correction.dateRisque):'Aucune difficulté projetée sur cet horizon'):''} contenuAvant={<View style={{gap:8}}><Text style={u.meta}>{p?.titre||'Mon F4'} · {vue==='probleme'&&correction?'Période : '+formaterDate(correction.debutISO)+' → '+formaterDate(correction.finISO):p?'jusqu’au '+formaterDate(p.finISO):'Préparation…'}{vue==='defi'?' · étape '+(etapes.indexOf(etape)+1)+'/'+etapes.length:''}</Text>{vue==='defi'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Comprendre ce défi" onPress={()=>montrer('details')} style={{minHeight:80,gap:5,justifyContent:'center'}}><View testID="f4-key-row" style={{flexDirection:'row',alignItems:'baseline'}}><Text testID="f4-key-value" style={{fontSize:38,lineHeight:47,fontWeight:'600',color:actuel>0?Colors.caution:Colors.ink}}>{valeur}</Text></View><Text style={u.texte}>{v?indication:'Le départ ou certaines mesures doivent être vérifiés.'} ›</Text></TouchableOpacity>:null}</View>} contenuApres={<View style={{gap:12}}>
  {erreur||calc.erreur?<Message erreur texte={erreur||calc.erreur}/>:null}
  {calc.erreur&&vue==='defi'?<LienFiche label="Revoir les mesures ou terminer" onPress={()=>montrer('plus')}/>:null}

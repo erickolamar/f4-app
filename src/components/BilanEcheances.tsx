@@ -18,6 +18,7 @@ const uid=()=> 'echeance-'+Date.now().toString(36)+'-'+Math.random().toString(36
 type Intention='lecture'|'payer'|'reporter'|'annuler'|'historique';
 /** Une échéance répond d'abord quoi / quand / reste ; les champs suivent l'intention. */
 export default function BilanEcheances({visible,onClose,echeances,initialCle,periodeLabel,onPoste}:{visible:boolean;onClose:()=>void;echeances:EcheanceResultat[];initialCle?:string;periodeLabel?:string;onPoste?:(c:CibleAjustement)=>void}){
+ const [ajusterOuvert,setAjusterOuvert]=useState<CibleAjustement>();
  const [posteOuvert,setPosteOuvert]=useState<CibleAjustement>();
  const [paiement,setPaiement]=useState<string>(),[intention,setIntention]=useState<Intention>('lecture'),[plus,setPlus]=useState(false);
  const store=useAppStore(),[selection,setSelection]=useState<string>(),[montant,setMontant]=useState(''),[motif,setMotif]=useState(''),[date,setDate]=useState(''),[soldee,setSoldee]=useState(false);
@@ -27,12 +28,13 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
  const paiements=e?store.validations.filter(v=>v.affectations?v.affectations.some(a=>a.source.type===e.source.type&&a.source.id===e.source.id&&a.source.dateISO===e.source.dateISO):(v.chargeId===e.source.id||v.chargeId===e.source.type+':'+e.source.id)&&(v.occurrenceISO||v.date)===e.source.dateISO):[];
  const choisir=(v:Intention)=>{setIntention(v);setMontant(String(e?.reste||0));setMotif('');setDate('');setSoldee(false);};
  const apres=()=>{setIntention('lecture');};
- return <><FicheInfo visible={visible&&!paiement&&!posteOuvert} onClose={fermer} onRetour={e?()=>{if(intention!=='lecture')setIntention('lecture');else setSelection(undefined);}:undefined} cleContenu={(selection||'composition')+'|'+intention} titre={e?e.libelle:'Composition du plan'} valeur={e?formatMontant(e.reste):''} unite="" explication={e?'Reste à payer':''} contenuAvant={<Text style={u.meta}>{e?formaterDate(e.dateISO)+' · '+(e.verification==='a_verifier'?'À vérifier · exécution non confirmée':e.verification==='non_consomme'?'Non consommée':e.statut):periodeLabel||'Échéances de la période'}</Text>} contenuApres={<View style={{gap:12}}>
+ return <><FicheInfo visible={visible&&!paiement&&!posteOuvert&&!ajusterOuvert} onClose={fermer} onRetour={e?()=>{if(intention!=='lecture')setIntention('lecture');else setSelection(undefined);}:undefined} cleContenu={(selection||'composition')+'|'+intention} titre={e?e.libelle:'Composition du plan'} valeur={e?formatMontant(e.reste):''} unite="" explication={e?'Reste à payer':''} contenuAvant={<Text style={u.meta}>{e?formaterDate(e.dateISO)+' · '+(e.verification==='a_verifier'?'À vérifier · exécution non confirmée':e.verification==='non_consomme'?'Non consommée':e.statut):periodeLabel||'Échéances de la période'}</Text>} contenuApres={<View style={{gap:12}}>
  {e?<>
   {intention==='lecture'?<>
 
    {e.reste>0&&!store.contexteMini?<><Action label="Enregistrer un paiement" onPress={()=>choisir('payer')}/></>:null}
    {store.contexteMini&&e.reste>0?<Action label="Ouvrir l’opération du projet" onPress={()=>{fermer();store.ouvrirOperationMini?.(e.source.id,e.source.dateISO);}}/>:null}
+   <Action secondaire label="Ajuster cette dépense" onPress={()=>setAjusterOuvert({type:e.source.type,id:e.source.id,dateISO:e.reste>0&&e.paye===0?e.source.dateISO:undefined})}/>
    {paiements.length?<LienFiche label="Voir les paiements enregistrés" detail={paiements.length+' écriture(s)'} onPress={()=>choisir('historique')}/>:null}
    <LienFiche label="Plus d’actions sur cette échéance" onPress={()=>setPlus(!plus)}/>{plus?<><LienFiche label="Comprendre cette dépense" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>{!store.contexteMini&&e.reste>0?<LienFiche label="Décaler cette échéance" onPress={()=>choisir('reporter')}/>:null}</>:null}{plus&&e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
   </>:intention==='payer'?<>
@@ -49,5 +51,5 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
   <LienFiche label="Prévu, payé et économie confirmée" detail={'Prévu '+formatMontant(e.prevu)+' · Payé '+formatMontant(e.paye)+(e.economie>0?' · Économie '+formatMontant(e.economie):'')} onPress={()=>setIntention('historique')}/>
  </>:<>{!echeances.length?<Text style={u.texte}>Aucune échéance datée sur cette période.</Text>:null}{echeances.map(item=><TouchableOpacity key={item.cle} accessibilityRole="button" accessibilityLabel={item.libelle+' · '+formaterDate(item.dateISO)} onPress={()=>{setSelection(item.cle);setIntention('lecture');setPlus(false);}} style={[u.carte,{minHeight:48}]}><Text style={u.texte}>{item.libelle} · {formatMontant(item.prevu)}</Text><Text style={u.meta}>{formaterDate(item.dateISO)} · {item.verification==='a_verifier'?'À vérifier':item.verification==='non_consomme'?'Non consommée':item.statut} · Reste {formatMontant(item.reste)} ›</Text></TouchableOpacity>)}</>}
  <LienFiche label="Fermer la composition du plan" onPress={fermer}/>
- </View>}/>{paiement?<FichePaiement id={paiement} visible={visible} onClose={()=>setPaiement(undefined)}/>:null}{posteOuvert?<EspaceExplication mode="poste" cible={posteOuvert} onClose={()=>setPosteOuvert(undefined)}/>:null}{confirmation}{confirmationPaiement}</>;
+ </View>}/>{ajusterOuvert?<EspaceExplication mode="ajuster" cible={ajusterOuvert} onClose={()=>setAjusterOuvert(undefined)}/>:null}{paiement?<FichePaiement id={paiement} visible={visible} onClose={()=>setPaiement(undefined)}/>:null}{posteOuvert?<EspaceExplication mode="poste" cible={posteOuvert} onClose={()=>setPosteOuvert(undefined)}/>:null}{confirmation}{confirmationPaiement}</>;
 }
