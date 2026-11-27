@@ -1,3 +1,5 @@
+import Icone from './Icone';
+import {iconeContexte} from './iconeContexte';
 import Modal from '../jyo/FinancialModal';
 /**
  * Fiche d'explication — « tout chiffre doit pouvoir être interrogé ».
@@ -54,9 +56,9 @@ export default function FicheInfo({
       <View testID="f4-reading-sheet" style={[s.feuille, grand && s.feuilleCentre, !!pied&&!grand&&{height:Math.min(height*.85,860)}]}>
         <View style={s.poignee} />
         <View testID={fixerEntete||cleContenu!==undefined?'f4-progressif-header':undefined} style={s.entete}>{onRetour?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Revenir au niveau précédent" onPress={onRetour} style={{minWidth:48,minHeight:48,justifyContent:'center'}}><Text style={{fontSize:24,color:Colors.accent}}>‹</Text></TouchableOpacity>:null}
-          <Text style={s.titre}>{titre}</Text>
+          <View testID="f4-sheet-embleme" style={s.embleme}><Icone nom={iconeContexte(titre)} taille={27} couleur={Colors.accent}/></View><Text style={s.titre}>{titre}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={s.fermer}>
-            <Text style={s.fermerTexte}>✕</Text>
+            <Icone nom="fermer" essentielle taille={24} couleur={Colors.inkSoft}/>
           </TouchableOpacity>
         </View>
 
@@ -182,8 +184,9 @@ const s = StyleSheet.create({
     backgroundColor: Colors.gray200,
     marginBottom: 8,
   },
-  entete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  titre: { fontSize: Typography.base, fontWeight: Weight.strong, color: Colors.ink, flex: 1 },
+  embleme:{width:44,height:48,borderRadius:16,backgroundColor:Colors.darkSoft,borderWidth:1,borderColor:Colors.hairline,alignItems:'center',justifyContent:'center'},
+  entete: { gap:10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titre: { fontSize: 21,lineHeight:27, fontWeight: Weight.strong, color: Colors.ink, flex: 1 },
   fermer: {
     width: 48,
     height: 48,
@@ -198,10 +201,10 @@ const s = StyleSheet.create({
   explication: { fontSize: Typography.sm, color: Colors.inkSoft, lineHeight: 19 },
 
   carte: {
-    backgroundColor: 'transparent',
-    borderRadius: 0,
-    borderWidth: 0,
-    padding: 0,
+    backgroundColor: Colors.darkSoft,
+    borderRadius: 18,
+    borderWidth: 1,borderColor:Colors.hairline,
+    padding: 12,
     gap: 0,
   },
   carteTitre: { fontSize: 12, letterSpacing: 1, fontWeight: Weight.heavy, color: Colors.inkMuted },

@@ -180,3 +180,14 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 
 /* ergo mobile: même relief discret des cartes de choix F4, sans changer la palette. */
 .f4-modal-host [data-testid=f4-correction-option]{background-image:linear-gradient(125deg,#18354544,#0c203000)}
+
+/* Surfaces communes des fiches, avec les couleurs F4 existantes. */
+.f4-modal-host [data-testid=f4-reading-sheet],
+.f4-modal-host [data-testid=f4-configuration-sheet]{
+ background-image:linear-gradient(145deg,#18354555,#0c203000 65%);
+}
+[data-testid=f4-navigation-card]{
+ background-image:linear-gradient(120deg,#18354566,#0c203011);
+ box-shadow:inset 0 1px 0 #ffffff08,0 3px 10px #0000000d;
+}
+.f4-modal-host [data-testid=f4-sheet-embleme]{box-shadow:inset 0 1px 0 #ffffff10}

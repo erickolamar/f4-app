@@ -1,0 +1,16 @@
+{
+  "bundle": {
+    "url": "/_expo/static/js/web/index-015718d563c0807c5559a713a7f6b3e2.js",
+    "sha256": "015718d563c0807c5559a713a7f6b3e2e0b3b2bacd160913b89e9cda3b5f8f42"
+  },
+  "financialTests": 408,
+  "referenceComparisons": 300,
+  "browserScenarios": 24,
+  "widths": [
+    320,
+    375,
+    414
+  ],
+  "physicalIPhoneTest": false,
+  "date": "2026-11-27T15:56:36.245Z"
+}

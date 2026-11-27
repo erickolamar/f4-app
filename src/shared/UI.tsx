@@ -1,3 +1,5 @@
+import Icone from '../components/Icone';
+import {iconeContexte} from '../components/iconeContexte';
 import Modal from '../jyo/FinancialModal';
 import React from 'react';
 import {
@@ -112,10 +114,10 @@ export function BottomSheet({ visible, onClose, title, children, fullScreen,cont
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.overlay} onPress={onClose} />
-      <View style={[s.sheet, fullScreen && s.sheetFull]}>
+      <View testID="f4-configuration-sheet" style={[s.sheet, fullScreen && s.sheetFull]}>
         <View style={s.sheetHandle} />
         <View style={s.sheetHeader}>
-          <Text style={s.sheetTitle}>{title}</Text>
+          <View style={{width:44,height:48,borderRadius:16,backgroundColor:Colors.darkSoft,alignItems:"center",justifyContent:"center",marginRight:10}}><Icone nom={iconeContexte(title)} taille={26} couleur={Colors.accent}/></View><Text style={[s.sheetTitle,{flex:1}]}>{title}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Fermer '+title} onPress={onClose} style={[s.closeBtn,{minWidth:48,minHeight:48}]}>
             <Text style={s.closeBtnText}>✕</Text>
           </TouchableOpacity>
