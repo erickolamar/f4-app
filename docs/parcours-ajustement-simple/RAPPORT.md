@@ -47,6 +47,6 @@ Aucun fichier du moteur financier n’est modifié dans cette passe. Les command
 
 La recette valide 408 contrôles financiers, 300 comparaisons de référence et 34 scénarios navigateur locaux : 14 nouveaux, 12 des trois modales, 6 d’historique/projection et 2 de saisie rapide. Les résultats effectifs sont dans BILAN-TESTS.json. Les profils sont isolés et les montants sont des données fictives de test. Aucun test ne modifie les données du téléphone de l’utilisateur.
 
-La publication sera attestée par publication.json : commit, déploiement, empreinte du JavaScript et contrôle de démarrage. Le ZIP contient les sources, le web construit, les preuves et l’historique Git ; les archives précédentes restent conservées.
+La publication est attestée par publication.json : commit, déploiement, empreinte du JavaScript et contrôle de démarrage. Sept scénarios ciblés passent également sur le site public, sans erreur navigateur. Le ZIP contient les sources, le web construit, les preuves et l’historique Git ; les archives précédentes restent conservées.
 
 Limite : vérifications sous Edge avec dimensions mobiles320/375/414 et petit écran320x568, texte200 %, Échap et mouvements réduits. Aucun essai physique iPhone/Safari n’est attesté. Les données continuent d’utiliser le stockage existant ; le ZIP du projet ne constitue pas une sauvegarde des données personnelles du navigateur.

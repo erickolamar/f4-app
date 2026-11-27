@@ -4,7 +4,7 @@
     "sha256": "585059dea742c345051142a3bf4a7cb5decb7a7f178a668689d8d982de109c62",
     "attachment": "rapport-f4.json"
   },
-  "date": "2026-11-27T14:05:20.501Z",
+  "date": "2026-11-27T14:14:28.575Z",
   "financialTests": 408,
   "referenceComparisons": 300,
   "typecheck": true,
@@ -46,5 +46,12 @@
     "url": "/_expo/static/js/web/index-9479fe5a20b785a113d8c49e4495ea8b.js",
     "sha256": "9479fe5a20b785a113d8c49e4495ea8b1c1df8cbfa35502c2badecc8f9a55a10"
   },
-  "physicalDeviceValidation": false
+  "physicalDeviceValidation": false,
+  "publication": {
+    "url": "https://f4-jyo-premium.vercel.app/",
+    "sourceCommit": "0453b32234faec5c8dba90edd183d972b69bf8db",
+    "deploymentId": "dpl_5k8nAy2g4N6oKB5PG8XNDrDDz32H",
+    "targetedBrowserScenarios": 7,
+    "verifiedAt": "2026-11-27T14:13:00.611Z"
+  }
 }

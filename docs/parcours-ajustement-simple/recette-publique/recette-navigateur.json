@@ -1,0 +1,47 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "^SP-(02|03|04|07|10|11|13)",
+  "checks": [
+    {
+      "name": "SP-02 Décaler : résultat immédiat puis confirmation et rapport sans paiement créé",
+      "pass": true,
+      "ms": 7523
+    },
+    {
+      "name": "SP-03 Suspension : deux dates, confirmation explicite puis résultat et application",
+      "pass": true,
+      "ms": 9202
+    },
+    {
+      "name": "SP-04 Plan : Payer reste premier ; charges, besoins et engagements ouvrent le même éditeur",
+      "pass": true,
+      "ms": 15402
+    },
+    {
+      "name": "SP-07 Explication : accès visible sur les groupes et sur le poste choisi",
+      "pass": true,
+      "ms": 12113
+    },
+    {
+      "name": "SP-10 Paramétrage : trois étapes, exclusion séparée et impact avant confirmation",
+      "pass": true,
+      "ms": 8002
+    },
+    {
+      "name": "SP-11 Mini F4 : même report direct, compte personnel intact",
+      "pass": true,
+      "ms": 9278
+    },
+    {
+      "name": "SP-13 Fiche de dépense : action visible sans défilement à320x568",
+      "pass": true,
+      "ms": 5502
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-9479fe5a20b785a113d8c49e4495ea8b.js"
+  ],
+  "complete": true
+}
