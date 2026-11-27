@@ -12,6 +12,7 @@ import { Colors } from '../constants/theme';
 
 export type NomIcone =
   | 'cible'|'ajustement'|'simulation'|'tirelire'|'emprunt'|'programme'|'calcul'|'monnaie'|'fleche-bas'|'fleche-haut'|'drapeau'
+  | 'suspendre'|'fractionner'|'decaler'|'fiche'
   | 'focus'
   | 'finances'
   | 'prevoir'
@@ -41,6 +42,7 @@ export type NomIcone =
 
 const CORRESPONDANCE: Record<NomIcone, keyof typeof Ionicons.glyphMap> = {
   cible:'locate-outline',ajustement:'options-outline',simulation:'bar-chart-outline',tirelire:'wallet-outline',emprunt:'people-outline',programme:'layers-outline',calcul:'calculator-outline',monnaie:'cash-outline','fleche-bas':'arrow-down-outline','fleche-haut':'arrow-up-outline',drapeau:'flag-outline',
+  suspendre:'pause-circle-outline',fractionner:'cut-outline',decaler:'calendar-outline',fiche:'document-text-outline',
   focus: 'home-outline',
   finances: 'wallet-outline',
   prevoir: 'trending-up-outline',

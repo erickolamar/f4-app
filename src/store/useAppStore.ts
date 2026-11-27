@@ -43,6 +43,7 @@ export interface TrancheHebdo {
 }
 
 export interface PeriodeException {
+  remplacement?: {periode:string;jourDuMois?:number};
   id: string;
   dateDebut: string;
   dateFin: string;

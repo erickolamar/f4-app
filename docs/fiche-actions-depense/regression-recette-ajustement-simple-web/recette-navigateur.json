@@ -1,0 +1,32 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "^(FAW|M3|CHW|QR-0[24]|SA|SP-(08|10|13|14))",
+  "checks": [
+    {
+      "name": "SP-08 Modification d’un report préparé : un seul choix et aucun débit",
+      "pass": true,
+      "ms": 6626
+    },
+    {
+      "name": "SP-10 Paramétrage : trois étapes, exclusion séparée et impact avant confirmation",
+      "pass": true,
+      "ms": 6547
+    },
+    {
+      "name": "SP-13 Fiche de dépense : action visible sans défilement à320x568",
+      "pass": true,
+      "ms": 5399
+    },
+    {
+      "name": "SP-14 Dépense imprévue déjà payée : correction ou prévision future sans créer une charge",
+      "pass": true,
+      "ms": 5600
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+  ],
+  "complete": true
+}

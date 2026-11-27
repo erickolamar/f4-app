@@ -1,0 +1,282 @@
+{
+  "date": "2026-11-27T19:33:00.142Z",
+  "total": 55,
+  "failed": 0,
+  "checks": [
+    {
+      "id": "IMP-01",
+      "label": "Hors plan : un seul débit et aucun miroir doublé",
+      "pass": true
+    },
+    {
+      "id": "IMP-02",
+      "label": "5 000 prévus, 8 000 payés : seul le surplus de 3 000 est imprévu",
+      "pass": true
+    },
+    {
+      "id": "IMP-03",
+      "label": "1 FCFA au-dessus du prévu est comptabilisé",
+      "pass": true
+    },
+    {
+      "id": "IMP-04",
+      "label": "100 000 dus, 60 000 payés : dette 40 000, économie 0",
+      "pass": true
+    },
+    {
+      "id": "IMP-05",
+      "label": "Avance affectée sur deux dates : aucun surplus statistique",
+      "pass": true
+    },
+    {
+      "id": "IMP-06",
+      "label": "Taux 12 000 / 112 000 = 10,71 %",
+      "pass": true
+    },
+    {
+      "id": "IMP-07",
+      "label": "Sans consommation réelle, le taux est non calculable",
+      "pass": true
+    },
+    {
+      "id": "IMP-08",
+      "label": "Une recette imprévue est créditée et exclue des dépenses",
+      "pass": true
+    },
+    {
+      "id": "IMP-09",
+      "label": "Correction 6 000 → 8 000 : delta de solde −2 000 et surplus 3 000",
+      "pass": true
+    },
+    {
+      "id": "IMP-10",
+      "label": "Une correction rejouée ne débite jamais deux fois",
+      "pass": true
+    },
+    {
+      "id": "IMP-11",
+      "label": "Trois anciens hors-plan conservés après création d’une prévision future",
+      "pass": true
+    },
+    {
+      "id": "IMP-12",
+      "label": "Requalification explicite de deux occurrences : statistiques seules modifiées",
+      "pass": true
+    },
+    {
+      "id": "IMP-13",
+      "label": "Clôture définitive à 95 000 : économie confirmée de 5 000",
+      "pass": true
+    },
+    {
+      "id": "IMP-14",
+      "label": "Un report n’est jamais une économie acquise",
+      "pass": true
+    },
+    {
+      "id": "IMP-15",
+      "label": "Correction de date et motif : aucune duplication de miroir",
+      "pass": true
+    },
+    {
+      "id": "IMP-16",
+      "label": "Deux postes homonymes ne sont pas rapprochés par leur nom",
+      "pass": true
+    },
+    {
+      "id": "IMP-19",
+      "label": "Les faits restent affichables sans historique statistique suffisant",
+      "pass": true
+    },
+    {
+      "id": "IMP-21",
+      "label": "Mini-F4 liée : un achat de 8 000, surplus 3 000 ; financement exclu",
+      "pass": true
+    },
+    {
+      "id": "MINI-02",
+      "label": "Mini-F4 indépendante : dépenses isolées du personnel",
+      "pass": true
+    },
+    {
+      "id": "MINI-03",
+      "label": "Correction Mini-F4 : delta de fonds, statistiques et personnel cohérents",
+      "pass": true
+    },
+    {
+      "id": "PARTIEL-02",
+      "label": "Deux paiements 60 000 + 40 000 sur 100 000 : aucun faux dépassement",
+      "pass": true
+    },
+    {
+      "id": "PARTIEL-03",
+      "label": "Surplus daté au second paiement, même si le premier est hors filtre",
+      "pass": true
+    },
+    {
+      "id": "PARTIEL-04",
+      "label": "Corriger le premier de deux paiements conserve le reliquat",
+      "pass": true
+    },
+    {
+      "id": "HIST-01",
+      "label": "Modifier une charge actuelle ne réécrit pas le plafond historique figé",
+      "pass": true
+    },
+    {
+      "id": "HIST-02",
+      "label": "Ancien paiement sans référence fiable : montant conservé et limite explicite",
+      "pass": true
+    },
+    {
+      "id": "SYNC-01",
+      "label": "Focus, bilan et consolidation ont le même total d’imprévus",
+      "pass": true
+    },
+    {
+      "id": "ATOME-01",
+      "label": "Correction invalide : la source reste strictement inchangée",
+      "pass": true
+    },
+    {
+      "id": "EPARGNE-01",
+      "label": "Les transferts d’épargne ne gonflent pas les dépenses réelles",
+      "pass": true
+    },
+    {
+      "id": "IMP-17",
+      "label": "Exclusion temporaire : pas de sortie pendant la période ; retour à la règle habituelle",
+      "pass": true
+    },
+    {
+      "id": "IMP-18",
+      "label": "Exception changeant le jour : vendredi à la place du mensuel, montant 7 000 sans doublon",
+      "pass": true
+    },
+    {
+      "id": "REGLE-01",
+      "label": "Suspension refusée sans confirmation de disparition de l’obligation",
+      "pass": true
+    },
+    {
+      "id": "REGLE-02",
+      "label": "Une règle ne peut effacer un paiement partiel déjà fait",
+      "pass": true
+    },
+    {
+      "id": "REGLE-03",
+      "label": "Exclusion et exception d’un même poste se cumulent et gardent leur priorité",
+      "pass": true
+    },
+    {
+      "id": "FRACTION-01",
+      "label": "100 000 en deux dates : 60 000 + 40 000 sans paiement ni économie réelle",
+      "pass": true
+    },
+    {
+      "id": "FRACTION-02",
+      "label": "Un fractionnement ne peut perdre 1 FCFA dû",
+      "pass": true
+    },
+    {
+      "id": "FRACTION-03",
+      "label": "Fractionner un besoin conserve son obligation dans l’échéancier",
+      "pass": true
+    },
+    {
+      "id": "FRACTION-04",
+      "label": "Mini-F4 : fractionnement isolé et sans second financement",
+      "pass": true
+    },
+    {
+      "id": "IMP-20",
+      "label": "Prévoir un ancien incident ne le projette pas deux fois aux dates couvertes",
+      "pass": true
+    },
+    {
+      "id": "IMP-23",
+      "label": "Composition des écarts : chaque parent égale exactement ses enfants",
+      "pass": true
+    },
+    {
+      "id": "ALERTE-01",
+      "label": "Un paiement sans risque nouveau ne force pas une fenêtre de diagnostic",
+      "pass": true
+    },
+    {
+      "id": "ALERTE-02",
+      "label": "Une correction qui améliore la situation n’interrompt pas l’utilisateur",
+      "pass": true
+    },
+    {
+      "id": "DETTE-01",
+      "label": "Une modification future ne fait pas disparaître le reliquat d’un paiement réel",
+      "pass": true
+    },
+    {
+      "id": "DETTE-02",
+      "label": "Une exception future conserve les obligations antérieures",
+      "pass": true
+    },
+    {
+      "id": "JOURNAL-01",
+      "label": "Le journal de correction se réconcilie avec la variation réelle du solde",
+      "pass": true
+    },
+    {
+      "id": "AVANCE-02",
+      "label": "Une avance sans source est rejetée sans mouvement d’argent",
+      "pass": true
+    },
+    {
+      "id": "MINI-04",
+      "label": "Requalification Mini-F4 : statistiques seules, fonds et financements conservés",
+      "pass": true
+    },
+    {
+      "id": "SYNC-02",
+      "label": "Une déclaration historique figure dans les mêmes constats et rapports sans nouveau débit",
+      "pass": true
+    },
+    {
+      "id": "DATE-01",
+      "label": "Une date d’effet ISO horodatée s’applique bien dès ce jour",
+      "pass": true
+    },
+    {
+      "id": "DETTE-03",
+      "label": "Le journal réel permet de préserver une obligation ancienne sans paiement",
+      "pass": true
+    },
+    {
+      "id": "DETTE-04",
+      "label": "Une obligation ancienne préservée reste payable après la modification future",
+      "pass": true
+    },
+    {
+      "id": "VERSION-01",
+      "label": "Un ancien brouillon impose une référence actualisée ; les rapports restent conservés",
+      "pass": true
+    },
+    {
+      "id": "PERIODE-01",
+      "label": "Une fenêtre statistique arrêtée hier ne masque jamais un paiement réel d’aujourd’hui",
+      "pass": true
+    },
+    {
+      "id": "DATE-02",
+      "label": "Une modification datée dans le futur conserve la règle connue avant sa prise d’effet",
+      "pass": true
+    },
+    {
+      "id": "PREVISION-01",
+      "label": "Un dépassement déjà anticipé par le nouveau budget n’est pas ajouté une deuxième fois",
+      "pass": true
+    },
+    {
+      "id": "MINI-05",
+      "label": "Fenêtres statistiques isolées : la Mini se qualifie sans qualifier artificiellement le personnel",
+      "pass": true
+    }
+  ]
+}

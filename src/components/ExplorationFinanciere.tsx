@@ -49,7 +49,7 @@ export default function ExplorationFinanciere({visible=true,initial='isf',archiv
   ...(racine==='projection'?[{label:'Solde minimum sur toute la période',valeur:formatMontant(mesures?.minimum??r.diagnostic.soldeMin)},...soldes.filter(([iso,solde])=>solde<0&&iso>=bornes.debutISO&&iso<=bornes.finISO).map(([iso,solde])=>({label:'Difficulté du '+formaterDate(iso),valeur:formatMontant(solde),onPress:()=>{setFiltre('jour');setReference(iso);aller('tous');}}))]:[]),
   expliquer('Dépenses',sommes('depenses'),'depenses'),expliquer('Entrées certaines',sommes('entrees'),'entrees'),expliquer('Épargne prévue',sommes('epargne'),'epargne'),expliquer('Placements et financements',sommes('placements'),'placements'),
   ...(racine==='projection'?[{label:'Solde au départ de la projection',valeur:formatMontant(mesures?.soldeInitial??r.diagnostic.soldeInitial),onPress:()=>aller('tous')}]:[]),
- ]:noeud.enfants.length?noeud.enfants.map(n=>({label:n.enfants.length?n.titre+(noeud.montant>0?' · '+(100*n.montant/noeud.montant).toFixed(1)+' % du groupe':''):formaterDate(n.flux[0].dateISO),valeur:formatMontant(n.montant),onPress:()=>ouvrir(n)})):[
+ ]:noeud.enfants.length?noeud.enfants.map(n=>({cible:!archive&&n.source&&['charge','besoin','engagement'].includes(n.source.type)?n.source:undefined,label:n.enfants.length?n.titre+(noeud.montant>0?' · '+(100*n.montant/noeud.montant).toFixed(1)+' % du groupe':''):formaterDate(n.flux[0].dateISO),valeur:formatMontant(n.montant),onPress:()=>ouvrir(n)})):[
   {label:'Origine du montant',valeur:noeud.flux[0]?.libelle||'Poste déclaré'},
   {label:'Date prévue',valeur:noeud.flux[0]?formaterDate(noeud.flux[0].dateISO):'Voir la période'},
   {label:'Nature',valeur:noeud.flux[0]?.sens==='entree'?'Entrée attendue':'Dépense prévue'},

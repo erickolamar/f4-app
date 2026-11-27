@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-27T19:33:00.422Z",
+  "checks": [
+    {
+      "id": "SYN-01 1700 = 500 + 500 + 500 + 200 ; un seul débit",
+      "pass": true
+    },
+    {
+      "id": "SYN-02 Avance : aucun faux imprévu ni économie",
+      "pass": true
+    },
+    {
+      "id": "SYN-03 Projection : dates couvertes et solde final conservé",
+      "pass": true
+    },
+    {
+      "id": "SYN-04 Correction 1700 → 1200 : seule différence débitée",
+      "pass": true
+    },
+    {
+      "id": "SYN-05 Annulation restitue toutes les affectations",
+      "pass": true
+    },
+    {
+      "id": "SYN-06 300 partiel : 200 dus une seule fois",
+      "pass": true
+    },
+    {
+      "id": "SYN-07 Reste partiel demain : impayé identique dans diagnostic et bilan",
+      "pass": true
+    },
+    {
+      "id": "SYN-08 Exception 300 : 200 économisés, aucun reste",
+      "pass": true
+    },
+    {
+      "id": "SYN-09 Dépassement 1700 : 1200 imprévus et aucune avance",
+      "pass": true
+    },
+    {
+      "id": "SYN-10 Commande rejouée sans deuxième débit",
+      "pass": true
+    },
+    {
+      "id": "SYN-11 Mini : avance FIFO et un seul débit des fonds",
+      "pass": true
+    },
+    {
+      "id": "SYN-12 Mini : correction conserve les plafonds et répartit 1200",
+      "pass": true
+    },
+    {
+      "id": "SYN-13 Mini : vue F4, registre et écarts concordent",
+      "pass": true
+    },
+    {
+      "id": "SYN-14 Mini : partiel et exception distingués",
+      "pass": true
+    }
+  ],
+  "failed": 0,
+  "total": 14
+}

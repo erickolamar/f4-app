@@ -1,0 +1,182 @@
+{
+  "ok": 35,
+  "failed": 0,
+  "fixture": "Données de recette seulement",
+  "results": [
+    {
+      "id": "T01",
+      "label": "Créer sans source ne modifie aucun solde",
+      "pass": true
+    },
+    {
+      "id": "T02",
+      "label": "Source unique et une seule obligation projetée",
+      "pass": true
+    },
+    {
+      "id": "T03",
+      "label": "Réserver sans débit réel ni faux fonds détenus",
+      "pass": true
+    },
+    {
+      "id": "T04",
+      "label": "Transfert équilibré sans consommation",
+      "pass": true
+    },
+    {
+      "id": "T05",
+      "label": "Achat sur fonds transférés sans second débit personnel",
+      "pass": true
+    },
+    {
+      "id": "T06",
+      "label": "Achat virtuel : un débit et réserve réduite",
+      "pass": true
+    },
+    {
+      "id": "T07",
+      "label": "Financement supplémentaire sans revenu fantôme",
+      "pass": true
+    },
+    {
+      "id": "T08",
+      "label": "Apport externe affecté à une destination",
+      "pass": true
+    },
+    {
+      "id": "T09",
+      "label": "Occurrences et paiement partiel datés",
+      "pass": true
+    },
+    {
+      "id": "T10",
+      "label": "Origine imprévue conservée après nouvelle planification",
+      "pass": true
+    },
+    {
+      "id": "T11",
+      "label": "Risque daté avant une entrée pourtant suffisante au total",
+      "pass": true
+    },
+    {
+      "id": "T12",
+      "label": "Rythme et couverture indépendants",
+      "pass": true
+    },
+    {
+      "id": "T13",
+      "label": "Clôture et restitution avec historique conservé",
+      "pass": true
+    },
+    {
+      "id": "T14",
+      "label": "Persistance et commande rejouée sans doublon",
+      "pass": true
+    },
+    {
+      "id": "E01",
+      "label": "Réserves multiples protégées",
+      "pass": true
+    },
+    {
+      "id": "E02",
+      "label": "Un financement prévu ne crédite pas les fonds réels",
+      "pass": true
+    },
+    {
+      "id": "E03",
+      "label": "Une réserve convertie en transfert prévu ne compte pas deux fois",
+      "pass": true
+    },
+    {
+      "id": "E04",
+      "label": "Un compte payeur non financé reste en risque",
+      "pass": true
+    },
+    {
+      "id": "E05",
+      "label": "Dates ou enveloppe non détaillées : projection partielle",
+      "pass": true
+    },
+    {
+      "id": "E06",
+      "label": "Rapport figé non réécrit par un ajustement",
+      "pass": true
+    },
+    {
+      "id": "E07",
+      "label": "Annulation par contre-écriture sans perte de trace",
+      "pass": true
+    },
+    {
+      "id": "E08",
+      "label": "Une ligne exécutée ne peut être effacée",
+      "pass": true
+    },
+    {
+      "id": "E09",
+      "label": "Aucune ressource : ISF Mini non calculable",
+      "pass": true
+    },
+    {
+      "id": "E10",
+      "label": "Source récurrente : seule une occurrence est remplacée",
+      "pass": true
+    },
+    {
+      "id": "E11",
+      "label": "Financement incertain hors ressources de couverture",
+      "pass": true
+    },
+    {
+      "id": "E12",
+      "label": "Deux programmes ne possèdent pas la même source",
+      "pass": true
+    },
+    {
+      "id": "E13",
+      "label": "Ancien stockage sans programme migré sans perte",
+      "pass": true
+    },
+    {
+      "id": "E14",
+      "label": "Clôture bloquée si financement encore prévu",
+      "pass": true
+    },
+    {
+      "id": "E15",
+      "label": "Entrée réelle dans F4 réservée au programme sans faux fonds détenus",
+      "pass": true
+    },
+    {
+      "id": "E16",
+      "label": "Clôture des paiements restants requiert un choix explicite",
+      "pass": true
+    },
+    {
+      "id": "E17",
+      "label": "Prévision de transfert exclue du rapport de consommation",
+      "pass": true
+    },
+    {
+      "id": "E18",
+      "label": "Un imprévu réduit la partie non ventilée sans recréer une obligation",
+      "pass": true
+    },
+    {
+      "id": "E19",
+      "label": "Annulation du paiement direct restaure aussi sa réserve",
+      "pass": true
+    },
+    {
+      "id": "E20",
+      "label": "Financements mixtes : réserve consommée avant un futur transfert",
+      "pass": true
+    },
+    {
+      "id": "E21",
+      "label": "Un financement personnel promis mais impossible ne donne pas un faux feu vert",
+      "pass": true
+    }
+  ]
+}

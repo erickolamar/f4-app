@@ -1,3 +1,5 @@
+import {TouchableDepense} from './ActionsDepense';
+import type {CibleAjustement} from '../domain/exploration';
 import Icone from './Icone';
 import {iconeContexte} from './iconeContexte';
 import Modal from '../jyo/FinancialModal';
@@ -37,7 +39,7 @@ export default function FicheInfo({
   explication: string;
   courbe?: PointCourbe[];
   courbeTitre?: string;
-  details?: { label: string; valeur: string; couleur?: string; onPress?:()=>void }[];
+  details?: { label: string; valeur: string; couleur?: string; cible?:CibleAjustement; onPress?:()=>void }[];
   actions?: ActionFiche[];
   fixerEntete?:boolean; pied?:React.ReactNode;
   contenuAvant?:React.ReactNode;contenuApres?:React.ReactNode;onRetour?:()=>void;cleContenu?:string;positionDefilement?:number;onDefilement?:(y:number)=>void;
@@ -81,7 +83,7 @@ export default function FicheInfo({
             <View style={s.carte}>
               {details.map((detail,index)=>{
                 const contenu=<><Text testID="f4-detail-copy" style={s.ligneLabel}>{detail.label}</Text><Text testID="f4-detail-copy" style={[s.ligneValeur,detail.couleur?{color:detail.couleur}:null]}>{detail.valeur}{detail.onPress?' ›':''}</Text></>;
-                return detail.onPress?<TouchableOpacity key={index} accessibilityRole="button" accessibilityLabel={'Détailler '+detail.label} testID="f4-detail-row" style={[s.ligne,{minHeight:48}]} onPress={detail.onPress}>{contenu}</TouchableOpacity>:<View key={index} testID="f4-detail-row" style={s.ligne}>{contenu}</View>;
+                return detail.onPress?<TouchableDepense cible={detail.cible} key={index} accessibilityRole="button" accessibilityLabel={'Détailler '+detail.label} testID="f4-detail-row" style={[s.ligne,{minHeight:48}]} onPress={detail.onPress}>{contenu}</TouchableDepense>:<View key={index} testID="f4-detail-row" style={s.ligne}>{contenu}</View>;
               })}
             </View>
           ) : null}

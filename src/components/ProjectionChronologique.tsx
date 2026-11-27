@@ -19,7 +19,7 @@ export default function ProjectionChronologique({visible,flux,soldes,initial,deb
  if(!visible)return null;
  if(ecran==='liste')return <FenetreChronologie titre="Prévision du futur" testID="f4-projection-chronologique" onClose={onClose} filtre={<FiltreChronologie label={formaterDate(b.debutISO)+' → '+formaterDate(b.finISO)} detail={(archive?'Rapport figé · ':simulation?'Simulation · ':'')+'Jour · Semaine · Mois · Période'} onPress={()=>setEcran('periode')}/>}>
   {affiches.slice(0,limite).map(j=><GroupeChronologie key={j.dateISO} dateISO={j.dateISO} montant={j.variation} solde={j.soldeFinal}>
-   {j.lignes.map(f=><LigneChronologie key={f.cle} libelle={f.libelle} categorie={f.categorie} montant={f.montant} sens={f.sens} solde={f.soldeApres} detail={[f.categorie!==f.libelle?f.categorie:'','Prévu'].filter(Boolean).join(' · ')} onPress={()=>{setSelection(f);setPlus(false);setEcran('detail');}}/>)}
+   {j.lignes.map(f=><LigneChronologie cible={!archive&&f.sens==='sortie'?f.source:undefined} key={f.cle} libelle={f.libelle} categorie={f.categorie} montant={f.montant} sens={f.sens} solde={f.soldeApres} detail={[f.categorie!==f.libelle?f.categorie:'','Prévu'].filter(Boolean).join(' · ')} onPress={()=>{setSelection(f);setPlus(false);setEcran('detail');}}/>)}
    {!j.lignes.length?<Text style={[u.meta,{padding:12}]}>Aucun mouvement prévu ce jour.</Text>:null}
   </GroupeChronologie>)}
   {!affiches.length?<Text style={u.texte}>Aucun jour de projection dans cette période.</Text>:null}

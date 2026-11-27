@@ -1,0 +1,22 @@
+{
+  "bundle": {
+    "url": "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js",
+    "sha256": "66634e223460cd07e8122039c2a7289765c987a0888c27ad4221b2e6caab2cc6"
+  },
+  "financialTests": 415,
+  "referenceComparisons": 300,
+  "browserScenarios": 43,
+  "widths": [
+    320,
+    375,
+    414,
+    480
+  ],
+  "smallViewport": [
+    320,
+    568
+  ],
+  "textEnlargement": "200 % dans la recette des modales et de la chronologie",
+  "physicalIPhoneTest": false,
+  "date": "2026-11-27T19:50:01.885Z"
+}

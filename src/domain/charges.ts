@@ -38,7 +38,8 @@ function dateInRange(date: Date, debut: string, fin: string, recurrentAnnuel: bo
     if (start <= end) return cur >= start && cur <= end;
     return cur >= start || cur <= end;
   }
-  return date >= dDebut && date <= dFin;
+  const jour=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  return jour >= dDebut && jour <= dFin;
 }
 
 function montantDepuisTranches(tranches: TrancheHebdo[], date: Date): number {
@@ -96,6 +97,14 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
   if((charge.periodesExclusion||[]).some(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel)))return false;
   const exception=(charge.periodesException||[]).find(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel));
   if(exception){
+    if(exception.remplacement){
+      return chargeEstApplicableLeJour({
+        ...charge,periode:exception.remplacement.periode,
+        jourDuMois:exception.remplacement.jourDuMois,
+        dateDebut:exception.dateDebut,dateSpecifique:exception.dateDebut,
+        periodesException:[],periodesExclusion:[]
+      },date);
+    }
     const jour=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'][date.getDay()];
     return exception.tranches.some(t=>t.jours==='Tous les jours'||t.jours===jour||t.jours==='Lun-Ven'&&date.getDay()>=1&&date.getDay()<=5||t.jours==='Sam-Dim'&&(date.getDay()===0||date.getDay()===6));
   }
@@ -111,7 +120,9 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
       return charge.jourDuMois === date.getDate();
     case 'Hebdomadaire': {
       const debut=charge.dateDebut?.slice(0,10)||charge.dateSpecifique;
-      return !!debut&&toISODate(date)>=debut&&Math.round((date.getTime()-new Date(debut+'T00:00:00').getTime())/86400000)%7===0;
+      const ancre=debut?parseJourLocal(debut):null;
+      const jour=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+      return !!ancre&&toISODate(date)>=debut!&&Math.round((jour.getTime()-ancre.getTime())/86400000)%7===0;
     }
     case 'Ponctuel': {
       if (!charge.dateSpecifique) return false;

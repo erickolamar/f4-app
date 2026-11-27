@@ -1,3 +1,4 @@
+import {TouchableDepense} from './ActionsDepense';
 import FeuilleGuidee from './FeuilleGuidee';
 import {ActionCorrection,mc} from './ModaleCorrection';
 import {EpargneRegleForm} from '../screens/ParcoursScreen';
@@ -910,7 +911,7 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgr
   const [ouvert,setOuvert]=useState(false),[plus,setPlus]=useState(false),[poste,setPoste]=useState(false),[ajuster,setAjuster]=useState(false);
   const carteDepense=useWindowDimensions().width<=480&&!!cible&&['charge','besoin','engagement'].includes(cible.type);
   return <View style={{paddingVertical:carteDepense?4:8,borderBottomWidth:carteDepense?0:1,borderColor:Colors.hairline}}>
-   <TouchableOpacity accessibilityRole="button" testID={carteDepense?'f4-expense-card':undefined} accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);setOuvert(true);}} style={[{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8},carteDepense&&expenseList.card]}>{carteDepense?<ExpenseSurface/>:null}<View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1},carteDepense&&expenseList.amount]}>{formatMontant(amount)} ›</Text></TouchableOpacity>
+   <TouchableDepense cible={cible&&['charge','besoin','engagement'].includes(cible.type)?cible:undefined} accessibilityRole="button" testID={carteDepense?'f4-expense-card':undefined} accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);setOuvert(true);}} style={[{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8},carteDepense&&expenseList.card]}>{carteDepense?<ExpenseSurface/>:null}<View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1},carteDepense&&expenseList.amount]}>{formatMontant(amount)} ›</Text></TouchableDepense>
    {programmeLie&&onProgramme?<LienFiche label="Détails de la Mini-F4" onPress={onProgramme}/>:null}
    {ajuster&&cible?<EspaceExplication mode="ajuster" cible={cible} onClose={()=>setAjuster(false)}/>:null}
    {poste&&cible?<EspaceExplication mode="poste" cible={cible} onClose={()=>setPoste(false)} onPlanification={()=>{setPoste(false);onEdit();}} onOptionsPoste={()=>{setPoste(false);setPlus(true);setOuvert(true);}}/>:null}

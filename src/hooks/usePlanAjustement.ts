@@ -21,7 +21,13 @@ export default function usePlanAjustement(){
   commencer:(options?:Pick<PlanAjustement,'mode'|'cibleInitiale'>)=>{let id=plan?.id;api.setState(r=>{const courant=(r.plansAjustement||[]).find(p=>p.contexte===contexte&&p.phase==='brouillon');if(courant){id=courant.id;return{};}const p={...commencerAjustement(r,contexte,uid()),...options};id=p.id;return{plansAjustement:[...(r.plansAjustement||[]),p]};});return id;},
   elargir:()=>api.setState(r=>({plansAjustement:(r.plansAjustement||[]).map(p=>p.contexte===contexte&&p.phase==='brouillon'?{...p,mode:'complet'}:p)})),
   progresser:(etape:NonNullable<PlanAjustement['etape']>,accepter?:string,episodeISO?:string)=>modifier(p=>({...p,mode:'complet',etape,episodeISO,acceptations:accepter?[...new Set([...(p.acceptations||[]),accepter])]:p.acceptations})),
-  ajouter:(m:ModificationPlan)=>modifier((p,r)=>ajouterModificationPlan(p,{...m,parametresAvant:m.parametresAvant??JSON.parse(JSON.stringify(referencePoste(r,p,m)||null)),qualification:m.qualification||(m.durable&&m.cible.type==='entree'?'ressource':m.fractions?'fractionnement':m.nouvelleDateISO?'report':m.cible.type==='epargne'?'epargne':m.cible.type==='investissement'?'placement':m.regle?.type==='exclusion'?'suspension':'reduction')})),
+  ajouter:(mesures:ModificationPlan|ModificationPlan[])=>modifier((plan,racine)=>{
+   const liste=Array.isArray(mesures)?mesures:[mesures];
+   return liste.reduce((p,m)=>{
+    const r=racine;
+    return ajouterModificationPlan(p,{...m,parametresAvant:m.parametresAvant??JSON.parse(JSON.stringify(referencePoste(r,p,m)||null)),qualification:m.qualification||(m.durable&&m.cible.type==='entree'?'ressource':m.fractions?'fractionnement':m.nouvelleDateISO?'report':m.cible.type==='epargne'?'epargne':m.cible.type==='investissement'?'placement':m.regle?.type==='exclusion'?'suspension':'reduction')});
+   },plan);
+  }),
   retirer:(id:string)=>api.setState(r=>({plansAjustement:(r.plansAjustement||[]).map(p=>p.contexte===contexte&&p.phase==='brouillon'?{...p,modifications:p.modifications.filter(m=>m.id!==id),dernierRapport:undefined}:p)})),
   objectif:(objectif:PlanAjustement['objectif'])=>modifier(p=>({...p,objectif})),
   actualiser:()=>api.setState(r=>({plansAjustement:(r.plansAjustement||[]).map(p=>p.contexte===contexte&&p.phase==='brouillon'?actualiserAjustement(r,p):p)})),

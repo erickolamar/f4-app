@@ -1,0 +1,22 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "^(FAW|M3|CHW|QR-0[24]|SA|SP-(08|10|13|14))",
+  "checks": [
+    {
+      "name": "QR-02 Dépense réglée : disparition immédiate, prochaine occurrence disponible le bon jour",
+      "pass": true,
+      "ms": 4078
+    },
+    {
+      "name": "QR-04 Entrée partiellement reçue : reste visible, puis disparition à réception complète",
+      "pass": true,
+      "ms": 7021
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+  ],
+  "complete": true
+}

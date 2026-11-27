@@ -1,0 +1,87 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "^(FAW|M3|CHW|QR-0[24]|SA|SP-(08|10|13|14))",
+  "checks": [
+    {
+      "name": "FAW-01 Appui long sans paiement 320",
+      "pass": true,
+      "ms": 5314
+    },
+    {
+      "name": "FAW-01 Appui long sans paiement 375",
+      "pass": true,
+      "ms": 4871
+    },
+    {
+      "name": "FAW-01 Appui long sans paiement 414",
+      "pass": true,
+      "ms": 5433
+    },
+    {
+      "name": "FAW-02 Fiche courte et conditionnelle",
+      "pass": true,
+      "ms": 8445
+    },
+    {
+      "name": "FAW-03 Décalage direct, simulation puis validation",
+      "pass": true,
+      "ms": 10903
+    },
+    {
+      "name": "FAW-04 Suspension bornée puis reprise",
+      "pass": true,
+      "ms": 6766
+    },
+    {
+      "name": "FAW-05 Remplacement temporaire du rythme",
+      "pass": true,
+      "ms": 7418
+    },
+    {
+      "name": "FAW-06 Retrait futur confirmé, historique conservé",
+      "pass": true,
+      "ms": 6800
+    },
+    {
+      "name": "FAW-07 Fin liée à une entrée réellement déclarée",
+      "pass": true,
+      "ms": 6134
+    },
+    {
+      "name": "FAW-08 Petit écran et menu accessible",
+      "pass": true,
+      "ms": 4198
+    },
+    {
+      "name": "FAW-09 Mini F4 conserve son compte et son rapport",
+      "pass": true,
+      "ms": 7664
+    },
+    {
+      "name": "FAW-10 Depuis un paiement, ajuster les occurrences futures",
+      "pass": true,
+      "ms": 7775
+    },
+    {
+      "name": "FAW-11 Deux groupes de jours dans le même ajustement",
+      "pass": true,
+      "ms": 5897
+    },
+    {
+      "name": "FAW-12 Fractionnement direct et total conservé",
+      "pass": true,
+      "ms": 4891
+    },
+    {
+      "name": "FAW-13 Report de plusieurs échéances sans doublon",
+      "pass": true,
+      "ms": 5270
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js"
+  ],
+  "complete": true
+}

@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "nom": "FA-01 Remplacement quotidien et impact individuel exact",
+      "pass": true
+    },
+    {
+      "nom": "FA-02 Rythme hebdomadaire temporaire puis reprise sans double occurrence",
+      "pass": true
+    },
+    {
+      "nom": "FA-03 Deux exceptions internes conservent tous les autres jours",
+      "pass": true
+    },
+    {
+      "nom": "FA-04 Retrait ponctuel et retrait futur préservent le passé",
+      "pass": true
+    },
+    {
+      "nom": "FA-05 Fractionnement conserve le total et les opérations réalisées",
+      "pass": true
+    },
+    {
+      "nom": "FA-06 Jour mensuel invalide et règles contradictoires sont refusés",
+      "pass": true
+    },
+    {
+      "nom": "FA-07 Abandonner un ancien brouillon dont le projet a disparu",
+      "pass": true
+    }
+  ]
+}

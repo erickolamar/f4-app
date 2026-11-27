@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-27T19:33:02.100Z",
+  "checks": [
+    {
+      "id": "MV-01 Délais calendaires avant et pendant la difficulté",
+      "pass": true
+    },
+    {
+      "id": "MV-02 Premier manque et reste de l’épisode distincts",
+      "pass": true
+    },
+    {
+      "id": "MV-03 Une correction partielle laisse le vrai déficit résiduel",
+      "pass": true
+    },
+    {
+      "id": "MV-04 Le solde réellement nul ne devient pas un résultat illustratif",
+      "pass": true
+    },
+    {
+      "id": "MV-05 Une entrée tardive ne déplace pas la cible initiale",
+      "pass": true
+    },
+    {
+      "id": "MV-06 Période corrigée et risque ultérieur présentés séparément",
+      "pass": true
+    },
+    {
+      "id": "MV-07 Réduction et totaux repris du moteur existant",
+      "pass": true
+    },
+    {
+      "id": "MV-08 Un résultat manquant ne devient pas un faux zéro",
+      "pass": true
+    },
+    {
+      "id": "MV-09 Modèles et choix de catégories normalisés",
+      "pass": true
+    },
+    {
+      "id": "MV-10 L’apparence ne périme aucun scénario et ne modifie pas les finances",
+      "pass": true
+    },
+    {
+      "id": "MV-11 Mini : un compte payeur non financé ne devient pas une correction réussie",
+      "pass": true
+    },
+    {
+      "id": "MV-12 Mini : financement ultérieur du compte payeur signalé malgré un solde global positif",
+      "pass": true
+    }
+  ],
+  "total": 12,
+  "failed": 0
+}

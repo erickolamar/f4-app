@@ -1,3 +1,4 @@
+import {TouchableDepense} from './ActionsDepense';
 import {expenseList,ExpenseSurface} from '../shared/ExpenseList';
 import DateProgramme from '../programmes/DateProgramme';
 import EspaceExplication from './EspaceExplication';
@@ -253,7 +254,7 @@ export default function PrevuPeriode({
             const filigraneCarte=cfg?.periode==='Ponctuel'?null:cfg?.echelonne?'Paiement échelonné':cfg?(uniforme&&baseIdentique&&unite?formatMontant(cfg.montant)+' '+unite:!uniforme?'Selon le planning':cfg.periode):null;
             const sousTitre=cartes?filigraneCarte:filigrane;
             return (
-              <TouchableOpacity
+              <TouchableDepense cible={groupe.chargeId?.startsWith('@programme:')?undefined:groupe.source?{...groupe.source,dateISO:groupe.items.length===1?groupe.items[0].dateISO:undefined}:groupe.chargeId?{type:'charge',id:groupe.chargeId}:undefined}
                 key={groupe.chargeId ?? groupe.libelle}
                 testID={cartes?"f4-expense-card":undefined}
                 style={[s.ligne,compact&&s.ligneCompact,cartes&&expenseList.card]}
@@ -293,7 +294,7 @@ export default function PrevuPeriode({
                   <Text style={s.dateApercu}>{formaterDate(groupe.dateISO)}</Text>
                 </View>
                 <Text style={s.chevron}>›</Text>
-              </TouchableOpacity>
+              </TouchableDepense>
             );
           })}
         </View>

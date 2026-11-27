@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-27T19:33:01.869Z",
+  "checks": [
+    {
+      "id": "CJ-01 Synthèse : premier manque distinct du maximum et période exacte",
+      "pass": true
+    },
+    {
+      "id": "CJ-02 Ressource à temps : baisse du manque selon les dates, sans argent créé",
+      "pass": true
+    },
+    {
+      "id": "CJ-03 Ressource tardive : le premier déficit ne disparaît pas rétroactivement",
+      "pass": true
+    },
+    {
+      "id": "CJ-04 Revenus incertains annoncés mais exclus de la couverture certaine",
+      "pass": true
+    },
+    {
+      "id": "CJ-05 Épargne : simulation et confirmation ne transfèrent rien",
+      "pass": true
+    },
+    {
+      "id": "CJ-06 Retrait partiel réel : deux comptes équilibrés et prévision réduite",
+      "pass": true
+    },
+    {
+      "id": "CJ-07 Correction et annulation du retrait : contre-écritures cohérentes",
+      "pass": true
+    },
+    {
+      "id": "CJ-08 Épargne surengagée : rejet atomique des mobilisations cumulées",
+      "pass": true
+    },
+    {
+      "id": "CJ-09 Retrait externe déjà dans le solde : aucun double financement",
+      "pass": true
+    },
+    {
+      "id": "CJ-10 Un emprunt résout le présent mais peut créer une difficulté au remboursement",
+      "pass": true
+    },
+    {
+      "id": "CJ-11 Remboursement hors horizon conservé et signalé au rapport",
+      "pass": true
+    },
+    {
+      "id": "CJ-12 Dates d’emprunt et montants incohérents refusés",
+      "pass": true
+    },
+    {
+      "id": "CJ-13 Rappels désactivés : dates et engagements conservés",
+      "pass": true
+    },
+    {
+      "id": "CJ-14 Couleurs : bon ISF et horizon positif gardent leur style même avec un risque daté",
+      "pass": true
+    },
+    {
+      "id": "CJ-15 Retirer ou remplacer un essai ne crée pas une seconde ressource",
+      "pass": true
+    },
+    {
+      "id": "CJ-16 Actualisation : les essais incompatibles restent conservés, pas appliqués silencieusement",
+      "pass": true
+    },
+    {
+      "id": "CJ-17 Mini indépendante et liée : ressource et dette restent dans leur projet",
+      "pass": true
+    }
+  ],
+  "total": 17,
+  "failed": 0
+}

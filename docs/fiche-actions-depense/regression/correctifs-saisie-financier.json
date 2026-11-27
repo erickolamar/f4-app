@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-27T19:33:00.573Z",
+  "checks": [
+    {
+      "id": "CS-01 Saisie naturelle : montant au début ou à la fin",
+      "pass": true
+    },
+    {
+      "id": "CS-02 Promesse demain : prévision, date et montant séparés",
+      "pass": true
+    },
+    {
+      "id": "CS-03 Date impossible signalée ; hier et après-demain reconnus",
+      "pass": true
+    },
+    {
+      "id": "CS-04 Multiplicateur calculé, saisie manuelle conservée, séquence réinitialisable",
+      "pass": true
+    },
+    {
+      "id": "CS-05 Imprévu immédiat sans charge et sans faux gain",
+      "pass": true
+    },
+    {
+      "id": "CS-06 Entrée réelle : un crédit unique et aucune sortie",
+      "pass": true
+    },
+    {
+      "id": "CS-07 Dépense demain : calendrier modifié, solde inchangé",
+      "pass": true
+    },
+    {
+      "id": "CS-08 Entrée prévue : aucun crédit avant réception",
+      "pass": true
+    },
+    {
+      "id": "CS-09 Réception anticipée rapprochée : future entrée consommée une seule fois",
+      "pass": true
+    },
+    {
+      "id": "CS-10 Paiement rapproché : ni deuxième charge ni double sortie",
+      "pass": true
+    },
+    {
+      "id": "CS-11 Correction dépense 8000 → 6000 et date : différence nette, trace et imprévus actualisés",
+      "pass": true
+    },
+    {
+      "id": "CS-12 Correction recette 8000 → 6000 et date : différence nette et trace",
+      "pass": true
+    },
+    {
+      "id": "CS-13 Correction recette rattachée : prévision résiduelle et projection cohérentes",
+      "pass": true
+    },
+    {
+      "id": "CS-14 Correction refusée atomiquement : aucune contre-écriture orpheline",
+      "pass": true
+    },
+    {
+      "id": "CS-15 Petit dépassement compté sans alerte systématique",
+      "pass": true
+    },
+    {
+      "id": "CS-16 Nouveau risque détecté, prévisions passées et réceptions futures refusées",
+      "pass": true
+    },
+    {
+      "id": "CS-17 Ajustement temporaire mensuel : cadence préservée, aucune charge quotidienne créée",
+      "pass": true
+    }
+  ],
+  "failed": 0,
+  "total": 17
+}

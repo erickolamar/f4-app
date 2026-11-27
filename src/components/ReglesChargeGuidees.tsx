@@ -18,13 +18,13 @@ export default function ReglesChargeGuidees({libelle,montant,periode,variable,tr
  const [liste,setListe]=useState<Nature>(),[page,setPage]=useState(0),[edition,setEdition]=useState<{nature:Nature;id?:string}>();
  const choisir=(nature:Nature)=>{setPage(0);if(nature==='tranches'||!(nature==='exception'?exceptions:exclusions).length)setEdition({nature});else setListe(nature);};
  const p=edition?.nature==='exception'?exceptions.find(p=>p.id===edition.id):edition?.nature==='exclusion'?exclusions.find(p=>p.id===edition.id):undefined;
- const initial=edition?.nature==='tranches'?{tranches}:p?{...p,tranches:tranchesPeriode(p)||[]}:undefined;
+ const initial:Partial<RegleDepenseDraft>|undefined=edition?.nature==='tranches'?{tranches}:p?{...p,tranches:tranchesPeriode(p)||[]}:undefined;
  const valider=(d:RegleDepenseDraft)=>{
   if(!edition)return;
   const ident=edition.id||uid();
   if(edition.nature==='tranches')onTranches(d.tranches);
   else if(edition.nature==='exception'){
-   const n={id:ident,dateDebut:d.dateDebut,dateFin:d.dateFin,recurrentAnnuel:d.recurrentAnnuel,tranches:d.tranches};
+   const n={id:ident,dateDebut:d.dateDebut,dateFin:d.dateFin,recurrentAnnuel:d.recurrentAnnuel,tranches:d.tranches,remplacement:d.remplacement};
    onExceptions(edition.id?exceptions.map(p=>p.id===ident?n:p):[...exceptions,n]);
   }else{
    const n={id:ident,dateDebut:d.dateDebut,dateFin:d.dateFin,recurrentAnnuel:d.recurrentAnnuel};
@@ -49,6 +49,6 @@ export default function ReglesChargeGuidees({libelle,montant,periode,variable,tr
    {periodes.length>(page+1)*3?<LienFiche label="Voir les règles suivantes" onPress={()=>setPage(n=>n+1)}/>:null}
    <LienFiche label={liste==='exception'?'Ajouter une autre exception':'Ajouter une autre exclusion'} onPress={()=>setEdition({nature:liste})}/>
   </>}
-  {edition?<RegleDepenseGuidee key={edition.nature+'|'+(edition.id||'nouvelle')} nature={edition.nature} libelle={libelle||'Ma dépense'} initial={initial} montantInitial={montant} joursInitiaux={(['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode)?periode:'Tous les jours') as TrancheHebdo['jours']} onValider={valider} onClose={()=>setEdition(undefined)} onSupprimer={edition.id?retirer:undefined}/>:null}
+  {edition?<RegleDepenseGuidee key={edition.nature+'|'+(edition.id||'nouvelle')} remplacement={!!initial?.remplacement} nature={edition.nature} libelle={libelle||'Ma dépense'} initial={initial} montantInitial={montant} joursInitiaux={(['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode)?periode:'Tous les jours') as TrancheHebdo['jours']} onValider={valider} onClose={()=>setEdition(undefined)} onSupprimer={edition.id?retirer:undefined}/>:null}
  </View>;
 }

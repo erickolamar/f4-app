@@ -1,10 +1,12 @@
+import {TouchableDepense} from './ActionsDepense';
+import type {CibleAjustement} from '../domain/exploration';
 import Icone from './Icone';
 import {iconeContexte} from './iconeContexte';
 import React,{useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
 import {Colors} from '../constants/theme';
-export function LienFiche({label,detail,onPress,accessibilityLabel}:{label:string;detail?:string;onPress:()=>void;accessibilityLabel?:string}){
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} onPress={onPress} testID="f4-navigation-card" style={s.lien}><Icone nom={iconeContexte(label)} decorative taille={22} couleur={Colors.accent}/><View style={{flex:1}}><Text style={s.texte}>{label}</Text>{detail?<Text style={s.detail}>{detail}</Text>:null}</View><Text style={s.chevron}>›</Text></TouchableOpacity>;
+export function LienFiche({label,detail,onPress,accessibilityLabel,cible}:{cible?:CibleAjustement;label:string;detail?:string;onPress:()=>void;accessibilityLabel?:string}){
+ return <TouchableDepense cible={cible} accessibilityRole="button" accessibilityLabel={accessibilityLabel||label} onPress={onPress} testID="f4-navigation-card" style={s.lien}><Icone nom={iconeContexte(label)} decorative taille={22} couleur={Colors.accent}/><View style={{flex:1}}><Text style={s.texte}>{label}</Text>{detail?<Text style={s.detail}>{detail}</Text>:null}</View><Text style={s.chevron}>›</Text></TouchableDepense>;
 }
 export type FiltrePeriode='jour'|'semaine'|'mois'|'periode';
 export function FiltreFiche({valeur,onChange,prefixe='Filtrer par'}:{valeur:FiltrePeriode;onChange:(v:FiltrePeriode)=>void;prefixe?:string}){

@@ -1,3 +1,4 @@
+import {ActionsDepenseProvider} from './src/components/ActionsDepense';
 import EcranOuverture from './src/components/EcranOuverture';
 import {diagnosticDuPlan} from './src/domain/revisionPlan';
 import SuiviMonPlan from './src/screens/SuiviMonPlan';
@@ -215,7 +216,7 @@ function AppContent() {
 
   // ── Main ──
   return (
-    <ProgrammesNavigation.Provider value={navigationProgrammes}><RevisionPlanProvider>
+    <ProgrammesNavigation.Provider value={navigationProgrammes}><ActionsDepenseProvider cleNavigation={phase+'|'+!!espaceProgrammes+'|'+(espaceProgrammes?.id||'')+'|'+(apercuProgramme||'')}><RevisionPlanProvider>
     <View style={{flex:1,minHeight:0}}>
     <View nativeID="f4-main-frame" style={[espaceProgrammes&&{display:'none'},s.safe, { paddingTop: insets.top }, grand && { flexDirection: 'row' }]}>
       <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
@@ -254,7 +255,7 @@ function AppContent() {
     <ApercuMiniF4 id={apercuProgramme} onClose={()=>setApercuProgramme(undefined)} onOuvrir={id=>{setApercuProgramme(undefined);setEspaceProgrammes({id});}}/>
     {espaceProgrammes&&<ProgrammesScreen key={espaceProgrammes.id||JSON.stringify(espaceProgrammes.brouillon)||'bibliotheque'} initialId={espaceProgrammes.id} intention={espaceProgrammes.intention} brouillon={espaceProgrammes.brouillon} onClose={()=>setEspaceProgrammes(null)}/>}
     </View>
-    </RevisionPlanProvider></ProgrammesNavigation.Provider>
+    </RevisionPlanProvider></ActionsDepenseProvider></ProgrammesNavigation.Provider>
   );
 }
 
