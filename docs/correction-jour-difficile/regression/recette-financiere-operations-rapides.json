@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-26T23:24:09.173Z",
+  "checks": [
+    {
+      "id": "OR-01 Seulement les dépenses encore prévues du jour : charges, besoins et engagements",
+      "pass": true
+    },
+    {
+      "id": "OR-02 Paiement partiel : reste visible puis disparition après règlement complet",
+      "pass": true
+    },
+    {
+      "id": "OR-03 Avance1700 sur500/jour : trois journées disparaissent, quatrième à300",
+      "pass": true
+    },
+    {
+      "id": "OR-04 Entrées : date exacte, montant restant, disparition et réapparition après annulation",
+      "pass": true
+    },
+    {
+      "id": "OR-05 Clôture définitive et non-consommation : aucune carte résiduelle",
+      "pass": true
+    },
+    {
+      "id": "OR-06 Même libellé : chaque carte garde son type et son échéance exacte",
+      "pass": true
+    },
+    {
+      "id": "OR-07 Mini indépendante : dépenses et entrées disparaissent selon leur exécution réelle",
+      "pass": true
+    },
+    {
+      "id": "OR-08 Mini liée : la carte du projet disparaît sans deuxième débit personnel",
+      "pass": true
+    },
+    {
+      "id": "OR-09 Date libre hors horizon, périodicités et invalidité : jamais de valeur inventée",
+      "pass": true
+    }
+  ],
+  "total": 9,
+  "failed": 0
+}

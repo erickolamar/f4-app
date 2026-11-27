@@ -1,3 +1,4 @@
+import {IconeCategorie} from './Icone';
 import React from 'react';
 import {Platform,ScrollView,StyleSheet,Text,TouchableOpacity,useWindowDimensions,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -46,7 +47,7 @@ function icone(categorie:string,sens:'entree'|'sortie'):keyof typeof Ionicons.gl
 export function LigneChronologie({libelle,categorie,detail,montant,sens,solde,soldeLabel='Solde',onPress,accessibilityLabel}:{libelle:string;categorie?:string;detail?:string;montant:number;sens:'entree'|'sortie';solde?:number|null;soldeLabel?:string;onPress:()=>void;accessibilityLabel?:string}){
  const couleur=sens==='entree'?Colors.positive:Colors.ink;
  return <TouchableOpacity testID="f4-chronologie-operation" accessibilityRole="button" accessibilityLabel={accessibilityLabel||libelle} onPress={onPress} style={c.operation}>
-  <View style={[c.icone,{backgroundColor:sens==='entree'?Colors.positiveSoft:Colors.darkSoft}]}><Ionicons name={icone(categorie||libelle,sens)} size={25} color={couleur}/></View>
+  <View style={[c.icone,{backgroundColor:sens==='entree'?Colors.positiveSoft:Colors.darkSoft}]}><IconeCategorie categorie={categorie||libelle} taille={25} couleur={couleur}/></View>
   <View style={c.ligneContenu}><View style={c.jourLigne}><Text numberOfLines={1} ellipsizeMode="tail" style={c.libelle}>{libelle}</Text><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.65} style={[c.montant,{color:sens==='entree'?Colors.positive:Colors.ink}]}>{signeMontant(sens==='entree'?montant:-montant)}</Text></View><View style={c.jourLigne}>{detail?<Text numberOfLines={1} ellipsizeMode="tail" style={c.detail}>{detail}</Text>:null}{solde!==undefined&&solde!==null?<Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.65} style={[c.soldeLigne,solde<0&&{color:Colors.negative}]}>{soldeLabel} : {signeMontant(solde).replace(/^\+ /,'')}</Text>:null}</View></View>
  </TouchableOpacity>;
 }

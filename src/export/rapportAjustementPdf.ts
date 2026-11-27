@@ -65,7 +65,8 @@ export async function creerRapportAjustementPdf(p:PlanAjustement,signal?:AbortSi
   paragraphe('Montant envisagé : '+montant(m.montant)+(m.cible.dateISO?' ; occurrence du '+date(m.cible.dateISO):''));
   const cfg=m.parametresAvant as any;
   if(cfg)paragraphe('Référence conservée : '+montant(cfg.montant??cfg.montantPeriodique??0)+(cfg.periode?' ; '+cfg.periode:'')+(cfg.jourDuMois?' ; jour '+cfg.jourDuMois:'')+(cfg.dateSpecifique?' ; '+date(cfg.dateSpecifique):''),10,regular,muted);
-  else paragraphe('Paramètres source détaillés non disponibles dans ce rapport ancien.',10,regular,muted);
+  else if(!m.ressource)paragraphe('Paramètres source détaillés non disponibles dans ce rapport ancien.',10,regular,muted);
+  if(m.ressource){paragraphe('Ressource prévue : '+(m.ressource.source||m.libelle)+' ; disponibilité le '+date(m.ressource.dateISO)+' ; '+(m.ressource.certain?'confirmée comme prévision':'encore incertaine')+'. Aucun encaissement créé.');if(m.ressource.remboursementISO)paragraphe('Remboursement prévu : '+montant(m.montant)+' le '+date(m.ressource.remboursementISO));if(m.ressource.alerteISO)paragraphe('Rappel dans F4 : '+date(m.ressource.alerteISO));}
   if(m.durable)paragraphe('Nouvelle règle à partir du '+date(m.durable.dateEffet)+(m.durable.periode?' ; '+m.durable.periode:'')+(m.durable.jourDuMois?' ; jour '+m.durable.jourDuMois:''));
   if(m.nouvelleDateISO)paragraphe('Nouvelle date : '+date(m.nouvelleDateISO)+'. Le report ne crée aucune économie.');
   if(m.regle)paragraphe('Période du '+date(m.regle.debutISO)+' au '+date(m.regle.finISO)+(m.regle.jours?' ; '+m.regle.jours:'')+(m.regle.conserverPlanning?' ; calendrier d’origine conservé.':'.')+(m.regle.sansObligation?' Absence d’obligation confirmée.':''));
@@ -79,7 +80,7 @@ export async function creerRapportAjustementPdf(p:PlanAjustement,signal?:AbortSi
  if(!(p.acceptations?.length||r.limites?.length))paragraphe('Aucune limite supplémentaire enregistrée ; le résultat dépend des informations déclarées.');
  place(140);titre('Calendrier conservé');
  paragraphe('Mouvements prévus après les essais, incluant les entrées et sorties. Ces lignes ne sont pas des opérations réalisées.',10,regular,muted);
- const flux=lireArchiveFlux(r.composition);
+ const flux=lireArchiveFlux(r.composition).slice().sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
  if(!flux.length)paragraphe('Aucun mouvement daté dans ce scénario.');
  for(const [i,f]of flux.entries()){await verifier(i);place(49);paragraphe(date(f.dateISO)+' - '+f.libelle,11,bold);paragraphe(({depenses:'Dépenses prévues',entrees:'Entrées prévues',epargne:'Épargne programmée',placements:'Placements programmés'}[f.compartiment])+' ; '+montant(f.montant),10,regular,muted);}
  titre('Traçabilité');

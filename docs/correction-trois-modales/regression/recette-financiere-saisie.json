@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-27T12:04:10.864Z",
+  "checks": [
+    {
+      "id": "SE-01 Montant avant/après libellé et détail conservé",
+      "pass": true
+    },
+    {
+      "id": "SE-02 Vente reconnue comme entrée ; catégorie distincte de l’origine prévue",
+      "pass": true
+    },
+    {
+      "id": "SE-03 Date naturelle et intention de prévoir sans écrire",
+      "pass": true
+    },
+    {
+      "id": "SE-04 Fréquence hebdomadaire reconnue et prochain lundi",
+      "pass": true
+    },
+    {
+      "id": "SE-05 Paiement partiel textuel : ne pas payer 50000 au lieu de 30000",
+      "pass": true
+    },
+    {
+      "id": "SE-06 Taps x1 x2 x3 et x40 : montant unitaire stable",
+      "pass": true
+    },
+    {
+      "id": "SE-07 Une association validée et une suggestion restent distinctes",
+      "pass": true
+    },
+    {
+      "id": "SE-08 Liste indépendante : trois mouvements, un total juste",
+      "pass": true
+    },
+    {
+      "id": "SE-09 Liste atomique : seconde ligne invalide, aucune modification du réel",
+      "pass": true
+    },
+    {
+      "id": "SE-10 Même lot rejoué : aucun deuxième débit",
+      "pass": true
+    },
+    {
+      "id": "SE-11 Parent 30000 + détails 30000 : débit 30000 seulement",
+      "pass": true
+    },
+    {
+      "id": "SE-12 Justification partielle et dépassement refusé sans modifier le solde",
+      "pass": true
+    },
+    {
+      "id": "SE-13 Prévisions d’entrée et sortie : aucun cash avant réalisation",
+      "pass": true
+    },
+    {
+      "id": "SE-14 Entrée prévue sans certitude : pas de validation silencieuse",
+      "pass": true
+    },
+    {
+      "id": "SE-15 Rapprochement et paiement partiel explicite sans double charge",
+      "pass": true
+    },
+    {
+      "id": "SE-16 Historique réunit les quatre combinaisons, sans additionner prévisions au solde",
+      "pass": true
+    },
+    {
+      "id": "SE-17 Date dépassée sans exécution confirmée : à vérifier",
+      "pass": true
+    },
+    {
+      "id": "SE-18 Non-consommation variable : aucun débit, dette ou économie",
+      "pass": true
+    },
+    {
+      "id": "SE-19 Une obligation fixe ne peut être effacée par non-consommation",
+      "pass": true
+    },
+    {
+      "id": "SE-20 Ancien chemin de modification : journal avant/après complet",
+      "pass": true
+    },
+    {
+      "id": "SE-21 Mini issue d’un paiement : zéro nouveau débit et aucun faux disponible",
+      "pass": true
+    },
+    {
+      "id": "SE-22 Correction du parent : Mini actualisée par contre-écriture, fonds inchangés",
+      "pass": true
+    },
+    {
+      "id": "SE-23 Entrée hebdomadaire : mêmes échéances dans projection, réception et historique",
+      "pass": true
+    },
+    {
+      "id": "SE-24 Une entrée répétée ne commence pas avant la date déclarée",
+      "pass": true
+    },
+    {
+      "id": "SE-25 Historique ancien : les dates choisies restent consultables au-delà de30jours",
+      "pass": true
+    },
+    {
+      "id": "SE-26 Catégories : parent50000 ventilé35000, reste15000 sans double total",
+      "pass": true
+    },
+    {
+      "id": "SE-27 Sous-détails invalides refusés avant toute écriture",
+      "pass": true
+    },
+    {
+      "id": "SE-28 Mini partiellement payée : non-consommation interdite, paiement et fonds conservés",
+      "pass": true
+    },
+    {
+      "id": "SE-29 Historique Mini : non-consommation visible dans le même compte uniquement",
+      "pass": true
+    },
+    {
+      "id": "SE-30 Obligation quotidienne confirmée due : reliquat consultable une seule fois",
+      "pass": true
+    },
+    {
+      "id": "SE-31 Historique long : aucune coupure silencieuse après731jours",
+      "pass": true
+    },
+    {
+      "id": "SE-32 Parent corrigé : réduction progressive d’un ancien dépassement sans nouveau montant financier",
+      "pass": true
+    },
+    {
+      "id": "SE-33 Ancienne entrée reçue sans date : visible, sans inventer une date ni un crédit",
+      "pass": true
+    }
+  ],
+  "total": 33,
+  "failed": 0
+}

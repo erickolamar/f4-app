@@ -38,6 +38,7 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   const validations=nouveau.validations!.map(v=>v.id!==c.id+'-paiement'?v:{...v,correctionDe:avant.id,qualificationCourante:!c.source&&!c.horsPlan&&avant.qualificationCourante?{...avant.qualificationCourante,dateDecision:now,affectations:avant.qualificationCourante.affectations.map(a=>({...a,montant:c.montant}))}:undefined,qualificationInitiale:memeSource&&v.qualificationInitiale?{...v.qualificationInitiale,affectations:v.qualificationInitiale.affectations.map(a=>({...a,plafond:avant.qualificationInitiale!.affectations.find(x=>cleEcheance(x.source)===cleEcheance(a.source))?.plafond??a.plafond}))}:v.qualificationInitiale});
   return {...nouveau,validations,suiviFinancier:{...nouveau.suiviFinancier!,commandes:[...nouveau.suiviFinancier!.commandes,c.id]},journal:[...nouveau.journal!,{id:c.id,dateHeure:now,typeObjet:'validation',libelle:'Modification du paiement · '+c.libelle,ancienneValeur:avant,nouvelleValeur:{...c,paiementId:c.id+'-paiement'},commentaire:'Résumé de correction : les contre-écritures portent la variation du solde.'}]};
  }
+ let epargne=root.epargne;
  let solde=root.soldeActuel,charges=root.charges,engagements=root.engagements,besoins=root.besoins,entrees=root.entrees,validations=[...root.validations],reglements=[...root.reglements],imprevus=[...root.imprevus];
  const objet=(s:ReferenceEcheance)=>s.type==='charge'?charges.find(x=>x.id===s.id):s.type==='besoin'?besoins.find(x=>x.id===s.id):engagements.find(x=>x.id===s.id);
  const repartir=(echeances:NonNullable<Charge['echeances']>,date:string,montant:number)=>{
@@ -100,7 +101,9 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   let attendu=0;
   if(e){exige(c.occurrenceISO&&dateValide(c.occurrenceISO),'Précisez l’échéance de l’entrée.');const applicable=configurationEntreePourDate(root,e,c.occurrenceISO);exige(entreeApplicable(applicable,c.occurrenceISO),'Cette entrée n’est pas prévue à la date indiquée.');const rs=(e.receptions||[]).filter(r=>r.occurrenceISO===c.occurrenceISO);exige(!rs.some(r=>r.soldee),'Cette occurrence est déjà clôturée.');attendu=Math.max(0,applicable.montant-rs.reduce((n,r)=>n+r.montant,0));entrees=entrees.map(x=>x.id===e.id?{...x,receptions:[...(x.receptions||[]),{id:c.id,occurrenceISO:c.occurrenceISO!,montant:c.montant,soldee:!!c.soldeOccurrence}]}:x);}
   else entrees=[...entrees,{id:c.id,libelle:c.libelle.trim(),montant:c.montant,periode:'N/A',dateSpecifique:c.dateISO,certain:true,dejaRecue:true,imprevuOrigine:true}];
-  registre.encaissements.push({id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),dateISO:c.dateISO,entreeId:e?.id,occurrenceISO:c.occurrenceISO,soldeOccurrence:!!c.soldeOccurrence,attendu,imprevuOrigine:!e});solde=arrondi(solde+c.montant);
+  const mobilisation=e?.financement?.nature==='epargne'?arrondi(c.montant):0;
+  if(mobilisation){exige(mobilisation<=attendu&&mobilisation<=(epargne?.solde||0),'Le retrait ne peut dépasser l’épargne disponible ni la mobilisation restant à recevoir.');epargne={solde:arrondi(epargne.solde-mobilisation),transferts:[...epargne.transferts,{id:c.id,date:c.dateISO,montant:mobilisation,sens:'vers_solde',type:'epargne_pure',commentaire:'Mobilisation prévue · '+e!.libelle}]};}
+  registre.encaissements.push({mobilisationEpargne:mobilisation||undefined,id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),dateISO:c.dateISO,entreeId:e?.id,occurrenceISO:c.occurrenceISO,soldeOccurrence:!!c.soldeOccurrence,attendu,imprevuOrigine:!e});solde=arrondi(solde+c.montant);
  }else if(c.type==='annuler_paiement'){
   exige(c.motif.trim(),'Précisez le motif de correction.');const v=validations.find(v=>v.id===c.validationId);exige(v&&initial.commandes.includes(v.id)&&!v.annulePar&&!v.annulationDe&&!v.programmeId,'Ce paiement ne peut pas être corrigé ici.');
   const s=v.typeSource&&v.occurrenceISO?{type:v.typeSource,id:v.typeSource==='charge'?v.chargeId:v.chargeId.slice(v.typeSource.length+1),dateISO:v.occurrenceISO}:undefined;
@@ -109,6 +112,7 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   registre.decisions=registre.decisions.map(d=>d.id===v.id?{...d,annulePar:c.id}:d);reglements=reglements.filter(r=>r.id!==v.id&&!r.id.startsWith(v.id+'-avance-'));imprevus=imprevus.filter(i=>i.id!==v.id);solde=arrondi(solde+v.montantReel);
  }else if(c.type==='annuler_encaissement'){
   exige(c.motif.trim(),'Précisez le motif de correction.');const e=registre.encaissements.find(e=>e.id===c.encaissementId);exige(e&&!e.annulePar&&!e.annulationDe,'Encaissement déjà corrigé ou introuvable.');
+  if(e.mobilisationEpargne){epargne={solde:arrondi(epargne.solde+e.mobilisationEpargne),transferts:[...epargne.transferts,{id:c.id,date:today,montant:e.mobilisationEpargne,sens:'vers_epargne',type:'epargne_pure',commentaire:'Annulation de la mobilisation · '+e.libelle}]};}
   e.annulePar=c.id;registre.encaissements.push({...e,id:c.id,montant:-e.montant,annulationDe:e.id,annulePar:undefined});entrees=entrees.map(x=>x.id===e.entreeId?{...x,receptions:(x.receptions||[]).filter(r=>r.id!==e.id)}:x.id===e.id?{...x,montant:0}:x);solde=arrondi(solde-e.montant);
  }else if(c.type==='observer'){
   exige(dateValide(c.debutISO)&&dateValide(c.finISO)&&c.finISO>=c.debutISO&&c.finISO<=today,'La période observée doit être valide et entièrement passée.');registre.observation={debutISO:c.debutISO,finISO:c.finISO};
@@ -120,5 +124,5 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
  }
  const libelle=c.type==='verifier_echeance'?'Vérification · '+objet(c.source)!.libelle:c.type==='annuler_echeance'?'Échéance non due · '+objet(c.source)!.libelle:c.type==='reporter_echeance'?'Report · '+objet(c.source)!.libelle:c.type==='payer'||c.type==='encaisser'||c.type==='planifier'?c.libelle:c.type==='observer'?'Période historique confirmée':'Correction / décision financière';
  const journal=[...root.journal,{id:c.id,dateHeure:now,typeObjet:'validation' as const,libelle,ancienneValeur:{solde:root.soldeActuel},nouvelleValeur:c,differenceEstimee:arrondi(solde-root.soldeActuel)}];
- return {suiviFinancier:registre,soldeActuel:solde,charges,engagements,besoins,entrees,validations,reglements,imprevus,journal};
+ return {epargne,suiviFinancier:registre,soldeActuel:solde,charges,engagements,besoins,entrees,validations,reglements,imprevus,journal};
 }

@@ -88,6 +88,7 @@ export interface Charge {
 }
 
 export interface Engagement {
+  financementEntreeId?:string;preteur?:string;dateAlerte?:string;
   planification?:Planification;
   montantInitial?:number;
   id: string;
@@ -110,6 +111,7 @@ export interface Besoin {
 }
 
 export interface EntreeFinanciere {
+  financement?:import('../domain/ressourcesCorrection').FinancementPrevu;
   categorie?:string;commentaire?:string;
   planification?:Planification;
   dejaRecue?:boolean; imprevuOrigine?:boolean;
@@ -256,6 +258,8 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
+  preferencesIcones?:import('../domain/icones').PreferencesIcones;
+  preferencesAlertes?:{emprunts:boolean};
   creerMiniDepuisOperation:(id:string,finISO:string)=>void;
   lotsSaisie?:string[];
   enregistrerLotSaisie:(contexte:string,id:string,lignes:LigneSaisie[],origine?:DetailsOperation['origine'])=>void;

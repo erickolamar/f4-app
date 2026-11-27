@@ -1,3 +1,4 @@
+import {verifierRessource,epargneDisponible,type RessourceCorrection} from './ressourcesCorrection';
 import {habitudes} from './habitudesFinancieres';
 import type {AppStore,Charge,Engagement,Besoin,EntreeFinanciere} from '../store/useAppStore';
 import {archiverFlux,fluxExplication,type ArchiveFlux,type CibleAjustement} from './exploration';
@@ -9,7 +10,7 @@ import {dateValide,dateLocale,jourISO,arrondi} from '../programmes/finance';
 import {resoudreHorizon} from './horizon';
 export type ContexteAjustement='personnel'|string;
 export interface MesuresAjustement {minimumPrudent:number|null;soldesJournaliers:[string,number][];soldeInitial:number;isf:number|null;joursDifficiles:number;premierRisque:string|null;manque:number;minimum:number;soldeFinal:number;depenses:number;epargne:number;placements:number;entrees:number;etat:string}
-export interface ModificationPlan {durable?:{dateEffet:string;periode?:string;jourDuMois?:number};parametresAvant?:unknown;qualification?:'reduction'|'report'|'fractionnement'|'suspension'|'epargne'|'placement'|'ressource';id:string;cible:CibleAjustement;libelle:string;montant:number;nouvelleDateISO?:string;motif:string;regle?:{conserverPlanning?:boolean;type:'exclusion'|'exception';debutISO:string;finISO:string;jours?:import('../store/useAppStore').TrancheHebdo['jours'];sansObligation?:boolean};fractions?:{dateISO:string;montant:number}[]}
+export interface ModificationPlan {ressource?:RessourceCorrection;durable?:{dateEffet:string;periode?:string;jourDuMois?:number};parametresAvant?:unknown;qualification?:'reduction'|'report'|'fractionnement'|'suspension'|'epargne'|'placement'|'ressource';id:string;cible:CibleAjustement;libelle:string;montant:number;nouvelleDateISO?:string;motif:string;regle?:{conserverPlanning?:boolean;type:'exclusion'|'exception';debutISO:string;finISO:string;jours?:import('../store/useAppStore').TrancheHebdo['jours'];sansObligation?:boolean};fractions?:{dateISO:string;montant:number}[]}
 export interface RapportAjustement {calculeLe?:string;habitudes?:{avant:ReturnType<typeof habitudes>;apres:ReturnType<typeof habitudes>};limites?:string[];effets?:{depenses:number;epargne:number;placements:number;entrees:number};composition:ArchiveFlux;date:string;avant:MesuresAjustement;apres:MesuresAjustement;economiesEnvisagees:number;conclusion:string}
 export interface PlanAjustement {episodeISO?:string;dernierRapport?:RapportAjustement;etape?:'tenir'|'avenir'|'isf'|'habitudes';acceptations?:string[];referencesPrecedentes?:{date:string;avant:MesuresAjustement;composition:ArchiveFlux;empreinte:string;acceptations?:string[];rapport?:RapportAjustement}[];mode?:'specifique'|'complet';cibleInitiale?:CibleAjustement;calculVersion?:2;composition:ArchiveFlux;id:string;contexte:ContexteAjustement;titre:string;objectif:'isf'|'jours'|'economies'|'imprevus';debutISO:string;finISO:string;commenceLe:string;actualiseLe:string;empreinte:string;phase:'brouillon'|'applique'|'abandonne';modifications:ModificationPlan[];avant:MesuresAjustement;rapport?:RapportAjustement}
 function exige(ok:unknown,message:string):asserts ok{if(!ok)throw Error(message);}
@@ -54,6 +55,26 @@ export function preparerAjustements(root:AppStore,p:PlanAjustement,now=p.actuali
  };
  for(const [index,m] of developpees.entries()){
   exige(Number.isFinite(m.montant)&&m.montant>=0&&m.motif.trim(),'Montant positif ou nul et raison de l’ajustement requis.');
+  if(m.ressource){
+   const r=m.ressource;verifierRessource(r,m.montant,p.debutISO,p.finISO);
+   exige(m.cible.type==='entree'&&m.cible.id&&m.libelle.trim(),'Référence et libellé de la ressource requis.');
+   const id=m.cible.id,engagementId=r.nature==='emprunt'?id+'-remboursement':undefined;
+   const entree:EntreeFinanciere={id,libelle:m.libelle.trim(),montant:arrondi(m.montant),periode:'Ponctuel',dateSpecifique:r.dateISO,certain:r.certain,financement:{...r,planId:p.id,engagementId},planification:{etat:'confirmee'}};
+   if(p.contexte==='personnel'){
+    exige(!travail.entrees.some(e=>e.id===id)&&!travail.engagements.some(e=>e.id===engagementId),'Cette ressource existe déjà.');
+    if(r.nature==='epargne')exige(m.montant<=epargneDisponible(travail),'Cette épargne n’est pas disponible ou finance déjà une autre mobilisation prévue.');
+    travail={...travail,entrees:[...travail.entrees,entree],engagements:engagementId?[...travail.engagements,{id:engagementId,libelle:'Remboursement prévu · '+m.libelle,montant:m.montant,montantInitial:m.montant,datePrevueRemb:r.remboursementISO,preteur:r.source,dateAlerte:r.alerteISO,financementEntreeId:id,planification:{etat:'confirmee'}}]:travail.engagements};
+   }else{
+    exige(r.nature!=='epargne','Ce projet ne possède pas de compte d’épargne distinct. Prévoyez un apport externe.');
+    const pr=travail.programmes.items.find(x=>x.id===p.contexte)!;exige(pr,'Mini F4 introuvable.');
+    exige(!travail.programmes.lignes.some(l=>l.programmeId===pr.id&&(l.id===id||l.id===engagementId)),'Cette ressource existe déjà dans le projet.');
+    const configurations:{type:'entree'|'engagement';cfg:EntreeFinanciere|Engagement}[]=[{type:'entree',cfg:entree}];
+    if(engagementId)configurations.push({type:'engagement',cfg:{id:engagementId,libelle:'Remboursement prévu · '+m.libelle,montant:m.montant,datePrevueRemb:r.remboursementISO,preteur:r.source,dateAlerte:r.alerteISO,financementEntreeId:id}});
+    for(const [n,x]of configurations.entries())travail={...travail,...appliquerCommandeProgramme(travail,{id:p.id+'-ressource-'+m.id+'-'+n,programmeId:pr.id,type:'ligne',ligne:ligneDepuisF4(pr,x.type,x.cfg),now})};
+   }
+   travail={...travail,journal:[...travail.journal,{id:p.id+'-ressource-'+m.id,dateHeure:now,typeObjet:'entree',libelle:m.libelle,nouvelleValeur:entree,commentaire:'Ressource prévue dans le plan ; aucun encaissement ni transfert effectué.'}]};
+   continue;
+  }
   const ligneCourante=p.contexte!=='personnel'?travail.programmes.lignes.find(l=>l.id===m.cible.id&&l.programmeId===p.contexte):undefined;
   const cfg=p.contexte==='personnel'?cibleConfig(travail,m.cible):ligneCourante?.configuration||cibleConfig(vueInitiale,m.cible);exige(cfg,'Le poste à ajuster n’existe plus.');
   if(m.durable){
@@ -126,7 +147,7 @@ export function preparerAjustements(root:AppStore,p:PlanAjustement,now=p.actuali
 }
 export function simulerAjustement(root:AppStore,p:PlanAjustement,now=new Date().toISOString()){
  verifierActualite(root,p,now);const propose=preparerAjustements(root,p,now),vue=vueAjustement(propose,p.contexte),resultats=calculerResultats(vue,p.finISO,p.debutISO),apres=mesuresAjustement(resultats);
- const rapport:RapportAjustement={habitudes:p.contexte==='personnel'?{avant:habitudes(vueAjustement(root,p.contexte),p.finISO),apres:habitudes(vue,p.finISO)}:undefined,limites:[...resultats.qualite,...(vue.entrees.some(e=>e.certain===false)?['Les revenus incertains sont exclus du plan certain.']:[]),...(resultats.imprevus.scenarios.length?['Les hypothèses d’imprévus ne sont pas des paiements réels.']:[])],effets:{depenses:arrondi(p.avant.depenses-apres.depenses),epargne:arrondi(p.avant.epargne-apres.epargne),placements:arrondi(p.avant.placements-apres.placements),entrees:arrondi(apres.entrees-p.avant.entrees)},composition:archiverFlux(fluxExplication(vue,resultats)),date:now,avant:p.avant,apres,economiesEnvisagees:arrondi(p.avant.depenses-apres.depenses),conclusion:apres.premierRisque?'Une difficulté reste à traiter.':apres.etat==='incomplet'?'Des informations restent à compléter.':apres.etat==='fragile'?'La marge reste fragile.':'Le plan couvre les engagements datés.'};
+ const rapport:RapportAjustement={habitudes:p.contexte==='personnel'?{avant:habitudes(vueAjustement(root,p.contexte),p.finISO),apres:habitudes(vue,p.finISO)}:undefined,limites:[...resultats.qualite,...p.modifications.filter(m=>m.ressource?.remboursementISO&&m.ressource.remboursementISO>p.finISO).map(m=>'Remboursement du '+m.ressource!.remboursementISO+' hors horizon analysé : '+m.libelle),...(vue.entrees.some(e=>e.certain===false)?['Les revenus incertains sont exclus du plan certain.']:[]),...(resultats.imprevus.scenarios.length?['Les hypothèses d’imprévus ne sont pas des paiements réels.']:[])],effets:{depenses:arrondi(p.avant.depenses-apres.depenses),epargne:arrondi(p.avant.epargne-apres.epargne),placements:arrondi(p.avant.placements-apres.placements),entrees:arrondi(apres.entrees-p.avant.entrees)},composition:archiverFlux(fluxExplication(vue,resultats)),date:now,avant:p.avant,apres,economiesEnvisagees:arrondi(p.avant.depenses-apres.depenses),conclusion:apres.premierRisque?'Une difficulté reste à traiter.':apres.etat==='incomplet'?'Des informations restent à compléter.':apres.etat==='fragile'?'La marge reste fragile.':'Le plan couvre les engagements datés.'};
  return{propose,vue,resultats,rapport};
 }
 /** Une nouvelle référence se conserve même si un ancien essai doit être retiré ou revu. */

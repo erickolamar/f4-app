@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-27T12:05:59.746Z",
+  "financialTests": 407,
+  "referenceComparisons": 300,
+  "typecheck": true,
+  "construction": true,
+  "browserScenarios": 19,
+  "browserSuites": [
+    {
+      "file": "regression-recette-trois-modales-web/recette-navigateur.json",
+      "scenarios": 11
+    },
+    {
+      "file": "regression-recette-chronologie-web/recette-navigateur.json",
+      "scenarios": 6
+    },
+    {
+      "file": "regression-recette-operations-rapides-web/recette-navigateur.json",
+      "scenarios": 2
+    }
+  ],
+  "mobileWidths": [
+    320,
+    375,
+    414
+  ],
+  "textEnlargement": "200 % à375px, trois nouvelles fenêtres et chronologie",
+  "reviewedScreens": [
+    "image-1-comprendre-375.png",
+    "image-2-solutions-375.png",
+    "image-3-resultat-375.png",
+    "image-1-320.png",
+    "texte-200-resultat.png",
+    "apparence-icones.png"
+  ],
+  "bundle": {
+    "url": "/_expo/static/js/web/index-21a3119c8ec60b0589d196564a11e13e.js",
+    "sha256": "21a3119c8ec60b0589d196564a11e13e0b29f0f35c1db1ba7fbb80c169a25013"
+  },
+  "physicalDeviceValidation": false
+}

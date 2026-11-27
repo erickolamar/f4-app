@@ -1,0 +1,61 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "CW-01 Premier manque, période et exploration progressive sans altérer les finances",
+      "pass": true,
+      "ms": 7369
+    },
+    {
+      "name": "CW-02 Entrée simulée : aucune réception, brouillon repris après rechargement",
+      "pass": true,
+      "ms": 7410
+    },
+    {
+      "name": "CW-03 Confirmation : prévision, diagnostic, rapport, historique et journal reliés",
+      "pass": true,
+      "ms": 9471
+    },
+    {
+      "name": "CW-04 Mobilisation d’épargne : débit de réserve uniquement lors du retrait réel",
+      "pass": true,
+      "ms": 8850
+    },
+    {
+      "name": "CW-05 Emprunt : remboursement futur, alerte et préférences conservées",
+      "pass": true,
+      "ms": 13911
+    },
+    {
+      "name": "CW-06 Styles des cartes selon leur indicateur, sans alerte globale abusive",
+      "pass": true,
+      "ms": 7694
+    },
+    {
+      "name": "CW-07 Mobile 320, 375 et 414 px : trois valeurs et formulaires sans débordement",
+      "pass": true,
+      "ms": 20205
+    },
+    {
+      "name": "CW-08 Le premier écran du Plan conserve le paiement avant les options avancées",
+      "pass": true,
+      "ms": 7640
+    },
+    {
+      "name": "CW-09 Entrée incertaine : montant annoncé consultable, sans crédit fictif",
+      "pass": true,
+      "ms": 5063
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-3cc5818000c836dd0c188c6be6d34f11.js"
+  ],
+  "pdf": {
+    "file": "rapport-emprunt.pdf",
+    "pages": 3
+  },
+  "complete": true
+}

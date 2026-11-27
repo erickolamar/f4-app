@@ -1,0 +1,17 @@
+{
+  "file": "docs\\correction-trois-modales\\regression-recette-trois-modales-web\\rapport-emprunt.pdf",
+  "sha256": "9e12fa3178132ef41ddb5542463e792331ab891248609650db236def25053d2f",
+  "pages": 3,
+  "attachment": "rapport-f4.json",
+  "resourceAmount": 2000,
+  "resourceNature": "emprunt",
+  "repaymentISO": "2026-12-05",
+  "alertISO": "2026-11-27",
+  "visibleResourceRepaymentReminder": true,
+  "chronologicalCalendarReviewed": true,
+  "renderedPagesReviewed": [
+    1,
+    2,
+    3
+  ]
+}
