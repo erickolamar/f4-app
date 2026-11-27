@@ -19,7 +19,10 @@ export function lireSauvegarde(texte:string):Record<string,any>{
  if(!objet(v.profile)||typeof v.onboardingDone!=='boolean')throw Error('Profil F4 incomplet.');
  if(v.programmes&&v.programmes.schemaVersion!==1)throw Error('Version des Mini F4 non prise en charge.');
  if(v.epargne&&(typeof v.epargne.solde!=='number'||!Number.isFinite(v.epargne.solde)))throw Error('Solde d’épargne invalide.');
- for(const [liste,champ]of [[v.validations,'montantReel'],[v.programmes?.operations||[],'montant'],[v.programmes?.mouvements||[],'montant'],[v.suiviFinancier?.encaissements||[],'montant']] as const)for(const x of liste)if(!objet(x)||typeof x.id!=='string'||typeof x[champ]!=='number'||!Number.isFinite(x[champ])||x[champ]<0)throw Error('Écriture financière invalide dans la sauvegarde.');
+ for(const [liste,champ]of [[v.validations,'montantReel'],[v.programmes?.operations||[],'montant'],[v.programmes?.mouvements||[],'montant'],[v.suiviFinancier?.encaissements||[],'montant']] as const)for(const x of liste){
+  if(!objet(x)||typeof x.id!=='string'||typeof x[champ]!=='number'||!Number.isFinite(x[champ]))throw Error('Écriture financière invalide dans la sauvegarde.');
+  if(x[champ]<0){const origine=liste.find((o:any)=>o.id===x.annulationDe);if(!origine||origine.annulePar!==x.id||origine[champ]!==-x[champ])throw Error('Contre-écriture négative sans opération d’origine vérifiable.');}
+ }
  for(const [cle,champs] of [['programmes',['items','lignes','mouvements','operations','evenements','rapports','commandes']],['suiviFinancier',['commandes','decisions','encaissements']],['epargne',['transferts']]] as const){if(v[cle]!==undefined){if(!objet(v[cle]))throw Error('Collection invalide : '+cle);for(const c of champs)if(!Array.isArray(v[cle][c]))throw Error('Collection incomplète : '+cle+'.'+c);}}
  controler(v);return v;
 }
