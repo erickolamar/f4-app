@@ -1,0 +1,18 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "deploymentId": "dpl_AhsDk6KhQvhs6PU9cocDWL6Mz2Gy",
+  "sourceCommit": "1330b7a11e58c9c11f0ffc7bf0d4ddd8998bbf88",
+  "checks": [
+    "HTML 200 et application publiée identique à la construction testée",
+    "Styles, manifeste et police d’icônes accessibles et identiques aux fichiers testés",
+    "Profil neuf sans données fictives ; Focus, trois accès Suivi, reprise, diagnostic rapide confirmé et résultat conservé ; menu fixé au fond"
+  ],
+  "errors": [],
+  "bundle": "/_expo/static/js/web/index-62815260f11a1d96618567000c9c8cec.js",
+  "bundleSha256": "62815260f11a1d96618567000c9c8cec1e84968c3deb4cce4da58ef548e082e6",
+  "menu": {
+    "bottom": 812,
+    "position": "fixed"
+  },
+  "verifiedAt": "2026-11-27T21:44:01.143Z"
+}

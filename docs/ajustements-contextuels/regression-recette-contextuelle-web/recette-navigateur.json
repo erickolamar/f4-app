@@ -1,0 +1,57 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "CXW01 Menu progressif 320",
+      "pass": true,
+      "ms": 4461
+    },
+    {
+      "name": "CXW01 Menu progressif 375",
+      "pass": true,
+      "ms": 3853
+    },
+    {
+      "name": "CXW01 Menu progressif 414",
+      "pass": true,
+      "ms": 4358
+    },
+    {
+      "name": "CXW02 Mensuel : ajuster sans jours de semaine",
+      "pass": true,
+      "ms": 5294
+    },
+    {
+      "name": "CXW03 Paramétrage complet ouvre la consultation de la bonne dépense",
+      "pass": true,
+      "ms": 4943
+    },
+    {
+      "name": "CXW04 Sauvegarde vérifiée, nouveau départ et restauration",
+      "pass": true,
+      "ms": 6569
+    },
+    {
+      "name": "CXW05 Import invalide laisse les données intactes",
+      "pass": true,
+      "ms": 3319
+    },
+    {
+      "name": "CXW06 Ajustement et application conservent les opérations",
+      "pass": true,
+      "ms": 7079
+    },
+    {
+      "name": "CXW07 Échec de stockage : retour aux données précédentes",
+      "pass": true,
+      "ms": 4512
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-62815260f11a1d96618567000c9c8cec.js"
+  ],
+  "complete": true
+}

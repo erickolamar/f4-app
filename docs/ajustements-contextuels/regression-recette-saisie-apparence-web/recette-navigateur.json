@@ -1,0 +1,32 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "SA-01 Suggestions et clavier 320",
+      "pass": true,
+      "ms": 7126
+    },
+    {
+      "name": "SA-01 Suggestions et clavier 375",
+      "pass": true,
+      "ms": 8576
+    },
+    {
+      "name": "SA-01 Suggestions et clavier 414",
+      "pass": true,
+      "ms": 3428
+    },
+    {
+      "name": "SA-02 Fenêtres et icônes mémorisées",
+      "pass": true,
+      "ms": 6810
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-62815260f11a1d96618567000c9c8cec.js"
+  ],
+  "complete": true
+}

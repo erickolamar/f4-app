@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-27T21:47:09.686Z",
+  "bundle": {
+    "url": "/_expo/static/js/web/index-62815260f11a1d96618567000c9c8cec.js",
+    "sha256": "62815260f11a1d96618567000c9c8cec1e84968c3deb4cce4da58ef548e082e6"
+  },
+  "financialTests": 436,
+  "newFinancialTests": 20,
+  "referenceComparisons": 300,
+  "browserScenarios": 39,
+  "widths": [
+    320,
+    375,
+    414,
+    480
+  ],
+  "textEnlargement": "200 % dans les recettes des modales et chronologies",
+  "physicalIPhoneTest": false,
+  "publication": {
+    "url": "https://f4-jyo-premium.vercel.app/",
+    "deploymentId": "dpl_AhsDk6KhQvhs6PU9cocDWL6Mz2Gy",
+    "sourceCommit": "1330b7a11e58c9c11f0ffc7bf0d4ddd8998bbf88",
+    "browserScenarios": 9
+  }
+}

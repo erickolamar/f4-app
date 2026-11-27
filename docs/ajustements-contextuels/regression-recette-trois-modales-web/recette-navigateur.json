@@ -1,0 +1,72 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "M3-01 Image 1 : période, déficit, trois lignes et calcul exact",
+      "pass": true,
+      "ms": 3784
+    },
+    {
+      "name": "M3-02 Image 2 : deux voies, sous-options à la demande et choix préservés",
+      "pass": true,
+      "ms": 7120
+    },
+    {
+      "name": "M3-03 Image 3 : état corrigé bleu nuit, vrai solde nul, confirmation distincte",
+      "pass": true,
+      "ms": 8110
+    },
+    {
+      "name": "M3-04 Une simulation se modifie et se supprime sans double création",
+      "pass": true,
+      "ms": 6725
+    },
+    {
+      "name": "M3-05 Épargne : retrait réel seul crédité et métadonnées conservées après réouverture",
+      "pass": true,
+      "ms": 10148
+    },
+    {
+      "name": "M3-06 Emprunt : période corrigée et autre risque distinct, acceptation explicite",
+      "pass": true,
+      "ms": 10779
+    },
+    {
+      "name": "M3-07 Trois écrans utilisables à320,375 et414 px",
+      "pass": true,
+      "ms": 17467
+    },
+    {
+      "name": "M3-08 Quatre styles mémorisés, sans changement financier ni commande inaccessible",
+      "pass": true,
+      "ms": 7345
+    },
+    {
+      "name": "M3-09 Le Plan garde Payer maintenant comme action initiale",
+      "pass": true,
+      "ms": 2867
+    },
+    {
+      "name": "M3-10 Les entrées incertaines restent interrogeables sans crédit fictif",
+      "pass": true,
+      "ms": 4307
+    },
+    {
+      "name": "M3-11 Texte200 %, défilement, Échap et mouvement réduit sur les trois fenêtres",
+      "pass": true,
+      "ms": 6587
+    },
+    {
+      "name": "M3-12 Mini F4 : difficulté initiale corrigée et financement futur distinct",
+      "pass": true,
+      "ms": 10498
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-62815260f11a1d96618567000c9c8cec.js"
+  ],
+  "complete": true
+}

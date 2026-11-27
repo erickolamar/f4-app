@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-27T21:37:02.306Z",
+  "checks": [
+    {
+      "name": "CTX01 Mensuel : aucune règle de semaine ni changement de rythme rapide",
+      "pass": true
+    },
+    {
+      "name": "CTX02 Quotidien : jours et suspension pertinents",
+      "pass": true
+    },
+    {
+      "name": "CTX03 Ponctuel : fractionnement sans règles de récurrence",
+      "pass": true
+    },
+    {
+      "name": "CTX04 Aucun outil sur une échéance déjà payée ou passée",
+      "pass": true
+    },
+    {
+      "name": "CTX05 Moyenne réservée à plusieurs observations variables",
+      "pass": true
+    },
+    {
+      "name": "CTX06 Révision rétroactive refusée, configuration datée future acceptée",
+      "pass": true
+    },
+    {
+      "name": "CTX07 Engagement passé conserve son montant d’origine",
+      "pass": true
+    },
+    {
+      "name": "CTX08 Besoin futur modifiable, historique réel intact",
+      "pass": true
+    },
+    {
+      "name": "CTX09 Rapport antérieur immuable",
+      "pass": true
+    },
+    {
+      "name": "CTX10 Sauvegarde complète et format historique restaurables",
+      "pass": true
+    },
+    {
+      "name": "CTX11 Fichier tronqué, incompatible ou collections absentes refusés",
+      "pass": true
+    },
+    {
+      "name": "CTX12 Aucune fonction ou clé étrangère restaurée ; données actives remplacées",
+      "pass": true
+    },
+    {
+      "name": "CTX13 Copie brute relisible et clés dangereuses rejetées",
+      "pass": true
+    },
+    {
+      "name": "CTX14 Nouveau départ : toutes les collections repartent du défaut",
+      "pass": true
+    },
+    {
+      "name": "CTX15 Mini F4 : la nouvelle règle ne modifie pas les jours précédents",
+      "pass": true
+    },
+    {
+      "name": "CTX16 Une correction de saisie passée reste autorisée et traçable",
+      "pass": true
+    },
+    {
+      "name": "CTX17 Exception mensuelle : montant différent sans échéance quotidienne",
+      "pass": true
+    },
+    {
+      "name": "CTX18 Retrait Mini F4 : seules les prévisions futures disparaissent",
+      "pass": true
+    },
+    {
+      "name": "CTX19 Révision Mini : ajout passé refusé, ajout futur accepté",
+      "pass": true
+    },
+    {
+      "name": "CTX20 Sauvegarde des contre-écritures de paiements et d’entrées",
+      "pass": true
+    }
+  ],
+  "errors": []
+}
