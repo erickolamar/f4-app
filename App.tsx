@@ -1,3 +1,5 @@
+import DonneesF4 from './src/components/DonneesF4';
+import {LienFiche} from './src/components/NavigationFiche';
 import {ActionsDepenseProvider} from './src/components/ActionsDepense';
 import EcranOuverture from './src/components/EcranOuverture';
 import {diagnosticDuPlan} from './src/domain/revisionPlan';
@@ -108,6 +110,7 @@ type AppState = 'splash' | 'parcours' | 'main';
 
 function AppContent() {
   const store = useAppStore();
+  const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [appState, setAppState] = useState<AppState>('splash');
   useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
   const [phase, setPhase] = useState<Phase>('home');
@@ -210,6 +213,8 @@ function AppContent() {
       <View style={{ flex: 1, backgroundColor: Colors.canvas, paddingTop: insets.top }}>
         <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
         <ParcoursScreen onTermine={handleParcoursDone} />
+        <View style={{paddingHorizontal:16,paddingBottom:Math.max(8,insets.bottom)}}><LienFiche label="Restaurer une sauvegarde F4" onPress={()=>setDonneesInitiales(true)}/></View>
+        {donneesInitiales?<DonneesF4 onClose={()=>setDonneesInitiales(false)}/>:null}
       </View>
     );
   }

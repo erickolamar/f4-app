@@ -192,6 +192,10 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 }
 .f4-modal-host [data-testid=f4-sheet-embleme]{box-shadow:inset 0 1px 0 #ffffff10}
 @media(max-width:480px){
+ /* ergo mobile: conserver le sélecteur natif avec un champ lisible dans la palette F4. */
+ .f4-modal-host input[type=date]{color-scheme:dark;color:#f6f5f1!important;background:#142c3c!important;border:1px solid #ffffff22!important;border-radius:12px!important;min-height:48px;font-size:16px!important;max-width:100%;box-sizing:border-box}
+}
+@media(max-width:480px){
  /* ergo mobile: une zone de 48 px permet de revenir facilement à l’étape précédente. */
  .f4-modal-host [aria-label="Revenir au niveau précédent"]{min-width:48px;min-height:48px}
 }

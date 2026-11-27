@@ -1,0 +1,35 @@
+/** Format portable versionné. L'import ne touche jamais au stockage avant validation. */
+export const FORMAT_SAUVEGARDE='f4-sauvegarde';
+const collections=['charges','engagements','besoins','entrees','validations','reglements','journal','imprevus','investissements','epargnesRegulieres','ajustementsSolde'];
+function objet(v:any){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function controler(v:any,niveau=0){
+ if(niveau>100)throw Error('Sauvegarde trop imbriquée.');
+ if(typeof v==='number'&&!Number.isFinite(v))throw Error('Nombre invalide dans la sauvegarde.');
+ if(v&&typeof v==='object')for(const [k,x]of Object.entries(v)){if(['__proto__','constructor','prototype'].includes(k))throw Error('Clé non autorisée dans la sauvegarde.');controler(x,niveau+1);}
+}
+export function lireSauvegarde(texte:string):Record<string,any>{
+ if(texte.length>50*1024*1024)throw Error('Sauvegarde trop volumineuse (maximum 50 Mo).');
+ let v:any;try{v=JSON.parse(texte);}catch{throw Error('Ce fichier ne contient pas un JSON lisible.');}
+ if(v?.format===FORMAT_SAUVEGARDE){if(v.version!==1)throw Error('Version de sauvegarde non prise en charge.');v=v.donnees;}
+ else if(v?.format==='f4-sauvegarde-brute'){const brut=v.stockage?.['miniF4-storage-v2'];if(typeof brut!=='string')throw Error('Données principales absentes de la copie brute.');return lireSauvegarde(brut);}
+ else if(objet(v?.state)){if(v.version!==undefined&&v.version!==0)throw Error('Version de stockage non prise en charge.');v=v.state;}
+ if(!objet(v)||typeof v.soldeActuel!=='number'||!Number.isFinite(v.soldeActuel))throw Error('Sauvegarde F4 invalide : solde manquant ou invalide.');
+ for(const c of collections)if(!Array.isArray(v[c]))throw Error('Sauvegarde F4 incomplète : '+c+'.');
+ for(const c of ['charges','engagements','besoins','entrees'])for(const x of v[c])if(!objet(x)||typeof x.id!=='string'||typeof x.libelle!=='string'||typeof x.montant!=='number'||!Number.isFinite(x.montant)||x.montant<0)throw Error('Poste financier invalide : '+c+'.');
+ if(!objet(v.profile)||typeof v.onboardingDone!=='boolean')throw Error('Profil F4 incomplet.');
+ if(v.programmes&&v.programmes.schemaVersion!==1)throw Error('Version des Mini F4 non prise en charge.');
+ if(v.epargne&&(typeof v.epargne.solde!=='number'||!Number.isFinite(v.epargne.solde)))throw Error('Solde d’épargne invalide.');
+ for(const [liste,champ]of [[v.validations,'montantReel'],[v.programmes?.operations||[],'montant'],[v.programmes?.mouvements||[],'montant'],[v.suiviFinancier?.encaissements||[],'montant']] as const)for(const x of liste)if(!objet(x)||typeof x.id!=='string'||typeof x[champ]!=='number'||!Number.isFinite(x[champ])||x[champ]<0)throw Error('Écriture financière invalide dans la sauvegarde.');
+ for(const [cle,champs] of [['programmes',['items','lignes','mouvements','operations','evenements','rapports','commandes']],['suiviFinancier',['commandes','decisions','encaissements']],['epargne',['transferts']]] as const){if(v[cle]!==undefined){if(!objet(v[cle]))throw Error('Collection invalide : '+cle);for(const c of champs)if(!Array.isArray(v[cle][c]))throw Error('Collection incomplète : '+cle+'.'+c);}}
+ controler(v);return v;
+}
+export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){
+ const brut=JSON.parse(JSON.stringify(donnees));lireSauvegarde(JSON.stringify(brut));
+ return{format:FORMAT_SAUVEGARDE,version:1,date,donnees:brut};
+}
+/** Une restauration remplace les données, sans importer des fonctions ou des clés étrangères. */
+export function donneesRestaurees(defaut:Record<string,any>,v:Record<string,any>){
+ const resultat:Record<string,any>={};for(const [k,d]of Object.entries(defaut))if(typeof d!=='function')resultat[k]=v[k]===undefined?(d===undefined?undefined:JSON.parse(JSON.stringify(d))):v[k];
+ // Ces marqueurs décrivent une vue temporaire et ne doivent pas survivre à une restauration.
+ delete resultat.contexteMini;resultat.contexteRevision=false;return resultat;
+}

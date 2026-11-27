@@ -1,3 +1,4 @@
+import {verifierPlanningFutur,verifierMiniPlanningFutur} from './protectionPlanning';
 import type {AppStore,JournalEntry} from '../store/useAppStore';
 import type {DiagnosticPlan,RevisionPlan} from './revisionTypes';
 import {calculerResultats} from './resultats';
@@ -28,9 +29,11 @@ export function confirmerRevision(avant:AppStore,candidat:AppStore,actuel:AppSto
  if(empreinteDiagnostic(avant,contexte,reference)!==empreinteDiagnostic(actuel,contexte,reference)||empreinteAjustement(avant,'personnel')!==empreinteAjustement(actuel,'personnel')||JSON.stringify(avant.horizonsMini)!==JSON.stringify(actuel.horizonsMini)||JSON.stringify(avant.horizonResultats)!==JSON.stringify(actuel.horizonResultats))throw Error('Les données réelles ont changé. Actualisez le brouillon avant de confirmer.');
  if(candidat.soldeActuel!==avant.soldeActuel||JSON.stringify(candidat.validations.map(({qualificationInitiale,qualificationCourante,...v})=>v))!==JSON.stringify(avant.validations.map(({qualificationInitiale,qualificationCourante,...v})=>v))||JSON.stringify(candidat.suiviFinancier.encaissements)!==JSON.stringify(avant.suiviFinancier.encaissements)||candidat.programmes.items.some(p=>fondsProgramme(candidat.programmes,p.id)!==fondsProgramme(avant.programmes,p.id)))throw Error('Une révision de prévisions ne peut pas enregistrer un paiement, une réception ou un changement de solde. Enregistrez cette opération réelle séparément.');
  if(contexte==='personnel'){
+  verifierPlanningFutur(avant,candidat,reference);
   const connus=calculerResultats(avant,resoudreHorizon(avant.horizonResultats,reference),reference).plan.echeances;
   for(const [cle,type]of [['charges','charge'],['engagements','engagement'],['besoins','besoin']] as const)for(const o of avant[cle])if(!candidat[cle].some(c=>c.id===o.id)&&connus.some(e=>e.source.type===type&&e.source.id===o.id&&e.reste>0&&e.statut!=='reportee'&&(e.dateISO<reference||e.paye>0)))throw Error('Ce poste porte encore une somme due. Conservez-le et gérez son échéance avant de supprimer ses prévisions.');
  }
+ if(contexte!=='personnel')verifierMiniPlanningFutur(avant,candidat,contexte,reference);
  const id=uid(),dateHeure=now,travail={...candidat,journal:[...candidat.journal]},marque={etat:'confirmee' as const,revisionId:id,dateDecision:now};
  if(contexte==='personnel'){
   for(const [cle,typeObjet]of rubriques){const a=avant[cle] as any[],b=candidat[cle] as any[];const modifies=new Set([...a,...b].map(x=>x.id).filter(i=>JSON.stringify(a.find(x=>x.id===i))!==JSON.stringify(b.find(x=>x.id===i))));

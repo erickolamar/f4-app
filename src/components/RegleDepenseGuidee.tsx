@@ -19,8 +19,8 @@ const id=()=> 'tranche-'+Date.now().toString(36)+'-'+Math.random().toString(36).
 const nombre=(s:string)=>Number(s.replace(/\s/g,'').replace(',','.'));
 
 /** Une seule question par écran ; aucun changement financier avant le callback final. */
-export default function RegleDepenseGuidee({nature,contexte='configuration',libelle,initial,montantInitial,joursInitiaux='Tous les jours',remplacement=false,minISO,maxISO,obligation=false,onValider,onClose,onReporter,onSupprimer}:{
- remplacement?:boolean;nature:'exception'|'exclusion'|'tranches';contexte?:'configuration'|'ajustement';libelle:string;initial?:Partial<RegleDepenseDraft>;
+export default function RegleDepenseGuidee({nature,contexte='configuration',libelle,initial,montantInitial,joursInitiaux='Tous les jours',remplacement=false,minISO,maxISO,obligation=false,periodeHabituelle,joursDisponibles=true,onValider,onClose,onReporter,onSupprimer}:{
+ periodeHabituelle?:string;joursDisponibles?:boolean;remplacement?:boolean;nature:'exception'|'exclusion'|'tranches';contexte?:'configuration'|'ajustement';libelle:string;initial?:Partial<RegleDepenseDraft>;
  montantInitial:number;joursInitiaux?:TrancheHebdo['jours'];minISO?:string;maxISO?:string;obligation?:boolean;
  onValider:(d:RegleDepenseDraft)=>void;onClose:()=>void;onReporter?:()=>void;onSupprimer?:()=>void;
 }){
@@ -69,7 +69,7 @@ export default function RegleDepenseGuidee({nature,contexte='configuration',libe
   </>:etape==='montant'?<>
    <Champ label="Nouveau montant envisagé (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    <Text style={u.meta}>{remplacement?'Le rythme temporaire remplacera le planning sur les dates choisies.':ajustement?'Ce montant s’appliquera à chaque échéance existante dans la période. La fréquence est conservée.':'Montant par jour sélectionné. Pendant une exception, ces groupes remplacent le planning habituel.'}</Text>
-   {!remplacement?<LienFiche label={'Jours : '+groupe} onPress={()=>{setPageJours(0);aller('jours');}}/>:null}
+   {!remplacement&&joursDisponibles?<LienFiche label={'Jours : '+groupe} onPress={()=>{setPageJours(0);aller('jours');}}/>:null}
 
    {edition&&!ajustement?<LienFiche label="Retirer ce groupe de jours" onPress={()=>aller('supprimer')}/>:null}
   </>:etape==='jours'?<>
@@ -92,12 +92,12 @@ export default function RegleDepenseGuidee({nature,contexte='configuration',libe
   </>:<>
    {!tranchesSeules?<Text style={u.meta}>La fin est incluse. Les règles habituelles reprennent après cette date.</Text>:null}
    {!tranchesSeules?<LienFiche label={formaterDate(d.dateDebut)+' → '+formaterDate(d.dateFin)+(d.recurrentAnnuel?' · chaque année':'')} detail="Modifier les dates" onPress={()=>aller('dates')}/>:null}
-   {!exclusion?d.tranches.slice(pageTranches*3,pageTranches*3+3).map(t=><LienFiche key={t.id} label={formatMontant(t.montant)} detail={remplacement?d.remplacement?.periode:t.jours} onPress={()=>editer(t)}/>):<Text style={u.texte}>Aucune dépense prévue sur ces dates. Une somme encore due doit être reportée, pas exclue.</Text>}
+   {!exclusion?d.tranches.slice(pageTranches*3,pageTranches*3+3).map(t=><LienFiche key={t.id} label={formatMontant(t.montant)} detail={remplacement?d.remplacement?.periode:joursDisponibles?t.jours:periodeHabituelle==='Mensuel'?'Échéances mensuelles de la période':'Échéances de la période'} onPress={()=>editer(t)}/>):<Text style={u.texte}>Aucune dépense prévue sur ces dates. Une somme encore due doit être reportée, pas exclue.</Text>}
    {!exclusion&&d.tranches.length>(pageTranches+1)*3?<LienFiche label="Autres montants configurés" onPress={()=>setPageTranches(n=>n+1)}/>:null}
    {pageTranches>0?<LienFiche label="Montants précédents" onPress={()=>setPageTranches(n=>n-1)}/>:null}
    {(exclusion||obligation)?<Choix label={exclusion?'Cette dépense ne sera pas due pendant cette période':'Je peux modifier cette dépense'} actif={d.sansObligation} onPress={()=>setD({...d,sansObligation:!d.sansObligation})}/>:null}
 
-   {!remplacement&&!exclusion?<LienFiche label={d.tranches.length?'Ajouter un autre groupe de jours':'Définir un montant par jour'} onPress={()=>editer()}/>:null}
+   {!remplacement&&!exclusion&&joursDisponibles?<LienFiche label={d.tranches.length?'Ajouter un autre groupe de jours':'Définir un montant par jour'} onPress={()=>editer()}/>:null}
    {!ajustement&&!tranchesSeules?<LienFiche label="Répéter chaque année" onPress={()=>aller('options')}/>:null}
    {ajustement?<LienFiche label={d.motif?'Modifier ma raison':'Ajouter une raison personnelle'} onPress={()=>aller('raison')}/>:null}
    {onSupprimer?<LienFiche label="Retirer cette règle" onPress={()=>aller('supprimerRegle')}/>:null}

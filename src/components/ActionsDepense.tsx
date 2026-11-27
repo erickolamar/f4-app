@@ -1,3 +1,5 @@
+import {optionsAjustement} from '../domain/optionsAjustement';
+import {parametrerDepense,suivreOuvertureRevision} from '../domain/revisionNavigation';
 import {IconeCategorie} from './Icone';
 import {resoudreHorizon} from '../domain/horizon';
 import React,{createContext,useContext,useEffect,useRef,useState,useSyncExternalStore} from 'react';
@@ -22,6 +24,7 @@ const NavigationActions=createContext<((session:SessionActions)=>void)|null>(nul
 export function ActionsDepenseProvider({children,cleNavigation}:{children:React.ReactNode;cleNavigation?:string}){
  const [session,setSession]=useState<SessionActions>();
  useEffect(()=>setSession(undefined),[cleNavigation]);
+ useEffect(()=>suivreOuvertureRevision(()=>setSession(undefined)),[]);
  return <NavigationActions.Provider value={setSession}>{children}{session?<SessionDepense key={session.id} session={session} onClose={()=>setSession(undefined)}/>:null}</NavigationActions.Provider>;
 }
 function SessionDepense({session,onClose}:{session:SessionActions;onClose:()=>void}){
@@ -40,29 +43,32 @@ export function MenuActionsDepense({cible,onClose,onAnciennesOptions,onVoirFiche
  const cfg=cible.type==='charge'?configurationChargePourDate(store,cible.id,cible.dateISO||jourISO())||poste:poste;
  const [vue,setVue]=useState<'menu'|'modifier'|'exception'|'fiche'>('menu');
  const [outil,setOutil]=useState<OutilAjustement>();
+ const [autres,setAutres]=useState(false);
  const reguliere=cible.type==='charge'&&cfg&&'periode' in cfg&&cfg.periode!=='Ponctuel'&&!('echelonne' in cfg&&cfg.echelonne);
  // Un paiement historique donne accès aux échéances futures du poste.
  const fin=resoudreHorizon(store.horizonResultats,jourISO(),store.contexteMini?.finISO);
  const echeances=(store.echeancesMini||enumererEcheances(store,jourISO(),fin)).filter(e=>e.source.type===cible.type&&e.source.id===cible.id&&e.reste>0&&e.paye===0);
  const future=cible.dateISO&&echeances.some(e=>e.source.dateISO===cible.dateISO)?cible:{...cible,dateISO:undefined};
- const disponibles=echeances.filter(e=>!future.dateISO||e.source.dateISO===future.dateISO);
+ const capacites=optionsAjustement(future,cfg,echeances,jourISO()),disponibles=capacites.futures;
+ const consultation=()=>{parametrerDepense(cible,store.contexteMini?.id||'personnel');onClose();};
  const ouvrir=(outil:OutilAjustement)=>setOutil(outil);
  if(outil)return <EspaceExplication mode="ajuster" cible={future} outilInitial={outil} onClose={()=>setOutil(undefined)}/>;
  if(vue==='fiche')return <EspaceExplication mode="poste" cible={cible} onClose={()=>setVue('menu')}/>;
- return <ModaleCorrection compact hauteurMax={vue==='menu'?700:vue==='modifier'?540:430} visible titre={vue==='exception'?'Une période particulière':vue==='modifier'?'Modifier cette dépense':'Actions sur la dépense'} sousTitre={(cfg?.libelle||'Dépense')+(cfg?' · '+formatMontant(cfg.montant)+('periode' in cfg&&cfg.periode!=='Ponctuel'?' · '+cfg.periode:''):'')} icone="depense" embleme={<IconeCategorie categorie={(cfg&&'categorie' in cfg?cfg.categorie:undefined)||cfg?.libelle||''} taille={28}/>} etape={vue} onClose={onClose} onRetour={vue!=='menu'?()=>setVue('menu'):undefined} pied={<ActionCorrection label="Voir la fiche de dépense" icone="fiche" onPress={onVoirFiche||(()=>setVue('fiche'))}/>}>
+ return <ModaleCorrection compact hauteurMax={vue==='menu'?(autres?640:580):vue==='modifier'?540:430} visible titre={vue==='exception'?'Une période particulière':vue==='modifier'?'Modifier cette dépense':'Actions sur la dépense'} sousTitre={(cfg?.libelle||'Dépense')+(cfg?' · '+formatMontant(cfg.montant)+('periode' in cfg&&cfg.periode!=='Ponctuel'?' · '+cfg.periode:''):'')} icone="depense" embleme={<IconeCategorie categorie={(cfg&&'categorie' in cfg?cfg.categorie:undefined)||cfg?.libelle||''} taille={28}/>} etape={vue} onClose={onClose} onRetour={vue!=='menu'?()=>setVue('menu'):undefined} pied={<ActionCorrection label="Voir la fiche de dépense" icone="fiche" onPress={onVoirFiche||(()=>setVue('fiche'))}/>}>
  {vue==='exception'?<>
-  <OptionCorrection dense label="Certains jours seulement" detail="Changer des montants dans le calendrier habituel" icone="calendrier" onPress={()=>ouvrir('exception')}/>
-  <OptionCorrection dense label="Remplacer temporairement" detail="Changer le montant et le rythme, puis reprendre" icone="ajustement" onPress={()=>ouvrir('remplacement')}/>
+  <OptionCorrection dense label={capacites.quotidienne?"Certains jours seulement":"Modifier les échéances d’une période"} detail="Conserver le calendrier habituel" icone="calendrier" onPress={()=>ouvrir('exception')}/>
+  <OptionCorrection dense label="Revoir le rythme dans la Consultation" detail="Paramétrage complet des prochaines échéances" icone="reglage" onPress={consultation}/>
  </>:vue==='modifier'?<>
   <OptionCorrection dense label="Cette échéance seulement" icone="modifier" onPress={()=>ouvrir('montant')}/>
-  {reguliere&&!store.contexteMini?<OptionCorrection dense label="À partir d’une date" detail="Montant et fréquence des échéances futures" icone="calendrier" onPress={()=>ouvrir('durable')}/>:null}
+  <OptionCorrection dense label="Paramétrage complet dans la Consultation" detail="Modifier l’organisation des échéances futures" icone="reglage" onPress={consultation}/>
   {reguliere?<OptionCorrection dense label="Une période particulière" detail="Exception temporaire" icone="ajustement" onPress={()=>setVue('exception')}/>:null}
  </>:disponibles.length?<>
-  <OptionCorrection dense label="Modifier" detail="Montant, fréquence ou exception" icone="ajustement" onPress={()=>setVue('modifier')}/>
-  <OptionCorrection dense label="Décaler" detail="Reporter à une autre date" icone="decaler" onPress={()=>ouvrir('decaler')}/>
-  {reguliere?<OptionCorrection dense label="Suspendre" detail="Exclure temporairement du planning" icone="suspendre" onPress={()=>ouvrir('exclusion')}/>:null}
-  <OptionCorrection dense label="Fractionner" detail="Payer en plusieurs fois" icone="fractionner" onPress={()=>ouvrir('fractionner')}/>
-  <OptionCorrection dense label="Supprimer" detail="Retirer une prévision après vérification" icone="supprimer" onPress={()=>ouvrir('supprimer')}/>
+  {!autres?<><OptionCorrection dense label="Modifier" detail="Montant de cette échéance ou d’une période" icone="ajustement" onPress={()=>setVue('modifier')}/>
+  <OptionCorrection dense label="Décaler" detail="Reporter à une autre date" icone="decaler" onPress={()=>ouvrir('decaler')}/></>:null}
+  {reguliere&&autres?<OptionCorrection dense label="Suspendre" detail="Exclure temporairement du planning" icone="suspendre" onPress={()=>ouvrir('exclusion')}/>:null}
+  {autres?<><OptionCorrection dense label="Fractionner" detail="Payer en plusieurs fois" icone="fractionner" onPress={()=>ouvrir('fractionner')}/>
+  <OptionCorrection dense label="Supprimer" detail="Retirer une prévision après vérification" icone="supprimer" onPress={()=>ouvrir('supprimer')}/></>:null}
+  <OptionCorrection dense label={autres?'Revenir aux actions courantes':'Autres actions'} icone="reglage" onPress={()=>setAutres(!autres)}/>
  </>:<Text style={u.texte}>Les opérations réalisées restent consultables dans la fiche et leur historique.</Text>}
  {onAnciennesOptions?<OptionCorrection dense label="Options de cette carte" icone="reglage" onPress={onAnciennesOptions}/>:null}
  </ModaleCorrection>;

@@ -1,3 +1,4 @@
+import ModaleCorrection,{OptionCorrection,ActionCorrection} from '../components/ModaleCorrection';
 import PrevisionsAIntegrer from '../components/PrevisionsAIntegrer';
 import Modal from '../jyo/FinancialModal';
 /**
@@ -46,35 +47,11 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
       {mobile&&<EntreesPlan vue={vue} periodeLibre={periodeLibre}/>}
       <View style={{paddingHorizontal:16}}><PrevisionsAIntegrer/></View>
     </ScrollView>
-      <Modal visible={menuOuvert} transparent animationType="slide" onRequestClose={() => setMenuOuvert(false)}>
-        <Pressable style={s.fond} onPress={() => setMenuOuvert(false)} />
-        <View style={s.feuille}>
-          <Text style={s.feuilleTitre}>Options du plan</Text>
-          <TouchableOpacity style={s.option} onPress={() => { setMenuOuvert(false); setRapportRequest(value => value + 1); }}>
-            <Text style={s.optionTitre}>Rapport de la période</Text>
-            <Text style={s.optionSous}>Détail des montants et des occurrences</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={s.option}
-            onPress={() => {
-              setMenuOuvert(false);
-              onGerer();
-            }}
-          >
-            <Text style={s.optionTitre}>Gérer mes charges et mes revenus</Text>
-            <Text style={s.optionSous}>Déclaration, périodicités, échéances</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={s.option} onPress={() => {setMenuOuvert(false);setRapprocher(true);}}>
-            <Text style={s.optionTitre}>Écarts non justifiés</Text>
-            <Text style={s.optionSous}>
-              Se traitent lors d'un rapprochement de solde
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.fermer} onPress={() => setMenuOuvert(false)}>
-            <Text style={s.fermerTexte}>Fermer</Text>
-          </TouchableOpacity>
-        </View>
-      </Modal>
+      <ModaleCorrection compact visible={menuOuvert} titre="Options du plan" sousTitre="Le suivi et le paramétrage à la demande" icone="reglage" etape="options-plan" onClose={()=>setMenuOuvert(false)} pied={<ActionCorrection secondaire label="Fermer" icone="fermer" onPress={()=>setMenuOuvert(false)}/>}>
+       <OptionCorrection label="Rapport de la période" detail="Comprendre les montants et les échéances" icone="fiche" onPress={()=>{setMenuOuvert(false);setRapportRequest(v=>v+1);}}/>
+       <OptionCorrection label="Paramétrer dans la Consultation" detail="Charges et revenus · modifications futures" icone="reglage" onPress={()=>{setMenuOuvert(false);onGerer();}}/>
+       <OptionCorrection label="Écarts non justifiés" detail="Vérifier et rapprocher le solde" icone="calcul" onPress={()=>{setMenuOuvert(false);setRapprocher(true);}}/>
+      </ModaleCorrection>
     <RapprochementSolde visible={rapprocher} onClose={()=>setRapprocher(false)}/>
     <ComposerPlan />
     </View>

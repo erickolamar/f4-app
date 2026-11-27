@@ -1,3 +1,4 @@
+import ModaleCorrection,{ActionCorrection} from './ModaleCorrection';
 import {configurationEntreePourDate,datesEntreeProches} from '../domain/versionsFinancieres';
 import FicheEncaissement from './FicheEncaissement';
 import React,{useState} from 'react';
@@ -26,7 +27,7 @@ export default function EntreesReelles({initialOuvert=false,onClose,initialEntre
  const resteAttendu=entree?Math.max(0,configurationEntreePourDate(store,entree,occurrence).montant-recu):0;
  const choisir=(id:string)=>{const e=store.entrees.find(e=>e.id===id);setEntreeId(id);setLibelle(e?.libelle||'');setMontant('');setSoldee(false);if(e){const today=jourISO();const ref=datesEntreeProches(store,e,today).find(d=>{const rs=(e.receptions||[]).filter(r=>r.occurrenceISO===d);return !rs.some(r=>r.soldee)&&rs.reduce((n,r)=>n+r.montant,0)<configurationEntreePourDate(store,e,d).montant;});setOccurrence(ref||today);}};
  return <>{!initialOuvert?<Action secondaire label="Enregistrer une entrée reçue" onPress={()=>setOuvert(true)}/>:null}
-  <Modal visible={ouvert&&!receptionOuverte&&!enAttente} transparent animationType="slide" onRequestClose={fermer}><ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled">{erreur?<Message erreur texte={erreur}/>:null}<Text style={u.section}>{historiqueSeul?'Provenance de la réception':'Entrée réellement reçue'}</Text>
+  <ModaleCorrection visible={ouvert&&!receptionOuverte&&!enAttente} titre={historiqueSeul?'Provenance de la réception':'Entrée réellement reçue'} sousTitre="Le montant reçu actualise votre solde" icone="revenu" etape="reception-entree" onClose={fermer} pied={null}><View style={{gap:12}}>{erreur?<Message erreur texte={erreur}/>:null}
    {!historiqueSeul?<>
    <Champ label="Montant reçu (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    <Champ label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/>
@@ -40,5 +41,5 @@ export default function EntreesReelles({initialOuvert=false,onClose,initialEntre
    {!historiqueSeul?<Action secondaire label={historique?'Masquer les réceptions et corrections':'Voir les réceptions et corrections'} onPress={()=>setHistorique(!historique)}/>:null}{historique?<><Text style={u.section}>Réceptions et corrections</Text>
    {(store.suiviFinancier?.encaissements||[]).filter(e=>!initialEncaissementId||e.id===initialEncaissementId||e.annulationDe===initialEncaissementId).slice().reverse().map(e=><View key={e.id} style={u.carte}><Text style={u.texte}>{e.libelle} · {formatMontant(e.montant)} · {e.dateISO}</Text><Text style={u.meta}>{e.annulationDe?'Contre-écriture':e.annulePar?'Corrigée':e.imprevuOrigine?'Entrée inattendue':e.soldeOccurrence?'Versement terminé':'Versement reçu'}</Text>{!e.annulePar&&!e.annulationDe&&<Action secondaire label="Consulter cette entrée" onPress={()=>setReceptionOuverte(e.id)}/>}</View>)}
    </>:null}<Action secondaire label="Fermer les entrées reçues" onPress={fermer}/>
-  </ScrollView></Modal>{receptionOuverte?<FicheEncaissement id={receptionOuverte} onClose={()=>setReceptionOuverte(undefined)}/>:null}{confirmation}</>;
+  </View></ModaleCorrection>{receptionOuverte?<FicheEncaissement id={receptionOuverte} onClose={()=>setReceptionOuverte(undefined)}/>:null}{confirmation}</>;
 }

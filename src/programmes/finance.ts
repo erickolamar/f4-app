@@ -27,13 +27,17 @@ export function programmePourSource(state: ProgrammesState, type: string, id: st
 }
 /** Part d'un paiement affectée à une occurrence ; le montant global ne se répète jamais. */
 export function partOperationProgramme(o:OperationProgramme,ligneId:string,dateISO:string){return o.avancerSurplus?(o.qualificationInitiale?.affectations||[]).filter(a=>a.source.id===ligneId&&a.source.dateISO===dateISO).reduce((n,a)=>n+a.montant,0):o.ligneId===ligneId&&(o.occurrenceISO||o.dateISO)===dateISO?o.montant:0;}
+export function ligneProgrammePourDate(ligne:LigneProgramme,iso:string):LigneProgramme{
+ let cfg=ligne;const versions=ligne.versionsPlanning||[];for(let i=versions.length-1;i>=0;i--){if(iso>=versions[i].dateEffet)break;cfg=versions[i].avant as LigneProgramme;}return cfg;
+}
 export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut = p.debutISO, fin = p.finISO): OccurrenceProgramme[] {
  const items: OccurrenceProgramme[]=[];
  if(!dateValide(debut)||!dateValide(fin))return items;
  const max=dateLocale(fin),start=dateLocale(debut); let count=0;
  for(let d=new Date(start);d<=max&&count<731;d.setDate(d.getDate()+1),count++){
   const iso=jourISO(d);
-  for(const ligne of state.lignes.filter(l=>l.programmeId===p.id&&!l.annulee&&l.dateISO)){
+  for(const actuelle of state.lignes.filter(l=>l.programmeId===p.id)){
+   const ligne=ligneProgrammePourDate(actuelle,iso);if(ligne.annulee||!ligne.dateISO)continue;
    if(iso<ligne.dateISO!||iso>(ligne.finISO||p.finISO))continue;
    let applicable=false,brut=ligne.montant;
    const cfg=ligne.configuration;

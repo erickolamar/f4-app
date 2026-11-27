@@ -1,3 +1,5 @@
+import {optionsAjustement,type OutilAjustement} from '../domain/optionsAjustement';
+import {parametrerDepense} from '../domain/revisionNavigation';
 import DateFinIntelligente from './DateFinIntelligente';
 import {calculerResultats} from '../domain/resultats';
 import RegleDepenseGuidee,{type RegleDepenseDraft} from './RegleDepenseGuidee';
@@ -18,7 +20,7 @@ import {LienFiche} from './NavigationFiche';
 import FicheInfo from './FeuilleGuidee';
 import {ActionCorrection,OptionCorrection} from './ModaleCorrection';
 
-export type OutilAjustement='montant'|'pourcentage'|'moyenne'|'maximum'|'exception'|'exclusion'|'decaler'|'fractionner'|'dateSure'|'durable'|'supprimer'|'remplacement';
+export type {OutilAjustement} from '../domain/optionsAjustement';
 type Outil=OutilAjustement;
 const labels:Record<Outil,string>={remplacement:'Remplacer temporairement',supprimer:'Supprimer une prévision',montant:'Réduire le montant',pourcentage:'Réduire en pourcentage',moyenne:'Utiliser ma moyenne observée',maximum:'Utiliser mon maximum observé',exception:'Prévoir une période différente',exclusion:'Suspendre une période',decaler:'Décaler une échéance',fractionner:'Fractionner une échéance',dateSure:'Trouver une date favorable',durable:'Réviser durablement ce poste'};
 const nombre=(s:string)=>Number(s.replace(/\s/g,'').replace(',','.'));
@@ -48,10 +50,11 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
  const e=futur.find(e=>e.source.dateISO===dateCible)||futur[0];
  const hist=useMemo(()=>{try{return ficheDepense(h.vueReelle,cible,periode?.debutISO||jourISO().slice(0,8)+'01',periode?.finISO||jourISO());}catch{return undefined;}},[h.vueReelle,cible.id,periode?.debutISO,periode?.finISO]);
  const variable=cible.type==='besoin'||cfg?.type==='Variable',reguliere=cible.type==='charge'&&!cfg?.echelonne&&cfg?.periode!=='Ponctuel';
- const eligibles:Outil[]=[...(hist?.moyenne!==null&&hist?.moyenne!==undefined?['moyenne','maximum'] as Outil[]:[]),...(variable?['montant','pourcentage'] as Outil[]:[]),...(reguliere?['exception','exclusion'] as Outil[]:[]),'decaler','dateSure','fractionner',...(!h.vueReelle.contexteMini&&reguliere?['durable'] as Outil[]:[]),...(!variable?['montant','pourcentage'] as Outil[]:[])];
+ const capacites=optionsAjustement(cible,cfg,futur,jourISO(),hist?.comparables||0),eligibles=capacites.outils;
+ const consultation=()=>{parametrerDepense(cible,h.vueReelle.contexteMini?.id||'personnel');onClose();};
  const annulerRecherche=()=>{controle.current?.abort();setEnRecherche(false);setRecherche(undefined);setRechercheEtat('');};
  const choisir=(o:Outil)=>{annulerRecherche();setAvantEssai(h.simulation?.rapport.apres||p?.avant);setOutil(o);setPortee('echeance');setReports([]);setChoixReports(false);setOptionsDurables(false);setFrequenceDurable(cfg?.periode||'');setJourDurable(String(cfg?.jourDuMois||1));setPageEcheances(0);setRecherche(undefined);setRechercheEtat('');setVal(String(o==='moyenne'?hist?.moyenne:o==='maximum'?hist?.maximum:e?.reste??cfg?.montant??0));setTaux('');setDebut(o==='dateSure'?p?.debutISO||jourISO():e?.source.dateISO||p?.debutISO||jourISO());setFin(p?.finISO||jourISO());setNouvelleDate(e?.dateISO||jourISO());setMontantFraction(String(Math.floor((e?.reste||0)/2)));setMotif('');setAccord(false);setErreur('');setRegleOuverte(o==='exception'||o==='exclusion'||o==='remplacement');setEtape('edition');};
- useEffect(()=>{if(outilInitial&&!existante&&p&&cfg)choisir(outilInitial);},[outilInitial,!!p,!!cfg]);
+ useEffect(()=>{if(outilInitial&&!existante&&p&&cfg){if(outilInitial==='durable'||outilInitial==='remplacement')consultation();else if(eligibles.includes(outilInitial))choisir(outilInitial);}},[outilInitial,!!p,!!cfg]);
  const ajouter=()=>{try{
   if(!p||!e)throw Error('Aucune échéance future sans paiement n’est disponible. Les restes déjà payés se gèrent dans leur fiche.');
   if(outil==='supprimer'&&e.statut==='impayee')throw Error('Cette somme est déjà due. Choisissez un report ou consultez son paiement.');
@@ -99,19 +102,20 @@ export default function AjustementSpecifique({cible,periode,visible,onClose,onRa
 
   setRegleOuverte(false);setErreur('');setDetails(false);finirEssai();
  };
- if(visible&&regleOuverte)return <RegleDepenseGuidee remplacement={outil==='remplacement'} nature={outil==='exclusion'?'exclusion':'exception'} contexte="ajustement" libelle={cfg?.libelle||'Ma dépense'} montantInitial={existante?.montant??e?.reste??cfg?.montant??0} minISO={p?.debutISO} maxISO={p?.finISO} initial={{remplacement:existante?.regle?.remplacement,dateDebut:debut,dateFin:fin,sansObligation:!!existante?.regle?.sansObligation,tranches:existante?.regle?.type==='exception'?[{id:existante.id,jours:'Tous les jours',montant:existante.montant}]:[]}} obligation={!variable} onValider={testerRegle} onClose={()=>{setRegleOuverte(false);setEtape('outils');}} onReporter={()=>{setRegleOuverte(false);choisir('decaler');}}/>;
+ if(visible&&regleOuverte)return <RegleDepenseGuidee periodeHabituelle={cfg?.periode} joursDisponibles={capacites.joursDisponibles} remplacement={outil==='remplacement'} nature={outil==='exclusion'?'exclusion':'exception'} contexte="ajustement" libelle={cfg?.libelle||'Ma dépense'} montantInitial={existante?.montant??e?.reste??cfg?.montant??0} minISO={p?.debutISO} maxISO={p?.finISO} initial={{remplacement:existante?.regle?.remplacement,dateDebut:debut,dateFin:fin,sansObligation:!!existante?.regle?.sansObligation,tranches:existante?.regle?.type==='exception'?[{id:existante.id,jours:'Tous les jours',montant:existante.montant}]:[]}} obligation={!variable} onValider={testerRegle} onClose={()=>{setRegleOuverte(false);setEtape('outils');}} onReporter={()=>{setRegleOuverte(false);choisir('decaler');}}/>;
 
  const reportables=(h.simulation?.resultats.plan.echeances||[]).filter(x=>x.source.type===cible.type&&x.source.id===cible.id&&x.reste>0&&x.paye===0);
- const courants:Outil[]=['montant','decaler',...(reguliere?['exclusion'] as Outil[]:[])];
- const familles={calendrier:['dateSure','fractionner'],montants:['pourcentage','moyenne','maximum'],regles:['exception','durable']} as const;
+ const courants:Outil[]=capacites.courants;
+ const familles={calendrier:['dateSure','fractionner'],montants:['pourcentage','moyenne','maximum'],regles:['exception']} as const;
  return <FicheInfo compact={etape==='outils'} pied={etape==='edition'?<ActionCorrection label={outil==='dateSure'&&!recherche?'Chercher la première date favorable':'Voir l’effet'} icone="simulation" disabled={enRecherche} onPress={outil==='dateSure'&&!recherche?rechercher:ajouter}/>:undefined} visible={visible} onClose={onClose} onRetour={etape!=='outils'?()=>{annulerRecherche();setEtape('outils');setDetails(false);}:undefined} cleContenu={etape+'|'+outil+'|'+plus} titre={etape==='outils'?'Ajuster cette dépense':etape==='impact'?'Effet de mon essai':labels[outil]} natureValeur="texte" valeur={cfg?.libelle||'Poste à vérifier'} unite="" explication={etape==='impact'?'Essai enregistré dans le brouillon. Vos finances réelles sont inchangées.':''} contenuAvant={<Text style={u.meta}>{p?.titre||'Mon F4'} · jusqu’au {p?formaterDate(p.finISO):'…'}</Text>} contenuApres={<View style={{gap:12}}>
  {erreur||h.erreur?<Message erreur texte={erreur||h.erreur}/>:null}{h.erreur?<><LienFiche label="Revoir les mesures du programme" onPress={()=>{h.elargir();onComplet();}}/><Action secondaire label="Actualiser le départ du plan" onPress={()=>{try{h.actualiser();}catch(e){setErreur((e as Error).message);}}}/></>:null}
  {etape==='outils'?<>
   <Text style={u.meta}>{p&&!futur.length?'Ce poste n’a plus d’échéance future sans paiement à modifier. Gérez les restes déjà payés dans leur fiche.':'Choisissez ce que vous souhaitez changer. Les paiements enregistrés sont conservés.'}</Text>
   {futur.length&&!plus?courants.map(o=><OptionCorrection key={o} label={labels[o]} detail={o==='montant'?'Prévoir un montant moins élevé':o==='decaler'?'Payer à une autre date':'Ne rien prévoir sur certaines dates'} icone={o==='decaler'?'calendrier':o==='exclusion'?'historique':'ajustement'} onPress={()=>choisir(o)}/>):null}
-  {futur.length&&plus&&!groupeOutils?<><OptionCorrection label="Réorganiser le paiement" detail="Fractionnement ou date favorable" icone="calendrier" onPress={()=>setGroupeOutils('calendrier')}/><OptionCorrection label="Comparer et réduire" detail="Pourcentage, moyenne ou maximum observé" icone="calcul" onPress={()=>setGroupeOutils('montants')}/><OptionCorrection label="Adapter les règles du poste" detail="Exception temporaire et changement durable" icone="reglage" onPress={()=>setGroupeOutils('regles')}/></>:null}
+  {futur.length&&plus&&!groupeOutils?<><OptionCorrection label="Réorganiser le paiement" detail="Fractionnement ou date favorable" icone="calendrier" onPress={()=>setGroupeOutils('calendrier')}/>{familles.montants.some(o=>eligibles.includes(o))?<OptionCorrection label="Comparer et réduire" detail="Pourcentage, moyenne ou maximum observé" icone="calcul" onPress={()=>setGroupeOutils('montants')}/>:null}{reguliere?<OptionCorrection label="Adapter les règles du poste" detail="Adapter une période sans changer le rythme" icone="reglage" onPress={()=>setGroupeOutils('regles')}/>:null}</>:null}
   {plus&&groupeOutils?familles[groupeOutils].filter(o=>eligibles.includes(o)).map(o=><OptionCorrection key={o} label={labels[o]} icone="ajustement" onPress={()=>choisir(o)}/>):null}
   {futur.length?<LienFiche label={plus?'Revenir aux choix courants':'Autres possibilités'} onPress={()=>{setPlus(!plus);setGroupeOutils(undefined);}}/>:null}
+  {plus&&groupeOutils==='regles'?<LienFiche label="Paramétrage complet dans la Consultation" onPress={consultation}/>:null}
   {plus&&groupeOutils==='regles'?<LienFiche label="Élargir au programme complet" onPress={()=>{try{h.elargir();onComplet();}catch(e){setErreur((e as Error).message);}}}/>:null}
  </>:etape==='edition'?<>
   {outil==='supprimer'?<View style={{gap:12}}>

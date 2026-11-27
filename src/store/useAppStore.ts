@@ -14,7 +14,7 @@ import type {CommandeFinanciere,RegistreResultats} from '../domain/resultatsType
 import {normaliserRegistre,registreVide} from '../domain/resultatsTypes';
 import {appliquerCommandeFinanciere} from '../domain/operations';
 import type { CommandeProgramme, ProgrammesState } from '../programmes/types';
-import { programmesVides, normaliserProgrammes } from '../programmes/finance';
+import { programmesVides, normaliserProgrammes, jourISO } from '../programmes/finance';
 import { appliquerCommandeProgramme } from '../programmes/commands';
 import { create } from 'zustand';
 import {createContext,useContext} from 'react';
@@ -43,6 +43,7 @@ export interface TrancheHebdo {
 }
 
 export interface PeriodeException {
+  conserverPlanning?: boolean;
   remplacement?: {periode:string;jourDuMois?:number};
   id: string;
   dateDebut: string;
@@ -579,6 +580,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       updateCharge: (id, c) => {
         const { charges, journal } = get();
         const old = charges.find(x => x.id === id);
+        if(get().onboardingDone&&c.dateEffet&&c.dateEffet.slice(0,10)<jourISO()&&Object.keys(c).some(k=>!['dateEffet','planification'].includes(k)))throw Error('Le paramétrage s’applique seulement aujourd’hui ou dans le futur. Corrigez une saisie passée depuis son historique.');
         set((s) => ({
           // Non-rétroactivité : on ne touche jamais aux échéances déjà passées/payées,
           // on ne fait que remplacer la config à partir de la date d'effet fournie (ou maintenant).

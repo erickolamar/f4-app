@@ -24,7 +24,7 @@ export default function ReglesChargeGuidees({libelle,montant,periode,variable,tr
   const ident=edition.id||uid();
   if(edition.nature==='tranches')onTranches(d.tranches);
   else if(edition.nature==='exception'){
-   const n={id:ident,dateDebut:d.dateDebut,dateFin:d.dateFin,recurrentAnnuel:d.recurrentAnnuel,tranches:d.tranches,remplacement:d.remplacement};
+   const n={id:ident,dateDebut:d.dateDebut,dateFin:d.dateFin,recurrentAnnuel:d.recurrentAnnuel,tranches:d.tranches,remplacement:d.remplacement,conserverPlanning:!d.remplacement&&['Mensuel','Hebdomadaire'].includes(periode)};
    onExceptions(edition.id?exceptions.map(p=>p.id===ident?n:p):[...exceptions,n]);
   }else{
    const n={id:ident,dateDebut:d.dateDebut,dateFin:d.dateFin,recurrentAnnuel:d.recurrentAnnuel};
@@ -38,7 +38,7 @@ export default function ReglesChargeGuidees({libelle,montant,periode,variable,tr
   {!liste?<>
 
    <Text style={u.texte}>Choisissez seulement ce qui vous concerne. Le montant habituel s’applique le reste du temps.</Text>
-   {variable?<OptionCorrection icone="ajustement" label="Montants différents selon les jours" detail={tranches.length?tranches.length+' groupe(s) configuré(s)':'Facultatif'} onPress={()=>choisir('tranches')}/>:null}
+   {variable&&['Tous les jours','Lun-Ven','Sam-Dim'].includes(periode)?<OptionCorrection icone="ajustement" label="Montants différents selon les jours" detail={tranches.length?tranches.length+' groupe(s) configuré(s)':'Facultatif'} onPress={()=>choisir('tranches')}/>:null}
    <OptionCorrection icone="calendrier" label="Montant différent sur une période" detail={exceptions.length?exceptions.length+' exception(s) configurée(s)':'Exemple : pendant des vacances'} onPress={()=>choisir('exception')}/>
    <OptionCorrection icone="historique" label="Aucune dépense sur une période" detail={exclusions.length?exclusions.length+' exclusion(s) configurée(s)':'Seulement si rien ne reste dû'} onPress={()=>choisir('exclusion')}/>
   </>:<>
@@ -49,6 +49,6 @@ export default function ReglesChargeGuidees({libelle,montant,periode,variable,tr
    {periodes.length>(page+1)*3?<LienFiche label="Voir les règles suivantes" onPress={()=>setPage(n=>n+1)}/>:null}
    <LienFiche label={liste==='exception'?'Ajouter une autre exception':'Ajouter une autre exclusion'} onPress={()=>setEdition({nature:liste})}/>
   </>}
-  {edition?<RegleDepenseGuidee key={edition.nature+'|'+(edition.id||'nouvelle')} remplacement={!!initial?.remplacement} nature={edition.nature} libelle={libelle||'Ma dépense'} initial={initial} montantInitial={montant} joursInitiaux={(['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode)?periode:'Tous les jours') as TrancheHebdo['jours']} onValider={valider} onClose={()=>setEdition(undefined)} onSupprimer={edition.id?retirer:undefined}/>:null}
+  {edition?<RegleDepenseGuidee key={edition.nature+'|'+(edition.id||'nouvelle')} remplacement={!!initial?.remplacement} nature={edition.nature} periodeHabituelle={periode} joursDisponibles={['Tous les jours','Lun-Ven','Sam-Dim'].includes(periode)} libelle={libelle||'Ma dépense'} initial={initial} montantInitial={montant} joursInitiaux={(['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode)?periode:'Tous les jours') as TrancheHebdo['jours']} onValider={valider} onClose={()=>setEdition(undefined)} onSupprimer={edition.id?retirer:undefined}/>:null}
  </View>;
 }

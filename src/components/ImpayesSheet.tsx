@@ -1,3 +1,4 @@
+import ModaleCorrection,{ActionCorrection} from './ModaleCorrection';
 import Modal from '../jyo/FinancialModal';
 /**
  * Échéances passées sans règlement : l'utilisateur choisit, ligne par ligne,
@@ -78,25 +79,14 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.fond} onPress={onClose} />
-      <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
-        <View style={[s.feuille, grand && s.feuilleCentre]}>
-          <View style={s.poignee} />
-          <View style={s.entete}>
-            <Text style={s.titre}>Échéances non réglées</Text>
-            <TouchableOpacity onPress={onClose} style={s.fermer}>
-              <Text style={s.fermerTexte}>✕</Text>
-            </TouchableOpacity>
-          </View>
-
+    <ModaleCorrection visible={visible} titre="Échéances non réglées" sousTitre="Conserver les sommes dues et décider de la suite" icone="historique" etape="echeances-impayees" onClose={onClose} pied={<ActionCorrection secondaire label="Fermer" icone="fermer" onPress={onClose}/>}>
           <Text style={s.resume}>
             {impayes.length === 0
               ? 'Aucune échéance en attente. Tout est réglé.'
               : `${impayes.length} échéance(s) passée(s) sans règlement · ${formatMontant(total)}`}
           </Text>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+          <View style={{gap:10}}>
             {impayes.length > 0 ? (
               <>
                 <View style={s.carte}>
@@ -156,10 +146,8 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
                 ))}
               </>
             ) : null}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+          </View>
+    </ModaleCorrection>
   );
 }
 

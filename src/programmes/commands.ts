@@ -62,14 +62,17 @@ export function appliquerCommandeProgramme(root:RacineProgrammes,c:CommandeProgr
     const l=c.ligne;const variable=l.rubrique==='charge'&&(l.configuration as Charge|undefined)?.type==='Variable'&&((l.configuration as Charge).tranchesHebdo||[]).some(t=>montantValide(t.montant));exige(l.libelle.trim()&&(montantValide(l.montant)||l.montant===0&&(variable||!!l.configuration&&state.lignes.some(x=>x.id===l.id&&x.programmeId===p!.id))),'Indiquez un libellé et un montant positif.');
     exige(!l.dateISO||dateValide(l.dateISO)&&l.dateISO>=p.debutISO&&l.dateISO<=p.finISO,'La date doit appartenir au programme.');exige(!l.finISO||dateValide(l.finISO)&&l.finISO>= (l.dateISO||p.debutISO)&&l.finISO<=p.finISO,'La fin de répétition doit appartenir au programme.');
     const existante=state.lignes.find(x=>x.id===l.id);exige(!existante||existante.programmeId===p.id,'Ligne d’un autre programme.');
-    state.lignes=state.lignes.filter(x=>x.id!==l.id);state.lignes.push({...l,programmeId:p.id,libelle:l.libelle.trim(),montant:arrondi(l.montant)});
+    state.lignes=state.lignes.filter(x=>x.id!==l.id);const effet=(l.configuration as Charge|undefined)?.dateEffet?.slice(0,10);const dateEffet=effet&&effet>today?effet:today;
+    const versionsPlanning=existante?[...(existante.versionsPlanning||[]),{dateEffet,avant:{...existante,versionsPlanning:undefined}}]:l.versionsPlanning;
+    state.lignes.push({...l,versionsPlanning,programmeId:p.id,libelle:l.libelle.trim(),montant:arrondi(l.montant)});
     if(p.statut==='brouillon')p.statut='planifie';break;
    }
    case 'verifier_echeance':{
     const l=state.lignes.find(l=>l.id===c.ligneId&&l.programmeId===p!.id);exige(l&&dateValide(c.dateISO)&&c.dateISO<=today,'Échéance à vérifier introuvable.');if(c.etat==='non_consomme'){exige(l.nature==='depense'&&(l.configuration as Charge|undefined)?.type==='Variable','Une obligation fixe ne disparaît pas par non-consommation.');exige(!occurrencesProgramme(state,p,c.dateISO,c.dateISO).some(o=>o.ligne.id===l.id&&o.dateISO===c.dateISO&&o.paye>0),'Un paiement partiel doit être conservé : confirmez ou soldez explicitement son reste.');}state.lignes=state.lignes.map(x=>x!==l?x:{...x,verifications:[...(x.verifications||[]).filter(v=>v.dateISO!==c.dateISO),{dateISO:c.dateISO,etat:c.etat}]});break;}
    case 'supprimer_ligne':
     exige(!state.operations.some(o=>o.ligneId===c.ligneId),'Cette ligne possède des opérations. Conservez-la et ajustez les prochaines échéances.');
-    state.lignes=state.lignes.filter(l=>!(l.programmeId===p!.id&&l.id===c.ligneId));break;
+    // Retirer les prévisions futures conserve aussi les anciennes occurrences non payées.
+    state.lignes=state.lignes.map(l=>l.programmeId===p!.id&&l.id===c.ligneId?{...l,annulee:true,versionsPlanning:[...(l.versionsPlanning||[]),{dateEffet:today,avant:{...l,versionsPlanning:undefined}}]}:l);break;
    case 'mode':
     p.mode=c.mode;
     state.lignes=state.lignes.map(l=>l.programmeId===p!.id&&l.nature==='depense'&&!state.operations.some(o=>o.ligneId===l.id)?{...l,payeur:c.mode==='transfert'?'programme':'principal'}:l);break;

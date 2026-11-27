@@ -396,7 +396,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const [jourDuMois, setJourDuMois] = useState(initial?.jourDuMois?.toString() || '');
   const [dateSpecifique, setDateSpecifique] = useState(initial?.dateSpecifique || '');
   const [dateDebut, setDateDebut] = useState(initial?.dateDebut || '');
-  const [dateEffet, setDateEffet] = useState(initial?.dateEffet || '');
+  const [dateEffet, setDateEffet] = useState(enEdition?jourISO():initial?.dateEffet || '');
   const [showCats, setShowCats] = useState(false);
 
   // Flexibilité avancée
@@ -406,7 +406,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const [periodesException, setPeriodesException] = useState<PeriodeException[]>(initial?.periodesException || []);
   const [periodesExclusion, setPeriodesExclusion] = useState<PeriodeExclusion[]>(initial?.periodesExclusion || []);
 
-  const periodique = periode === 'Lun-Ven' || periode === 'Sam-Dim' || periode === 'Tous les jours';
+  const periodique = periode !== 'Ponctuel';
 
   // Étape "Avancé" n'est pertinente que pour les charges périodiques ; on la saute sinon
   const steps = CHARGE_STEPS.filter(s => s !== 'Avancé');
@@ -456,6 +456,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   };
 
   const doSave = () => {
+    if(enEdition&&dateEffet&&dateEffet.slice(0,10)<jourISO()){Alert.alert('Date d’effet', 'La modification du planning s’applique aujourd’hui ou à une date future. Corrigez une saisie passée depuis l’historique.');return;}
     onSave({
       libelle: libelle.trim(),
       categorie: categorie || undefined,
@@ -468,7 +469,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
       dateEffet: dateEffet || new Date().toISOString(),
       echelonne: periode === 'Ponctuel' ? echelonne : false,
       echeances: periode === 'Ponctuel' && echelonne ? echeances : undefined,
-      tranchesHebdo: periodique && type === 'Variable' ? tranchesHebdo : undefined,
+      tranchesHebdo: ['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode) && type === 'Variable' ? tranchesHebdo : undefined,
       periodesException: periodique ? periodesException : undefined,
       periodesExclusion: periodique ? periodesExclusion : undefined,
     });
@@ -960,12 +961,12 @@ function EpargneConsultation(){
 export default function ConsultationScreen({
   onTerminer,
   parcours = false,
-  initialTab = 'SORTIES', initialRubrique='TOUTES', ciblee=false,
+  initialTab = 'SORTIES', initialRubrique='TOUTES', ciblee=false, initialObjet,
 }: {
   onTerminer: () => void;
   /** Mode parcours guidé : bandeau compact + deux phases (sorties puis entrées). */
   parcours?: boolean;
-  initialTab?: MainTab; initialRubrique?:ActiveTab; ciblee?:boolean;
+  initialObjet?:{type:string;id:string};initialTab?: MainTab; initialRubrique?:ActiveTab; ciblee?:boolean;
 }) {
   const store = useAppStore();
   const navProgrammes=useProgrammesNavigation();
@@ -983,8 +984,8 @@ export default function ConsultationScreen({
   const mini=!!store.contexteMini;
   const [mainTab, setMainTab] = useState<MainTab>(initialTab);
   const [activeTab, setActiveTab] = useState<ActiveTab>(parcours?'CHARGES':initialRubrique);
-  const [activeSheet, setActiveSheet] = useState<null | 'charge' | 'engagement' | 'besoin' | 'entree' | 'epargne_in' | 'epargne_out' | 'investissement'>(null);
-  const [editItem, setEditItem] = useState<any>(null);
+  const [activeSheet, setActiveSheet] = useState<null | 'charge' | 'engagement' | 'besoin' | 'entree' | 'epargne_in' | 'epargne_out' | 'investissement'>(initialObjet?.type as 'charge'||null);
+  const [editItem, setEditItem] = useState<any>(()=>initialObjet?[...store.charges,...store.besoins,...store.engagements].find(x=>x.id===initialObjet.id):null);
 
   const openAdd = (type: typeof activeSheet) => { setEditItem(null); setActiveSheet(type); };
   const openEdit = (type: typeof activeSheet, item: any) => { setEditItem(item); setActiveSheet(type); };

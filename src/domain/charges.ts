@@ -82,7 +82,10 @@ function montantBrutCharge(charge: Charge, date: Date): number {
   const exception = (charge.periodesException || []).find((p) =>
     dateInRange(date, p.dateDebut, p.dateFin, p.recurrentAnnuel),
   );
-  if (exception) return montantDepuisTranches(exception.tranches, date);
+  if (exception) {
+    if(exception.conserverPlanning&&!chargeEstApplicableLeJour({...charge,periodesException:[]},date))return 0;
+    return montantDepuisTranches(exception.tranches, date);
+  }
 
   if (charge.tranchesHebdo && charge.tranchesHebdo.length > 0) {
     return montantDepuisTranches(charge.tranchesHebdo, date);
@@ -97,6 +100,8 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
   if((charge.periodesExclusion||[]).some(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel)))return false;
   const exception=(charge.periodesException||[]).find(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel));
   if(exception){
+    // Un montant temporaire mensuel/hebdomadaire ne crée pas une occurrence quotidienne.
+    if(exception.conserverPlanning&&!chargeEstApplicableLeJour({...charge,periodesException:[]},date))return false;
     if(exception.remplacement){
       return chargeEstApplicableLeJour({
         ...charge,periode:exception.remplacement.periode,

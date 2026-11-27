@@ -1,11 +1,13 @@
-import React, { Children, isValidElement, cloneElement, useEffect } from 'react';
+import React, { Children, isValidElement, cloneElement, useEffect,createContext,useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { Pressable, StyleSheet, type ModalProps } from 'react-native';
 import ReadingDialog from './ReadingDialog.web';
+const NiveauModal=createContext(0);
 
 // The original JYO dialog supplies focus trapping, Escape, focus restoration,
 // backdrop dismissal and its touch handle. F4 children retain their own actions.
 export default function FinancialModal({ visible = true, children, onRequestClose, onShow, transparent, ...props }: ModalProps) {
+ const niveau=useContext(NiveauModal);
  useEffect(() => { if (visible) onShow?.({} as never); }, [visible]);
  if (!visible) return null;
  function hasNativeClose(node: React.ReactNode): boolean {
@@ -31,7 +33,8 @@ export default function FinancialModal({ visible = true, children, onRequestClos
    ...(typeof style.backgroundColor === 'string' && style.backgroundColor.startsWith('rgba') ? { backgroundColor: 'transparent' } : {}),
   }] });
  }
- return createPortal(<div className={'f4-modal-host jyo' + (nativeClose ? ' f4-native-close' : '') + (!transparent ? ' f4-modal-full' : '')}>
+ // Une sous-fenêtre reste au-dessus même lorsque les deux portails s'ouvrent au même rendu.
+ return createPortal(<NiveauModal.Provider value={niveau+1}><div data-f4-modal-level={niveau} style={{position:'relative',zIndex:2000+niveau*20}} className={'f4-modal-host jyo' + (nativeClose ? ' f4-native-close' : '') + (!transparent ? ' f4-modal-full' : '')}>
   <ReadingDialog compact title="Détails F4" onDismiss={dismiss}><div className="f4-dialog-body">{Children.map(children, normalize)}</div></ReadingDialog>
- </div>, document.body);
+ </div></NiveauModal.Provider>, document.body);
 }

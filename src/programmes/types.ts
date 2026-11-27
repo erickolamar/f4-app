@@ -12,6 +12,7 @@ export interface Programme {
  createdAt: string; updatedAt: string;
 }
 export interface LigneProgramme {
+ versionsPlanning?:{dateEffet:string;avant:unknown}[];
  verifications?:{dateISO:string;etat:'du'|'non_consomme'}[];
  planification?:Planification;
  id: string; programmeId: string; nature: 'depense' | 'entree'; libelle: string; montant: number;

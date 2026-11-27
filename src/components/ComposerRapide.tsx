@@ -133,7 +133,7 @@ export default function ComposerRapide({
 
       <Modal visible={reglage !== null} transparent animationType="fade" onRequestClose={() => setReglage(null)}>
         <Pressable style={s.fond} onPress={() => setReglage(null)}>
-          <Pressable style={s.feuille} onPress={() => {}}>
+          <Pressable testID="f4-reading-sheet" style={s.feuille} onPress={() => {}}>
             <Text style={s.feuilleTitre}>
               {reglage === 'categorie' ? 'Catégorie' : reglage === 'frequence' ? 'Fréquence' : 'Jour du mois'}
             </Text>

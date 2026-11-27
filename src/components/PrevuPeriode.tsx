@@ -1,3 +1,4 @@
+import {IconeCategorie} from './Icone';
 import {TouchableDepense} from './ActionsDepense';
 import {expenseList,ExpenseSurface} from '../shared/ExpenseList';
 import DateProgramme from '../programmes/DateProgramme';
@@ -371,9 +372,9 @@ export default function PrevuPeriode({
       <Modal visible={groupeActif !== null} transparent animationType="slide" onRequestClose={() => setGroupeActif(null)}>
         <Pressable style={s.fond} onPress={() => setGroupeActif(null)} />
         <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
-          <View style={[s.feuille, grand && s.feuilleCentre]}>
+          <View testID="f4-reading-sheet" style={[s.feuille, grand && s.feuilleCentre]}>
             <View style={s.entete}>
-              <Text style={s.feuilleTitre}>{groupeActif?.libelle}</Text>
+              <IconeCategorie categorie={groupeActif?.libelle||''} taille={27}/><Text style={[s.feuilleTitre,{flex:1}]}>{groupeActif?.libelle}</Text>
               <TouchableOpacity onPress={() => setGroupeActif(null)} style={s.fermer}>
                 <Text style={s.fermerTexte}>✕</Text>
               </TouchableOpacity>
@@ -537,7 +538,7 @@ export default function PrevuPeriode({
       >
         <Pressable style={s.fond} onPress={() => setRapportAjustement(null)} />
         <View style={s.centreur} pointerEvents="box-none">
-          <View style={[s.feuille, s.feuilleCentre]}>
+          <View testID="f4-reading-sheet" style={[s.feuille, s.feuilleCentre]}>
             <Text style={s.feuilleTitre}>Rapport d'ajustement</Text>
             {rapportAjustement ? (
               <>

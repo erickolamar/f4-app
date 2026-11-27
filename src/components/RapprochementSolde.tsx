@@ -1,3 +1,4 @@
+import ModaleCorrection from './ModaleCorrection';
 import Modal from '../jyo/FinancialModal';
 /**
  * Rapprochement de solde (spec S01–S03).
@@ -154,19 +155,30 @@ export default function RapprochementSolde({
   const peutContinuer = montant > 0;
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={fermer}>
-      <View style={s.racine}>
-        <View style={s.barreHaut}>
-          <TouchableOpacity onPress={etape === 'justification' ? () => setEtape('saisie') : fermer} style={s.retour}>
-            <Text style={s.retourTexte}>‹</Text>
-          </TouchableOpacity>
-          <Text style={s.titreBarre}>Rapprochement</Text>
-          <TouchableOpacity onPress={fermer} style={s.fermer}>
-            <Text style={s.fermerTexte}>✕</Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView contentContainerStyle={s.contenu} showsVerticalScrollIndicator={false}>
+    <ModaleCorrection visible={visible} titre="Rapprochement du solde" sousTitre="Comprendre l’écart et justifier la mise à jour" icone="calcul" etape={'rapprochement-'+etape} onClose={fermer} onRetour={etape==='justification'?()=>setEtape('saisie'):undefined} pied={<View style={s.pied}>
+          {etape === 'saisie' ? (
+            <TouchableOpacity
+              onPress={() => setEtape('justification')}
+              disabled={!peutContinuer}
+              style={[s.bouton, !peutContinuer && { opacity: 0.4 }]}
+            >
+              <Text style={s.boutonTexte}>Commencer la justification</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={{ gap: 8 }}>
+              <TouchableOpacity onPress={valider} style={s.bouton}>
+                <Text style={s.boutonTexte}>
+                  {reste > 0 ? 'Valider et appliquer le reste' : 'Valider le rapprochement'}
+                </Text>
+              </TouchableOpacity>
+              {reste > 0 ? (
+                <Text style={s.aideCentre}>
+                  Le reliquat non justifié sera enregistré comme dépense non justifiée.
+                </Text>
+              ) : null}
+            </View>
+          )}
+        </View>}>
           {etape === 'rapport' ? (
             <>
               <Text style={s.surtitre}>RAPPROCHEMENT TERMINÉ</Text>
@@ -350,34 +362,8 @@ export default function RapprochementSolde({
               </View>
             </>
           )}
-        </ScrollView>
 
-        <View style={s.pied}>
-          {etape === 'saisie' ? (
-            <TouchableOpacity
-              onPress={() => setEtape('justification')}
-              disabled={!peutContinuer}
-              style={[s.bouton, !peutContinuer && { opacity: 0.4 }]}
-            >
-              <Text style={s.boutonTexte}>Commencer la justification</Text>
-            </TouchableOpacity>
-          ) : (
-            <View style={{ gap: 8 }}>
-              <TouchableOpacity onPress={valider} style={s.bouton}>
-                <Text style={s.boutonTexte}>
-                  {reste > 0 ? 'Valider et appliquer le reste' : 'Valider le rapprochement'}
-                </Text>
-              </TouchableOpacity>
-              {reste > 0 ? (
-                <Text style={s.aideCentre}>
-                  Le reliquat non justifié sera enregistré comme dépense non justifiée.
-                </Text>
-              ) : null}
-            </View>
-          )}
-        </View>
-      </View>
-    </Modal>
+    </ModaleCorrection>
   );
 }
 
