@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-27T19:41:47.730Z",
+  "date": "2026-11-27T20:02:07.686Z",
   "branch": "integration/fiche-actions-depense-20261127",
   "sourceFiles": [
     {
@@ -652,7 +652,7 @@
     },
     {
       "file": "src/programmes/finance.ts",
-      "sha256": "578174c81faebf7d6e8d18f576e52dabbeeaea19102086e3f67041847794270e"
+      "sha256": "c573e6c7c245a78527ceddc6ae0c2ce9117b7fee8393e11d8533b98320246581"
     },
     {
       "file": "src/programmes/liaison.ts",
@@ -745,10 +745,10 @@
   ],
   "artifacts": [
     {
-      "url": "/_expo/static/js/web/index-66634e223460cd07e8122039c2a72897.js",
-      "sha256": "66634e223460cd07e8122039c2a7289765c987a0888c27ad4221b2e6caab2cc6"
+      "url": "/_expo/static/js/web/index-22412437d5414b1ae90001fd3f0a5775.js",
+      "sha256": "22412437d5414b1ae90001fd3f0a5775a5ce50c6508b020f59cda2e8d60b4025"
     }
   ],
-  "htmlSha256": "90e246253dda7c6c5859a3af58e1de60d203097ef4cc813b8aa7269096c7da00",
+  "htmlSha256": "594ff09df0bdd6e157638fee9615b3e7ea60b06ab6f5827b7fb2dd2e42144b6d",
   "cssSha256": "4b6fee6e96ea9509052d984332d05b4f369151e0e2bf327245d0ee51c2268472"
 }

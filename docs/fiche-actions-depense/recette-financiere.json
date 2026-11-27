@@ -27,6 +27,10 @@
     {
       "nom": "FA-07 Abandonner un ancien brouillon dont le projet a disparu",
       "pass": true
+    },
+    {
+      "nom": "FA-08 Mini F4 hebdomadaire respecte son remplacement quotidien",
+      "pass": true
     }
   ]
 }

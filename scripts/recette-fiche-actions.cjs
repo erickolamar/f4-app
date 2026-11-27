@@ -68,4 +68,15 @@ test('FA-07 Abandonner un ancien brouillon dont le projet a disparu',()=>{
  assert.equal(fini.soldeActuel,root.soldeActuel);assert.deepEqual(fini.charges,root.charges);
  assert(!fini.journal.some(j=>j.id.startsWith('decision-')));
 });
+test('FA-08 Mini F4 hebdomadaire respecte son remplacement quotidien',()=>{
+ const {occurrencesProgramme}=require('../.recette/programmes/finance');
+ const projet={id:'mini',titre:'Mission',debutISO:today,finISO:plus(10),budget:50000,mode:'transfert',statut:'actif'};
+ const configuration={id:'repas',libelle:'Repas',montant:1000,type:'Variable',periode:'Hebdomadaire',dateDebut:today,periodesException:[{id:'temp',dateDebut:plus(1),dateFin:plus(4),recurrentAnnuel:false,remplacement:{periode:'Tous les jours'},tranches:[{id:'t',jours:'Tous les jours',montant:500}]}]};
+ const state={...programmesVides(),items:[projet],lignes:[{id:'repas',programmeId:'mini',libelle:'Repas',montant:1000,nature:'depense',dateISO:today,frequence:'Hebdomadaire',payeur:'programme',rubrique:'charge',configuration}]};
+ const occurrences=occurrencesProgramme(state,projet);
+ assert.equal(occurrences.length,6);
+ for(let i=1;i<=4;i++)assert.equal(occurrences.find(o=>o.dateISO===plus(i)).reste,500);
+ assert.equal(occurrences.find(o=>o.dateISO===plus(7)).reste,1000);
+ assert.equal(state.operations.length,0);
+});
 const out=path.resolve(__dirname,'../docs/fiche-actions-depense');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'recette-financiere.json'),JSON.stringify(rapport,null,2));

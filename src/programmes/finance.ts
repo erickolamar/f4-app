@@ -38,7 +38,16 @@ export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut
    let applicable=false,brut=ligne.montant;
    const cfg=ligne.configuration;
    if(cfg){
-    if(ligne.rubrique==='charge'){const charge=cfg as import('../store/useAppStore').Charge;if(charge.echelonne){brut=(charge.echeances||[]).filter(x=>x.date.slice(0,10)===iso&&!x.payee).reduce((n,x)=>n+x.montant,0);applicable=brut>0;}else{applicable=charge.periode==='Hebdomadaire'?Math.round((d.getTime()-dateLocale(ligne.dateISO!).getTime())/86400000)%7===0:chargeEstApplicableLeJour(charge,d);brut=applicable?getMontantChargePourDate(charge,d):0;}}
+    if(ligne.rubrique==='charge'){
+     const charge=cfg as import('../store/useAppStore').Charge;
+     if(charge.echelonne){
+      brut=(charge.echeances||[]).filter(x=>x.date.slice(0,10)===iso&&!x.payee).reduce((n,x)=>n+x.montant,0);applicable=brut>0;
+     }else{
+      const calendrier=charge.periode==='Hebdomadaire'?{...charge,dateDebut:ligne.dateISO}:charge;
+      applicable=chargeEstApplicableLeJour(calendrier,d);
+      brut=applicable?getMontantChargePourDate(charge,d):0;
+     }
+    }
     else if(ligne.rubrique==='engagement'){const e=cfg as import('../store/useAppStore').Engagement;brut=e.echelonne?(e.echeances||[]).filter(x=>x.date.slice(0,10)===iso&&!x.payee).reduce((n,x)=>n+x.montant,0):e.datePrevueRemb?.slice(0,10)===iso?e.montant:0;applicable=brut>0;}
     else if(ligne.rubrique==='besoin'){const b=cfg as import('../store/useAppStore').Besoin;applicable=!b.realise&&b.datePrevue?.slice(0,10)===iso;}
     else {const e=cfg as import('../store/useAppStore').EntreeFinanciere;applicable=entreeApplicable(e,iso);}
