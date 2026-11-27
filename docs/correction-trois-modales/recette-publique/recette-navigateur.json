@@ -1,0 +1,37 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "^M3-(0[1356]|12)",
+  "checks": [
+    {
+      "name": "M3-01 Image 1 : période, déficit, trois lignes et calcul exact",
+      "pass": true,
+      "ms": 8128
+    },
+    {
+      "name": "M3-03 Image 3 : état corrigé bleu nuit, vrai solde nul, confirmation distincte",
+      "pass": true,
+      "ms": 11176
+    },
+    {
+      "name": "M3-05 Épargne : retrait réel seul crédité et métadonnées conservées après réouverture",
+      "pass": true,
+      "ms": 13059
+    },
+    {
+      "name": "M3-06 Emprunt : période corrigée et autre risque distinct, acceptation explicite",
+      "pass": true,
+      "ms": 13560
+    },
+    {
+      "name": "M3-12 Mini F4 : difficulté initiale corrigée et financement futur distinct",
+      "pass": true,
+      "ms": 8837
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-68a82d35550fedd02983cf6b361a7498.js"
+  ],
+  "complete": true
+}
