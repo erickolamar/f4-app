@@ -1,67 +1,72 @@
 {
   "url": "http://127.0.0.1:18089/",
-  "selection": "tous",
+  "selection": "^(M3|CHW|QR-0[24])",
   "checks": [
     {
       "name": "M3-01 Image 1 : période, déficit, trois lignes et calcul exact",
       "pass": true,
-      "ms": 9698
+      "ms": 9431
     },
     {
       "name": "M3-02 Image 2 : deux voies, sous-options à la demande et choix préservés",
       "pass": true,
-      "ms": 7337
+      "ms": 7616
     },
     {
       "name": "M3-03 Image 3 : état corrigé bleu nuit, vrai solde nul, confirmation distincte",
       "pass": true,
-      "ms": 9165
+      "ms": 9660
     },
     {
       "name": "M3-04 Une simulation se modifie et se supprime sans double création",
       "pass": true,
-      "ms": 7280
+      "ms": 7093
     },
     {
       "name": "M3-05 Épargne : retrait réel seul crédité et métadonnées conservées après réouverture",
       "pass": true,
-      "ms": 10701
+      "ms": 11752
     },
     {
       "name": "M3-06 Emprunt : période corrigée et autre risque distinct, acceptation explicite",
       "pass": true,
-      "ms": 11873
+      "ms": 14005
     },
     {
       "name": "M3-07 Trois écrans utilisables à320,375 et414 px",
       "pass": true,
-      "ms": 20837
+      "ms": 16179
     },
     {
       "name": "M3-08 Quatre styles mémorisés, sans changement financier ni commande inaccessible",
       "pass": true,
-      "ms": 7396
+      "ms": 7199
     },
     {
       "name": "M3-09 Le Plan garde Payer maintenant comme action initiale",
       "pass": true,
-      "ms": 3948
+      "ms": 3668
     },
     {
       "name": "M3-10 Les entrées incertaines restent interrogeables sans crédit fictif",
       "pass": true,
-      "ms": 4447
+      "ms": 5023
     },
     {
       "name": "M3-11 Texte200 %, défilement, Échap et mouvement réduit sur les trois fenêtres",
       "pass": true,
-      "ms": 5377
+      "ms": 5396
+    },
+    {
+      "name": "M3-12 Mini F4 : difficulté initiale corrigée et financement futur distinct",
+      "pass": true,
+      "ms": 11003
     }
   ],
   "errors": [],
   "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
   "bundles": [
-    "/_expo/static/js/web/index-21a3119c8ec60b0589d196564a11e13e.js"
+    "/_expo/static/js/web/index-68a82d35550fedd02983cf6b361a7498.js"
   ],
   "complete": true
 }

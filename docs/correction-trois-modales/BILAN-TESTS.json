@@ -1,14 +1,19 @@
 {
-  "date": "2026-11-27T12:05:59.746Z",
-  "financialTests": 407,
+  "pdfReport": {
+    "pages": 3,
+    "sha256": "be2b60784d62caae468259cca568d4d03f755d93e2d46dfab329065bb4b7f1f5",
+    "attachment": "rapport-f4.json"
+  },
+  "date": "2026-11-27T12:19:25.302Z",
+  "financialTests": 408,
   "referenceComparisons": 300,
   "typecheck": true,
   "construction": true,
-  "browserScenarios": 19,
+  "browserScenarios": 20,
   "browserSuites": [
     {
       "file": "regression-recette-trois-modales-web/recette-navigateur.json",
-      "scenarios": 11
+      "scenarios": 12
     },
     {
       "file": "regression-recette-chronologie-web/recette-navigateur.json",
@@ -31,11 +36,12 @@
     "image-3-resultat-375.png",
     "image-1-320.png",
     "texte-200-resultat.png",
-    "apparence-icones.png"
+    "apparence-icones.png",
+    "mini-risque-compte-payeur.png"
   ],
   "bundle": {
-    "url": "/_expo/static/js/web/index-21a3119c8ec60b0589d196564a11e13e.js",
-    "sha256": "21a3119c8ec60b0589d196564a11e13e0b29f0f35c1db1ba7fbb80c169a25013"
+    "url": "/_expo/static/js/web/index-68a82d35550fedd02983cf6b361a7498.js",
+    "sha256": "68a82d35550fedd02983cf6b361a7498a01e819e2745d7bca1d2bfe45cd729db"
   },
   "physicalDeviceValidation": false
 }

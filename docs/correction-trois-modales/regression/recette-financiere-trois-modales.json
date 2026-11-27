@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-27T12:04:11.833Z",
+  "date": "2026-11-27T12:13:10.495Z",
   "checks": [
     {
       "id": "MV-01 Délais calendaires avant et pendant la difficulté",
@@ -44,8 +44,12 @@
     {
       "id": "MV-11 Mini : un compte payeur non financé ne devient pas une correction réussie",
       "pass": true
+    },
+    {
+      "id": "MV-12 Mini : financement ultérieur du compte payeur signalé malgré un solde global positif",
+      "pass": true
     }
   ],
-  "total": 11,
+  "total": 12,
   "failed": 0
 }

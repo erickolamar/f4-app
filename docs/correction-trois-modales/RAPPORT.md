@@ -18,7 +18,7 @@ Dans Réglages → Autres réglages → Apparence des icônes : F4 Élégant, F4
 - Les entrées tardives ne corrigent pas rétroactivement un déficit ; les incertaines restent inspectables et exclues de la couverture certaine.
 - Une épargne mobilisée est plafonnée au stock disponible, réservée sans crédit réel ; seul le retrait effectivement enregistré transfère les fonds. Annulation et correction utilisent les contre-écritures existantes.
 - Un emprunt préparé crée une entrée future et un remboursement futur. Le risque du remboursement, sa date et le rappel interne F4 sont conservés. Hors horizon, cette limite reste signalée.
-- Les Mini F4 liées et indépendantes restent dans leur périmètre. Aucun compte d’épargne distinct n’étant disponible dans une Mini, un apport externe passe par une entrée prévue. Un compte payeur non financé n’est pas déclaré corrigé au seul vu d’un total agrégé positif.
+- Les Mini F4 liées et indépendantes restent dans leur périmètre. Aucun compte d’épargne distinct n’étant disponible dans une Mini, un apport externe passe par une entrée prévue. Un compte payeur non financé n’est pas déclaré corrigé au seul vu d’un total agrégé positif. Son risque ultérieur reste également visible ; le manque lié est qualifié comme maximum sur l’horizon, sans le confondre avec le premier déficit journalier.
 - Le Plan conserve Payer maintenant au premier clic. L’historique et la projection gardent leurs lignes de deux niveaux.
 
 ## Design
@@ -29,7 +29,7 @@ Le dialogue JYO réel fournit le comportement modal, le focus et Échap. Les tro
 
 Les preuves détaillées sont dans BILAN-TESTS.json, construction.json, regression/ et les recettes navigateur. Les tests utilisent des profils isolés et des données explicitement fictives, sans toucher aux données personnelles.
 
-Contrôles validés pour la livraison : TypeScript, construction web, 407 assertions financières et 300 comparaisons de référence ; 11 scénarios des nouvelles fenêtres, 6 de chronologie et 2 de saisie rapide ; largeurs320/375/414, agrandissement du texte200 %, réduction des mouvements et Échap ; PDF du rapport et données jointes. Les résultats effectifs sont consignés dans BILAN-TESTS.json.
+Contrôles validés pour la livraison : TypeScript, construction web, 408 assertions financières et 300 comparaisons de référence ; 12 scénarios des nouvelles fenêtres, 6 de chronologie et 2 de saisie rapide ; largeurs320/375/414, agrandissement du texte200 %, réduction des mouvements et Échap ; PDF du rapport et données jointes. Les résultats effectifs sont consignés dans BILAN-TESTS.json.
 
 La publication est attestée séparément dans publication.json : adresse, déploiement, commit source et empreinte du JavaScript comparée à la construction testée. Le ZIP inclut le code, la version web construite, les preuves et l’historique Git, sans dépendances installées ni jetons.
 

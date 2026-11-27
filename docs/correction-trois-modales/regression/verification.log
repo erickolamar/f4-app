@@ -492,4 +492,5 @@ PASS MV-08 Un résultat manquant ne devient pas un faux zéro
 PASS MV-09 Modèles et choix de catégories normalisés
 PASS MV-10 L’apparence ne périme aucun scénario et ne modifie pas les finances
 PASS MV-11 Mini : un compte payeur non financé ne devient pas une correction réussie
+PASS MV-12 Mini : financement ultérieur du compte payeur signalé malgré un solde global positif
 

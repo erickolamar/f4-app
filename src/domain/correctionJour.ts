@@ -47,8 +47,11 @@ export function resultatCorrection(initial:ReturnType<typeof syntheseCorrection>
  const minimumAvant=initial.manqueEpisode;
  const progression=points.some(j=>initial.soldesEpisode.some(([iso,s])=>iso===j.iso&&s<0&&j.solde>s+.005));
  const premiere=r.diagnostic.serie.find(j=>j.iso>initial.finISO&&j.solde<0);
+ const dateMini=r.diagnostic.dateRisqueMini;
+ const risqueFinancementFutur=!!dateMini&&dateMini>initial.finISO&&(!premiere||dateMini<=premiere.iso)&&!((r.diagnostic.serie.find(j=>j.iso===dateMini)?.solde??0)<0);
+ const dateFuture=risqueFinancementFutur?dateMini!:premiere?.iso||null;
  const flux=fluxExplication(vue,r).filter(f=>f.dateISO<=initial.finISO);
  const entrees=arrondi(flux.filter(f=>f.sens==='entree').reduce((n,f)=>n+f.montant,0)),depenses=arrondi(flux.filter(f=>f.sens==='sortie').reduce((n,f)=>n+f.montant,0));
  const rapproche=fin!==null&&Math.abs(arrondi(r.diagnostic.soldeInitial+entrees-depenses-fin))<.005;
- return {reste,minimum,financementASecuriser,soldeFin:fin,soldeDepart:r.diagnostic.soldeInitial,entrees,depenses,flux,rapproche,premiereDifficulteFuture:premiere?.iso||null,manqueFutur:premiere?-premiere.solde:0,etat:reste===null||financementASecuriser&&reste===0?'incomplet':reste===0?'corrigee':reste<minimumAvant||reste===minimumAvant&&progression?'partielle':'non_corrigee',datePremiereInitiale:r.diagnostic.serie.find(j=>j.iso>=initial.debutISO&&j.iso<=initial.finISO&&j.solde<0)?.iso||null};
+ return {reste,minimum,financementASecuriser,soldeFin:fin,soldeDepart:r.diagnostic.soldeInitial,entrees,depenses,flux,rapproche,premiereDifficulteFuture:dateFuture,risqueFinancementFutur,manqueFutur:risqueFinancementFutur?r.diagnostic.manqueMini||0:premiere?-premiere.solde:0,etat:reste===null||financementASecuriser&&reste===0?'incomplet':reste===0?'corrigee':reste<minimumAvant||reste===minimumAvant&&progression?'partielle':'non_corrigee',datePremiereInitiale:r.diagnostic.serie.find(j=>j.iso>=initial.debutISO&&j.iso<=initial.finISO&&j.solde<0)?.iso||null};
 }
