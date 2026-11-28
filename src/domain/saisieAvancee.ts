@@ -1,7 +1,7 @@
 import {analyserOperation,type NatureSaisie} from './saisieRapide';
 import type {AssociationSaisie} from './saisieTypes';
 import {dateLocale,jourISO} from '../programmes/finance';
-const dictionnaire:[RegExp,string][]=[[/\b(repas|restaurant|dejeuner|diner|nourriture)\b/,'Repas'],[/\b(transport|taxi|bus|moto|carburant)\b/,'Transport'],[/\b(internet|wifi|recharge|telephone)\b/,'Télécommunications'],[/\b(loyer|logement)\b/,'Logement'],[/\b(vente)\b/,'Vente'],[/\b(salaire|revenu|prime)\b/,'Revenus']];
+const dictionnaire:[RegExp,string][]=[[/\b(banane|pomme|fruit|legume|courses)\b/,'Courses'],[/\b(repas|restaurant|dejeuner|diner|nourriture)\b/,'Repas'],[/\b(transport|taxi|bus|moto|carburant)\b/,'Transport'],[/\b(internet|wifi|recharge|telephone)\b/,'Télécommunications'],[/\b(loyer|logement)\b/,'Logement'],[/\b(vente)\b/,'Vente'],[/\b(salaire|revenu|prime)\b/,'Revenus']];
 export const normaliserSaisie=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
 export function analyserSaisie(texte:string,reference=jourISO(),associations:AssociationSaisie[]=[]){
  let brut=texte.trim(),montantPrevu:number|undefined;const partiel=brut.match(/^(.*?)\s*(\d[\d \u00a0\u202f]*?(?:,\d{1,2})?)\s+pay[eé]\s+(\d[\d \u00a0\u202f]*(?:,\d{1,2})?)\s*$/i);
@@ -16,4 +16,4 @@ export function analyserSaisie(texte:string,reference=jourISO(),associations:Ass
 }
 /** Une carte représente toujours un montant unitaire et un nombre de taps. */
 export function montantCarte(unitaire:number,facteur:number){if(!Number.isFinite(unitaire)||unitaire<=0||!Number.isSafeInteger(facteur)||facteur<1)throw Error('Montant de carte invalide.');return Math.round(unitaire*facteur*100)/100;}
-export function analyserListe(texte:string,reference=jourISO(),associations:AssociationSaisie[]=[]){return texte.split(/\n|\s\/\s|;/).map(t=>t.trim()).filter(Boolean).map((texte,i)=>({id:'ligne-'+i,texte,...analyserSaisie(texte,reference,associations)}));}
+export function analyserListe(texte:string,reference=jourISO(),associations:AssociationSaisie[]=[]){return texte.split(/\n|\s\/\s(?=[A-Za-zÀ-ÿ])|;/).map(t=>t.trim()).filter(Boolean).map((texte,i)=>({id:'ligne-'+i,texte,...analyserSaisie(texte,reference,associations)}));}

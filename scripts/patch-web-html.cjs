@@ -130,6 +130,8 @@ html = html.replace(/<(?:meta|link)[^>]*data-f4-meta[^>]*>/g, '');
 html = html.replace('</head>', '<meta data-f4-meta name="theme-color" content="#03121f"><meta data-f4-meta name="apple-mobile-web-app-capable" content="yes"><meta data-f4-meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link data-f4-meta rel="manifest" href="/manifest.webmanifest"></head>');
 fs.copyFileSync(path.join(__dirname,'../src/jyo/manifest.webmanifest'),path.join(distDir,'manifest.webmanifest'));
 fs.copyFileSync(path.join(__dirname,'../src/jyo/f4-icon.svg'),path.join(distDir,'f4-icon.svg'));
+for(const f of ['f4-icon-v2.svg','f4-icon-192.png','f4-icon-512.png','apple-touch-icon.png'])fs.copyFileSync(path.join(__dirname,'../src/jyo',f),path.join(distDir,f));
+html=html.replace('</head>','<link rel="icon" href="/f4-icon-v2.svg" type="image/svg+xml"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"></head>');
 fs.writeFileSync(htmlPath, html, 'utf8');
 
 // OCR chargé à la demande, sans envoi de photo à un service distant.
