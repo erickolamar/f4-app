@@ -4,6 +4,7 @@
  * Ce n'est pas une dépense de gestion quotidienne : on le règle une fois puis
  * on le suit. D'où sa place dans les réglages, et non dans la saisie.
  */
+import MontantAnime from './MontantAnime';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -30,7 +31,7 @@ export default function FinancementSection() {
       <View style={s.duo}>
         <View style={s.sousCarte}>
           <Text style={s.sousTitre}>ÉPARGNE</Text>
-          <Text style={s.valeur}>{formatMontant(store.epargne.solde)}</Text>
+          <MontantAnime valeur={store.epargne.solde} identite="reserve" style={s.valeur}/>
         </View>
         <View style={s.sousCarte}>
           <Text style={s.sousTitre}>PLACEMENTS</Text>

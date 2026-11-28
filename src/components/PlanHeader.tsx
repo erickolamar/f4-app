@@ -3,6 +3,7 @@ import {Action,u} from '../programmes/ui';
 import {LienFiche} from './NavigationFiche';
 import {calculerEcartsPeriode} from '../domain/ecarts';
 /** Bandeau du plan : valeurs interrogeables, échéances et couverture réelle. */
+import MontantAnime from './MontantAnime';
 import React,{useState} from 'react';
 import {StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
 import {Colors,Spacing,Weight} from '../constants/theme';
@@ -20,7 +21,7 @@ import SoldeDisponibleFenetre from './SoldeDisponibleFenetre';
 import RapprochementSolde from './RapprochementSolde';
 export type PeriodePlan={debut:Date;fin:Date;total:number};
 export default function PlanHeader({vue='jour',periodeLibre,onOptions}:{vue?:'jour'|'semaine'|'mois';periodeLibre?:PeriodePlan|null;onOptions?:()=>void}){
- const mobile=useWindowDimensions().width<=480;
+ const largeur=useWindowDimensions().width,mobile=largeur<=480;
  const [imprevusOuverts,setImprevusOuverts]=useState(false),[plusCouverture,setPlusCouverture]=useState(false);
  const store=useAppStore(),[composition,setComposition]=useState(false),[solde,setSolde]=useState(false),[couverture,setCouverture]=useState(false),[payeOuvert,setPayeOuvert]=useState(false),[resteSeul,setResteSeul]=useState(false),[rapprocher,setRapprocher]=useState(false);
  const bornes=periodeLibre??bornesPeriode(vue,new Date()),debut=jourISO(bornes.debut),fin=jourISO(bornes.fin);
@@ -36,8 +37,8 @@ export default function PlanHeader({vue='jour',periodeLibre,onOptions}:{vue?:'jo
  const alerteSuite=resultat.sante.etat!=='risque'&&suite.sante.etat==='risque';
  return <View style={[s.carte,mobile&&s.carteMobile]} nativeID="f4-plan-summary">
   {mobile?<ExpenseSurface solde/>:null}
-  <View style={s.haut}><TouchableOpacity style={{flex:1}} accessibilityRole="button" accessibilityLabel="Consulter le solde disponible" onPress={()=>setSolde(true)}><Text style={[s.cle,mobile&&{color:Colors.accent,fontSize:13}]}>SOLDE ACTUEL</Text><Text style={[s.solde,mobile&&{fontSize:32,lineHeight:41}]}>{formatMontant(store.soldeActuel)}</Text></TouchableOpacity><TouchableOpacity onPress={onOptions} style={s.options} accessibilityRole="button" accessibilityLabel="Options du plan"><Text style={s.optionsTexte}>⋯</Text></TouchableOpacity></View>
-  <View nativeID="f4-plan-measures" style={s.mesures}>{[{label:'Prévu',montant:total},{label:'Payé',montant:reel},{label:'Reste',montant:restant}].map(v=><TouchableOpacity key={v.label} testID="f4-plan-measure" accessibilityRole="button" accessibilityLabel={'Détailler '+v.label.toLowerCase()} onPress={()=>{if(v.label==='Payé')setPayeOuvert(true);else{setResteSeul(v.label==='Reste');setComposition(true);}}} style={s.mesure}><Text style={[s.libelle,mobile&&{fontSize:13}]}>{v.label}</Text><Text style={[s.valeur,mobile&&{fontSize:20,lineHeight:28},v.label==='Reste'&&{color:Colors.accent}]} nativeID={v.label==='Prévu'?'f4-plan-prevu':undefined}>{mobile?formatMontant(v.montant).replace(/\s*FCFA$/,''):formatMontant(v.montant)}</Text></TouchableOpacity>)}</View>
+  <View style={s.haut}><TouchableOpacity style={{flex:1}} accessibilityRole="button" accessibilityLabel="Consulter le solde disponible" onPress={()=>setSolde(true)}><Text style={[s.cle,mobile&&{color:Colors.accent,fontSize:13}]}>SOLDE ACTUEL</Text><MontantAnime valeur={store.soldeActuel} identite={store.contexteMini?.id||'personnel'} style={[s.solde,mobile&&{fontSize:largeur<360?26:36,lineHeight:largeur<360?35:45}]}/></TouchableOpacity><TouchableOpacity onPress={onOptions} style={s.options} accessibilityRole="button" accessibilityLabel="Options du plan"><Text style={s.optionsTexte}>⋯</Text></TouchableOpacity></View>
+  <View nativeID="f4-plan-measures" style={s.mesures}>{[{label:'Prévu',montant:total},{label:'Payé',montant:reel},{label:'Reste',montant:restant}].map(v=><TouchableOpacity key={v.label} testID="f4-plan-measure" accessibilityRole="button" accessibilityLabel={'Détailler '+v.label.toLowerCase()} onPress={()=>{if(v.label==='Payé')setPayeOuvert(true);else{setResteSeul(v.label==='Reste');setComposition(true);}}} style={s.mesure}><Text style={[s.libelle,mobile&&{fontSize:13}]}>{v.label}</Text><MontantAnime valeur={v.montant} identite={(store.contexteMini?.id||'personnel')+v.label} format={n=>mobile?formatMontant(n).replace(/\s*FCFA$/,''):formatMontant(n)} style={[s.valeur,mobile&&{fontSize:20,lineHeight:28},v.label==='Reste'&&{color:Colors.accent}]} nativeID={v.label==='Prévu'?'f4-plan-prevu':undefined}/></TouchableOpacity>)}</View>
   {total>0&&<View style={s.barre}><View style={[s.barreRemplissage,{width:(avancement*100)+'%' as any}]}/></View>}
   <TouchableOpacity testID="f4-plan-coverage" accessibilityRole="button" accessibilityLabel="Comprendre la couverture du plan" onPress={()=>{setPlusCouverture(false);setCouverture(true);}} style={{minHeight:48,justifyContent:'center'}}><Text style={[s.synthese,{color:resultat.sante.etat==='risque'?Colors.negative:resultat.sante.etat==='incomplet'?Colors.caution:Colors.inkSoft}]}>{imprevu>0?'Imprévus payés '+formatMontant(imprevu)+' · ':''}{resultat.sante.etat==='risque'?'Période non couverte':resultat.sante.etat==='incomplet'?'Couverture à vérifier':'Période couverte'} ›</Text></TouchableOpacity>
   {imprevusOuverts?<EspaceExplication initial="imprevus" periodeEcarts={{debutISO:debut,finISO:fin}} onClose={()=>setImprevusOuverts(false)}/>:null}

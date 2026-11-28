@@ -1,6 +1,7 @@
 import EspaceExplication from './EspaceExplication';
 import type {CibleAjustement} from '../domain/exploration';
 import usePaiementIntelligent from './usePaiementIntelligent';
+import {MontantListe} from './MontantAnime';
 import React,{useState,useEffect} from 'react';
 import {Text,View,ScrollView,TouchableOpacity} from 'react-native';
 import Modal from '../jyo/FinancialModal';
@@ -49,7 +50,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
   </>:<>{paiements.map(v=><View key={v.id} style={u.carte}><Text style={u.texte}>{formaterDate(v.date)} · {formatMontant(v.montantReel)}{v.annulePar?' · corrigé':v.annulationDe?' · contre-écriture':''}</Text>{!v.annulePar&&!v.annulationDe?<LienFiche label="Consulter ce paiement" onPress={()=>setPaiement(v.id)}/>:null}</View>)}</>}
   {intention!=='lecture'?<LienFiche label="Revenir à la fiche de cette échéance" onPress={()=>setIntention('lecture')}/>:null}
   <LienFiche label="Prévu, payé et économie confirmée" detail={'Prévu '+formatMontant(e.prevu)+' · Payé '+formatMontant(e.paye)+(e.economie>0?' · Économie '+formatMontant(e.economie):'')} onPress={()=>setIntention('historique')}/>
- </>:<>{!echeances.length?<Text style={u.texte}>Aucune échéance datée sur cette période.</Text>:null}{echeances.map(item=><TouchableOpacity key={item.cle} accessibilityRole="button" accessibilityLabel={item.libelle+' · '+formaterDate(item.dateISO)} onPress={()=>{setSelection(item.cle);setIntention('lecture');setPlus(false);}} style={[u.carte,{minHeight:48}]}><Text style={u.texte}>{item.libelle} · {formatMontant(item.prevu)}</Text><Text style={u.meta}>{formaterDate(item.dateISO)} · {item.verification==='a_verifier'?'À vérifier':item.verification==='non_consomme'?'Non consommée':item.statut} · Reste {formatMontant(item.reste)} ›</Text></TouchableOpacity>)}</>}
+ </>:<><MontantListe valeur={echeances.reduce((n,e)=>n+e.reste,0)} label="Reste à payer · échéances affichées" identite={store.contexteMini?.id||'personnel'}/>{!echeances.length?<Text style={u.texte}>Aucune échéance datée sur cette période.</Text>:null}{echeances.map(item=><TouchableOpacity key={item.cle} accessibilityRole="button" accessibilityLabel={item.libelle+' · '+formaterDate(item.dateISO)} onPress={()=>{setSelection(item.cle);setIntention('lecture');setPlus(false);}} style={[u.carte,{minHeight:48}]}><Text style={u.texte}>{item.libelle} · {formatMontant(item.prevu)}</Text><Text style={u.meta}>{formaterDate(item.dateISO)} · {item.verification==='a_verifier'?'À vérifier':item.verification==='non_consomme'?'Non consommée':item.statut} · Reste {formatMontant(item.reste)} ›</Text></TouchableOpacity>)}</>}
  <LienFiche label="Fermer la composition du plan" onPress={fermer}/>
  </View>}/>{ajusterOuvert?<EspaceExplication mode="ajuster" cible={ajusterOuvert} onClose={()=>setAjusterOuvert(undefined)}/>:null}{paiement?<FichePaiement id={paiement} visible={visible} onClose={()=>setPaiement(undefined)}/>:null}{posteOuvert?<EspaceExplication mode="poste" cible={posteOuvert} onClose={()=>setPosteOuvert(undefined)}/>:null}{confirmation}{confirmationPaiement}</>;
 }

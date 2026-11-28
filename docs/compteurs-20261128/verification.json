@@ -1,0 +1,19 @@
+{
+  "branche": "integration/montants-animes-20261128",
+  "typecheck": true,
+  "constructionWeb": true,
+  "parcoursNavigateur": 9,
+  "controlesPaiements": 14,
+  "fichiersPreserves": [
+    "src/components/ProjectionChronologique.tsx",
+    "src/components/ChronologieFinanciere.tsx",
+    "src/components/HistoriqueOperations.tsx",
+    "src/components/HistoriqueSoldeFenetre.tsx",
+    "src/domain",
+    "src/store"
+  ],
+  "donnees": "Fictives, profils isolés",
+  "iphonePhysiqueTeste": false,
+  "publie": false,
+  "anomaliesAuditFinancier": "Non corrigées par cette passe visuelle"
+}

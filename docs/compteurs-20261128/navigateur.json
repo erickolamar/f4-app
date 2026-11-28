@@ -1,0 +1,107 @@
+{
+  "scope": "Edge isolé, données fictives, aucune modification des données utilisateur.",
+  "checks": [
+    {
+      "name": "Compte à rebours du premier risque et ergonomie 320 / 375 / 414",
+      "pass": true
+    },
+    {
+      "name": "Prévision préservée : aucun nouvel en-tête de montant ni ligne ajoutée",
+      "pass": true
+    },
+    {
+      "name": "Plan : sous-ligne discrète et total de la composition",
+      "pass": true
+    },
+    {
+      "name": "Solde en saisie : animation descendante après un paiement, valeur finale exacte",
+      "pass": true
+    },
+    {
+      "name": "Historique préservé : aucun nouveau total, paiement toujours consultable",
+      "pass": true
+    },
+    {
+      "name": "Solde en saisie : animation montante après une entrée réelle",
+      "pass": true
+    },
+    {
+      "name": "Réduction des animations : paiement sans valeurs intermédiaires",
+      "pass": true
+    },
+    {
+      "name": "Sans risque : aucune fausse alerte ni compteur",
+      "pass": true
+    },
+    {
+      "name": "Plan à 320 px, texte 200 % : montant et liste accessibles sans débordement horizontal",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "animation": [
+    {
+      "t": 6060,
+      "texte": "Disponible\n9 343 FCFA"
+    },
+    {
+      "t": 6094.60000000149,
+      "texte": "Disponible\n8 785 FCFA"
+    },
+    {
+      "t": 6129,
+      "texte": "Disponible\n8 328 FCFA"
+    },
+    {
+      "t": 6162.80000000447,
+      "texte": "Disponible\n7 955 FCFA"
+    },
+    {
+      "t": 6197.20000000298,
+      "texte": "Disponible\n7 658 FCFA"
+    },
+    {
+      "t": 6230.30000000447,
+      "texte": "Disponible\n7 430 FCFA"
+    },
+    {
+      "t": 6264.60000000149,
+      "texte": "Disponible\n7 264 FCFA"
+    },
+    {
+      "t": 6295.30000000447,
+      "texte": "Disponible\n7 147 FCFA"
+    },
+    {
+      "t": 6326.9000000059605,
+      "texte": "Disponible\n7 070 FCFA"
+    },
+    {
+      "t": 6359.70000000298,
+      "texte": "Disponible\n7 027 FCFA"
+    },
+    {
+      "t": 6393.5,
+      "texte": "Disponible\n7 006 FCFA"
+    },
+    {
+      "t": 6426.4000000059605,
+      "texte": "Disponible\n7 000 FCFA"
+    }
+  ],
+  "hausse": [
+    "Disponible\n7 878 FCFA",
+    "Disponible\n8 617 FCFA",
+    "Disponible\n9 231 FCFA",
+    "Disponible\n9 729 FCFA",
+    "Disponible\n10 123 FCFA",
+    "Disponible\n10 424 FCFA",
+    "Disponible\n10 649 FCFA",
+    "Disponible\n10 805 FCFA",
+    "Disponible\n10 906 FCFA",
+    "Disponible\n10 965 FCFA",
+    "Disponible\n10 992 FCFA",
+    "Disponible\n11 000 FCFA"
+  ],
+  "complete": true
+}

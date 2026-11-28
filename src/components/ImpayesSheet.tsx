@@ -5,6 +5,7 @@ import Modal from '../jyo/FinancialModal';
  * s'il les marque payées, les transforme en dette, ou les ignore.
  * La politique par défaut est réglable pour ne pas répéter le choix.
  */
+import {MontantListe} from './MontantAnime';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -80,10 +81,11 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
 
   return (
     <ModaleCorrection visible={visible} titre="Échéances non réglées" sousTitre="Conserver les sommes dues et décider de la suite" icone="historique" etape="echeances-impayees" onClose={onClose} pied={<ActionCorrection secondaire label="Fermer" icone="fermer" onPress={onClose}/>}>
+          <MontantListe valeur={total} label="Échéances en attente de règlement"/>
           <Text style={s.resume}>
             {impayes.length === 0
               ? 'Aucune échéance en attente. Tout est réglé.'
-              : `${impayes.length} échéance(s) passée(s) sans règlement · ${formatMontant(total)}`}
+              : `${impayes.length} échéance(s) passée(s) sans règlement`}
           </Text>
 
           <View style={{gap:10}}>

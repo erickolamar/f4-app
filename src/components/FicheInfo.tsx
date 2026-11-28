@@ -1,6 +1,7 @@
 import {TouchableDepense} from './ActionsDepense';
 import type {CibleAjustement} from '../domain/exploration';
 import Icone from './Icone';
+import {TexteMontantAnime} from './MontantAnime';
 import {iconeContexte} from './iconeContexte';
 import Modal from '../jyo/FinancialModal';
 /**
@@ -24,7 +25,7 @@ export default function FicheInfo({
   onClose,
   titre,
   valeur,
-  unite = 'FCFA', natureValeur='montant',
+  unite = 'FCFA', natureValeur='montant', animerMontant=false,
   explication,
   courbe,
   courbeTitre,
@@ -35,7 +36,7 @@ export default function FicheInfo({
   onClose: () => void;
   titre: string;
   valeur: string;
-  unite?: string; natureValeur?:'montant'|'texte';
+  unite?: string; natureValeur?:'montant'|'texte'; animerMontant?:boolean;
   explication: string;
   courbe?: PointCourbe[];
   courbeTitre?: string;
@@ -66,7 +67,7 @@ export default function FicheInfo({
 
         <Animated.ScrollView style={{...(pied?{flex:1,minHeight:0}:{}),opacity:mouvement,transform:[{translateY:mouvement.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} ref={defilement} scrollEventThrottle={100} onScroll={e=>onDefilement?.(e.nativeEvent.contentOffset.y)} showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.md }}>{contenuAvant}
           {valeur||unite?<View testID="f4-key-row" style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-            <Text testID="f4-key-value" style={[s.valeur,natureValeur==='texte'&&{fontSize:26,lineHeight:34,letterSpacing:-.4}]}>{valeur}</Text>
+            {animerMontant?<TexteMontantAnime testID="f4-key-value" identite={titre} actif={visible} valeur={valeur} style={s.valeur}/>:<Text testID="f4-key-value" style={[s.valeur,natureValeur==='texte'&&{fontSize:26,lineHeight:34,letterSpacing:-.4}]}>{valeur}</Text>}
             <Text style={s.unite}>{unite}</Text>
           </View>:null}
 

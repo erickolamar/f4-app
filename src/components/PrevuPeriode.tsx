@@ -18,6 +18,7 @@ import Modal from '../jyo/FinancialModal';
  * lignes groupées par libellé, paramétrage en filigrane, et fenêtre d'action
  * (payer ou ajuster) au clic.
  */
+import MontantAnime from './MontantAnime';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
@@ -284,15 +285,15 @@ export default function PrevuPeriode({
                     ) : null}
                   </View>
                   {sousTitre ? (
-                    <Text testID={cartes?"f4-plan-secondary":"f4-plan-body"} style={[s.filigrane,cartes&&expenseList.meta]} numberOfLines={cartes?1:2}>
+                    <Text testID={cartes?"f4-plan-secondary":"f4-plan-body"} style={[s.filigrane,cartes&&expenseList.meta,cartes&&{fontStyle:'normal',fontSize:13,lineHeight:19}]} numberOfLines={cartes?1:2}>
                       {sousTitre}
                     </Text>
                   ) : null}
                 </View>
 
                 <View style={[s.montantColonne,cartes&&{maxWidth:'54%',flexShrink:1}]}>
-                  <Text testID={cartes?"f4-plan-amount":"f4-plan-body"} style={[s.montant,cartes&&expenseList.amount]}>{formatMontant(groupe.total)}</Text>
-                  <Text style={s.dateApercu}>{formaterDate(groupe.dateISO)}</Text>
+                  <MontantAnime valeur={groupe.total} identite={(store.contexteMini?.id||'personnel')+groupe.libelle} testID={cartes?"f4-plan-amount":"f4-plan-body"} style={[s.montant,cartes&&expenseList.amount]}/>
+                  <Text style={[s.dateApercu,cartes&&{fontSize:13,lineHeight:19}]}>{formaterDate(groupe.dateISO)}</Text>
                 </View>
                 <Text style={s.chevron}>›</Text>
               </TouchableDepense>
