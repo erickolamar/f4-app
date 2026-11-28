@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:18089/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "LN01 Calcul et prévision 320",
+      "pass": true,
+      "ms": 4723
+    },
+    {
+      "name": "LN01 Calcul et prévision 375",
+      "pass": true,
+      "ms": 5461
+    },
+    {
+      "name": "LN01 Calcul et prévision 414",
+      "pass": true,
+      "ms": 5577
+    },
+    {
+      "name": "LN02 Date passée et catégorie/libellé conservés",
+      "pass": true,
+      "ms": 4659
+    },
+    {
+      "name": "LN03 Calcul invalide sans mouvement financier",
+      "pass": true,
+      "ms": 6182
+    },
+    {
+      "name": "LN04 Icônes installables disponibles",
+      "pass": true,
+      "ms": 136
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-0387aa51c40765071f7f1272fd984071.js"
+  ],
+  "complete": true
+}

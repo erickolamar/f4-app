@@ -1,0 +1,42 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "selection": "tous",
+  "checks": [
+    {
+      "name": "LN01 Calcul et prévision 320",
+      "pass": true,
+      "ms": 12079
+    },
+    {
+      "name": "LN01 Calcul et prévision 375",
+      "pass": true,
+      "ms": 7382
+    },
+    {
+      "name": "LN01 Calcul et prévision 414",
+      "pass": true,
+      "ms": 7106
+    },
+    {
+      "name": "LN02 Date passée et catégorie/libellé conservés",
+      "pass": true,
+      "ms": 5935
+    },
+    {
+      "name": "LN03 Calcul invalide sans mouvement financier",
+      "pass": true,
+      "ms": 6822
+    },
+    {
+      "name": "LN04 Icônes installables disponibles",
+      "pass": true,
+      "ms": 2554
+    }
+  ],
+  "errors": [],
+  "fixture": "Données fictives de recette, profils de navigateur isolés ; aucune donnée personnelle utilisée.",
+  "bundles": [
+    "/_expo/static/js/web/index-0387aa51c40765071f7f1272fd984071.js"
+  ],
+  "complete": true
+}

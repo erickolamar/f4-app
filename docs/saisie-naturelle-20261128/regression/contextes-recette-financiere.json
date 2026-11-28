@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-28T19:47:11.343Z",
+  "scenarios": 16,
+  "failed": 0,
+  "results": [
+    {
+      "id": "C01",
+      "label": "Mission déjà payée : 50 000 disponibles, aucun second débit",
+      "pass": true
+    },
+    {
+      "id": "C02",
+      "label": "Reprise et rechargement ne créditent pas deux fois",
+      "pass": true
+    },
+    {
+      "id": "C03",
+      "label": "Affectation non payée : pas de faux solde puis transfert équilibré",
+      "pass": true
+    },
+    {
+      "id": "C04",
+      "label": "Affectation partielle de 20 000 puis 30 000 sans doublon",
+      "pass": true
+    },
+    {
+      "id": "C05",
+      "label": "L’enveloppe est un plafond : une marge non dépensée est permise",
+      "pass": true
+    },
+    {
+      "id": "C06",
+      "label": "Projet indépendant : aucune obligation personnelle implicite",
+      "pass": true
+    },
+    {
+      "id": "C07",
+      "label": "Imprévu indépendant : solde, dépenses et imprévus personnels préservés",
+      "pass": true
+    },
+    {
+      "id": "C08",
+      "label": "Transfert explicite vers un indépendant : un flux personnel seulement",
+      "pass": true
+    },
+    {
+      "id": "C09",
+      "label": "Retour de mission : entrée reçue, incluse au solde une seule fois",
+      "pass": true
+    },
+    {
+      "id": "C10",
+      "label": "Charges F4 : tranches variables et jours de semaine conservés",
+      "pass": true
+    },
+    {
+      "id": "C11",
+      "label": "Engagements échelonnés et besoins datés utilisent le même planning",
+      "pass": true
+    },
+    {
+      "id": "C12",
+      "label": "Charge F4 échelonnée : deux dates et deux montants exacts",
+      "pass": true
+    },
+    {
+      "id": "C13",
+      "label": "Consultation partagée : aucune fonction personnelle ne fuit",
+      "pass": true
+    },
+    {
+      "id": "C14",
+      "label": "ISF sans ressources reste explicitement non calculable",
+      "pass": true
+    },
+    {
+      "id": "C15",
+      "label": "Paiement source et dépenses détaillées ne doublent pas la consommation",
+      "pass": true
+    },
+    {
+      "id": "C16",
+      "label": "Indicateurs : affectation exclue des achats, historique original conservé",
+      "pass": true
+    }
+  ]
+}
