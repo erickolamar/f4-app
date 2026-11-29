@@ -1,3 +1,4 @@
+import RecevoirRetourCotisation from './RecevoirRetourCotisation';
 import BudgetParametres from './BudgetParametres';
 import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
 import {verifierBudget,etatBudget,type ChargeBudget} from '../domain/budgets';
@@ -965,6 +966,7 @@ export default function ConsultationScreen({
   initialObjet?:{type:string;id:string};initialTab?: MainTab; initialRubrique?:ActiveTab; ciblee?:boolean;
 }) {
   const store = useAppStore();
+  const [retourARecevoir,setRetourARecevoir]=useState<string>();
   const navProgrammes=useProgrammesNavigation();
   const [receptionHistorique,setReceptionHistorique]=useState<string>();
   const resultatPartiels=useResultatsFinanciers(),partiels=restesDusConsultation(store,resultatPartiels),engagementsCourants=engagementsActifs(store,resultatPartiels),besoinsCourants=besoinsActifs(store,resultatPartiels);
@@ -1415,8 +1417,10 @@ export default function ConsultationScreen({
                   </View>
                 ) : (
                   store.investissements.map(inv => {
-                    const totalSorties = inv.totalSorties ?? inv.montantPeriodique; // estimation simple
-                    const plusValue = inv.retourMontant ? inv.retourMontant - totalSorties : undefined;
+                    // Une cotisation périodique ne représente pas le total des versements.
+                    const totalSorties = inv.totalSorties;
+                    const plusValue = inv.retourMontant && typeof totalSorties==='number' && Number.isFinite(totalSorties) && totalSorties>=0 ? inv.retourMontant - totalSorties : undefined;
+                    const dateRetourAffichee=inv.retourRecu?store.journal.find(j=>j.id==='retour-'+inv.id)?.nouvelleValeur?.dateISO:inv.retourDate;
                     return (
                       <View key={inv.id} style={inva.card}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1428,23 +1432,15 @@ export default function ConsultationScreen({
                         </Text>
                         {inv.type === 'cotisation' && inv.retourMontant && (
                           <Text style={[s.itemSub, { marginTop: 4 }]}>
-                            Retour attendu : {formatMontant(inv.retourMontant)}
-                            {inv.retourDate ? ` le ${formatDateDisplay(inv.retourDate)}` : ''}
+                            {inv.retourRecu?'Retour reçu : ':'Retour attendu : '}{formatMontant(inv.retourMontant)}
+                            {dateRetourAffichee ? ` le ${formatDateDisplay(dateRetourAffichee)}` : ''}
                             {plusValue !== undefined ? `  ·  Plus-value est. : ${formatMontant(plusValue)}` : ''}
                           </Text>
                         )}
                         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                          {!store.contexteRevision && inv.type === 'cotisation' && inv.statut === 'actif' && inv.retourMontant && (
+                          {!store.contexteRevision && !inv.retourRecu && inv.type === 'cotisation' && inv.statut === 'actif' && inv.retourMontant && (
                             <TouchableOpacity
-                              onPress={() => Alert.alert(
-                                'Encaisser le retour',
-                                `Confirmer la réception de ${formatMontant(inv.retourMontant!)} ?`,
-                                [
-                                  { text: 'Annuler' },
-                                  { text: 'Vers le solde', onPress: () => store.encaisserRetourInvestissement(inv.id, false) },
-                                  { text: "Vers l'épargne", onPress: () => store.encaisserRetourInvestissement(inv.id, true) },
-                                ]
-                              )}
+                              accessibilityRole="button" accessibilityLabel={'Recevoir le retour de '+inv.libelle} style={{minHeight:48,justifyContent:'center'}} onPress={() => setRetourARecevoir(inv.id)}
                             >
                               <Text style={{ color: Colors.blue, fontWeight: '600', fontSize: 13 }}>✓ Encaisser le retour</Text>
                             </TouchableOpacity>
@@ -1563,6 +1559,7 @@ export default function ConsultationScreen({
           />
         )}
       </BottomSheet>
+      {retourARecevoir?<RecevoirRetourCotisation id={retourARecevoir} onClose={()=>setRetourARecevoir(undefined)}/>:null}
     </View>
   );
 }

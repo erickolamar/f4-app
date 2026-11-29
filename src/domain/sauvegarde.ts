@@ -43,6 +43,7 @@ export function lireSauvegarde(texte:string):Record<string,any>{
   if(effet!==undefined&&(typeof effet!=='number'||!Number.isFinite(effet)||Math.abs(effet)>.005&&Math.abs(effet-(sens?sens*x[champ]:(x.sens==='vers_solde'?1:-1)*x[champ]))>.005))throw Error('Effet d’une opération sur le solde suivi invalide.');
  }
  for(const e of v.entrees){const f=e.financement;if(!f)continue;for(const [id,nature] of [[f.compteEpargneId,'epargne'],[f.compteGestionId,'gestion']])if(id!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===id&&c.nature===nature)))throw Error('Compte d’une ressource prévue introuvable dans la sauvegarde.');}
+ for(const j of v.journal){const r=j.nouvelleValeur;if(j.typeObjet==='investissement'&&j.id?.startsWith('retour-')&&r?.compteReceptionId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===r.compteReceptionId&&c.nature===(r.versEpargne?'epargne':'gestion'))))throw Error('Compte de réception d’un retour introuvable dans la sauvegarde.');}
  verifierRapprochements(v as AppStore);controler(v);return v;
 }
 export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){

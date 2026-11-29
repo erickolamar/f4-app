@@ -435,7 +435,7 @@ export interface AppStore {
   addInvestissement: (inv: Omit<Investissement, 'id'>) => void;
   updateInvestissement: (id: string, inv: Partial<Investissement>) => void;
   deleteInvestissement: (id: string) => void;
-  encaisserRetourInvestissement: (id: string, versEpargne: boolean) => void;
+  encaisserRetourInvestissement: (id: string, versEpargne: boolean,compteId?:string) => void;
 
   // Imprévus
   addImprevu: (imp: Omit<Imprevu, 'id'>) => void;
@@ -896,7 +896,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       updateInvestissement: (id, inv) => set((s) => ({ investissements: s.investissements.map((x) => x.id === id ? { ...x, ...inv } : x) })),
       deleteInvestissement: (id) => set((s) => ({ investissements: s.investissements.filter((x) => x.id !== id) })),
 
-      encaisserRetourInvestissement: (id, versEpargne) => set(s=>encaisserRetour(s,id,versEpargne)),
+      encaisserRetourInvestissement: (id, versEpargne,compteId) => set(s=>encaisserRetour(s,id,versEpargne,new Date().toISOString(),compteId)),
 
       // ── Imprévus ──
       addImprevu: (imp) => {

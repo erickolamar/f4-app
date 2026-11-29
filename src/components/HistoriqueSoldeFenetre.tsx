@@ -17,8 +17,14 @@ import CorrectionOperationMini from './CorrectionOperationMini';
 const noms:Record<NatureMouvement,string>={perimetre:'Comptes suivis',transfert:'Virements internes',charge:'Charges récurrentes',engagement:'Engagements',besoin:'Besoins et dépenses ponctuelles',imprevu:'Imprévus',entree:'Entrées',epargne:'Épargne',investissement:'Investissements',mini:'Transferts et projets',solde:'Ajustements du solde'};
 type Vue='liste'|'options'|'sens'|'granularite'|'dates'|'journal'|'journalDetail'|'detail';
 function exporter(nom:string,lignes:(string|number)[][]){if(Platform.OS!=='web')return;const csv=lignes.map(l=>l.map(v=>'"'+String(typeof v==='string'&&/^[=+@-]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));a.href=url;a.download=nom;a.click();URL.revokeObjectURL(url);}
-function detailJournal(j:JournalEntry){
+function detailJournal(j:JournalEntry,comptes:{id:string;nom:string}[]=[]){
  let a=j.ancienneValeur,b=j.nouvelleValeur;if(j.typeObjet==='programme'&&b?.commande?.type==='ligne'){a=a?.ligne?.configuration||a?.ligne;b=b.commande.ligne.configuration||b.commande.ligne;}
+ if(j.typeObjet==='investissement'&&j.id.startsWith('retour-')&&b?.retourRecu&&Number.isFinite(b.montantRecu))return [
+  {label:'Retour effectivement reçu',valeur:formatMontant(b.montantRecu)+' · '+formaterDate(b.dateISO||dateOperationLocale(j.dateHeure))},
+  {label:'Compte de réception',valeur:(comptes.find(c=>c.id===b.compteReceptionId)?.nom||'Ancien compte non renseigné')+(b.versEpargne?' · Épargne':' · Solde disponible')},
+  {label:'Effet sur le solde disponible',valeur:formatMontant(j.differenceEstimee||0)},
+  ...(j.commentaire?[{label:'Suivi des cotisations',valeur:j.commentaire}]:[])
+ ];
  const labels:Record<string,string>={libelle:'Nom',montant:'Montant',montantPeriodique:'Montant périodique',periode:'Fréquence',frequence:'Fréquence',dateEffet:'Date d’effet',dateSpecifique:'Date prévue',datePrevue:'Date du besoin',datePrevueRemb:'Date de remboursement',jourDuMois:'Jour du mois',type:'Nature',realise:'Réalisé',certain:'Entrée certaine',statut:'État',finISO:'Fin de période',mois:'Mois',mode:'Mode',isf:'Sécurité financière',format:'Parcours',etat:'État déclaré',categorie:'Catégorie',commentaire:'Observation',operationId:'Opération liée',lotId:'Liste d’origine'};
  const titres:Record<string,string>={payer:'Paiement',encaisser:'Entrée reçue',planifier:'Anticipation',prevoir_depense:'Prévision à l’avenir',requalifier_historique:'Requalification explicitement décidée',verifier_echeance:'Vérification d’une échéance',reporter_echeance:'Report',annuler_echeance:'Échéance non due',corriger_paiement:'Correction du paiement',corriger_encaissement:'Correction de l’entrée'};
  const fmt=(v:any,k:string)=>v===undefined||v===null?'—':typeof v==='boolean'?v?'Oui':'Non':typeof v==='number'&&['montant','montantPeriodique','solde'].includes(k)?formatMontant(v):titres[String(v)]||String(v);
@@ -42,7 +48,7 @@ export default function HistoriqueSoldeFenetre({onClose,journalInitial=false,ref
  const types=[...new Set(filtres.map(m=>m.nature))];
  const journalCompte=contexte==='personnel'?root.journal.filter(j=>(!j.nouvelleValeur?.contexte||j.nouvelleValeur.contexte==='personnel')&&(!root.programmes.evenements.some(e=>e.id===j.id)||mouvements.some(m=>m.references.includes(j.id))||j.nouvelleValeur?.contexte==='personnel')):root.journal.filter(j=>root.programmes.evenements.some(e=>e.programmeId===contexte&&e.id===j.id)||j.nouvelleValeur?.contexte===contexte);
  const journaux=journalCompte.filter(j=>(!filtresJournal||dateOperationLocale(j.dateHeure)>=bornes.debut&&dateOperationLocale(j.dateHeure)<=bornes.fin)&&(!references?.length||references.some(id=>JSON.stringify(j).includes(JSON.stringify(id))))).slice().sort((a,b)=>b.dateHeure.localeCompare(a.dateHeure));
- const details=journal?detailJournal(journal):[],limite=groupes&&!nature?types.length:filtres.length;
+ const details=journal?detailJournal(journal,root.comptabilite?.comptes):[],limite=groupes&&!nature?types.length:filtres.length;
  const retour=()=>{if(vue==='detail'){setSelection(undefined);aller('liste');}else if(vue==='journalDetail')aller('journal');else if(vue==='dates')aller('granularite');else if(vue==='liste'&&nature){setNature(undefined);setPage(0);}else if(vue==='journal'&&journalInitial)onClose();else aller('liste');};
  const afficher=(m:MouvementSolde)=>{setSelection(m);setVue('detail');};
  const actifPaiement=selection?.source?.type==='paiement'&&(contexte==='personnel'?root.validations.some(v=>v.id===selection.source?.id&&!v.annulePar&&!v.annulationDe):store.validations.some(v=>v.id===selection.source?.id));

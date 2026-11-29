@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations : bloc 1 **100 %**, bloc 2 **78 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations : bloc 1 **100 %**, bloc 2 **80 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -43,7 +43,7 @@ La branche `integration/suivi-modulable-20261129` reprend la publication et cons
 ## Reste avant publication du bloc 2
 1. Compléter l'analyse des dépenses budget/hors budget et l'accès aux bilans des périodes précédentes. L'analyse de rythme ne doit jamais transformer un repère de consommation en dette.
 2. Finaliser les migrations de calendriers complexes. Actuellement, une enveloppe utilisée conserve ses bornes ; une révision future du budget commence à la prochaine enveloppe, avec un message indiquant la date. Les avances ordinaires déjà payées interdisent une conversion qui recouvrirait leurs dates. Ces protections sont intentionnelles ; pas de découpage financier inventé.
-3. Vérifier les comptes effectifs des financements Mini F4 et des retours de cotisation ; proposer leur remplacement ponctuel sans modifier les défauts. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
+3. Vérifier les comptes effectifs des financements Mini F4 ; proposer leur remplacement ponctuel sans modifier les défauts. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
 4. Analyse des dépenses budget/hors budget, migrations et revue complète d'import/export avant publication. Les corrections guidées fonctionnent et sont contrôlées sur mobile ; les formulaires anciens qui restent denses doivent encore être inventoriés. La justesse financière vérifiée ne vaut pas validation finale de toute l'ergonomie.
 
 ## Bloc 3 à réaliser
@@ -64,3 +64,11 @@ La passe courante réussit : 28 scénarios d'intégration budget, 18 contrôles 
 - Import/export contrôlent les versions, montants, références et preuves financières. Les rapports périmés restent restaurables avec leur état à revérifier. Les lots invalides et les doublons n’écrivent rien.
 
 Preuves : 25 scénarios financiers dans `rapprochements-financiers.json`, 23 suites dont ces nouveaux tests dans `regressions-rapprochements.json` (comptages recoupés), neuf parcours mobiles dans `rapprochements-mobile/verification.json`. Contrôles aux largeurs 320/375/414 et texte doublé, inspection des captures ; pas de téléphone physique testé. La passe reste locale et n’est pas une nouvelle publication.
+
+## Étape vérifiée : réception des retours par compte
+
+Le code ajoute le choix du compte de réception (gestion ou épargne), un aperçu avant validation, le maintien des cotisations futures et la trace d’un retour reçu directement en épargne sans crédit fictif du disponible. Le journal rend le compte lisible ; l’import vérifie sa référence. La fiche utilise la date réelle après réception, y compris en avance sur la date prévue. Une seule cotisation ne sert plus à inventer le total des versements pour une estimation de gain.
+
+Sept scénarios financiers et les régressions ciblées passent dans `retours-comptes.json` et `regressions-retours.json`. Vérification des types et construction web réussies. Cinq parcours mobiles passent sur la construction finale : réception sur OM ou sur Coffre, cotisations maintenues, date réelle en cas d’avance, fermeture sans écriture, compte lisible au journal, absence de gain sans total de versements connu, soldes négatifs en couleur d’alerte, largeurs 320/375/414 et texte doublé sans couper un groupe de chiffres. Les neuf parcours de rapprochement ont été revérifiés sur la même construction. Captures inspectées ; aucun essai sur téléphone physique annoncé.
+
+La passe est conservée localement, sans nouvelle publication. Estimations : bloc 1 **100 % publié**, bloc 2 **80 % local**, bloc 3 **5 %**. Le manque d’espace a été résolu suffisamment pour terminer ces contrôles ; les chiffres des recettes sont des données fictives isolées.

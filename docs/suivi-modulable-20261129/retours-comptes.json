@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-29T20:11:39.433Z",
+  "checks": [
+    {
+      "name": "Retour sur OM : compte ponctuel, total exact, défaut inchangé",
+      "pass": true
+    },
+    {
+      "name": "Retour directement sur Coffre : patrimoine visible, aucun crédit disponible fictif",
+      "pass": true
+    },
+    {
+      "name": "Les cotisations futures, ISF et projection ne changent pas par double encaissement",
+      "pass": true
+    },
+    {
+      "name": "Mauvaise nature, compte inconnu ou exclu refusés avant toute mutation",
+      "pass": true
+    },
+    {
+      "name": "La simulation et un retour déjà reçu ne modifient jamais la source",
+      "pass": true
+    },
+    {
+      "name": "Sauvegarde : compte de réception conservé, référence incohérente refusée",
+      "pass": true
+    },
+    {
+      "name": "Plusieurs cotisations : un retour n’affecte pas les autres",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

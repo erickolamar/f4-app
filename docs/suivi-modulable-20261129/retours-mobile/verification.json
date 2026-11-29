@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-29T20:10:15.670Z",
+  "fixture": "Profils fictifs isolés ; aucun compte personnel modifié.",
+  "checks": [
+    {
+      "name": "Retour sur OM : aperçu, effet à la demande, confirmation unique et cotisations maintenues",
+      "pass": true
+    },
+    {
+      "name": "Retour sur Coffre : épargne seule, opération et journal accessibles sans crédit fictif",
+      "pass": true
+    },
+    {
+      "name": "Fermer l’aperçu ne reçoit pas l’argent et ne change aucun compte",
+      "pass": true
+    },
+    {
+      "name": "Un solde restant négatif est signalé, sans masquer le manque",
+      "pass": true
+    },
+    {
+      "name": "320/375/414 px et texte 200% : comptes, montant et confirmation restent lisibles",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-4794be6073deba097705be1eb0bace5a.js"
+  ],
+  "complete": true
+}

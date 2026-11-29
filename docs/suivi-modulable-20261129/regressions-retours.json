@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-29T16:50:23.732Z",
+  "bilan": [
+    {
+      "nom": "retours-comptes",
+      "code": 0,
+      "fin": "PASS Plusieurs cotisations : un retour n’affecte pas les autres\n{\"total\":7,\"failed\":0}"
+    },
+    {
+      "nom": "retour-cotisation",
+      "code": 0,
+      "fin": "PASS Retour en épargne : pas de ressource disponible fictive\nPASS Deux cotisations : réception isolée par contrat"
+    },
+    {
+      "nom": "comptes",
+      "code": 0,
+      "fin": "PASS Une prévision ne peut désigner un compte exclu ou inconnu\n35 scénarios comptes réussis."
+    },
+    {
+      "nom": "coherence",
+      "code": 0,
+      "fin": "{\"total\":326,\"failed\":0}"
+    },
+    {
+      "nom": "rapprochements-comptes",
+      "code": 0,
+      "fin": "PASS Mobilisation retrouvée après constat : crédit unique, épargne source réelle\n{\"total\":25,\"failed\":0}"
+    },
+    {
+      "nom": "chronologie",
+      "code": 0,
+      "fin": "PASS CH-10 Historique : le net connu exclut les prévisions sans masquer leurs montants\nPASS CH-11 Historique : seuls les soldes réellement enregistrés sont exposés"
+    },
+    {
+      "nom": "programmes",
+      "code": 0,
+      "fin": "PASS E21 Un financement personnel promis mais impossible ne donne pas un faux feu vert\n35 tests Mini-F4 réussis, 0 échecs"
+    }
+  ]
+}
