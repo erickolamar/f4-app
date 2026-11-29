@@ -1,3 +1,5 @@
+import {periodesBudgets} from '../domain/budgetsFinanciers';
+import {configurationChargePourDate} from '../domain/echeances';
 import {enumererEcheances} from '../domain/echeances';
 import IdentiteOperation,{type IdentiteSaisie} from './IdentiteOperation';
 import React,{useState} from 'react';
@@ -22,11 +24,13 @@ export default function usePaiementIntelligent(identite?:IdentiteSaisie,compteId
  const [details,setDetails]=useState(false),[limite,setLimite]=useState(5);
  const [attente,setAttente]=useState<{c:Paiement;e?:EcheanceResultat;candidats?:EcheanceResultat[];done?:()=>void}>();
  const envoyer=(c:Paiement,done?:()=>void)=>{setAttente(undefined);proposer([c],()=>done?.());};
- const decider=(c:Paiement,e:EcheanceResultat,done?:()=>void)=>{const lie=programmePourSource(store.programmes,e.source.type,e.source.id,e.source.dateISO);if(lie){nav.ouvrir(lie.id,'operation');return;}c={...c,source:e.source};if(c.montant!==e.reste&&c.soldeOccurrence===undefined&&c.avancerSurplus===undefined)setAttente({c,e,done});else envoyer(c,done);};
+ const decider=(c:Paiement,e:EcheanceResultat,done?:()=>void)=>{const lie=programmePourSource(store.programmes,e.source.type,e.source.id,e.source.dateISO);if(lie){nav.ouvrir(lie.id,'operation');return;}c={...c,source:e.source};if(e.budget){envoyer({...c,avancerSurplus:false,soldeOccurrence:false},done);return;}if(c.montant!==e.reste&&c.soldeOccurrence===undefined&&c.avancerSurplus===undefined)setAttente({c,e,done});else envoyer(c,done);};
  const payer=(c:Paiement,done?:()=>void)=>{
   setDetails(false);setLimite(5);
+  if(c.source?.type==='charge'&&configurationChargePourDate(store,c.source.id,c.source.dateISO)?.budget){envoyer({...c,avancerSurplus:false,soldeOccurrence:false},done);return;}
   const disponibles=c.source?(store.echeancesMini||enumererEcheances(store,c.source.dateISO,c.source.dateISO)):r.plan.echeances;
   const es=disponibles.filter(e=>e.reste>0&&(!!c.source||e.dateISO>=c.dateISO||e.paye>0||e.source.type!=='charge'||store.charges.some(x=>x.id===e.source.id&&(x.echelonne||['Mensuel','Ponctuel'].includes(x.periode))))&&(c.source?e.source.id===c.source.id&&e.source.type===c.source.type&&e.source.dateISO===c.source.dateISO:e.libelle.trim().toLocaleLowerCase()===c.libelle.trim().toLocaleLowerCase())).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
+  if(!c.source){const lib=c.libelle.trim().toLocaleLowerCase();for(const {configuration:b,etat:e} of periodesBudgets(store,c.dateISO,c.dateISO,c.dateISO)){const nom=b.libelle.trim().toLocaleLowerCase();if(lib!==nom&&!lib.startsWith(nom+' '))continue;if(es.some(x=>x.source.type==='charge'&&x.source.id===b.id))continue;es.push({cle:'budget|'+b.id+'|'+e.debutISO,source:{type:'charge',id:b.id,dateISO:c.dateISO},dateISO:c.dateISO,dateInitialeISO:c.dateISO,libelle:b.libelle,prevu:e.plafond,paye:e.depense,reste:e.reste,economie:0,statut:e.reste>0?'a_venir':'reglee',imprevuOrigine:false,budget:{chargeId:b.id,debutISO:e.debutISO,finISO:e.finISO,reserve:false}});}}
   const postes=[...new Map(es.map(e=>[e.source.type+'|'+e.source.id,e])).keys()];
   if(!c.source&&postes.length>1){setAttente({c,candidats:postes.map(id=>es.find(e=>e.source.type+'|'+e.source.id===id)!),done});return;}
   if(es[0])decider(c,es[0],done);else envoyer(c,done);

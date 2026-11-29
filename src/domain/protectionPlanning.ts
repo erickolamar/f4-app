@@ -1,9 +1,11 @@
 import type {AppStore} from '../store/useAppStore';
 import {enumererEcheances} from './echeances';
+import {verifierParametrageBudget} from './budgetsFinanciers';
 import {jourISO,dateLocale,occurrencesProgramme} from '../programmes/finance';
 
 /** Les prévisions ne peuvent réécrire les échéances passées, ni un paiement existant. */
 export function verifierPlanningFutur(avant:AppStore,apres:AppStore,reference=jourISO()){
+ for(const charge of apres.charges)if(JSON.stringify(charge)!==JSON.stringify(avant.charges.find(c=>c.id===charge.id)))verifierParametrageBudget(avant,charge,reference);
  const debut=dateLocale(reference);debut.setDate(debut.getDate()-730);
  const dates=new Set([jourISO(debut),...avant.engagements.flatMap(e=>[e.datePrevueRemb,...(e.echeances||[]).map(x=>x.date)]),...avant.besoins.map(b=>b.datePrevue),...avant.validations.flatMap(v=>[v.occurrenceISO,...(v.affectations||[]).map(a=>a.source.dateISO)])].filter((d):d is string=>!!d&&d.slice(0,10)<reference).map(d=>d.slice(0,10)));
  const verifier=(du:string,au:string)=>{

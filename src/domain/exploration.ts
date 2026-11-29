@@ -4,7 +4,7 @@ import {preparerProjectionProgrammes,arrondi,dateLocale,jourISO} from '../progra
 import {bornesPeriode,type PeriodeVue} from './periode';
 export type RubriqueFlux='charge'|'engagement'|'besoin'|'entree'|'epargne'|'investissement'|'programme';
 export interface CibleAjustement {type:RubriqueFlux;id:string;dateISO?:string}
-export interface FluxExplication {cle:string;dateISO:string;libelle:string;montant:number;sens:'entree'|'sortie';compartiment:'depenses'|'entrees'|'epargne'|'placements';rubrique:RubriqueFlux;categorie:string;source?:CibleAjustement;cleEcheance?:string;explication:string}
+export interface FluxExplication {budget?:import('./budgetsFinanciers').ReferenceBudget;cle:string;dateISO:string;libelle:string;montant:number;sens:'entree'|'sortie';compartiment:'depenses'|'entrees'|'epargne'|'placements';rubrique:RubriqueFlux;categorie:string;source?:CibleAjustement;cleEcheance?:string;explication:string}
 export interface NoeudExplication {id:string;titre:string;montant:number;flux:FluxExplication[];enfants:NoeudExplication[];source?:CibleAjustement;cleEcheance?:string}
 const noms:Record<RubriqueFlux,string>={charge:'Charges',engagement:'Engagements',besoin:'Besoins',entree:'Entrées',epargne:'Épargne',investissement:'Placements',programme:'Programmes et transferts'};
 export function fenetreExploration(vue:PeriodeVue|'periode',reference:string,r:Pick<ResultatsFinanciers,'referenceISO'|'finISO'>){if(vue==='periode')return{debutISO:r.referenceISO,finISO:r.finISO};const b=bornesPeriode(vue,dateLocale(reference));return{debutISO:jourISO(b.debut)>r.referenceISO?jourISO(b.debut):r.referenceISO,finISO:jourISO(b.fin)<r.finISO?jourISO(b.fin):r.finISO};}
@@ -16,7 +16,7 @@ export function fluxExplication(store:AppStore,r:{referenceISO:string;diagnostic
 
  const programmes=preparerProjectionProgrammes({charges:store.charges,entrees:store.entrees,engagements:store.engagements,besoins:store.besoins,soldeInitial:store.soldeActuel},store.programmes).fluxProgrammes||[];
  return r.diagnostic.serie.flatMap(j=>j.details.filter(x=>x.montant>0).map((x,index)=>{
-  const es=(parDate.get(j.iso+'|'+x.libelle)||[]).filter(e=>(e.libelle===x.libelle&&(store.contexteMini||e.source.type===x.type)||j.iso===r.referenceISO&&e.dateISO<r.referenceISO&&x.libelle===e.libelle+' · impayé')&&(e.dateISO===j.iso||j.iso===r.referenceISO&&e.dateISO<r.referenceISO)&&e.reste>0);
+  const es=(parDate.get(j.iso+'|'+x.libelle)||[]).filter(e=>(e.libelle===x.libelle&&(store.contexteMini||e.source.type===x.type)||j.iso===r.referenceISO&&e.dateISO<r.referenceISO&&x.libelle===e.libelle+' · impayé')&&(e.dateISO===j.iso||j.iso===r.referenceISO&&e.dateISO<r.referenceISO)&&e.reste>0&&(!x.sourceId||e.source.id===x.sourceId));
   const depense=x.type!=='entree'&&x.type!=='epargne'&&x.type!=='investissement';
   const e=depense&&es.length===1?es[0]:undefined;
   const programme=x.type==='programme'?programmes.filter(f=>f.dateISO===j.iso&&f.libelle===x.libelle&&f.montant===x.montant):[];
@@ -27,8 +27,8 @@ export function fluxExplication(store:AppStore,r:{referenceISO:string;diagnostic
   const liste=rubrique==='charge'?store.charges:rubrique==='engagement'?store.engagements:rubrique==='besoin'?store.besoins:rubrique==='entree'?store.entrees:rubrique==='epargne'?store.epargnesRegulieres:rubrique==='investissement'?store.investissements:[];
   const candidats=liste.filter(p=>p.libelle===x.libelle);
   const objet=e?liste.find(p=>p.id===e.source.id):candidats.length===1?candidats[0]:undefined;
-  const source=fp?{type:'programme' as const,id:fp.programmeId,dateISO:j.iso}:e?{type:e.source.type,id:e.source.id,dateISO:e.source.dateISO}:objet?{type:rubrique,id:objet.id,dateISO:j.iso}:undefined;
-  return{cle:j.iso+'|'+index,dateISO:j.iso,libelle:x.libelle,montant:x.montant,sens,compartiment,rubrique,categorie:(objet as {categorie?:string})?.categorie||noms[rubrique],source,cleEcheance:e?.cle,explication:e?'Reste de l’échéance datée, après prise en compte des paiements et décisions connus.':x.type==='programme'?'Mouvement du programme repris par le moteur F4. Son sens se vérifie dans les détails de la projection.':'Montant daté de la projection, issu du poste déclaré.'};
+  const source=x.sourceId?{type:'charge' as const,id:x.sourceId,dateISO:j.iso}:fp?{type:'programme' as const,id:fp.programmeId,dateISO:j.iso}:e?{type:e.source.type,id:e.source.id,dateISO:e.source.dateISO}:objet?{type:rubrique,id:objet.id,dateISO:j.iso}:undefined;
+  return{budget:x.budget,cle:j.iso+'|'+index,dateISO:j.iso,libelle:x.libelle,montant:x.montant,sens,compartiment,rubrique,categorie:(objet as {categorie?:string})?.categorie||noms[rubrique],source,cleEcheance:e?.cle,explication:x.budget?.reserve?'Part non affectée du budget, protégée dans le disponible prévisionnel. Aucune dépense réelle n’est supposée.':x.budget?'Utilisation prévue de l’enveloppe restante ; ce montant ne constitue pas une dette quotidienne.':e?'Reste de l’échéance datée, après prise en compte des paiements et décisions connus.':x.type==='programme'?'Mouvement du programme repris par le moteur F4. Son sens se vérifie dans les détails de la projection.':'Montant daté de la projection, issu du poste déclaré.'};
  }));
 }
 function grouper(flux:FluxExplication[],cle:(f:FluxExplication)=>string,titre:(f:FluxExplication)=>string,etage:number):NoeudExplication[]{

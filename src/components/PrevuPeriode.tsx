@@ -1,3 +1,8 @@
+import FicheBudget from './FicheBudget';
+import {periodesBudgets,type ReferenceBudget} from '../domain/budgetsFinanciers';
+import {configurationChargePourDate} from '../domain/versionsCharges';
+import {jourISO} from '../programmes/finance';
+import {useJourCourant} from '../hooks/useResultatsFinanciers';
 import {IconeCategorie} from './Icone';
 import {TouchableDepense} from './ActionsDepense';
 import {expenseList,ExpenseSurface} from '../shared/ExpenseList';
@@ -53,6 +58,8 @@ export default function PrevuPeriode({
   onPeriodeChange?: (periode: PeriodePlan | null) => void;
 } = {}) {
   const store = useAppStore();
+  const jourCourant=useJourCourant();
+  const [budgetOuvert,setBudgetOuvert]=useState<ReferenceBudget>();
   const {proposer,confirmation}=useValidationFinanciere();
   const navProgrammes=useProgrammesNavigation();
   const grand = estGrandEcran(useBreakpoint());
@@ -89,7 +96,7 @@ export default function PrevuPeriode({
     const debutISO = `${bornes.debut.getFullYear()}-${String(bornes.debut.getMonth() + 1).padStart(2, '0')}-${String(bornes.debut.getDate()).padStart(2, '0')}`;
     const finISO = `${bornes.fin.getFullYear()}-${String(bornes.fin.getMonth() + 1).padStart(2, '0')}-${String(bornes.fin.getDate()).padStart(2, '0')}`;
     return store.reglements.filter((reglement) => reglement.dateISO >= debutISO && reglement.dateISO <= finISO);
-  }, [store.reglements, vue]);
+  }, [store.reglements, vue,jourCourant]);
   const [rapportAjustement, setRapportAjustement] = useState<{
     libelle: string;
     montantAvant: number;
@@ -124,7 +131,7 @@ export default function PrevuPeriode({
       }
     }
     return store.previsionsMini?.(vue,new Date())??depensesPrevues(projection.charges, projection.engagements, projection.besoins, vue, new Date(), store.programmes);
-  }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins, store.programmes,store.validations,store.reglements,store.suiviFinancier]);
+  }, [vue, liberte, du, au, store.charges, store.engagements, store.besoins, store.programmes,store.validations,store.reglements,store.suiviFinancier,jourCourant]);
 
   useEffect(() => {
     const debut = new Date(du), fin = new Date(au);
@@ -136,6 +143,7 @@ export default function PrevuPeriode({
     const table = new Map<
       string,
       {
+        budget?:ReferenceBudget;
         libelle: string;
         total: number;
         chargeId?: string;
@@ -146,6 +154,7 @@ export default function PrevuPeriode({
       }
     >();
     for (const item of prevu.items) {
+      if(!store.contexteMini&&item.chargeId&&configurationChargePourDate(store,item.chargeId,item.dateISO)?.budget)continue;
       // Identité du groupe : la charge, jamais le libellé. Deux dépenses de même
       // nom restent deux lignes distinctes.
       const cle = item.chargeId ?? item.sourceId ?? `libre:${item.libelle.toLowerCase()}`;
@@ -164,8 +173,9 @@ export default function PrevuPeriode({
       if (!groupe.chargeId) groupe.chargeId = item.chargeId;
       table.set(cle, groupe);
     }
+    if(!store.contexteMini){const bornes=bornesPeriode(vue,new Date()),debut=liberte&&du&&au?du:jourISO(bornes.debut),fin=liberte&&du&&au?au:jourISO(bornes.fin);for(const {configuration:c,etat:e,cloture} of periodesBudgets(store,debut,fin,jourISO())){if(e.termine&&cloture&&!e.clotureARevoir)continue;const budget:ReferenceBudget={chargeId:c.id,debutISO:e.debutISO,finISO:e.finISO,reserve:false};table.set('budget|'+c.id+'|'+e.debutISO,{budget,libelle:c.libelle,total:e.termine?e.depense:e.solde,chargeId:c.id,source:{type:'charge',id:c.id,dateISO:e.debutISO},occurrences:1,dateISO:e.finISO,items:e.occurrences.map(o=>({dateISO:o.dateISO,montant:o.montant}))});}}
     return [...table.values()].sort((a, b) => b.total - a.total);
-  }, [prevu]);
+  }, [prevu,store,vue,liberte,du,au,jourCourant]);
 
   const affiches = tout ? groupes : groupes.slice(0, 5);
 
@@ -236,6 +246,7 @@ export default function PrevuPeriode({
       ) : null}
       </View>
 
+      {budgetOuvert?<FicheBudget chargeId={budgetOuvert.chargeId} periode={budgetOuvert} onClose={()=>setBudgetOuvert(undefined)}/>:null}
       <View nativeID={compact ? 'f4-plan-list' : undefined} style={[s.liste,compact&&s.listeCompact,cartes&&{borderWidth:0,borderRadius:0,overflow:'visible',paddingBottom:0,flexGrow:0}]}>
       {affiches.length === 0 ? (
         <View style={[s.videBloc, compact && s.videCompact]}>
@@ -254,14 +265,14 @@ export default function PrevuPeriode({
             const rythmes:Record<string,string>={'Tous les jours':'par jour','Mensuel':'par mois','Annuel':'par an','Hebdomadaire':'par semaine'};
             const unite=cfg&&rythmes[cfg.periode],baseIdentique=cfg&&groupe.items.every(i=>Math.abs(i.montant-cfg.montant)<.005);
             const filigraneCarte=cfg?.periode==='Ponctuel'?null:cfg?.echelonne?'Paiement échelonné':cfg?(uniforme&&baseIdentique&&unite?formatMontant(cfg.montant)+' '+unite:!uniforme?'Selon le planning':cfg.periode):null;
-            const sousTitre=cartes?filigraneCarte:filigrane;
+            const sousTitre=groupe.budget?(groupe.budget.finISO<jourISO()?'Bilan à vérifier':'Solde de l’enveloppe'):cartes?filigraneCarte:filigrane;
             return (
               <TouchableDepense cible={groupe.chargeId?.startsWith('@programme:')?undefined:groupe.source?{...groupe.source,dateISO:groupe.items.length===1?groupe.items[0].dateISO:undefined}:groupe.chargeId?{type:'charge',id:groupe.chargeId}:undefined}
-                key={groupe.chargeId ?? groupe.libelle}
+                key={groupe.budget?'budget|'+groupe.chargeId+'|'+groupe.budget.debutISO:groupe.chargeId ?? groupe.libelle}
                 testID={cartes?"f4-expense-card":undefined}
                 style={[s.ligne,compact&&s.ligneCompact,cartes&&expenseList.card]}
                 activeOpacity={0.8}                onPress={() => {
-                  if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
+                  if(groupe.budget){setBudgetOuvert(groupe.budget);return;}if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
                   setPlusActions(false);setDatesVisibles(false);
                   setGroupeActif({
                     libelle: groupe.libelle,
@@ -278,9 +289,9 @@ export default function PrevuPeriode({
                     <Text testID="f4-plan-body" style={[s.libelle,cartes&&expenseList.title]} numberOfLines={cartes?2:1}>
                       {groupe.libelle}
                     </Text>
-                    {groupe.occurrences > 1 ? (
+                    {groupe.budget||groupe.occurrences > 1 ? (
                       <View style={[s.badge,cartes&&expenseList.badge]}>
-                        <Text style={[s.badgeTexte,cartes&&expenseList.badgeText]}>{uniforme?'×'+groupe.occurrences:groupe.occurrences+' dates'}</Text>
+                        <Text style={[s.badgeTexte,cartes&&expenseList.badgeText]}>{groupe.budget?'Budget':uniforme?'×'+groupe.occurrences:groupe.occurrences+' dates'}</Text>
                       </View>
                     ) : null}
                   </View>
@@ -292,7 +303,7 @@ export default function PrevuPeriode({
                 </View>
 
                 <View style={[s.montantColonne,cartes&&{maxWidth:'54%',flexShrink:1}]}>
-                  <MontantAnime valeur={groupe.total} identite={(store.contexteMini?.id||'personnel')+groupe.libelle} testID={cartes?"f4-plan-amount":"f4-plan-body"} style={[s.montant,cartes&&expenseList.amount]}/>
+                  <MontantAnime valeur={groupe.total} identite={(store.contexteMini?.id||'personnel')+groupe.libelle} testID={cartes?"f4-plan-amount":"f4-plan-body"} style={[s.montant,cartes&&expenseList.amount,groupe.budget&&groupe.total<0&&{color:Colors.negative}]}/>
                   <Text style={[s.dateApercu,cartes&&{fontSize:13,lineHeight:19}]}>{formaterDate(groupe.dateISO)}</Text>
                 </View>
                 <Text style={s.chevron}>›</Text>

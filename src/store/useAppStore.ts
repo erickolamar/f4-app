@@ -1,4 +1,5 @@
 import {encaisserRetour} from '../domain/retourCotisation';
+import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
 import {synchroniserComptes,appliquerCommandeCompte,type CommandeCompte,type ComptabiliteF4} from '../domain/comptes';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
@@ -63,6 +64,7 @@ export interface PeriodeExclusion {
 }
 
 export interface Charge {
+  budget?:import('../domain/budgets').ConfigurationBudget;
   compteDefaut?:string;
   regleMensuelle?:{type:'fin_mois'}|{type:'jour_classe';rang:1|2;jour:0|1|2|3|4|5|6};
   commentaire?:string;
@@ -234,6 +236,7 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  affectationBudget?:{chargeId:string;debutISO:string;finISO:string;plafond:number};
   effetSoldeGestion?:number;
   compteGestionId?:string;
   qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
@@ -590,6 +593,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
 
       addCharge: (c) => {
         const charge: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || jourISO() };
+        verifierParametrageBudget(get(),charge);
         set((s) => ({
           charges: [...s.charges, charge],
           journal: [...s.journal, tracer('charge', charge.libelle, undefined, charge)],
@@ -598,6 +602,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       updateCharge: (id, c) => {
         const { charges, journal } = get();
         const old = charges.find(x => x.id === id);
+        if(old)verifierParametrageBudget(get(),{...old,...c,dateEffet:c.dateEffet||jourISO()});
         if(get().onboardingDone&&c.dateEffet&&c.dateEffet.slice(0,10)<jourISO()&&Object.keys(c).some(k=>!['dateEffet','planification'].includes(k)))throw Error('Le paramétrage s’applique seulement aujourd’hui ou dans le futur. Corrigez une saisie passée depuis son historique.');
         set((s) => ({
           // Non-rétroactivité : on ne touche jamais aux échéances déjà passées/payées,

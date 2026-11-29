@@ -70,7 +70,7 @@ export default function RevisionPlanProvider({children}:{children:React.ReactNod
    <LienFiche label="Voir le résultat du diagnostic et les indicateurs" onPress={()=>setEtape('diagnostic')}/>
   </>}
  </View>}/>
- {etape==='consultation'?<BottomSheet visible title="Consultation de mon plan" fullScreen contenuFixe onClose={()=>setEtape('choix')}><DossierFinancier key={consultation} cibleInitiale={session.demande.cible} etapeConsultation={consultation} onTerminer={()=>setEtape('impact')} onEtapeSuivante={()=>consultation<2?setConsultation((consultation===0&&ctx!=='personnel'?2:consultation+1) as 1|2):setEtape('diagnostic')}/></BottomSheet>:null}
+ {etape==='consultation'?<BottomSheet visible title="Consultation de mon plan" fullScreen contenuFixe onClose={()=>setEtape('choix')}><DossierFinancier key={consultation} cibleInitiale={consultation===0?session.demande.cible:undefined} etapeConsultation={consultation} onTerminer={()=>setEtape('impact')} onEtapeSuivante={()=>consultation<2?setConsultation((consultation===0&&ctx!=='personnel'?2:consultation+1) as 1|2):setEtape('diagnostic')}/></BottomSheet>:null}
  {etape==='diagnostic'?<BottomSheet visible title="Résultat du diagnostic de cette préparation" fullScreen contenuFixe onClose={()=>setEtape('impact')}><DiagnosticSynthese libelleRetour="Vérifier et confirmer ma préparation" onTerminer={()=>setEtape('impact')} onCompleter={()=>{setConsultation(0);setEtape('consultation');}} onAjuster={()=>setEtape('ajustement')}/></BottomSheet>:null}
  {etape==='ajustement'?<StudioAjustement visible chargeId={format==='rapide'&&session.demande.methode==='updateCharge'?String(session.demande.args[0]):undefined} onClose={()=>setEtape('impact')}/>:null}
  </>;

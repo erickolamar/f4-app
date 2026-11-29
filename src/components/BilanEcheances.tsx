@@ -1,3 +1,4 @@
+import FicheBudget from './FicheBudget';
 import {compteSourcePourDate} from '../domain/affectationComptes';
 import CompteSelecteur from './CompteSelecteur';
 import EspaceExplication from './EspaceExplication';
@@ -32,6 +33,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
  const paiements=e?store.validations.filter(v=>v.affectations?v.affectations.some(a=>a.source.type===e.source.type&&a.source.id===e.source.id&&a.source.dateISO===e.source.dateISO):(v.chargeId===e.source.id||v.chargeId===e.source.type+':'+e.source.id)&&(v.occurrenceISO||v.date)===e.source.dateISO):[];
  const choisir=(v:Intention)=>{setIntention(v);setMontant(String(e?.reste||0));setMotif('');setDate('');setSoldee(false);};
  const apres=()=>{setIntention('lecture');};
+ if(e?.budget&&visible&&!store.contexteMini)return <FicheBudget chargeId={e.budget.chargeId} periode={e.budget} visible={visible} simulation={!!store.contexteRevision} onClose={fermer}/>;
  return <><FicheInfo visible={visible&&!paiement&&!posteOuvert&&!ajusterOuvert} onClose={fermer} onRetour={e?()=>{if(intention!=='lecture')setIntention('lecture');else setSelection(undefined);}:undefined} cleContenu={(selection||'composition')+'|'+intention} titre={e?e.libelle:'Composition du plan'} valeur={e?formatMontant(mesure==='paye'&&intention==='historique'?Math.min(e.prevu,e.paye):e.reste):''} unite="" explication={e?mesure==='paye'&&intention==='historique'?'Part réglée du budget de cette échéance':'Reste à payer':''} contenuAvant={<Text style={u.meta}>{e?formaterDate(e.dateISO)+' · '+(e.verification==='a_verifier'?'À vérifier · exécution non confirmée':e.verification==='non_consomme'?'Non consommée':e.statut):periodeLabel||'Échéances de la période'}</Text>} contenuApres={<View style={{gap:12}}>
  {e?<>
   {intention==='lecture'?<>

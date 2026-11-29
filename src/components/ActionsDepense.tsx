@@ -1,3 +1,5 @@
+import FicheBudget from './FicheBudget';
+import {bornesBudget,type ChargeBudget} from '../domain/budgets';
 import {optionsAjustement} from '../domain/optionsAjustement';
 import {parametrerDepense,suivreOuvertureRevision} from '../domain/revisionNavigation';
 import {IconeCategorie} from './Icone';
@@ -52,6 +54,7 @@ export function MenuActionsDepense({cible,onClose,onAnciennesOptions,onVoirFiche
  const capacites=optionsAjustement(future,cfg,echeances,jourISO()),disponibles=capacites.futures;
  const consultation=()=>{parametrerDepense(cible,store.contexteMini?.id||'personnel');onClose();};
  const ouvrir=(outil:OutilAjustement)=>setOutil(outil);
+ if(cible.type==='charge'&&cfg&&'budget' in cfg&&cfg.budget&&!store.contexteMini)return <FicheBudget chargeId={cible.id} periode={bornesBudget(cfg as ChargeBudget,cible.dateISO||jourISO())} onClose={onClose}/>;
  if(outil)return <EspaceExplication mode="ajuster" cible={future} outilInitial={outil} onClose={()=>setOutil(undefined)}/>;
  if(vue==='fiche')return <EspaceExplication mode="poste" cible={cible} onClose={()=>setVue('menu')}/>;
  return <ModaleCorrection compact hauteurMax={vue==='menu'?(autres?640:580):vue==='modifier'?540:430} visible titre={vue==='exception'?'Une période particulière':vue==='modifier'?'Modifier cette dépense':'Actions sur la dépense'} sousTitre={(cfg?.libelle||'Dépense')+(cfg?' · '+formatMontant(cfg.montant)+('periode' in cfg&&cfg.periode!=='Ponctuel'?' · '+cfg.periode:''):'')} icone="depense" embleme={<IconeCategorie categorie={(cfg&&'categorie' in cfg?cfg.categorie:undefined)||cfg?.libelle||''} taille={28}/>} etape={vue} onClose={onClose} onRetour={vue!=='menu'?()=>setVue('menu'):undefined} pied={<ActionCorrection label="Voir la fiche de dépense" icone="fiche" onPress={onVoirFiche||(()=>setVue('fiche'))}/>}>

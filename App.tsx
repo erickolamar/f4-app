@@ -1,3 +1,4 @@
+import useCloturesBudgets from './src/hooks/useCloturesBudgets';
 import DonneesF4 from './src/components/DonneesF4';
 import {LienFiche} from './src/components/NavigationFiche';
 import {ActionsDepenseProvider} from './src/components/ActionsDepense';
@@ -109,6 +110,7 @@ function TopBar({ onLogo, onSettings }: { onLogo?: () => void; onSettings?: () =
 type AppState = 'splash' | 'parcours' | 'main';
 
 function AppContent() {
+  useCloturesBudgets();
   const store = useAppStore();
   const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [appState, setAppState] = useState<AppState>('splash');

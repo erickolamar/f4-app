@@ -1,3 +1,5 @@
+import FicheBudget from './FicheBudget';
+import {bornesBudget,type ChargeBudget} from '../domain/budgets';
 import {parametrerDepense} from '../domain/revisionNavigation';
 import {libelleRegleMensuelle} from '../domain/charges';
 import {MenuActionsDepense} from './ActionsDepense';
@@ -19,7 +21,12 @@ import {Action,Champ,u} from '../programmes/ui';
 import {FiltreFiche,LienFiche,type FiltrePeriode} from './NavigationFiche';
 import FicheInfo from './FicheInfo';
 
-export default function FicheDepense({simulation=false,cible,visible,onClose,onAjuster,onEcheance,onPaiement,onModifier,onOptions}:{simulation?:boolean;cible:CibleAjustement;visible:boolean;onClose:()=>void;onAjuster:(c:CibleAjustement,periode?:{debutISO:string;finISO:string})=>void;onEcheance:(s:ReferenceEcheance)=>void;onPaiement:(id:string)=>void;onModifier?:()=>void;onOptions?:()=>void}){
+export default function FicheDepense(props:React.ComponentProps<typeof FicheDepenseClassique>){
+ const s=useAppStore(),c=props.cible.type==='charge'?configurationChargePourDate(s,props.cible.id,props.cible.dateISO||jourISO()):undefined;
+ if(c?.budget&&!s.contexteMini)return <FicheBudget chargeId={c.id} periode={bornesBudget(c as ChargeBudget,props.cible.dateISO||jourISO())} visible={props.visible} simulation={props.simulation} onClose={props.onClose}/>;
+ return <FicheDepenseClassique {...props}/>;
+}
+function FicheDepenseClassique({simulation=false,cible,visible,onClose,onAjuster,onEcheance,onPaiement,onModifier,onOptions}:{simulation?:boolean;cible:CibleAjustement;visible:boolean;onClose:()=>void;onAjuster:(c:CibleAjustement,periode?:{debutISO:string;finISO:string})=>void;onEcheance:(s:ReferenceEcheance)=>void;onPaiement:(id:string)=>void;onModifier?:()=>void;onOptions?:()=>void}){
  const reel=useAppStore(),h=usePlanAjustement(),store=simulation&&h.simulation?h.simulation.vue:reel,poste=posteDepense(store,cible),ponctuel=cible.dateISO||(poste&&(cible.type==='charge'?('periode' in poste&&poste.periode==='Ponctuel'&&'dateSpecifique' in poste?poste.dateSpecifique:undefined):'datePrevue' in poste?poste.datePrevue:'datePrevueRemb' in poste?poste.datePrevueRemb:undefined));
  const [filtre,setFiltre]=useState<FiltrePeriode>(ponctuel?'periode':'mois'),[du,setDu]=useState(ponctuel||jourISO()),[au,setAu]=useState(ponctuel||jourISO()),[vue,setVue]=useState<'resume'|'futur'|'actionsRapides'|'impact'|'tranches'|'dates'|'paiements'|'methode'|'parametres'|'exceptions'|'exclusions'|'regle'|'options'|'actions'>('resume'),[page,setPage]=useState(0);
  const bornes=bornesPeriode(filtre==='periode'?'mois':filtre,new Date());

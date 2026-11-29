@@ -71,7 +71,7 @@ function PVRCardAjust({ debut, fin }: { debut: Date; fin: Date }) {
       </Text>
     </Card>
   );
-  const prevu = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin), 0) +
+  const prevu = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin,store), 0) +
     store.engagements.reduce((a, e) => a + e.montant, 0) +
     store.besoins.reduce((a, b) => a + b.montant, 0);
   const reel = validationsInRange.reduce((a, v) => a + v.montantReel, 0);
@@ -573,7 +573,7 @@ export default function AjustementScreen({ onRetour, integre = false }: { onReto
                   {c.dateDebut && !c.dateSpecifique && <View style={s.datePill}><Text style={s.datePillText}>📅 Début : {formatDate(c.dateDebut)}</Text></View>}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={s.rowTotal}>{formatMontant(montantChargePeriode(c, debut, fin))}</Text>
+                  <Text style={s.rowTotal}>{formatMontant(montantChargePeriode(c, debut, fin,store))}</Text>
                   <Text style={s.rowSub}>sur la période</Text>
                 </View>
                 <Text style={s.editIcon}>›</Text>

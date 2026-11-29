@@ -1,4 +1,6 @@
 import {verifierComptabilite,totauxComptes} from './comptes';
+import {verifierBudget,type ChargeBudget} from './budgets';
+import {dateValide,dateLocale} from '../programmes/finance';
 /** Format portable versionné. L'import ne touche jamais au stockage avant validation. */
 export const FORMAT_SAUVEGARDE='f4-sauvegarde';
 const collections=['charges','engagements','besoins','entrees','validations','reglements','journal','imprevus','investissements','epargnesRegulieres','ajustementsSolde'];
@@ -17,6 +19,7 @@ export function lireSauvegarde(texte:string):Record<string,any>{
  if(!objet(v)||typeof v.soldeActuel!=='number'||!Number.isFinite(v.soldeActuel))throw Error('Sauvegarde F4 invalide : solde manquant ou invalide.');
  for(const c of collections)if(!Array.isArray(v[c]))throw Error('Sauvegarde F4 incomplète : '+c+'.');
  for(const c of ['charges','engagements','besoins','entrees'])for(const x of v[c])if(!objet(x)||typeof x.id!=='string'||typeof x.libelle!=='string'||typeof x.montant!=='number'||!Number.isFinite(x.montant)||x.montant<0)throw Error('Poste financier invalide : '+c+'.');
+ for(const c of v.charges)if(c.budget)verifierBudget(c as ChargeBudget);
  if(!objet(v.profile)||typeof v.onboardingDone!=='boolean')throw Error('Profil F4 incomplet.');
  if(v.programmes&&v.programmes.schemaVersion!==1)throw Error('Version des Mini F4 non prise en charge.');
  if(v.epargne&&(typeof v.epargne.solde!=='number'||!Number.isFinite(v.epargne.solde)))throw Error('Solde d’épargne invalide.');
@@ -26,6 +29,11 @@ export function lireSauvegarde(texte:string):Record<string,any>{
  }
  for(const [cle,champs] of [['programmes',['items','lignes','mouvements','operations','evenements','rapports','commandes']],['suiviFinancier',['commandes','decisions','encaissements']],['epargne',['transferts']]] as const){if(v[cle]!==undefined){if(!objet(v[cle]))throw Error('Collection invalide : '+cle);for(const c of champs)if(!Array.isArray(v[cle][c]))throw Error('Collection incomplète : '+cle+'.'+c);}}
  if(v.comptabilite){verifierComptabilite(v.comptabilite);const t=totauxComptes(v.comptabilite);if(Math.abs(t.gestion-v.soldeActuel)>.005||Math.abs(t.epargne-(v.epargne?.solde||0))>.005)throw Error('Les soldes des comptes ne correspondent pas aux totaux de la sauvegarde.');}
+ for(const p of v.validations){const a=p.affectationBudget;if(a&&(!objet(a)||a.chargeId!==p.chargeId||!dateValide(a.debutISO)||!dateValide(a.finISO)||a.finISO<a.debutISO||Math.round((dateLocale(a.finISO).getTime()-dateLocale(a.debutISO).getTime())/86400000)>730||!Number.isFinite(a.plafond)||a.plafond<=0))throw Error('Affectation de budget invalide dans la sauvegarde.');}
+ const clotures=v.suiviFinancier?.cloturesBudget;
+ if(clotures!==undefined){if(!Array.isArray(clotures)||new Set(clotures.map((c:any)=>c.id)).size!==clotures.length)throw Error('Registre de clôture des budgets invalide.');for(const c of clotures){
+  if(!objet(c)||c.version!==1||!c.id||!['validation','automatique'].includes(c.mode)||!dateValide(c.debutISO)||!dateValide(c.finISO)||!dateValide(c.dateValidation)||c.dateValidation<=c.finISO||typeof c.empreinte!=='string'||!objet(c.configuration)||c.configuration.id!==c.chargeId||c.configuration.montant!==c.plafond||![c.plafond,c.depense,c.economie,c.depassement].every(Number.isFinite)||c.depense<0||Math.abs(c.economie-Math.max(0,c.plafond-c.depense))>.005||Math.abs(c.depassement-Math.max(0,c.depense-c.plafond))>.005)throw Error('Bilan de budget invalide dans la sauvegarde.');verifierBudget(c.configuration as ChargeBudget);
+ }}
  for(const [liste,champ,sens]of [[v.validations,'montantReel',-1],[v.suiviFinancier?.encaissements||[],'montant',1],[v.epargne?.transferts||[],'montant',0]] as const)for(const x of liste){
   if(x.compteGestionId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===x.compteGestionId&&c.nature==='gestion')))throw Error('Compte d’origine d’une opération introuvable dans la sauvegarde.');
   const effet=x.effetSoldeGestion;

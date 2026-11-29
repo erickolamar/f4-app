@@ -4,17 +4,20 @@ import type {EcheanceResultat} from './echeances';
 import {calculerEcartsPeriode} from './ecarts';
 import {fluxExplication,type FluxExplication} from './exploration';
 import {arrondi} from '../programmes/finance';
+import {fluxBaseBudgets} from './budgetsFinanciers';
 
 /** Base explicable de l'indice du plan, distincte des seuls flux de trésorerie restants. */
 export interface BaseISF {version:1;debutISO:string;finISO:string;entrees:number;depenses:number;epargne:number;placements:number;flux:FluxExplication[]}
 export function indicePlan(b:Pick<BaseISF,'entrees'|'depenses'|'epargne'|'placements'>){const sorties=b.depenses+b.epargne+b.placements;return b.entrees>0?Math.max(-100,Math.min(100,100*(b.entrees-sorties)/b.entrees)):sorties>0?-100:0;}
-export function baseISFPersonnel(root:AppStore,diagnostic:Diagnostic,echeances:EcheanceResultat[],debutISO:string,finISO:string):BaseISF{
- const flux=fluxExplication(root,{referenceISO:diagnostic.serie[0]?.iso||debutISO,diagnostic,plan:{echeances}});
+export function baseISFPersonnel(root:AppStore,diagnostic:Diagnostic,echeances:EcheanceResultat[],debutISO:string,finISO:string,referenceBudgetISO=diagnostic.serie[0]?.iso||debutISO):BaseISF{
+ const referenceISO=diagnostic.serie[0]?.iso||debutISO;
+ const flux=fluxExplication(root,{referenceISO,diagnostic,plan:{echeances}}).filter(f=>!f.budget);
+ flux.push(...fluxBaseBudgets(root,debutISO,finISO,referenceBudgetISO));
  const ajouter=(f:Omit<FluxExplication,'cle'>,id:string)=>{if(f.montant>0)flux.push({...f,cle:'isf-'+id});};
- for(const e of echeances){if(e.dateInitialeISO<debutISO||e.dateInitialeISO>finISO)continue;const montant=Math.min(e.prevu,e.paye),poste=(e.source.type==='charge'?root.charges:e.source.type==='engagement'?root.engagements:root.besoins).find(p=>p.id===e.source.id) as {categorie?:string}|undefined;ajouter({dateISO:e.dateInitialeISO,libelle:e.libelle,montant,sens:'sortie',compartiment:'depenses',rubrique:e.source.type,categorie:poste?.categorie||(e.source.type==='charge'?'Charges':e.source.type==='besoin'?'Besoins':'Engagements'),source:e.source,cleEcheance:e.cle,explication:'Part déjà réglée de cette échéance : elle reste dans le coût du plan.'},e.cle);}
+ for(const e of echeances){if(e.budget)continue;if(e.dateInitialeISO<debutISO||e.dateInitialeISO>finISO)continue;const montant=Math.min(e.prevu,e.paye),poste=(e.source.type==='charge'?root.charges:e.source.type==='engagement'?root.engagements:root.besoins).find(p=>p.id===e.source.id) as {categorie?:string}|undefined;ajouter({dateISO:e.dateInitialeISO,libelle:e.libelle,montant,sens:'sortie',compartiment:'depenses',rubrique:e.source.type,categorie:poste?.categorie||(e.source.type==='charge'?'Charges':e.source.type==='besoin'?'Besoins':'Engagements'),source:e.source,cleEcheance:e.cle,explication:'Part déjà réglée de cette échéance : elle reste dans le coût du plan.'},e.cle);}
  const ecarts=calculerEcartsPeriode(root,debutISO,finISO);
  // Le personnel compte le financement d'un projet, pas une seconde fois son utilisation interne.
- for(const o of ecarts.observations.filter(o=>!!root.contexteMini||!o.programmeId))ajouter({dateISO:o.dateISO,libelle:o.libelle,montant:arrondi(o.horsPlan+o.depassement),sens:'sortie',compartiment:'depenses',rubrique:'charge',categorie:'Imprévus constatés',source:o.source,explication:'Dépense constatée hors plan ou au-delà du montant prévu. Les corrections annulées sont exclues.'},'ecart-'+o.id);
+ for(const o of ecarts.observations.filter(o=>(!!root.contexteMini||!o.programmeId)&&!root.validations.some(v=>v.id===o.validationId&&v.affectationBudget)))ajouter({dateISO:o.dateISO,libelle:o.libelle,montant:arrondi(o.horsPlan+o.depassement),sens:'sortie',compartiment:'depenses',rubrique:'charge',categorie:'Imprévus constatés',source:o.source,explication:'Dépense constatée hors plan ou au-delà du montant prévu. Les corrections annulées sont exclues.'},'ecart-'+o.id);
  for(const e of root.suiviFinancier.encaissements.filter(e=>!e.annulePar&&!e.annulationDe)){
   const dateISO=e.entreeId?e.occurrenceISO||e.dateISO:e.dateISO;if(dateISO<debutISO||dateISO>finISO)continue;
   // Une somme effectivement reçue est certaine, même si sa prévision était incertaine.

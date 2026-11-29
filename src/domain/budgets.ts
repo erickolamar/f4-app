@@ -15,13 +15,13 @@ export interface ConfigurationBudget {
  marge?:number;
  cloture:'validation'|'automatique';
 }
-/** Modèle de préparation ; l'activation dans le plan attend l'intégration du moteur commun. */
+/** Enveloppe reliée au registre financier par budgetsFinanciers. */
 export type ChargeBudget=Charge&{budget:ConfigurationBudget};
 export interface BornesBudget {debutISO:string;finISO:string}
 /** Faits explicitement affectés à une enveloppe ; jamais rapprochés par simple libellé. */
 export interface PaiementBudget {
  id:string;chargeId:string;debutISO:string;finISO:string;
- dateISO:string;montant:number;annule?:boolean;
+ dateISO:string;utilisationISO?:string;montant:number;annule?:boolean;
 }
 export interface ClotureBudget extends BornesBudget {
  version:1;id:string;chargeId:string;dateValidation:string;
@@ -83,6 +83,7 @@ export function etatBudget(c:ChargeBudget,referenceISO:string,paiements:Paiement
  return etatBudgetPeriode(c,p,referenceISO,paiements,cloture);
 }
 export function etatBudgetPeriode(c:ChargeBudget,p:BornesBudget,referenceISO:string,paiements:PaiementBudget[]=[],cloture?:ClotureBudget):EtatBudget {
+ p={debutISO:p.debutISO,finISO:p.finISO};
  const b=verifierBudget(c),attendu=bornesBudget(c,p.debutISO);
  exige(attendu&&attendu.debutISO===p.debutISO&&attendu.finISO===p.finISO,'Cette enveloppe ne correspond pas à la période déclarée.');
  exige(dateValide(referenceISO)&&referenceISO>=p.debutISO,'Date de suivi invalide.');
@@ -105,15 +106,18 @@ export function etatBudgetPeriode(c:ChargeBudget,p:BornesBudget,referenceISO:str
  const occurrences=dates.map(x=>({...x,montant:(x.montant??0)/100})),alloue=arrondi(occurrences.reduce((n,x)=>n+x.montant,0));
  const faits=paiementsPeriode(c,p,paiements,referenceISO),depense=arrondi(faits.reduce((n,x)=>n+x.montant,0));
  const referenceCumulee=arrondi(occurrences.filter(x=>x.dateISO<=referenceISO).reduce((n,x)=>n+x.montant,0));
- const restantPlanifie=arrondi(Math.max(0,alloue-referenceCumulee));
- const previsionFin=referenceCumulee>0?arrondi(depense+restantPlanifie*depense/referenceCumulee):undefined;
+ const referenceTerminee=arrondi(occurrences.filter(x=>x.dateISO<referenceISO).reduce((n,x)=>n+x.montant,0));
+ const depenseObservee=arrondi(faits.filter(x=>x.dateISO<referenceISO).reduce((n,x)=>n+x.montant,0));
+ const restantPlanifie=arrondi(Math.max(0,alloue-referenceTerminee));
+ const previsionFin=referenceTerminee>0?arrondi(Math.max(depense,depenseObservee+restantPlanifie*depenseObservee/referenceTerminee)):undefined;
  const empreinte=JSON.stringify([c.id,p,c.montant,faits.map(x=>[x.id,x.dateISO,x.montant])]);
  const termine=referenceISO>p.finISO,clotureARevoir=!!cloture&&(cloture.version!==1||!cloture.id||!dateValide(cloture.dateValidation)||cloture.dateValidation<=p.finISO||cloture.dateValidation>referenceISO||cloture.chargeId!==c.id||cloture.debutISO!==p.debutISO||cloture.finISO!==p.finISO||cloture.empreinte!==empreinte||cloture.plafond!==c.montant||cloture.depense!==depense||cloture.economie!==arrondi(Math.max(0,c.montant-depense))||cloture.depassement!==arrondi(Math.max(0,depense-c.montant)));
- return {...p,chargeId:c.id,plafond:c.montant,depense,solde:arrondi(c.montant-depense),reste:arrondi(Math.max(0,c.montant-depense)),depassement:arrondi(Math.max(0,depense-c.montant)),occurrences,alloue,marge:arrondi(c.montant-alloue),referenceCumulee,previsionFin,economiePrevisionnelle:previsionFin===undefined?undefined:arrondi(Math.max(0,c.montant-previsionFin)),alerte:depense>c.montant?'depasse':previsionFin!==undefined&&previsionFin>c.montant?'rythme':'aucune',sansDates:!dates.length,termine,clotureARevoir,economieConfirmee:termine&&cloture&&!clotureARevoir?cloture.economie:0,empreinte};
+ return {...p,chargeId:c.id,plafond:c.montant,depense,solde:arrondi(c.montant-depense),reste:arrondi(Math.max(0,c.montant-depense)),depassement:arrondi(Math.max(0,depense-c.montant)),occurrences,alloue,marge:arrondi(c.montant-alloue),referenceCumulee,previsionFin,economiePrevisionnelle:previsionFin===undefined?undefined:arrondi(Math.max(0,c.montant-previsionFin)),alerte:depense>c.montant?'depasse':previsionFin!==undefined&&previsionFin>c.montant||referenceCumulee>0&&depense>referenceCumulee?'rythme':'aucune',sansDates:!dates.length,termine,clotureARevoir,economieConfirmee:termine&&cloture&&!clotureARevoir?cloture.economie:0,empreinte};
 }
 
 /** Snapshot explicite de clôture. Une correction tardive exige une nouvelle validation. */
 export function preparerClotureBudget(c:ChargeBudget,p:BornesBudget,paiements:PaiementBudget[],dateValidation:string,id:string):ClotureBudget {
+ p={debutISO:p.debutISO,finISO:p.finISO};
  exige(id&&dateValide(dateValidation)&&dateValidation>p.finISO,'Le budget ne se clôture qu’après la fin de sa période.');
  const e=etatBudgetPeriode(c,p,dateValidation,paiements);
  return {version:1,id,chargeId:c.id,...p,dateValidation,plafond:e.plafond,depense:e.depense,economie:arrondi(Math.max(0,e.solde)),depassement:e.depassement,empreinte:e.empreinte};

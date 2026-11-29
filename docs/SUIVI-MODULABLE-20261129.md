@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations : bloc 1 **100 %**, bloc 2 **45 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations : bloc 1 **100 %**, bloc 2 **60 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -28,18 +28,22 @@ La branche `integration/suivi-modulable-20261129` reprend la publication et cons
 - Les prévisions ponctuelles et répétitions créées dans `+` conservent également le compte choisi ; elles ne créent aucun mouvement réel de trésorerie.
 - Virements internes et changements de périmètre distingués des revenus et de la consommation. Transfert épargne depuis/vers un compte exclu sans mouvement fictif du solde suivi. Compte de gestion négatif possible, épargne négative refusée.
 - Sauvegarde : vérification des totaux et des références de comptes, effets de corrections incohérents refusés.
-- Modèle budget pur dans `src/domain/budgets.ts` : enveloppes semaine/mois/période, calendrier existant, répartition exacte, marge, exceptions et exclusions, suivi du rythme, clôture versionnée et invalidation après correction tardive. **Ce modèle de préparation n'est pas encore activé dans les formulaires ni dans le moteur financier commun.** Il ne modifie aucune dépense existante.
+- Budget optionnel raccordé dans la Consultation, le Plan, la saisie, les échéances, la projection, l'ISF et les écarts. Enveloppe semaine/mois/période ; fréquence réservée aux utilisations ; solde seul ou suivi des occurrences, exceptions/exclusions et marge distincte. Les dépenses ordinaires restent ordinaires tant que le mode budget n'est pas choisi.
+- Une fiche d'enveloppe montre son solde et l'action courante. Le rythme, la marge, les paiements et les réglages sont accessibles ensuite. La modification rejoint la Consultation puis le diagnostic, sans paiement pendant la préparation. Les étapes suivantes de la consultation ne rouvrent plus la dépense ciblée.
+- Paiement budgétaire unique dans le registre commun : pas de dette quotidienne, d'avance automatique ni d'économie anticipée. La saisie propose l'enveloppe entière, y compris si elle est épuisée ; elle ne confond pas son solde avec une fraction journalière. Une alerte précède un dépassement du plafond.
+- Clôture automatique ou vérifiée selon le choix : journal et versions conservés, aucun crédit de trésorerie. Une correction ou un paiement tardif invalide l'économie et demande une nouvelle vérification. Import/export conservent les enveloppes, affectations de paiements et bilans.
+- Les paiements ordinaires d'une enveloppe ne changent ni sa base d'ISF ni le solde final projeté. Les sommes sont arrondies au centime à chaque cumul de projection pour éviter un faux écart flottant.
 
 ## Reste avant publication du bloc 2
-1. Brancher le budget sur la consultation puis la saisie, le Plan, la projection, l'ISF et les écarts. Les occurrences donnent le rythme : elles ne doivent jamais devenir des impayés quotidiens. L'excédent d'une utilisation n'est pas l'excédent de l'enveloppe.
-2. Présenter distinctement les montants d'utilisation et la marge non affectée ; conserver une explication cohérente de leur couverture sur la période. Ne pas affecter arbitrairement une date à une dépense inconnue.
+1. Compléter l'analyse des dépenses budget/hors budget et l'accès aux bilans des périodes précédentes. L'analyse de rythme ne doit jamais transformer un repère de consommation en dette.
+2. Finaliser les migrations de calendriers complexes. Actuellement, une enveloppe utilisée conserve ses bornes ; une révision future du budget commence à la prochaine enveloppe, avec un message indiquant la date. Les avances ordinaires déjà payées interdisent une conversion qui recouvrirait leurs dates. Ces protections sont intentionnelles ; pas de découpage financier inventé.
 3. Rapprochement par compte : intégrer la qualification détaillée des écarts et les reliquats à justifier, sans double trésorerie. Vérifier les comptes sources d'une mobilisation prévue et la correction de celle-ci, ainsi que les comptes effectifs des financements Mini F4 et des retours de cotisation.
 4. Analyse des dépenses budget/hors budget, migration et import/export complets ; revue mobile des nouveaux parcours avant publication. Réduire les corrections de paiement/réception à des étapes courtes : montant et date d'abord, motif et compte ensuite, rattachement et libellé à la demande. La justesse financière vérifiée ne vaut pas validation finale de leur ergonomie.
 
 ## Bloc 3 à réaliser
-Revues périodiques validables et rapports versionnés, clôture effective des budgets, retards fixes/variables/besoins et dates persistantes, fiabilité des échéances, courbes du solde et du capital constitué. Le modèle de clôture budget est prêt à être relié à ce parcours, mais aucun rapport périodique complet nouveau n'est annoncé comme terminé.
+Revues périodiques validables et rapports versionnés, intégration des bilans de budget à ces revues, retards fixes/variables/besoins et dates persistantes, fiabilité des échéances, courbes du solde et du capital constitué. La clôture budget fonctionne déjà séparément ; aucun rapport périodique complet nouveau n'est annoncé comme terminé.
 
 ## Preuves
-La passe courante réussit : 35 scénarios comptes, 18 contrôles du modèle budget, 326 contrôles de cohérence, vérification des types et construction web ; huit parcours de navigateur mobile, dont correction sur compte exclu, prévision `+` visible au Plan, largeurs 320/375/414 et texte agrandi. Le bloc 1 public dispose de ses sept scénarios distincts. Pas d'essai sur téléphone physique annoncé.
+La passe budget réussit : 28 scénarios d'intégration, 18 contrôles du modèle budget, 35 scénarios comptes, 326 contrôles de cohérence et 21 suites de régression (nombres se recoupant), vérification des types et construction web. Six parcours budget vérifient le Plan, le paiement, la saisie, le dépassement avant écriture, la Consultation jusqu'à la confirmation, la clôture automatique, les largeurs 320/375/414 et le texte doublé. Les huit parcours comptes sont revérifiés séparément. Le bloc 1 public dispose de ses sept scénarios distincts. Pas d'essai sur téléphone physique annoncé.
 
-`docs/suivi-modulable-20261129/comptes-financiers.json`, `budgets-preparation.json`, `navigateur/verification.json`. Les recettes utilisent des données fictives isolées ; les contrôles de cohérence communs restent dans `docs/coherence-20261129/financiers.json`. Les nombres de tests se recoupent et ne sont pas additionnés en un total global.
+`docs/suivi-modulable-20261129/comptes-financiers.json`, `budgets-preparation.json`, `budgets-integration.json`, `regressions-budgets.json`, `budgets-mobile/verification.json`, `navigateur/verification.json`. Les recettes utilisent des données fictives isolées ; les contrôles de cohérence communs restent dans `docs/coherence-20261129/financiers.json`. Les nombres de tests se recoupent et ne sont pas additionnés en un total global.

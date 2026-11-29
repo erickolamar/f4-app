@@ -4,7 +4,8 @@ import {bornerMobilisations,epargneReservee} from './ressourcesCorrection';
 import {entreeApplicable} from './versionsFinancieres';
 import {configurationEntreePourDate} from './versionsFinancieres';
 import type {AppStore,EntreeFinanciere,Charge} from '../store/useAppStore';
-import {construireDiagnostic,detecterJoursDifficiles,type Diagnostic,type EntreesDiagnostic} from './diagnostic';
+import {construireDiagnostic,detecterJoursDifficiles,type Diagnostic,type EntreesDiagnostic,type ChargeDiagnostic} from './diagnostic';
+import {chargePossedeBudget,economiesBudgets} from './budgetsFinanciers';
 import {enumererEcheances,referencesPlan,configurationChargePourDate,cleEcheance,type EcheanceResultat} from './echeances';
 import {arrondi,jourISO,dateLocale,dateValide,validationsConsommation} from '../programmes/finance';
 import {getMontantChargePourDate,chargeEstApplicableLeJour} from './charges';
@@ -19,14 +20,17 @@ export interface ResultatsFinanciers {referenceISO:string;finISO:string;perimetr
 type Source=AppStore;
 const joursEntre=(a:string,b:string)=>Math.round((dateLocale(b).getTime()-dateLocale(a).getTime())/86400000)+1;
 const decaler=(iso:string,n:number)=>{const d=dateLocale(iso);d.setDate(d.getDate()+n);return jourISO(d);};
-export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string):EntreesDiagnostic {
- const es=debutISO&&finISO&&!root.contexteMini?enumererEcheances(root,debutISO,finISO,debutISO):[];
+export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string,referenceBudgetISO=jourISO()):EntreesDiagnostic {
+ const budgets=root.charges.filter(c=>chargePossedeBudget(root,c.id));
+ if(budgets.length&&(!debutISO||!finISO))return donneesDiagnostic(root,debutISO||jourISO(),finISO||decaler(debutISO||jourISO(),730),referenceBudgetISO);
+ const es=debutISO&&finISO&&!root.contexteMini?enumererEcheances(root,debutISO,finISO,budgets.length?referenceBudgetISO:debutISO):[];
  const adapterEcheances=(liste:NonNullable<Charge['echeances']>,propres:EcheanceResultat[])=>{const cibles=new Map(propres.map(e=>[e.dateInitialeISO,e.reste]));return liste.map(x=>{const cle=x.date.slice(0,10),cible=cibles.get(cle);if(cible===undefined)return x;const montant=Math.min(x.payee?0:x.montant,cible);cibles.set(cle,arrondi(cible-montant));return {...x,montant,payee:montant<=0};});};
- const charges:Charge[]=root.charges.map(c=>{const propres=es.filter(e=>e.source.type==='charge'&&e.source.id===c.id);if(c.echelonne)return {...c,echeances:adapterEcheances(c.echeances||[],propres)};const avances=[...(c.avances||[])];for(const e of propres){const residuel=getMontantChargePourDate(c,dateLocale(e.dateInitialeISO)),reduction=Math.max(0,arrondi(residuel-e.reste));if(reduction>0)avances.push({date:e.dateInitialeISO,montant:reduction});}return {...c,avances};});
+ const charges:ChargeDiagnostic[]=root.charges.flatMap<ChargeDiagnostic>(c=>{const propres=es.filter(e=>e.source.type==='charge'&&e.source.id===c.id);if(budgets.some(b=>b.id===c.id))return propres.filter(e=>e.reste>0).map(e=>({id:c.id,libelle:e.libelle,categorie:c.categorie,montant:e.reste,type:c.type,periode:'Ponctuel',dateSpecifique:e.dateISO,projectionBudget:e.budget}));if(c.echelonne)return [{...c,echeances:adapterEcheances(c.echeances||[],propres)}];const avances=[...(c.avances||[])];for(const e of propres){const residuel=getMontantChargePourDate(c,dateLocale(e.dateInitialeISO)),reduction=Math.max(0,arrondi(residuel-e.reste));if(reduction>0)avances.push({date:e.dateInitialeISO,montant:reduction});}return [{...c,avances}];});
  const engagements=root.engagements.map(x=>{const propres=es.filter(e=>e.source.type==='engagement'&&e.source.id===x.id);if(x.echelonne)return {...x,echeances:adapterEcheances(x.echeances||[],propres)};const e=propres[0];return e?{...x,montant:Math.min(x.montant,e.reste)}:x;});
  const besoins=root.besoins.map(x=>{const e=es.find(e=>e.source.type==='besoin'&&e.source.id===x.id);return e?{...x,montant:Math.min(x.montant,e.reste),realise:e.reste===0}:x;});
  const references=referencesPlan(root);
  for(const e of es){const historique=e.source.type==='charge'?configurationChargePourDate(root,e.source.id,e.source.dateISO):undefined;if(e.reste<=0||!references.has(e.cle)&&(!historique||historique===root.charges.find(c=>c.id===e.source.id)))continue;
+  if(e.source.type==='charge'&&budgets.some(b=>b.id===e.source.id))continue;
   const date=dateLocale(e.dateInitialeISO),c=charges.find(c=>c.id===e.source.id),eng=engagements.find(x=>x.id===e.source.id),bes=besoins.find(x=>x.id===e.source.id);
   const disponible=e.source.type==='charge'?c?.echelonne?(c.echeances||[]).filter(x=>x.date.slice(0,10)===e.dateInitialeISO&&!x.payee).reduce((n,x)=>n+x.montant,0):c&&chargeEstApplicableLeJour(c,date)?getMontantChargePourDate(c,date):0:e.source.type==='engagement'?eng?.echelonne?(eng.echeances||[]).filter(x=>x.date.slice(0,10)===e.dateInitialeISO&&!x.payee).reduce((n,x)=>n+x.montant,0):eng?.datePrevueRemb===e.dateInitialeISO?eng.montant:0:bes?.datePrevue===e.dateInitialeISO&&!bes.realise?bes.montant:0;
   if(disponible<e.reste)charges.push({id:'reste-reference:'+e.cle,libelle:e.libelle,montant:arrondi(e.reste-disponible),type:'Fixe',periode:'Ponctuel',dateSpecifique:e.dateInitialeISO});
@@ -40,7 +44,7 @@ export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string):E
   }
   return jours;
  }):root.entrees;
- return {charges,entrees:bornerMobilisations(root,entrees),engagements,besoins,investissements:root.investissements,epargnesRegulieres:root.epargnesRegulieres,epargne:root.epargne,soldeInitial:root.soldeActuel,programmes:root.programmes};
+ return {charges,...(budgets.length?{habitudesCharges:root.charges}:{}),entrees:bornerMobilisations(root,entrees),engagements,besoins,investissements:root.investissements,epargnesRegulieres:root.epargnesRegulieres,epargne:root.epargne,soldeInitial:root.soldeActuel,programmes:root.programmes};
 }
 
 export function prochaineEntreeCertaine(entrees:EntreeFinanciere[],referenceISO:string,maxISO:string,root?:Pick<AppStore,'journal'>&Partial<Pick<AppStore,'entrees'|'epargne'>>):string|null {
@@ -81,7 +85,7 @@ export function analyserImprevus(root:Source,diagnostic:Diagnostic,referenceISO:
 export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO()):ResultatsFinanciers {
  const qualite:string[]=[];if(epargneReservee(root)>(root.epargne?.solde||0))qualite.push('Une mobilisation prévue dépasse l’épargne encore disponible ; seul le montant disponible finance la projection.');const references=referencesPlan(root);if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
  if(joursEntre(referenceISO,finISO)>MAX_JOURS_PROJECTION){finISO=decaler(referenceISO,MAX_JOURS_PROJECTION-1);qualite.push('Horizon limité à '+MAX_JOURS_PROJECTION+' jours inclus.');}
- const data=donneesDiagnostic(root,referenceISO,finISO>decaler(referenceISO,92)?finISO:decaler(referenceISO,92)),mini=root.contexteMini;
+ const data=donneesDiagnostic(root,referenceISO,finISO>decaler(referenceISO,92)?finISO:decaler(referenceISO,92),referenceISO),mini=root.contexteMini;
  const diag=root.diagnosticMiniPourHorizon?.(finISO,referenceISO)||root.diagnosticMini||construireDiagnostic(data,dateLocale(referenceISO),dateLocale(finISO));
  const startHistorique=decaler(referenceISO,-30);
  const sourcesTracees=[...(root.suiviFinancier.verifications||[]).map(v=>v.source),...root.suiviFinancier.decisions.filter(d=>!d.annulePar).map(d=>d.source)];
@@ -100,8 +104,8 @@ export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO
  const debutDemande=mini?.debutISO||root.horizonResultats?.debutISO;
  const debutIndice=dateValide(debutDemande)&&debutDemande!<=referenceISO&&joursEntre(debutDemande!,finISO)<=MAX_JOURS_PROJECTION?debutDemande!:referenceISO;
  const esIndice=mini?echeances:debutIndice===referenceISO?echeances:[...enumererEcheances(root,debutIndice,finISO,referenceISO),...impayes.filter(e=>e.dateISO<debutIndice)];
- const diagIndice=mini||debutIndice===referenceISO?diagnostic:construireDiagnostic(donneesDiagnostic(root,debutIndice,finISO),dateLocale(debutIndice),dateLocale(finISO));
- const baseIndice=baseISFPersonnel(root,diagIndice,esIndice,debutIndice,finISO);
+ const diagIndice=mini||debutIndice===referenceISO?diagnostic:construireDiagnostic(donneesDiagnostic(root,debutIndice,finISO,referenceISO),dateLocale(debutIndice),dateLocale(finISO));
+ const baseIndice=baseISFPersonnel(root,diagIndice,esIndice,debutIndice,finISO,referenceISO);
  if(mini){const ressources=diagnostic.ressourcesMini??diagnostic.soldeInitial+diagnostic.totalEntrees,difference=arrondi(ressources-baseIndice.entrees);if(difference>0){baseIndice.entrees=arrondi(baseIndice.entrees+difference);baseIndice.flux.push({cle:'isf-ressources-projet',dateISO:debutIndice,libelle:'Ressources déjà affectées au projet',montant:difference,sens:'entree',compartiment:'entrees',rubrique:'entree',categorie:'Ressources du projet',explication:'Fonds et réserve mobilisables pour ce projet, hors entrées déjà détaillées.'});}else if(difference<0){baseIndice.placements=arrondi(baseIndice.placements-difference);baseIndice.flux.push({cle:'isf-restitutions-projet',dateISO:referenceISO,libelle:'Ressources restituées',montant:-difference,sens:'sortie',compartiment:'placements',rubrique:'programme',categorie:'Restitutions',explication:'Ressources rendues hors du projet : elles ne sont plus mobilisables pour ses dépenses.'});}}
  diagnostic.baseISF=baseIndice;diagnostic.isf=indicePlan(baseIndice);diagnostic.isfCalculable=baseIndice.entrees>0;
  diagnostic.isfAppreciation=diagnostic.isf>=20?'Bonne capacité d’épargne':diagnostic.isf>=5?'Équilibre fragile':diagnostic.isf>=0?'Aucune marge':'Dépassement structurel';
@@ -121,7 +125,7 @@ export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO
  const premiere=dTenue.dateRisqueMini||(dTenue.soldeInitial<0?referenceISO:dTenue.serie.find(j=>j.solde<0)?.iso)||null;
  const tenueEtat:EtatResultat=premiere?'risque':!complet?'incomplet':prudent&&prudent.soldeMinimum<0?'fragile':'couvert';
  const santeEtat=etatDiagnostic(diagnostic,complet);
- const resteDu=arrondi(echeances.filter(e=>e.dateISO>=referenceISO||impayes.includes(e)).reduce((n,e)=>n+e.reste,0)),economies=arrondi(echeances.reduce((n,e)=>n+e.economie,0));
+ const resteDu=arrondi(echeances.filter(e=>e.dateISO>=referenceISO||impayes.includes(e)).reduce((n,e)=>n+e.reste,0)),economies=arrondi(echeances.reduce((n,e)=>n+e.economie,0)+economiesBudgets(root,startHistorique,finISO).reduce((n,e)=>n+e.montant,0));
  const planEtat:EtatResultat=santeEtat==='risque'?'risque':impayes.length||santeEtat==='fragile'?'fragile':!complet?'incomplet':'couvert';
  const jourRisque=diagnostic.serie.find(j=>j.solde<0),causes=(jourRisque?.details||[]).filter(d=>d.type!=='entree').sort((a,b)=>b.montant-a.montant).slice(0,3).map(d=>({libelle:d.libelle,montant:d.montant,dateISO:jourRisque!.iso}));
  // Le Focus dépend de l'horizon choisi ; la tenue court terme est conservée séparément.

@@ -1,3 +1,6 @@
+import FicheBudget from './FicheBudget';
+import {configurationChargePourDate} from '../domain/echeances';
+import {bornesBudget,type ChargeBudget} from '../domain/budgets';
 import {optionsAjustement,type OutilAjustement} from '../domain/optionsAjustement';
 import {parametrerDepense} from '../domain/revisionNavigation';
 import DateFinIntelligente from './DateFinIntelligente';
@@ -26,7 +29,12 @@ const labels:Record<Outil,string>={remplacement:'Remplacer temporairement',suppr
 const nombre=(s:string)=>Number(s.replace(/\s/g,'').replace(',','.'));
 
 /** Présentation ciblée ; les essais passent tous par le même moteur et le même brouillon. */
-export default function AjustementSpecifique({cible,periode,visible,onClose,onRapport,onComplet,onRetourProgramme,onResultat,mesureId,outilInitial}:{outilInitial?:OutilAjustement;cible:CibleAjustement;mesureId?:string;periode?:{debutISO:string;finISO:string};visible:boolean;onClose:()=>void;onRapport:(id:string)=>void;onComplet:()=>void;onRetourProgramme?:()=>void;onResultat?:()=>void}){
+export default function AjustementSpecifique(props:React.ComponentProps<typeof AjustementSpecifiqueClassique>){
+ const s=useAppStore(),c=props.cible.type==='charge'?configurationChargePourDate(s,props.cible.id,props.cible.dateISO||jourISO()):undefined;
+ if(c?.budget&&!s.contexteMini)return <FicheBudget intention='ajuster' chargeId={c.id} periode={bornesBudget(c as ChargeBudget,props.cible.dateISO||jourISO())} visible={props.visible} onClose={props.onClose}/>;
+ return <AjustementSpecifiqueClassique {...props}/>;
+}
+function AjustementSpecifiqueClassique({cible,periode,visible,onClose,onRapport,onComplet,onRetourProgramme,onResultat,mesureId,outilInitial}:{outilInitial?:OutilAjustement;cible:CibleAjustement;mesureId?:string;periode?:{debutISO:string;finISO:string};visible:boolean;onClose:()=>void;onRapport:(id:string)=>void;onComplet:()=>void;onRetourProgramme?:()=>void;onResultat?:()=>void}){
  const api=useRacineF4();
  const h=usePlanAjustement(),nav=useProgrammesNavigation(),p=h.plan,cfg=cibleConfig(h.vueReelle,cible);
  const existante=p?.modifications.find(m=>m.id===mesureId);

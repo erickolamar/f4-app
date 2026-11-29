@@ -77,6 +77,7 @@ export function preparerAjustements(root:AppStore,p:PlanAjustement,now=p.actuali
   }
   const ligneCourante=p.contexte!=='personnel'?travail.programmes.lignes.find(l=>l.id===m.cible.id&&l.programmeId===p.contexte):undefined;
   const cfg=p.contexte==='personnel'?cibleConfig(travail,m.cible):ligneCourante?.configuration||cibleConfig(vueInitiale,m.cible);exige(cfg,'Le poste à ajuster n’existe plus.');
+  exige(!cfg.budget,'Une enveloppe se révise dans la Consultation, avec son impact global. Ses utilisations ne se décalent pas comme des dettes.');
   if(m.durable){
    exige(p.contexte==='personnel'&&['charge','entree'].includes(m.cible.type),'Cette révision durable concerne un poste personnel récurrent.');
    const effet=m.durable.dateEffet;

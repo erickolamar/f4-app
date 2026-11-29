@@ -287,7 +287,7 @@ export function EconomiesPanneau() {
 
     const prevu = construireDiagnostic(
       {
-        charges: store.charges,
+        charges: store.charges, contexteBudget:store,referenceBudgetISO:jourISO(),
         entrees: store.entrees,
         engagements: store.engagements,
         besoins: store.besoins,
@@ -461,7 +461,7 @@ export function HistoriquePanneau() {
       .map((groupe) => {
         const diagnostic = construireDiagnostic(
           {
-            charges: store.charges,
+            charges: store.charges, contexteBudget:store,referenceBudgetISO:jourISO(),
             entrees: store.entrees,
             engagements: store.engagements,
             besoins: store.besoins,

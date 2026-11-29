@@ -16,6 +16,9 @@ import type {
   Investissement,
 } from '../store/useAppStore';
 import { construireDiagnostic } from '../domain/diagnostic';
+import type {AppStore} from '../store/useAppStore';
+import {donneesDiagnostic} from '../domain/resultats';
+import {jourISO} from '../programmes/finance';
 
 export interface JourProjection {
   date: Date;
@@ -34,7 +37,8 @@ export interface PeriodesDifficiles {
 }
 
 /** Total d'une charge sur un intervalle, tranches/exclusions/échéances incluses. */
-export function montantChargePeriode(charge: Charge, debut: Date, fin: Date): number {
+export function montantChargePeriode(charge: Charge, debut: Date, fin: Date,contexte?:AppStore): number {
+  if(contexte){const data=donneesDiagnostic(contexte,jourISO(debut),jourISO(fin));return construireDiagnostic({...data,charges:data.charges.filter(c=>c.id===charge.id),entrees:[],engagements:[],besoins:[],investissements:[],epargnesRegulieres:[]},debut,fin).totalSorties;}
   return construireDiagnostic(
     {
       charges: [charge],
@@ -73,9 +77,10 @@ export function genererProjection(
   besoins: Besoin[] = [],
   investissements: Investissement[] = [],
   programmes?: ProgrammesState,
+  contexte?:AppStore,
 ): JourProjection[] {
   const diagnostic = construireDiagnostic(
-    { charges, entrees, engagements, besoins, investissements, soldeInitial, programmes },
+    contexte?donneesDiagnostic(contexte,jourISO(debut),jourISO(fin)):{ charges, entrees, engagements, besoins, investissements, soldeInitial, programmes },
     debut,
     fin,
   );

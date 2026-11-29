@@ -1255,7 +1255,7 @@ export default function AnalyseScreen({ onRetour, onAjustement, onSuivi }: {
     } else {
       debut = new Date(customStartDate); debut.setHours(0, 0, 0, 0); fin = addDays(debut, 6);
     }
-    const proj = genererProjection(debut, fin, store.soldeActuel, store.charges, store.entrees, store.engagements, undefined, undefined, store.programmes);
+    const proj = genererProjection(debut, fin, store.soldeActuel, store.charges, store.entrees, store.engagements, undefined, undefined, store.programmes,store);
     setProjection(proj);
     store.setAnalyseEffectuee(true);
     setPhase('projection');
@@ -1268,7 +1268,7 @@ export default function AnalyseScreen({ onRetour, onAjustement, onSuivi }: {
     });
     if (validationsInRange.length === 0) return null;
 
-    const prevu = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin), 0) +
+    const prevu = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin,store), 0) +
       store.engagements.reduce((a, e) => a + e.montant, 0) +
       store.besoins.reduce((a, b) => a + b.montant, 0);
 
@@ -1341,7 +1341,7 @@ export default function AnalyseScreen({ onRetour, onAjustement, onSuivi }: {
   if (phase === 'projection') {
     const { debut, fin } = getDatesForPeriode(store.periodeAnalyse.valeur, store.periodeAnalyse.unite);
     const totalEntreesPeriode = store.soldeActuel + store.entrees.reduce((a, e) => a + montantEntreePeriode(e, debut, fin), 0);
-    const totalSortiesPeriode = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin), 0) +
+    const totalSortiesPeriode = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin,store), 0) +
       store.engagements.reduce((a, e) => a + e.montant, 0) +
       store.besoins.reduce((a, b) => a + b.montant, 0);
     const isf = calculerISF(totalEntreesPeriode, totalSortiesPeriode);
@@ -1437,7 +1437,7 @@ export default function AnalyseScreen({ onRetour, onAjustement, onSuivi }: {
   // ── Results (fallback - gardé pour compatibilité) ──────────────────
   const { debut, fin } = getDatesForPeriode(store.periodeAnalyse.valeur, store.periodeAnalyse.unite);
   const totalEntreesPeriode = store.soldeActuel + store.entrees.reduce((a, e) => a + montantEntreePeriode(e, debut, fin), 0);
-  const totalSortiesPeriode = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin), 0) +
+  const totalSortiesPeriode = store.charges.reduce((a, c) => a + montantChargePeriode(c, debut, fin,store), 0) +
     store.engagements.reduce((a, e) => a + e.montant, 0) +
     store.besoins.reduce((a, b) => a + b.montant, 0);
   const isf = calculerISF(totalEntreesPeriode, totalSortiesPeriode);
@@ -1452,7 +1452,7 @@ export default function AnalyseScreen({ onRetour, onAjustement, onSuivi }: {
   ].filter(x => x.montant > 0);
 
   const sortieItems = [
-    ...store.charges.map(c => ({ libelle: c.libelle, montant: montantChargePeriode(c, debut, fin) })),
+    ...store.charges.map(c => ({ libelle: c.libelle, montant: montantChargePeriode(c, debut, fin,store) })),
     ...store.engagements.map(e => ({ libelle: e.libelle + ' (dette)', montant: e.montant })),
     ...store.besoins.map(b => ({ libelle: b.libelle + ' (besoin)', montant: b.montant })),
   ].filter(x => x.montant > 0);

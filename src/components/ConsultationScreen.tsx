@@ -1,3 +1,6 @@
+import BudgetParametres from './BudgetParametres';
+import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
+import {verifierBudget,etatBudget,type ChargeBudget} from '../domain/budgets';
 import {Keyboard} from 'react-native';
 import {libelleRegleMensuelle} from '../domain/charges';
 import {formaterDate} from '../domain/diagnostic';
@@ -399,6 +402,8 @@ export function ChargeForm({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const contextePlan=useAppStore(),enEdition=!!initial?.id;
+  const [budget,setBudget]=useState<Charge['budget']>(initial?.budget),[budgetOuvert,setBudgetOuvert]=useState(false);
+  const [erreurBudget,setErreurBudget]=useState('');
   const mobileConsultation=useWindowDimensions().width<=480;
   const [reglesVisibles,setReglesVisibles]=useState(false),[compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
   const [recapOuvert,setRecapOuvert]=useState(false),[pageRecap,setPageRecap]=useState(0);
@@ -473,10 +478,10 @@ export function ChargeForm({ initial, onSave, onClose }: {
 
   const doSave = () => {
     if(enEdition&&dateEffet&&dateEffet.slice(0,10)<jourISO()){Alert.alert('Date d’effet', 'La modification du planning s’applique aujourd’hui ou à une date future. Corrigez une saisie passée depuis l’historique.');return;}
-    onSave({
+    const prochaine:Omit<Charge,'id'>={
       libelle: libelle.trim(),
       categorie: categorie || undefined,
-      compteDefaut,
+      compteDefaut,budget,
       montant: Number(montant.replace(/\s/g,'').replace(',','.')),
       type,
       periode,
@@ -490,15 +495,16 @@ export function ChargeForm({ initial, onSave, onClose }: {
       tranchesHebdo: ['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode) && type === 'Variable' ? tranchesHebdo : undefined,
       periodesException: periodique ? periodesException : undefined,
       periodesExclusion: periodique ? periodesExclusion : undefined,
-    });
-    onClose();
+    };
+    try{verifierParametrageBudget(contextePlan,{...prochaine,id:initial?.id||'budget-en-preparation'} as Charge);onSave(prochaine);onClose();}catch(e){setErreurBudget((e as Error).message);}
   };
 
   const currentLabel = steps[stepIndex];
   const montantNum = Number(montant.replace(/\s/g,'').replace(',','.')) || 0;
 
   return (
-    <FeuilleGuidee visible onClose={onClose} onRetour={!isFirst?goBack:undefined} titre={currentLabel==='Infos'?'Quoi et combien ?':currentLabel==='Fréquence'?'Quand prévoir cette dépense ?':'Vérifier cette dépense'} icone="depense" valeur="" unite="" explication="" cleContenu={'charge-guide|'+currentLabel} contenuAvant={<Text style={u.meta}>{enEdition?'Modifier':'Préparer'} une dépense · {stepIndex+1} / 3</Text>} pied={<ActionCorrection label={isLast?(contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':enEdition?'Modifier':'Confirmer et ajouter'):'Continuer'} icone={isLast?'simulation':'fleche'} onPress={goNext}/>} contenuApres={<View style={{gap:12}}>
+    <><FeuilleGuidee visible={!budgetOuvert} onClose={onClose} onRetour={!isFirst?goBack:undefined} titre={currentLabel==='Infos'?'Quoi et combien ?':currentLabel==='Fréquence'?'Quand prévoir cette dépense ?':'Vérifier cette dépense'} icone="depense" valeur="" unite="" explication="" cleContenu={'charge-guide|'+currentLabel} contenuAvant={<Text style={u.meta}>{enEdition?'Modifier':'Préparer'} une dépense · {stepIndex+1} / 3</Text>} pied={<ActionCorrection label={isLast?(contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':enEdition?'Modifier':'Confirmer et ajouter'):'Continuer'} icone={isLast?'simulation':'fleche'} onPress={goNext}/>} contenuApres={<View style={{gap:12}}>
+          {erreurBudget?<Message erreur texte={erreurBudget}/>:null}
           {/* ÉTAPE 1 — Infos de base */}
           {currentLabel === 'Infos' && (
             <>
@@ -510,28 +516,31 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 value={libelle}
                 onChangeText={setLibelle}
                 placeholder="Ex: Loyer, Carburant, Internet…"
+                accessibilityLabel="Nom de la dépense"
                 placeholderTextColor={Colors.gray400}
                 style={[sf.input,{backgroundColor:Colors.darkSoft,borderWidth:1,borderColor:Colors.hairline,borderRadius:16}]}
                 autoFocus
               />
 
-              <Text style={sf.fieldLabel}>Montant {periode === 'Ponctuel' ? 'total ' : ''}(FCFA) *</Text>
+              <Text style={sf.fieldLabel}>Montant {budget?'de la période ':''}{periode === 'Ponctuel' ? 'total ' : ''}(FCFA) *</Text>
               <TextInput
                 value={montant}
                 onChangeText={setMontant}
                 placeholder="0"
+                accessibilityLabel={budget?'Montant de la période (FCFA)':'Montant de la dépense (FCFA)'}
                 placeholderTextColor={Colors.gray400}
                 keyboardType="numeric"
                 style={[sf.input,sf.bigMontant,{backgroundColor:Colors.darkSoft,borderWidth:1,borderColor:Colors.hairline,borderRadius:16}]}
               />
 
-              <Text style={sf.fieldLabel}>Type de dépense</Text>
+              {!budget?<><Text style={sf.fieldLabel}>Type de dépense</Text>
               <Toggle
                 options={['Fixe', 'Variable']}
                 value={type}
                 onChange={(v) => setType(v as 'Fixe' | 'Variable')}
               />
-
+              </>:null}
+              {!contextePlan.contexteMini?<LienFiche label={budget?'Budget · options de suivi':'Mode budget, facultatif'} onPress={()=>setBudgetOuvert(true)}/>:null}
               <LienFiche label="Catégorie et date de début" onPress={()=>setOptionsInfos(true)}/>
               <FeuilleGuidee visible={optionsInfos} onClose={()=>setOptionsInfos(false)} titre="Préciser cette charge" valeur="" unite="" explication="" contenuApres={<View style={{gap:12}}>
               <Text style={sf.fieldLabel}>Catégorie</Text>
@@ -569,7 +578,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
             <>
 
 
-              <Text style={sf.fieldLabel}>Fréquence *</Text>
+              <Text style={sf.fieldLabel}>{budget?'Dates d’utilisation *':'Fréquence *'}</Text>
               <SelectPill options={PERIODES} value={periode} onChange={setPeriode} />
 
               {/* ergo mobile: l'aperçu hebdomadaire n'aide que les fréquences de semaine. */}
@@ -631,7 +640,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
           {/* ÉTAPE FINALE — Récapitulatif */}
           {currentLabel === 'Résumé' && (
             <>
-              <View style={mc.carte}><Text style={mc.optionTitre}>{libelle || 'Dépense'}</Text><Text style={mc.montant}>{formatMontant(montantNum)}</Text></View>
+              <View style={mc.carte}><Text style={mc.optionTitre}>{libelle || 'Dépense'}</Text><Text style={mc.montant}>{formatMontant(montantNum)}</Text>{budget?<Text style={u.meta}>Budget {budget.periode==='semaine'?'hebdomadaire':budget.periode==='mois'?'mensuel':'de la période'} · {budget.suivi==='solde'?'suivi du solde':'solde et utilisations'}</Text>:null}</View>
 
               <Text style={u.texte}>{periode}{periode==='Mensuel'?' · '+libelleRegleMensuelle({regleMensuelle,jourDuMois:Number(jourDuMois)||undefined}):''}{periode==='Ponctuel'&&dateSpecifique?' · '+formatDateDisplay(dateSpecifique):''}</Text>
               <LienFiche label="Vérifier les détails de cette charge" onPress={()=>{setPageRecap(0);setRecapOuvert(true);}}/>
@@ -641,7 +650,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
             </>
           )}
 
-        </View>}/>
+        </View>}/>{budgetOuvert&&!contextePlan.contexteMini?<BudgetParametres initial={budget} montantInitial={montantNum} onClose={()=>setBudgetOuvert(false)} onSave={(b,n,effet)=>{setErreurBudget('');setBudget(b);setMontant(String(n));if(b)setType('Variable');if(effet)setDateEffet(effet);if(b&&!dateDebut)setDateDebut(b.debutISO);}}/>:null}</>
 
   );
 }
@@ -1014,7 +1023,7 @@ export default function ConsultationScreen({
   };
 
   const diagnosticCharges = construireDiagnostic(
-    { ...baseDiagnostic, charges: store.charges, entrees: [], engagements: [], besoins: [] , programmes: store.programmes },
+    { ...baseDiagnostic, charges: store.charges, contexteBudget:store,referenceBudgetISO:jourISO(), entrees: [], engagements: [], besoins: [] , programmes: store.programmes },
     debutMoisCourant,
     finMoisCourant,
   );

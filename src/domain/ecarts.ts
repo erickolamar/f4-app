@@ -1,3 +1,4 @@
+import {economiesBudgets} from './budgetsFinanciers';
 import type {AppStore,ValidationSuivi} from '../store/useAppStore';
 import type {ReferenceEcheance} from './resultatsTypes';
 import {arrondi,dateValide,validationsConsommation} from '../programmes/finance';
@@ -67,6 +68,7 @@ export function calculerEcartsPeriode(root:AppStore,debutISO:string,finISO:strin
   observations.push({id:i.id,imprevuId:i.id,dateISO:i.date,libelle:i.libelle,categorie:i.categorie||'Sans catégorie déclarée',montant:arrondi(i.montant),horsPlan:arrondi(i.montant),depassement:0,statut:'hors_plan'});
  }
  const economies=(root.suiviFinancier?.decisions||[]).filter(d=>!d.annulePar&&d.economieConfirmee>0&&d.dateHeure.slice(0,10)>=debutISO&&d.dateHeure.slice(0,10)<=finISO).map(d=>({id:d.id,dateISO:d.dateHeure.slice(0,10),montant:d.economieConfirmee,motif:d.motif,source:d.source}));
+ economies.push(...economiesBudgets(root,debutISO,finISO));
  // Les achats des projets liés sont de la consommation ; leurs transferts ne le sont pas.
  if(!root.contexteMini)for(const p of root.programmes?.items||[]){if(p.liaison==='independant')continue;
   const operations=root.programmes.operations.filter(o=>o.programmeId===p.id&&o.nature==='depense'&&!o.annulationDe&&!root.programmes.operations.some(a=>a.annulationDe===o.id));

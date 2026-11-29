@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-29T13:11:25.890Z",
+  "fixture": "Profils fictifs isolés, aucune donnée personnelle.",
+  "checks": [
+    {
+      "name": "Plan : une seule carte enveloppe, fiche et détails à la demande",
+      "pass": true
+    },
+    {
+      "name": "Paiement via Plan : budget, cash et ISF synchronisés sans dette quotidienne",
+      "pass": true
+    },
+    {
+      "name": "Saisie + : raccourci solde seul, libellé conservé, dépassement confirmé avant écriture",
+      "pass": true
+    },
+    {
+      "name": "Budget optionnel : paramétrage guidé et diagnostic avant application",
+      "pass": true
+    },
+    {
+      "name": "Clôture automatique au retour : une trace sans augmentation du solde",
+      "pass": true
+    },
+    {
+      "name": "Fiche mobile 320/375/414 et texte doublé : contenu accessible sans débordement",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-94856467e2b46346f5babd5550d5b88e.js"
+  ],
+  "complete": true
+}

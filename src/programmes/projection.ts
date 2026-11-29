@@ -1,8 +1,9 @@
+import type {DonneesEcheances} from '../domain/echeances';
 import {indicePlan} from '../domain/isfPlan';
 import { construireDiagnostic, type EntreesDiagnostic } from '../domain/diagnostic';
 import type { Programme, ProgrammesState } from './types';
 import { budgetProgramme, dateLocale, dateValide, fondsProgramme, jourISO, reserveTotale, arrondi } from './finance';
-export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePersonnel:number,reference=jourISO(),personnel?:Partial<EntreesDiagnostic>,finAnalyse?:string) {
+export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePersonnel:number,reference=jourISO(),personnel?:Partial<EntreesDiagnostic>&Partial<DonneesEcheances>,finAnalyse?:string) {
  const b=budgetProgramme(state,p), fonds=fondsProgramme(state,p.id);
  const reserveMobilisable=Math.max(0,Math.min(p.reserve,soldePersonnel-(reserveTotale(state)-p.reserve)));
  const cible=finAnalyse&&finAnalyse<p.finISO?finAnalyse:p.finISO;
@@ -47,7 +48,7 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
  const rupture=diagnostic.serie.find(j=>j.solde<0)?.iso||null;
  let risquePersonnel:string|null=null,manquePersonnel=0;
  if(personnel){
-  const global=construireDiagnostic({charges:personnel.charges||[],entrees:personnel.entrees||[],engagements:personnel.engagements||[],besoins:personnel.besoins||[],investissements:personnel.investissements,epargnesRegulieres:personnel.epargnesRegulieres,soldeInitial:soldePersonnel,programmes:state},dateLocale(reference),dateLocale(fin));
+  const global=construireDiagnostic({contexteBudget:personnel.contexteBudget||(personnel.validations&&personnel.suiviFinancier&&personnel.reglements?personnel as DonneesEcheances:undefined),referenceBudgetISO:reference,charges:personnel.charges||[],entrees:personnel.entrees||[],engagements:personnel.engagements||[],besoins:personnel.besoins||[],investissements:personnel.investissements,epargnesRegulieres:personnel.epargnesRegulieres,soldeInitial:soldePersonnel,programmes:state},dateLocale(reference),dateLocale(fin));
   const dates=new Set([...mouvements.filter(m=>m.source==='principal').map(m=>m.dateISO<reference?reference:m.dateISO),...restes.filter(o=>o.ligne.nature==='depense'&&o.ligne.payeur==='principal').map(o=>o.dateISO<reference?reference:o.dateISO)]);
   const deficit=global.serie.find(j=>dates.has(j.iso)&&j.solde<0);
   if(deficit){risquePersonnel=deficit.iso;manquePersonnel=Math.abs(deficit.solde);}
@@ -60,7 +61,7 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
   rythmeEcart:arrondi(b.depense-b.occurrences.filter(o=>o.ligne.nature==='depense'&&o.dateISO<=reference).reduce((n,o)=>n+o.prevu,0)),
   verdict:dateRisque?(risquePersonnel===dateRisque?'Financement F4 à sécuriser le ':'Risque le ')+dateRisque:!complet?'Projection partielle':ressources===0?'À financer':'Fin du programme couverte'};
 }
-export function snapshotRapport(state:ProgrammesState,p:Programme,soldePersonnel:number,debutISO:string,finISO:string,personnel?:Partial<EntreesDiagnostic>) {
+export function snapshotRapport(state:ProgrammesState,p:Programme,soldePersonnel:number,debutISO:string,finISO:string,personnel?:Partial<EntreesDiagnostic>&Partial<DonneesEcheances>) {
  const d=diagnosticProgramme(state,p,soldePersonnel,jourISO(),personnel);
  const operations=state.operations.filter(o=>o.programmeId===p.id&&o.dateISO>=debutISO&&o.dateISO<=finISO);
  const effectives=operations.filter(o=>!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id));

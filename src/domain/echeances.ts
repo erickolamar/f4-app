@@ -1,3 +1,6 @@
+import {configurationChargePourDate} from './versionsCharges';
+import {echeancesBudgets} from './budgetsFinanciers';
+export {configurationChargePourDate} from './versionsCharges';
 import {MAX_JOURS_PROJECTION} from './limitesProjection';
 import type {AppStore,Charge,Engagement,Besoin} from '../store/useAppStore';
 import type {ReferenceEcheance} from './resultatsTypes';
@@ -5,29 +8,14 @@ import {registreVide} from './resultatsTypes';
 import {chargeEstApplicableLeJour,getMontantChargePourDate} from './charges';
 import {jourISO,dateLocale,dateValide,arrondi,preparerProjectionProgrammes,programmePourSource,validationsConsommation} from '../programmes/finance';
 export type DonneesEcheances=Pick<AppStore,'charges'|'engagements'|'besoins'|'validations'|'reglements'|'programmes'|'suiviFinancier'>&Partial<Pick<AppStore,'journal'>>;
-export interface EcheanceResultat {cle:string;source:ReferenceEcheance;dateISO:string;dateInitialeISO:string;libelle:string;prevu:number;paye:number;reste:number;economie:number;statut:'a_venir'|'ouverte'|'partielle'|'reglee'|'soldee'|'annulee'|'reportee'|'impayee';imprevuOrigine:boolean;verification?:'du'|'non_consomme'|'a_verifier'}
+export interface EcheanceResultat {budget?:import('./budgetsFinanciers').ReferenceBudget;cle:string;source:ReferenceEcheance;dateISO:string;dateInitialeISO:string;libelle:string;prevu:number;paye:number;reste:number;economie:number;statut:'a_venir'|'ouverte'|'partielle'|'reglee'|'soldee'|'annulee'|'reportee'|'impayee';imprevuOrigine:boolean;verification?:'du'|'non_consomme'|'a_verifier'}
 export const cleEcheance=(s:ReferenceEcheance)=>s.type+'|'+s.id+'|'+s.dateISO;
 /** Part réglée du budget sélectionné ; les avances d'autres jours et les surplus restent dans le journal réel. */
 export const montantPlanRegle=(es:EcheanceResultat[])=>arrondi(es.reduce((n,e)=>n+Math.min(e.prevu,e.paye),0));
-/** Le journal existant conserve les configurations : réutiliser ces preuves, sans inventer le passé. */
-export function configurationChargePourDate(root:DonneesEcheances,id:string,dateISO:string,courante?:Charge):Charge|undefined {
- const actuelle=courante||root.charges.find(c=>c.id===id);let cfg=actuelle;
- if(programmePourSource(root.programmes,'charge',id,dateISO))return cfg;
- const versions=(root.journal||[]).filter(j=>j.typeObjet==='charge'&&j.ancienneValeur?.id===id&&j.nouvelleValeur?.id===id&&typeof j.ancienneValeur.montant==='number');
- for(let i=versions.length-1;i>=0;i--){const j=versions[i],effet=(j.periodeDebut||j.dateHeure).slice(0,10);if(!dateValide(effet))continue;if(dateISO>=effet)break;cfg=j.ancienneValeur;}
- // Les essais datés ajoutés après une révision future restent applicables avant sa date d’effet.
- // Les configurations archivées et les plafonds des paiements ne sont jamais réécrits.
- if(cfg&&actuelle&&cfg!==actuelle){
-  const exceptions=(actuelle.periodesException||[]).filter(e=>/^(ajustement|exception)-/.test(e.id)&&!cfg!.periodesException?.some(x=>x.id===e.id));
-  const exclusions=(actuelle.periodesExclusion||[]).filter(e=>e.id.startsWith('exclusion-')&&!cfg!.periodesExclusion?.some(x=>x.id===e.id));
-  if(exceptions.length||exclusions.length)cfg={...cfg,periodesException:[...exceptions,...(cfg.periodesException||[])],periodesExclusion:[...exclusions,...(cfg.periodesExclusion||[])]};
- }
- return cfg;
-}
 export function referencesPlan(root:DonneesEcheances){
  const references=new Map<string,{source:ReferenceEcheance;plafond:number;libelle:string}>();
  for(const v of validationsConsommation(root.validations,root.programmes)){
-  if(v.programmeId)continue;
+  if(v.programmeId||v.affectationBudget)continue;
   for(const a of v.qualificationInitiale?.affectations||[]){const cle=cleEcheance(a.source);if(!references.has(cle))references.set(cle,{source:a.source,plafond:a.plafond,libelle:v.libelle});}
  }
  return references;
@@ -76,11 +64,11 @@ export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:s
  const push=(type:ReferenceEcheance['type'],id:string,date:string,libelle:string,prevu:number,imprevu=false)=>{const source={type,id,dateISO:date},cle=cleEcheance(source);prevu=montantRevise(root,source)??references.get(cle)?.plafond??prevu;if(prevu>0&&!presentes.has(cle)){presentes.add(cle);result.push(etatEcheance(root,source,libelle,prevu,reference,imprevu));}};
  for(let d=dateLocale(debutISO);d<=fin&&count<MAX_JOURS_PROJECTION;d.setDate(d.getDate()+1),count++){
   const iso=jourISO(d);
-  for(const actuelle of prepare.charges){const c=configurationChargePourDate(root,actuelle.id,iso,actuelle)||actuelle;if(c.echelonne){const montant=(c.echeances||[]).filter(e=>e.date.slice(0,10)===iso).reduce((n,e)=>n+(e.montantInitial??e.montant),0);push('charge',c.id,iso,c.libelle,montant,!!c.imprevuOrigine);}else if(chargeEstApplicableLeJour(c,d))push('charge',c.id,iso,c.libelle,getMontantChargePourDate({...c,avances:[]},d),!!c.imprevuOrigine);}
+  for(const actuelle of prepare.charges){const c=configurationChargePourDate(root,actuelle.id,iso,actuelle)||actuelle;if(c.budget)continue;if(c.echelonne){const montant=(c.echeances||[]).filter(e=>e.date.slice(0,10)===iso).reduce((n,e)=>n+(e.montantInitial??e.montant),0);push('charge',c.id,iso,c.libelle,montant,!!c.imprevuOrigine);}else if(chargeEstApplicableLeJour(c,d))push('charge',c.id,iso,c.libelle,getMontantChargePourDate({...c,avances:[]},d),!!c.imprevuOrigine);}
   for(const e of prepare.engagements){if(e.echelonne){const montant=(e.echeances||[]).filter(x=>x.date.slice(0,10)===iso).reduce((n,x)=>n+(x.montantInitial??x.montant),0);push('engagement',e.id,iso,e.libelle,montant);}else if(e.datePrevueRemb?.slice(0,10)===iso)push('engagement',e.id,iso,e.libelle,e.montantInitial??e.montant);}
   for(const b of prepare.besoins)if(b.datePrevue?.slice(0,10)===iso)push('besoin',b.id,iso,b.libelle,b.montantInitial??b.montant,!!b.imprevuOrigine);
  }
  // Une règle future ne peut faire disparaître une occurrence partiellement payée.
  for(const r of references.values())if(r.source.dateISO>=debutISO&&r.source.dateISO<=finISO)push(r.source.type,r.source.id,r.source.dateISO,r.libelle,r.plafond);
- return result.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.libelle.localeCompare(b.libelle));
+ result.push(...echeancesBudgets(root,debutISO,finISO,reference));return result.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.libelle.localeCompare(b.libelle));
 }

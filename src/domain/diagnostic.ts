@@ -1,4 +1,8 @@
 import {MAX_JOURS_PROJECTION} from './limitesProjection';
+import {enumererEcheances,type DonneesEcheances} from './echeances';
+import {chargePossedeBudget} from './budgetsFinanciers';
+import {arrondi,programmesVides} from '../programmes/finance';
+import {registreVide} from './resultatsTypes';
 import {entreeApplicable} from './versionsFinancieres';
 import type { ProgrammesState } from '../programmes/types';
 import { preparerProjectionProgrammes, type FluxProgramme } from '../programmes/finance';
@@ -44,6 +48,7 @@ function occurrences(periode: string | undefined, unite: Unite): number {
 
 /** Montant d'une charge ramené à l'unité demandée (habitudes, hors ponctuel). */
 export function montantNormalise(charge: Charge, unite: Unite): number {
+  if(charge.budget){return charge.budget.periode==='semaine'?charge.montant*occurrences('Hebdomadaire',unite):charge.budget.periode==='mois'?charge.montant*occurrences('Mensuel',unite):0;}
   if (charge.periode === 'Ponctuel') return 0;
   return charge.montant * occurrences(charge.periode, unite);
 }
@@ -88,6 +93,8 @@ export function totalDepensesNormalise(charges: Charge[], unite: Unite): number 
 // ─────────────────────────────────────────────────────────────
 
 export interface DetailJour {
+  sourceId?:string;
+  budget?:import('./budgetsFinanciers').ReferenceBudget;
   libelle: string;
   montant: number;
   type: 'entree' | 'charge' | 'engagement' | 'besoin' | 'investissement' | 'epargne' | 'programme';
@@ -151,10 +158,14 @@ export interface Diagnostic {
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+export type ChargeDiagnostic=Charge&{projectionBudget?:import('./budgetsFinanciers').ReferenceBudget};
 export interface EntreesDiagnostic {
+  contexteBudget?:DonneesEcheances;
+  referenceBudgetISO?:string;
+  habitudesCharges?:Charge[];
   programmes?: ProgrammesState;
   fluxProgrammes?: FluxProgramme[];
-  charges: Charge[];
+  charges: ChargeDiagnostic[];
   entrees: EntreeFinanciere[];
   engagements: Engagement[];
   besoins: Besoin[];
@@ -290,7 +301,7 @@ function totalJour(
       const montant = getMontantChargePourDate(c, date);
       if (montant > 0) {
         sorties += montant;
-        details.push({ libelle: c.libelle, montant, type: 'charge' });
+        details.push({ libelle: c.libelle, montant, type: 'charge',...(c.projectionBudget?{sourceId:c.id,budget:c.projectionBudget}:{}) });
       }
     }
   }
@@ -358,7 +369,7 @@ function totalJour(
     else placements += flux.montant; // financement : sortie de trésorerie, jamais consommation.
     details.push({libelle:flux.libelle,montant:flux.montant,type:'programme'});
   }
-  return { entrees, sorties, placements, epargne, details };
+  return { entrees:arrondi(entrees), sorties:arrondi(sorties), placements:arrondi(placements), epargne:arrondi(epargne), details };
 }
 
 function appreciationISF(isf: number): string {
@@ -431,7 +442,7 @@ function soldeMinimal(inputs: EntreesDiagnostic, debut: Date, fin: Date): number
   let minimum = solde;
   for (let d = new Date(debut); d <= fin; d.setDate(d.getDate() + 1)) {
     const { entrees, sorties, placements, epargne } = totalJour(inputs, d);
-    solde = solde + entrees - sorties - placements - epargne;
+    solde = arrondi(solde + entrees - sorties - placements - epargne);
     if (solde < minimum) minimum = solde;
   }
   return minimum;
@@ -453,7 +464,7 @@ function simulerScenario(
 
   for (let d = new Date(debut); d <= fin; d.setDate(d.getDate() + 1)) {
     const jour = totalJour(inputs, d);
-    solde = solde + jour.entrees - jour.sorties - jour.placements - jour.epargne;
+    solde = arrondi(solde + jour.entrees - jour.sorties - jour.placements - jour.epargne);
     if (solde < minimum) minimum = solde;
     entrees += jour.entrees;
     flux += jour.sorties + jour.placements + jour.epargne;
@@ -502,6 +513,14 @@ export function construireDiagnostic(
   debut: Date,
   fin: Date,
 ): Diagnostic {
+  const sourceBudget=inputs.contexteBudget||{charges:inputs.charges,engagements:inputs.engagements,besoins:inputs.besoins,validations:[],reglements:[],programmes:inputs.programmes||programmesVides(),suiviFinancier:registreVide()};
+  const idsBudget=new Set(inputs.charges.filter(c=>chargePossedeBudget(sourceBudget,c.id)).map(c=>c.id));
+  if(idsBudget.size){
+    const echeances=enumererEcheances(sourceBudget,iso(debut),iso(fin),inputs.referenceBudgetISO||iso(debut));
+    const charges:ChargeDiagnostic[]=inputs.charges.filter(c=>!idsBudget.has(c.id));
+    for(const e of echeances)if(e.source.type==='charge'&&idsBudget.has(e.source.id)&&e.reste>0){const c=inputs.charges.find(c=>c.id===e.source.id)!;charges.push({id:c.id,libelle:e.libelle,categorie:c.categorie,type:c.type,montant:e.reste,periode:'Ponctuel',dateSpecifique:e.dateISO,projectionBudget:e.budget});}
+    inputs={...inputs,habitudesCharges:inputs.habitudesCharges||inputs.charges,charges};
+  }
   inputs = preparerProjectionProgrammes(inputs, inputs.programmes);
   const debutN = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate());
   let finN = new Date(fin.getFullYear(), fin.getMonth(), fin.getDate());
@@ -523,11 +542,11 @@ export function construireDiagnostic(
   for (let d = new Date(debutN); d <= finN; d.setDate(d.getDate() + 1)) {
     const courant = new Date(d);
     const { entrees, sorties, placements, epargne, details } = totalJour(inputs, courant);
-    solde = solde + entrees - sorties - placements - epargne;
-    totalEntrees += entrees;
-    totalSorties += sorties;
-    totalPlacements += placements;
-    totalEpargne += epargne;
+    solde = arrondi(solde + entrees - sorties - placements - epargne);
+    totalEntrees = arrondi(totalEntrees + entrees);
+    totalSorties = arrondi(totalSorties + sorties);
+    totalPlacements = arrondi(totalPlacements + placements);
+    totalEpargne = arrondi(totalEpargne + epargne);
     soldeMin = Math.min(soldeMin, solde);
     serie.push({ date: courant, iso: iso(courant), entrees, sorties, placements, epargne, solde, details });
   }
@@ -540,7 +559,7 @@ export function construireDiagnostic(
         ? -100
         : 0;
 
-  const depensesMois = totalDepensesNormalise(inputs.charges, 'mois');
+  const depensesMois = totalDepensesNormalise(inputs.habitudesCharges||inputs.charges, 'mois');
   const revenusMois = totalEntreesNormalise(inputs.entrees, 'mois');
   const trainDeVie = revenusMois > 0 ? depensesMois / revenusMois : null;
 

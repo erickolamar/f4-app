@@ -1,0 +1,118 @@
+{
+  "date": "2026-11-29T08:21:16.318Z",
+  "checks": [
+    {
+      "name": "Enveloppe de 12000, sept dates : jamais 12000 par jour",
+      "pass": true
+    },
+    {
+      "name": "Paiement de 3000 : cash et enveloppe débités une fois, ISF et solde final stables",
+      "pass": true
+    },
+    {
+      "name": "Pas de faux dépassement quotidien : seulement le plafond de période",
+      "pass": true
+    },
+    {
+      "name": "Deux paiements du même jour et une correction restent exactement synchronisés",
+      "pass": true
+    },
+    {
+      "name": "Annulation ne crée ni avance négative ni dette de budget",
+      "pass": true
+    },
+    {
+      "name": "Dépassement de période : aucune projection négative de dépense, ISF dégradé du seul excès",
+      "pass": true
+    },
+    {
+      "name": "Jours non consommés ne deviennent pas des engagements au début du jour suivant",
+      "pass": true
+    },
+    {
+      "name": "Nouvelle semaine : le solde de la précédente ne devient pas une dette",
+      "pass": true
+    },
+    {
+      "name": "Personnalisé : usages et marge sont distincts, enveloppe totale protégée",
+      "pass": true
+    },
+    {
+      "name": "Marge après paiement : le montant protégé ne se compte pas deux fois",
+      "pass": true
+    },
+    {
+      "name": "Une date exclue reste exclue dans la projection réelle du budget",
+      "pass": true
+    },
+    {
+      "name": "Clôture : économie tracée, aucun crédit de cash, clôture répétée neutre",
+      "pass": true
+    },
+    {
+      "name": "Correction après clôture : économie à revoir, anciennes versions conservées",
+      "pass": true
+    },
+    {
+      "name": "Clôture anticipée ou automatique non autorisée refusée sans mutation",
+      "pass": true
+    },
+    {
+      "name": "Budget à intégrer ne s’exécute pas comme une dette ordinaire",
+      "pass": true
+    },
+    {
+      "name": "Ni solde d’occurrence ni avance automatique pour une enveloppe",
+      "pass": true
+    },
+    {
+      "name": "Aucune mutation lors de la consultation des chiffres",
+      "pass": true
+    },
+    {
+      "name": "Alerte avant dépassement : seuil de période, paiement normal sans fausse alerte",
+      "pass": true
+    },
+    {
+      "name": "Clôtures automatiques : une commande par période, cash inchangé, jamais de revalidation silencieuse",
+      "pass": true
+    },
+    {
+      "name": "Clôture automatique d’une période définie déjà terminée, mode manuel respecté",
+      "pass": true
+    },
+    {
+      "name": "Paiement ajouté après clôture : économie invalidée, pas de crédit fictif",
+      "pass": true
+    },
+    {
+      "name": "Opérations rapides : solde seul sans montant imposé, date sélectionnée et occurrence terminée",
+      "pass": true
+    },
+    {
+      "name": "Enveloppe épuisée : raccourci retiré mais paiement explicite encore possible",
+      "pass": true
+    },
+    {
+      "name": "Budget sur compte choisi : correction et annulation reviennent au bon compte",
+      "pass": true
+    },
+    {
+      "name": "Sauvegarde : enveloppe, compte et bilan invalidé conservés et relisibles",
+      "pass": true
+    },
+    {
+      "name": "Conversion : avance future conservée, activation au milieu des dates couvertes refusée",
+      "pass": true
+    },
+    {
+      "name": "Révision future guidée vers la prochaine enveloppe, calendrier en cours préservé",
+      "pass": true
+    },
+    {
+      "name": "Révision datée : ancienne enveloppe et nouveau montant ne se mélangent pas",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

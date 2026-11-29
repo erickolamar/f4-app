@@ -5,6 +5,7 @@
  * Le store les ré-exporte pour conserver les imports existants.
  */
 import type { Charge, TrancheHebdo } from '../store/useAppStore';
+import {etatBudget,type ChargeBudget} from './budgets';
 
 const JOURS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 export function libelleRegleMensuelle(c:Pick<Charge,'regleMensuelle'|'jourDuMois'>){return c.regleMensuelle?.type==='fin_mois'?'Fin du mois':c.regleMensuelle?.type==='jour_classe'?(c.regleMensuelle.rang===1?'1er':'2e')+' '+JOURS_FR[c.regleMensuelle.jour].toLowerCase()+' du mois':c.jourDuMois?'Le '+c.jourDuMois+' du mois':'Jour à préciser';}
@@ -57,6 +58,7 @@ function montantDepuisTranches(tranches: TrancheHebdo[], date: Date): number {
 
 /** Montant d'une charge pour une date : exclusion > exception > tranches > montant simple. */
 export function getMontantChargePourDate(charge: Charge, date: Date): number {
+  if(charge.budget)return etatBudget(charge as ChargeBudget,toISODate(date))?.occurrences.find(o=>o.dateISO===toISODate(date))?.montant||0;
   const montant = montantBrutCharge(charge, date);
   if (montant <= 0) return 0;
 
@@ -154,6 +156,7 @@ export function toISODate(date: Date): string {
 /** Décrit le paramétrage d'une dépense en une ligne lisible (filigrane du planning). */
 export function descriptionParametrage(charge: Charge): string {
   const montant = (valeur: number) => `${Math.round(valeur).toLocaleString('fr-FR')} FCFA`;
+  if(charge.budget)return 'Budget '+montant(charge.montant)+(charge.budget.periode==='semaine'?' / semaine':charge.budget.periode==='mois'?' / mois':' sur la période');
 
   if (charge.tranchesHebdo && charge.tranchesHebdo.length > 0) {
     const morceaux = charge.tranchesHebdo
