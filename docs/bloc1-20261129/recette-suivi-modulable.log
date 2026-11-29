@@ -1,0 +1,7 @@
+PASS k et M avec décimales, catégories et libellés conservés
+PASS Suffixes et calculs incomplets ne sont pas validés partiellement
+PASS Premier et deuxième dimanche, franchissement du mois et année
+PASS Fin difficile distincte du retour à équilibre, sans date inventée
+PASS Dates filtrées à la période, entrée datée seulement
+5 contrôles de suivi modulable réussis.
+PASS Règles mensuelles réellement récurrentes, y compris février bissextile

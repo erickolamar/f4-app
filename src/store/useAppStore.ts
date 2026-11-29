@@ -587,7 +587,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       },
 
       addCharge: (c) => {
-        const charge: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || new Date().toISOString() };
+        const charge: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || jourISO() };
         set((s) => ({
           charges: [...s.charges, charge],
           journal: [...s.journal, tracer('charge', charge.libelle, undefined, charge)],
@@ -600,12 +600,12 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
         set((s) => ({
           // Non-rétroactivité : on ne touche jamais aux échéances déjà passées/payées,
           // on ne fait que remplacer la config à partir de la date d'effet fournie (ou maintenant).
-          charges: s.charges.map((x) => x.id === id ? { ...x, ...c, dateEffet: c.dateEffet || new Date().toISOString() } : x),
+          charges: s.charges.map((x) => x.id === id ? { ...x, ...c, dateEffet: c.dateEffet || jourISO() } : x),
           journal: [...journal, {
             id: uid(), dateHeure: new Date().toISOString(),
             typeObjet: 'charge', libelle: old?.libelle || id,
             ancienneValeur: old, nouvelleValeur: { ...old, ...c },
-            periodeDebut: c.dateEffet || new Date().toISOString(),
+            periodeDebut: c.dateEffet || jourISO(),
           }],
         }));
       },

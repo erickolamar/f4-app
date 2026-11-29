@@ -326,7 +326,8 @@ function DatePickerField({
 function WeekPreview({ periode }: { periode: string }) {
   const today = new Date();
   const startOfWeek = new Date(today);
-  startOfWeek.setDate(today.getDate() - today.getDay() + 1);
+  /* ergo mobile: le dimanche appartient à la semaine affichée, sans saut au lundi suivant. */
+  startOfWeek.setDate(today.getDate() - (today.getDay()+6)%7);
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(startOfWeek);
     d.setDate(startOfWeek.getDate() + i);
@@ -398,6 +399,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const contextePlan=useAppStore(),enEdition=!!initial?.id;
+  const mobileConsultation=useWindowDimensions().width<=480;
   const [reglesVisibles,setReglesVisibles]=useState(false),[compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
   const [recapOuvert,setRecapOuvert]=useState(false),[pageRecap,setPageRecap]=useState(0);
   const [optionsInfos,setOptionsInfos]=useState(false),[pageCategories,setPageCategories]=useState(0);
@@ -482,7 +484,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
       jourDuMois: periode === 'Mensuel' ? (parseInt(jourDuMois) || undefined) : undefined,
       dateSpecifique: periode === 'Ponctuel' ? dateSpecifique : undefined,
       dateDebut: dateDebut || undefined,
-      dateEffet: dateEffet || new Date().toISOString(),
+      dateEffet: dateEffet || jourISO(),
       echelonne: periode === 'Ponctuel' ? echelonne : false,
       echeances: periode === 'Ponctuel' && echelonne ? echeances : undefined,
       tranchesHebdo: ['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode) && type === 'Variable' ? tranchesHebdo : undefined,
@@ -570,7 +572,8 @@ export function ChargeForm({ initial, onSave, onClose }: {
               <Text style={sf.fieldLabel}>Fréquence *</Text>
               <SelectPill options={PERIODES} value={periode} onChange={setPeriode} />
 
-              {periodique && (
+              {/* ergo mobile: l'aperçu hebdomadaire n'aide que les fréquences de semaine. */}
+              {periodique&&(!mobileConsultation||['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode)) && (
                 <View style={{ marginTop: Spacing.sm, marginBottom: Spacing.sm }}>
                   <Text style={[sf.fieldLabel, { marginBottom: 8 }]}>Jours d'application (semaine en cours)</Text>
                   <WeekPreview periode={periode} />
