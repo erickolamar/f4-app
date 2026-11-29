@@ -1,6 +1,6 @@
 import type {AppStore} from '../store/useAppStore';
 import {arrondi,dateValide,jourISO,reserveTotale} from '../programmes/finance';
-import {epargneDisponible} from './ressourcesCorrection';
+import {epargneDisponible,disponibleEpargneCompte} from './ressourcesCorrection';
 export interface CompteF4 {id:string;nom:string;nature:'gestion'|'epargne';inclus:boolean;solde:number}
 export interface EcritureCompte {id:string;operationId:string;compteId:string;montant:number;dateISO:string;dateHeure:string;libelle:string;nature:'operation'|'transfert'|'rapprochement'}
 export interface ComptabiliteF4 {version:1;comptes:CompteF4[];ecritures:EcritureCompte[];gestionDefaut:string;epargneDefaut:string;commandes:string[]}
@@ -55,6 +55,7 @@ export function appliquerCommandeCompte(root:AppStore,c:CommandeCompte):Partial<
   const poster=(a:CompteF4,montant:number,nature:EcritureCompte['nature'])=>{a.solde=arrondi(a.solde+montant);b!.ecritures.push({id:c.id+'-'+a.id,operationId:c.id,compteId:a.id,montant,dateISO:c.dateISO,dateHeure:now,libelle,nature});};
   if(c.type==='rapprocher'){exige(Number.isFinite(c.solde)&&Math.abs(c.solde)<=1e12&&c.motif.trim(),'Solde et justification requis.');const a=compte(c.compteId);libelle='Rapprochement · '+a.nom+' · '+c.motif.trim();poster(a,arrondi(c.solde-a.solde),'rapprochement');}
   else{exige(Number.isFinite(c.montant)&&arrondi(c.montant)>0&&c.montant<=1e12&&c.de!==c.vers,'Montant positif et deux comptes différents requis.');const de=compte(c.de),vers=compte(c.vers);exige(c.montant<=de.solde,'Le compte source ne couvre pas le transfert.');
+   if(de.nature==='epargne')exige(c.montant<=disponibleEpargneCompte(root,de.id),'Ce compte d’épargne finance déjà une mobilisation prévue. Réaffectez-la dans la Consultation avant de déplacer cette réserve.');
    libelle=de.nom+' → '+vers.nom+(c.note?' · '+c.note:'');poster(de,-arrondi(c.montant),'transfert');poster(vers,arrondi(c.montant),'transfert');
    if(de.nature!==vers.nature)epargne.transferts.push({id:c.id,date:now,dateISO:c.dateISO,montant:arrondi(c.montant),sens:vers.nature==='epargne'?'vers_epargne':'vers_solde',type:'epargne_pure',commentaire:libelle});
   }

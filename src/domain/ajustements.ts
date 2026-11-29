@@ -1,4 +1,4 @@
-import {verifierRessource,epargneDisponible,type RessourceCorrection} from './ressourcesCorrection';
+import {verifierRessource,epargneDisponible,affecterComptesRessource,type RessourceCorrection} from './ressourcesCorrection';
 import {habitudes} from './habitudesFinancieres';
 import type {AppStore,Charge,Engagement,Besoin,EntreeFinanciere} from '../store/useAppStore';
 import {archiverFlux,fluxExplication,type ArchiveFlux,type CibleAjustement} from './exploration';
@@ -56,10 +56,10 @@ export function preparerAjustements(root:AppStore,p:PlanAjustement,now=p.actuali
  for(const [index,m] of developpees.entries()){
   exige(Number.isFinite(m.montant)&&m.montant>=0&&m.motif.trim(),'Montant positif ou nul et raison de l’ajustement requis.');
   if(m.ressource){
-   const r=m.ressource;verifierRessource(r,m.montant,p.debutISO,p.finISO);
+   const r=p.contexte==='personnel'?affecterComptesRessource(travail,m.ressource,m.montant):m.ressource;verifierRessource(r,m.montant,p.debutISO,p.finISO);
    exige(m.cible.type==='entree'&&m.cible.id&&m.libelle.trim(),'Référence et libellé de la ressource requis.');
    const id=m.cible.id,engagementId=r.nature==='emprunt'?id+'-remboursement':undefined;
-   const entree:EntreeFinanciere={id,libelle:m.libelle.trim(),montant:arrondi(m.montant),periode:'Ponctuel',dateSpecifique:r.dateISO,certain:r.certain,financement:{...r,planId:p.id,engagementId},planification:{etat:'confirmee'}};
+   const entree:EntreeFinanciere={id,compteDefaut:r.compteGestionId,libelle:m.libelle.trim(),montant:arrondi(m.montant),periode:'Ponctuel',dateSpecifique:r.dateISO,certain:r.certain,financement:{...r,planId:p.id,engagementId},planification:{etat:'confirmee'}};
    if(p.contexte==='personnel'){
     exige(!travail.entrees.some(e=>e.id===id)&&!travail.engagements.some(e=>e.id===engagementId),'Cette ressource existe déjà.');
     if(r.nature==='epargne')exige(m.montant<=epargneDisponible(travail),'Cette épargne n’est pas disponible ou finance déjà une autre mobilisation prévue.');

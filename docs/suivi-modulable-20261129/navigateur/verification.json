@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T13:11:58.375Z",
+  "date": "2026-11-29T13:43:37.327Z",
   "fixture": "Données fictives et profil isolé. Aucune donnée personnelle modifiée.",
   "checks": [
     {
@@ -33,11 +33,23 @@
     {
       "name": "Prévision via + sur OM : compte repris dans le Plan, aucun débit immédiat",
       "pass": true
+    },
+    {
+      "name": "Réception corrigée par étapes : source épargne explicite, deux comptes exacts",
+      "pass": true
+    },
+    {
+      "name": "Mobilisation simulée : choix discret des comptes puis confirmation sans transfert réel",
+      "pass": true
+    },
+    {
+      "name": "Solde ventilé : actualiser dirige vers les comptes avant tout rapprochement",
+      "pass": true
     }
   ],
   "errors": [],
   "bundles": [
-    "/_expo/static/js/web/index-94856467e2b46346f5babd5550d5b88e.js"
+    "/_expo/static/js/web/index-80d823b19ef490db101e6b4e8d940d81.js"
   ],
   "complete": true
 }

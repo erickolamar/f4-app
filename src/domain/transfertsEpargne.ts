@@ -1,7 +1,7 @@
 import type {AppStore,AffectationEpargne,TransfertEpargne} from '../store/useAppStore';
 import {arrondi,dateLocale,dateValide,jourISO,montantValide,reserveTotale} from '../programmes/finance';
 import {montantEpargneRestanteJour,montantInvestissementRestantJour} from './diagnostic';
-import {epargneDisponible} from './ressourcesCorrection';
+import {epargneDisponible,disponibleEpargneCompte} from './ressourcesCorrection';
 import {MAX_JOURS_PROJECTION} from './limitesProjection';
 import {synchroniserComptes} from './comptes';
 
@@ -32,6 +32,7 @@ function executerTransfertEpargne(root:AppStore,c:CommandeTransfertEpargne):Part
  const disponible=versEpargne?disponiblePourEpargne(root):epargneDisponible(root);
  if(!Number.isFinite(disponible))throw Error('Vérifiez les sommes réservées avant de transférer.');
  if(montant>disponible)throw Error(versEpargne?'Le montant dépasse le solde libre : une part est réservée aux Mini F4.':'Le montant dépasse l’épargne libre : une part finance déjà une entrée programmée.');
+ if(!versEpargne&&montant>disponibleEpargneCompte(root,c.epargneId))throw Error('Le compte d’épargne choisi ne couvre pas le retrait après ses mobilisations réservées.');
  let affectation:AffectationEpargne|undefined;
  if(c.affectation){
   const a=c.affectation,inv=a.nature==='investissement'?root.investissements.find(i=>i.id===a.regleId&&i.type==='epargne_programmee'):undefined,r=a.nature==='investissement'?inv:root.epargnesRegulieres.find(r=>r.id===a.regleId);

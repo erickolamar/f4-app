@@ -47,9 +47,9 @@ export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string,re
  return {charges,...(budgets.length?{habitudesCharges:root.charges}:{}),entrees:bornerMobilisations(root,entrees),engagements,besoins,investissements:root.investissements,epargnesRegulieres:root.epargnesRegulieres,epargne:root.epargne,soldeInitial:root.soldeActuel,programmes:root.programmes};
 }
 
-export function prochaineEntreeCertaine(entrees:EntreeFinanciere[],referenceISO:string,maxISO:string,root?:Pick<AppStore,'journal'>&Partial<Pick<AppStore,'entrees'|'epargne'>>):string|null {
+export function prochaineEntreeCertaine(entrees:EntreeFinanciere[],referenceISO:string,maxISO:string,root?:Pick<AppStore,'journal'>&Partial<Pick<AppStore,'entrees'|'epargne'|'comptabilite'>>):string|null {
  const ds:string[]=[];
- for(const e of root?.epargne&&root.entrees?bornerMobilisations({entrees:root.entrees,epargne:root.epargne},entrees):entrees){if(e.certain===false||e.dejaRecue||e.periode==='N/A')continue;for(let d=dateLocale(referenceISO),n=0;jourISO(d)<=maxISO&&n<MAX_JOURS_PROJECTION;d.setDate(d.getDate()+1),n++){
+ for(const e of root?.epargne&&root.entrees?bornerMobilisations({...root,entrees:root.entrees,epargne:root.epargne},entrees):entrees){if(e.certain===false||e.dejaRecue||e.periode==='N/A')continue;for(let d=dateLocale(referenceISO),n=0;jourISO(d)<=maxISO&&n<MAX_JOURS_PROJECTION;d.setDate(d.getDate()+1),n++){
   const iso=jourISO(d),cfg=root?configurationEntreePourDate(root,e,iso):e;if(!entreeApplicable(cfg,iso))continue;
   const rs=(e.receptions||[]).filter(r=>r.occurrenceISO===iso);if(!rs.some(r=>r.soldee)&&cfg.montant-rs.reduce((n,r)=>n+r.montant,0)>0){ds.push(iso);break;}
  }}return ds.sort()[0]||null;
@@ -83,7 +83,7 @@ export function analyserImprevus(root:Source,diagnostic:Diagnostic,referenceISO:
 }
 /** Même résultat pour un même périmètre et une même période. L'ISF du plan est distinct du cash restant. */
 export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO()):ResultatsFinanciers {
- const qualite:string[]=[];if(epargneReservee(root)>(root.epargne?.solde||0))qualite.push('Une mobilisation prévue dépasse l’épargne encore disponible ; seul le montant disponible finance la projection.');const references=referencesPlan(root);if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
+ const qualite:string[]=[];if(root.comptabilite&&bornerMobilisations(root,root.entrees).some(e=>e.financement?.nature==='epargne'&&e.montant<(root.entrees.find(x=>x.id===e.id)?.montant||0)))qualite.push('Le compte d’épargne prévu ne couvre plus une mobilisation ; la projection retient seulement sa capacité réelle, sans emprunter à un autre compte.');if(epargneReservee(root)>(root.epargne?.solde||0))qualite.push('Une mobilisation prévue dépasse l’épargne encore disponible ; seul le montant disponible finance la projection.');const references=referencesPlan(root);if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
  if(joursEntre(referenceISO,finISO)>MAX_JOURS_PROJECTION){finISO=decaler(referenceISO,MAX_JOURS_PROJECTION-1);qualite.push('Horizon limité à '+MAX_JOURS_PROJECTION+' jours inclus.');}
  const data=donneesDiagnostic(root,referenceISO,finISO>decaler(referenceISO,92)?finISO:decaler(referenceISO,92),referenceISO),mini=root.contexteMini;
  const diag=root.diagnosticMiniPourHorizon?.(finISO,referenceISO)||root.diagnosticMini||construireDiagnostic(data,dateLocale(referenceISO),dateLocale(finISO));

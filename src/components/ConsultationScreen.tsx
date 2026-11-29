@@ -925,6 +925,7 @@ function formatDateDisplay(dateStr?: string): string | undefined {
 }
 
 function getChargeSubtitle(c: Charge): string {
+  if(c.budget)return 'Budget '+(c.budget.periode==='semaine'?'hebdomadaire':c.budget.periode==='mois'?'mensuel':'de la période');
   if(c.periode==='Mensuel'&&c.regleMensuelle)return libelleRegleMensuelle(c)+' · '+c.type;
   let sub = `${c.periode}`;
   if (c.jourDuMois) sub += ` · le ${c.jourDuMois} du mois`;
@@ -1297,7 +1298,7 @@ export default function ConsultationScreen({
                   chargesRecurrentes.map(c => {
                     // Pour une charge Variable avec tranches, le montant "brut" n'a plus de sens :
                     // on affiche le montant réellement calculé pour aujourd'hui.
-                    const aDesTranches = c.type === 'Variable' && (c.tranchesHebdo?.length ?? 0) > 0;
+                    const aDesTranches = !c.budget && c.type === 'Variable' && (c.tranchesHebdo?.length ?? 0) > 0;
                     const montantAffiche = aDesTranches
                       ? getMontantChargePourDate(c, new Date())
                       : c.montant;

@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-29T13:44:19.116Z",
+  "fixture": "Données fictives et profils isolés ; aucune donnée personnelle modifiée.",
+  "checks": [
+    {
+      "name": "Calcul k/M et date, aperçu sans débit · 320",
+      "pass": true
+    },
+    {
+      "name": "Calcul k/M et date, aperçu sans débit · 375",
+      "pass": true
+    },
+    {
+      "name": "Calcul k/M et date, aperçu sans débit · 414",
+      "pass": true
+    },
+    {
+      "name": "Terminer au clavier enregistre 1510, catégorie et libellé préservés",
+      "pass": true
+    },
+    {
+      "name": "Calcul invalide refusé sans écriture financière",
+      "pass": true
+    },
+    {
+      "name": "Règle mensuelle guidée, deuxième dimanche, sans modifier le plan avant validation",
+      "pass": true
+    },
+    {
+      "name": "Icônes chargées depuis les chemins publics",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundles": [
+    "/_expo/static/js/web/index-80d823b19ef490db101e6b4e8d940d81.js"
+  ],
+  "complete": true
+}

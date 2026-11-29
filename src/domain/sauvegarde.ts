@@ -36,9 +36,11 @@ export function lireSauvegarde(texte:string):Record<string,any>{
  }}
  for(const [liste,champ,sens]of [[v.validations,'montantReel',-1],[v.suiviFinancier?.encaissements||[],'montant',1],[v.epargne?.transferts||[],'montant',0]] as const)for(const x of liste){
   if(x.compteGestionId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===x.compteGestionId&&c.nature==='gestion')))throw Error('Compte d’origine d’une opération introuvable dans la sauvegarde.');
+  if(x.compteEpargneId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===x.compteEpargneId&&c.nature==='epargne')))throw Error('Compte d’épargne d’une opération introuvable dans la sauvegarde.');
   const effet=x.effetSoldeGestion;
   if(effet!==undefined&&(typeof effet!=='number'||!Number.isFinite(effet)||Math.abs(effet)>.005&&Math.abs(effet-(sens?sens*x[champ]:(x.sens==='vers_solde'?1:-1)*x[champ]))>.005))throw Error('Effet d’une opération sur le solde suivi invalide.');
  }
+ for(const e of v.entrees){const f=e.financement;if(!f)continue;for(const [id,nature] of [[f.compteEpargneId,'epargne'],[f.compteGestionId,'gestion']])if(id!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===id&&c.nature===nature)))throw Error('Compte d’une ressource prévue introuvable dans la sauvegarde.');}
  controler(v);return v;
 }
 export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){

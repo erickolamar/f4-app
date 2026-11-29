@@ -3,6 +3,7 @@ import {synchroniserComptes} from './comptes';
 import {compteSourcePourDate} from './affectationComptes';
 import {bornesBudget,preparerClotureBudget,type ChargeBudget} from './budgets';
 import {paiementsBudgets} from './budgetsFinanciers';
+import {compteEpargneMobilisation,disponibleEpargneCompte} from './ressourcesCorrection';
 import type {AppStore,Charge,Engagement,Besoin,ValidationSuivi} from '../store/useAppStore';
 import type {CommandeFinanciere,ReferenceEcheance} from './resultatsTypes';
 import {normaliserRegistre} from './resultatsTypes';
@@ -16,6 +17,16 @@ function exige(ok:unknown,message:string):asserts ok {if(!ok)throw Error(message
 export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):Partial<AppStore> {
  return appliquerOperationComptes(root,c);
 }
+function sourceEpargneCommande(root:AppStore,c:CommandeFinanciere){
+ if(c.type==='annuler_encaissement'){
+  const e=root.suiviFinancier.encaissements.find(e=>e.id===c.encaissementId);if(!e?.mobilisationEpargne)return undefined;
+  return e.compteEpargneId||(root.comptabilite?.comptes.some(c=>c.id==='epargne-principale')?'epargne-principale':root.comptabilite?.epargneDefaut);
+ }
+ if(c.type==='encaisser'){
+  const e=root.entrees.find(e=>e.id===c.entreeId),cfg=e&&c.occurrenceISO?configurationEntreePourDate(root,e,c.occurrenceISO):e;if(cfg?.financement?.nature==='epargne')return c.compteEpargneId||compteEpargneMobilisation(root,cfg);
+ }
+ return undefined;
+}
 /** L'autorisation d'un compte exclu vient uniquement d'une correction prouvée, jamais de la saisie. */
 function appliquerOperationComptes(root:AppStore,c:CommandeFinanciere,compteHistorique?:string):Partial<AppStore> {
  const patch=executerCommande(root,c);if(!root.comptabilite||!Object.keys(patch).length||patch.comptabilite||root.contexteMini)return patch;
@@ -27,9 +38,14 @@ function appliquerOperationComptes(root:AppStore,c:CommandeFinanciere,compteHist
  if(!compteId&&c.type==='payer')compteId=compteSourcePourDate(root,c.source);
  if(!compteId&&c.type==='encaisser'&&c.entreeId)compteId=compteSourcePourDate(root,{type:'entree',id:c.entreeId,dateISO:c.occurrenceISO||c.dateISO});
  compteId=compteId||root.comptabilite.gestionDefaut;
- const resultat=synchroniserComptes(root,patch,{gestionId:compteId,id:c.id,dateISO:'dateISO' in c?c.dateISO:undefined,now:c.now,autoriserHorsGestion:!!origine||!!compteHistorique&&compteHistorique===compteId});
+ const compteEpargneId=sourceEpargneCommande(root,c);
+ const resultat=synchroniserComptes(root,patch,{gestionId:compteId,epargneId:compteEpargneId,id:c.id,dateISO:'dateISO' in c?c.dateISO:undefined,now:c.now,autoriserHorsGestion:!!origine||!!compteHistorique&&compteHistorique===compteId});
  const effetSoldeGestion=arrondi((resultat.soldeActuel??root.soldeActuel)-root.soldeActuel);
- return {...resultat,validations:resultat.validations?.map(v=>!root.validations.some(a=>a.id===v.id)?{...v,compteGestionId:compteId,effetSoldeGestion}:v),suiviFinancier:resultat.suiviFinancier?{...resultat.suiviFinancier,encaissements:resultat.suiviFinancier.encaissements.map(e=>!root.suiviFinancier.encaissements.some(a=>a.id===e.id)?{...e,compteGestionId:compteId,effetSoldeGestion}:e)}:undefined};
+ return {...resultat,
+  ...(resultat.validations?{validations:resultat.validations.map(v=>!root.validations.some(a=>a.id===v.id)?{...v,compteGestionId:compteId,effetSoldeGestion}:v)}:{}),
+  ...(resultat.epargne?{epargne:{...resultat.epargne,transferts:resultat.epargne.transferts.map(t=>t.id===c.id?{...t,effetSoldeGestion}:t)}}:{}),
+  ...(resultat.suiviFinancier?{suiviFinancier:{...resultat.suiviFinancier,encaissements:resultat.suiviFinancier.encaissements.map(e=>!root.suiviFinancier.encaissements.some(a=>a.id===e.id)?{...e,compteGestionId:compteId,...(e.mobilisationEpargne?{compteEpargneId}:{}),effetSoldeGestion}:e)}}:{})
+ };
 }
 function executerCommande(root:AppStore,c:CommandeFinanciere):Partial<AppStore> {
  const initial=normaliserRegistre(root.suiviFinancier);if(initial.commandes.includes(c.id))return {};
@@ -56,7 +72,7 @@ function executerCommande(root:AppStore,c:CommandeFinanciere):Partial<AppStore> 
   const annulation=appliquerCommandeFinanciere(root,{id:c.id+'-annulation',now,type:'annuler_encaissement',encaissementId:avant.id,motif:c.motif});
   const intermediaire={...root,...annulation};
   const entreeId=c.horsPlan?undefined:c.entreeId||avant.entreeId;
-  const nouveau=appliquerOperationComptes(intermediaire,{id:c.id+'-reception',now,type:'encaisser',compteId:c.compteId||avant.compteGestionId,libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,entreeId,occurrenceISO:entreeId?c.occurrenceISO||avant.occurrenceISO:undefined,soldeOccurrence:c.soldeOccurrence??avant.soldeOccurrence},avant.compteGestionId);
+  const nouveau=appliquerOperationComptes(intermediaire,{id:c.id+'-reception',now,type:'encaisser',compteId:c.compteId||avant.compteGestionId,compteEpargneId:c.compteEpargneId||avant.compteEpargneId,libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,entreeId,occurrenceISO:entreeId?c.occurrenceISO||avant.occurrenceISO:undefined,soldeOccurrence:c.soldeOccurrence??avant.soldeOccurrence},avant.compteGestionId);
   return {...nouveau,suiviFinancier:{...nouveau.suiviFinancier!,commandes:[...nouveau.suiviFinancier!.commandes,c.id],encaissements:nouveau.suiviFinancier!.encaissements.map(e=>e.id===c.id+'-reception'?{...e,correctionDe:avant.id}:e)},journal:[...nouveau.journal!,{id:c.id,dateHeure:now,typeObjet:'validation',libelle:'Modification de la réception · '+c.libelle,ancienneValeur:avant,nouvelleValeur:{...c,receptionId:c.id+'-reception'},commentaire:'Correction atomique par contre-écriture ; variation nette seulement.'}]};
  }
  if(c.type==='corriger_paiement'){
@@ -149,8 +165,9 @@ function executerCommande(root:AppStore,c:CommandeFinanciere):Partial<AppStore> 
   let attendu=0;
   if(e){exige(c.occurrenceISO&&dateValide(c.occurrenceISO),'Précisez l’échéance de l’entrée.');const applicable=configurationEntreePourDate(root,e,c.occurrenceISO);exige(entreeApplicable(applicable,c.occurrenceISO),'Cette entrée n’est pas prévue à la date indiquée.');const rs=(e.receptions||[]).filter(r=>r.occurrenceISO===c.occurrenceISO);exige(!rs.some(r=>r.soldee),'Cette occurrence est déjà clôturée.');attendu=Math.max(0,applicable.montant-rs.reduce((n,r)=>n+r.montant,0));entrees=entrees.map(x=>x.id===e.id?{...x,receptions:[...(x.receptions||[]),{id:c.id,occurrenceISO:c.occurrenceISO!,montant:c.montant,soldee:!!c.soldeOccurrence}]}:x);}
   else entrees=[...entrees,{id:c.id,libelle:c.libelle.trim(),montant:c.montant,periode:'N/A',dateSpecifique:c.dateISO,certain:true,dejaRecue:true,imprevuOrigine:true}];
-  const mobilisation=e?.financement?.nature==='epargne'?arrondi(c.montant):0;
-  if(mobilisation){exige(mobilisation<=attendu&&mobilisation<=(epargne?.solde||0),'Le retrait ne peut dépasser l’épargne disponible ni la mobilisation restant à recevoir.');epargne={solde:arrondi(epargne.solde-mobilisation),transferts:[...epargne.transferts,{id:c.id,date:c.dateISO,montant:mobilisation,sens:'vers_solde',type:'epargne_pure',commentaire:'Mobilisation prévue · '+e!.libelle}]};}
+  const financement=e&&c.occurrenceISO?configurationEntreePourDate(root,e,c.occurrenceISO).financement:e?.financement;
+  const mobilisation=financement?.nature==='epargne'?arrondi(c.montant):0;
+  if(mobilisation){exige(mobilisation<=attendu&&mobilisation<=(epargne?.solde||0),'Le retrait ne peut dépasser l’épargne disponible ni la mobilisation restant à recevoir.');exige(mobilisation<=disponibleEpargneCompte(root,sourceEpargneCommande(root,c),e!.id),'Le compte d’épargne choisi ne couvre pas ce retrait après les autres mobilisations réservées.');epargne={solde:arrondi(epargne.solde-mobilisation),transferts:[...epargne.transferts,{id:c.id,date:c.dateISO,montant:mobilisation,sens:'vers_solde',type:'epargne_pure',commentaire:'Mobilisation prévue · '+e!.libelle}]};}
   registre.encaissements.push({mobilisationEpargne:mobilisation||undefined,id:c.id,libelle:c.libelle.trim(),montant:arrondi(c.montant),dateISO:c.dateISO,entreeId:e?.id,occurrenceISO:c.occurrenceISO,soldeOccurrence:!!c.soldeOccurrence,attendu,imprevuOrigine:!e});solde=arrondi(solde+c.montant);
  }else if(c.type==='annuler_paiement'){
   exige(c.motif.trim(),'Précisez le motif de correction.');const v=validations.find(v=>v.id===c.validationId);exige(v&&initial.commandes.includes(v.id)&&!v.annulePar&&!v.annulationDe&&!v.programmeId,'Ce paiement ne peut pas être corrigé ici.');

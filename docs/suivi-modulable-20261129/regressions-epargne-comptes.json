@@ -1,0 +1,115 @@
+{
+  "date": "2026-11-29T13:31:49.489Z",
+  "bilan": [
+    {
+      "nom": "recette",
+      "code": 0,
+      "fin": "\n41 scénario(s) réussi(s), 0 échec(s)."
+    },
+    {
+      "nom": "recette-programmes",
+      "code": 0,
+      "fin": "PASS E21 Un financement personnel promis mais impossible ne donne pas un faux feu vert\n35 tests Mini-F4 réussis, 0 échecs"
+    },
+    {
+      "nom": "recette-non-regression",
+      "code": 0,
+      "fin": "{\"reference\":\"e5284978e7159422feb75776822121fb2bfdc153\",\"cas\":60,\"comparaisons\":300,\"failed\":0}"
+    },
+    {
+      "nom": "recette-contextes",
+      "code": 0,
+      "fin": "PASS C16 Indicateurs : affectation exclue des achats, historique original conservé\n16/16 scénarios de contexte réussis."
+    },
+    {
+      "nom": "recette-resultats",
+      "code": 0,
+      "fin": "PASS R41 Une dépense aggravant un manque déjà connu déclenche la simulation\n{\"total\":41,\"failed\":0}"
+    },
+    {
+      "nom": "recette-focus",
+      "code": 0,
+      "fin": "PASS Mini F4 : la période personnelle et les fonds ne sont jamais modifiés\n{\"total\":18,\"failed\":0}"
+    },
+    {
+      "nom": "recette-exploration",
+      "code": 0,
+      "fin": "PASS Mini liée déjà payée : ajustement sans second débit ni modification des affectations\n{\"total\":26,\"failed\":0}"
+    },
+    {
+      "nom": "recette-ecarts",
+      "code": 0,
+      "fin": "PASS MINI-05 Fenêtres statistiques isolées : la Mini se qualifie sans qualifier artificiellement le personnel\n{\"total\":55,\"failed\":0}"
+    },
+    {
+      "nom": "recette-paiements-intelligents",
+      "code": 0,
+      "fin": "PASS SYN-14 Mini : partiel et exception distingués\n{\"total\":14,\"failed\":0}"
+    },
+    {
+      "nom": "recette-revision-plan",
+      "code": 0,
+      "fin": "PASS RP-26 Révision du reste partiellement payé : projection actualisée, plafonds historiques inchangés\nPASS RP-27 Réduction du reste d’un besoin : diagnostic et solde séparés"
+    },
+    {
+      "nom": "recette-correction-jour",
+      "code": 0,
+      "fin": "PASS CJ-16 Actualisation : les essais incompatibles restent conservés, pas appliqués silencieusement\nPASS CJ-17 Mini indépendante et liée : ressource et dette restent dans leur projet"
+    },
+    {
+      "nom": "recette-ajustement-intelligent",
+      "code": 0,
+      "fin": "PASS PC-11 Aucun plancher ISF imposé ; option explicite respectée\nPASS PC-14 Recherche annulable et contraintes de jours respectées"
+    },
+    {
+      "nom": "recette-operations-rapides",
+      "code": 0,
+      "fin": "PASS OR-08 Mini liée : la carte du projet disparaît sans deuxième débit personnel\nPASS OR-09 Date libre hors horizon, périodicités et invalidité : jamais de valeur inventée"
+    },
+    {
+      "nom": "recette-chronologie",
+      "code": 0,
+      "fin": "PASS CH-10 Historique : le net connu exclut les prévisions sans masquer leurs montants\nPASS CH-11 Historique : seuls les soldes réellement enregistrés sont exposés"
+    },
+    {
+      "nom": "recette-fiche-actions",
+      "code": 0,
+      "fin": "PASS FA-07 Abandonner un ancien brouillon dont le projet a disparu\nPASS FA-08 Mini F4 hebdomadaire respecte son remplacement quotidien"
+    },
+    {
+      "nom": "recette-retour-cotisation",
+      "code": 0,
+      "fin": "PASS Retour en épargne : pas de ressource disponible fictive\nPASS Deux cotisations : réception isolée par contrat"
+    },
+    {
+      "nom": "recette-coherence",
+      "code": 0,
+      "fin": "{\"total\":326,\"failed\":0}"
+    },
+    {
+      "nom": "recette-comptes",
+      "code": 0,
+      "fin": "PASS Une prévision ne peut désigner un compte exclu ou inconnu\n35 scénarios comptes réussis."
+    },
+    {
+      "nom": "recette-budgets",
+      "code": 0,
+      "fin": "PASS Calcul sans mutation du paramétrage et des paiements\n18/18 contrôles budget réussis."
+    },
+    {
+      "nom": "recette-budgets-integration",
+      "code": 0,
+      "fin": "PASS Révision datée : ancienne enveloppe et nouveau montant ne se mélangent pas\n{\"total\":28,\"failed\":0}"
+    },
+    {
+      "nom": "recette-suivi-modulable",
+      "code": 0,
+      "fin": "5 contrôles de suivi modulable réussis.\nPASS Règles mensuelles réellement récurrentes, y compris février bissextile"
+    },
+    {
+      "nom": "recette-epargne-comptes",
+      "code": 0,
+      "fin": "PASS Sauvegarde et restauration conservent la source ; une source de gestion est refusée\n{\"total\":15,\"failed\":0}"
+    }
+  ]
+}

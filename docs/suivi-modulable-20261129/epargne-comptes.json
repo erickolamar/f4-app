@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-29T13:31:49.425Z",
+  "checks": [
+    {
+      "name": "La prévision capture les comptes choisis sans mouvement de trésorerie",
+      "pass": true
+    },
+    {
+      "name": "Le total d’épargne ne permet pas d’emprunter silencieusement à un autre compte",
+      "pass": true
+    },
+    {
+      "name": "Les réservations sont suivies séparément par compte",
+      "pass": true
+    },
+    {
+      "name": "Un retrait ne consomme pas la réserve d’un autre plan ; l’autre compte reste disponible",
+      "pass": true
+    },
+    {
+      "name": "Un transfert entre épargnes ne contourne pas une réservation de compte",
+      "pass": true
+    },
+    {
+      "name": "Une ancienne mobilisation non affectée reste dans l’épargne à répartir après changement de défaut",
+      "pass": true
+    },
+    {
+      "name": "Projection bornée par la source réelle, avec avertissement explicite",
+      "pass": true
+    },
+    {
+      "name": "Réception débite la source choisie et crédite la destination prévue une seule fois",
+      "pass": true
+    },
+    {
+      "name": "Annulation restitue les comptes d’origine malgré un nouveau défaut",
+      "pass": true
+    },
+    {
+      "name": "Correction conserve la source initiale, ou la change explicitement sans double retrait",
+      "pass": true
+    },
+    {
+      "name": "Une réception réelle ne prend pas l’argent déjà réservé à une autre mobilisation",
+      "pass": true
+    },
+    {
+      "name": "Révision datée : la réception ancienne garde son compte d’épargne",
+      "pass": true
+    },
+    {
+      "name": "Le parcours d’ajustement conserve l’affectation source et destination dans l’entrée prévue",
+      "pass": true
+    },
+    {
+      "name": "Clôture d’un budget avec comptes actifs ne supprime ni épargne ni paiements",
+      "pass": true
+    },
+    {
+      "name": "Sauvegarde et restauration conservent la source ; une source de gestion est refusée",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

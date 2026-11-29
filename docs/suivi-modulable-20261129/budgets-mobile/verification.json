@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T13:11:25.890Z",
+  "date": "2026-11-29T13:43:05.726Z",
   "fixture": "Profils fictifs isolés, aucune donnée personnelle.",
   "checks": [
     {
@@ -25,11 +25,15 @@
     {
       "name": "Fiche mobile 320/375/414 et texte doublé : contenu accessible sans débordement",
       "pass": true
+    },
+    {
+      "name": "Ancien rapprochement : une enveloppe ne peut être transformée en règlement quotidien",
+      "pass": true
     }
   ],
   "errors": [],
   "bundle": [
-    "/_expo/static/js/web/index-94856467e2b46346f5babd5550d5b88e.js"
+    "/_expo/static/js/web/index-80d823b19ef490db101e6b4e8d940d81.js"
   ],
   "complete": true
 }

@@ -1,4 +1,5 @@
 import ModaleCorrection from './ModaleCorrection';
+import ComptesFenetre from './ComptesFenetre';
 import Modal from '../jyo/FinancialModal';
 /**
  * Rapprochement de solde (spec S01–S03).
@@ -40,7 +41,13 @@ function analyser(texte: string): { libelle: string; montant: number } {
   };
 }
 
-export default function RapprochementSolde({
+export default function RapprochementSolde(props:{visible:boolean;onClose:()=>void}){
+ const store=useAppStore();
+ // Un solde ventilé se rapproche par compte, jamais sur le compte par défaut par déduction.
+ if(!props.visible)return null;
+ return store.comptabilite?<ComptesFenetre onClose={props.onClose}/>:<RapprochementSoldeClassique {...props}/>;
+}
+function RapprochementSoldeClassique({
   visible,
   onClose,
 }: {
@@ -48,6 +55,7 @@ export default function RapprochementSolde({
   onClose: () => void;
 }) {
   const store = useAppStore();
+  const [erreur,setErreur]=useState('');
   const [mode, setMode] = useState<Mode>('A');
   const [montantTexte, setMontantTexte] = useState('');
   const [sens, setSens] = useState<'manquant' | 'excedent'>('manquant');
@@ -107,6 +115,12 @@ export default function RapprochementSolde({
   };
 
   const valider = () => {
+    setErreur('');
+    // L'ancien rapprochement ne porte pas l'affectation de période d'une enveloppe.
+    // Refuser avant toute écriture évite de doubler le disponible prévisionnel du budget.
+    if(lignes.some(l=>l.chargeId&&store.charges.find(c=>c.id===l.chargeId)?.budget)){
+      setErreur('Cette dépense utilise une enveloppe. Enregistrez-la depuis « + » ou sa fiche avant de rapprocher le solde.');return;
+    }
     // Écriture unique : le solde est ajusté du seul écart, pas de double débit.
     store.ajusterSolde(nouveauSolde, `Rapprochement — ${lignes.map((l) => l.libelle).join(', ')}`);
 
@@ -179,6 +193,7 @@ export default function RapprochementSolde({
             </View>
           )}
         </View>}>
+          {erreur?<Text style={{color:Colors.negative,fontSize:16,lineHeight:23}}>{erreur}</Text>:null}
           {etape === 'rapport' ? (
             <>
               <Text style={s.surtitre}>RAPPROCHEMENT TERMINÉ</Text>
