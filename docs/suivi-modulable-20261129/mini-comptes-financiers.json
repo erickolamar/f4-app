@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-29T21:01:39.300Z",
+  "checks": [
+    {
+      "name": "Financer depuis OM : un débit, fonds du projet équivalents, défaut conservé",
+      "pass": true
+    },
+    {
+      "name": "Financement prévu : compte conservé, aucun solde modifié",
+      "pass": true
+    },
+    {
+      "name": "Confirmer après changement du défaut : le compte prévu reste utilisé",
+      "pass": true
+    },
+    {
+      "name": "Remplacer le compte à confirmation : seule la destination ponctuelle change",
+      "pass": true
+    },
+    {
+      "name": "Apport externe et dépense interne : aucun débit personnel ni faux compte",
+      "pass": true
+    },
+    {
+      "name": "Restituer sur le compte choisi : crédit exact, pas de seconde consommation",
+      "pass": true
+    },
+    {
+      "name": "Clôturer et restituer : compte choisi et bilan conservés",
+      "pass": true
+    },
+    {
+      "name": "Ligne liée : son compte daté est repris sans choix arbitraire",
+      "pass": true
+    },
+    {
+      "name": "Corriger un paiement après changement du défaut restitue le compte réel",
+      "pass": true
+    },
+    {
+      "name": "Correction avec changement de compte : restitution puis débit du nouveau",
+      "pass": true
+    },
+    {
+      "name": "Compte depuis exclu : correction sans crédit fictif du solde inclus",
+      "pass": true
+    },
+    {
+      "name": "Prévision liée au compte : exclusion protégée avant réaffectation",
+      "pass": true
+    },
+    {
+      "name": "Mauvais compte : aucune mutation, y compris lors d’une correction composée",
+      "pass": true
+    },
+    {
+      "name": "Rejouer un financement ne débite jamais deux fois",
+      "pass": true
+    },
+    {
+      "name": "Sauvegarde : origine exacte et contre-écritures, référence invalide refusée",
+      "pass": true
+    },
+    {
+      "name": "Prévision par compte : le financement OM est placé sur OM et le total rejoint F4",
+      "pass": true
+    },
+    {
+      "name": "Projet lié : la projection utilise l’affectation datée de sa ligne F4",
+      "pass": true
+    },
+    {
+      "name": "Historique personnel : opération du projet et correction hors gestion consultables",
+      "pass": true
+    },
+    {
+      "name": "Compte exclu sans disponible inclus : correction historique toujours exacte",
+      "pass": true
+    },
+    {
+      "name": "Annuler une entrée du projet sur compte exclu ne demande pas de cash inclus",
+      "pass": true
+    },
+    {
+      "name": "Une origine inconnue ou une épargne ne remplace pas un compte personnel",
+      "pass": true
+    },
+    {
+      "name": "Mode et financement du parcours : une validation atomique, replay neutre",
+      "pass": true
+    },
+    {
+      "name": "Échec du financement composé : même le mode reste inchangé",
+      "pass": true
+    },
+    {
+      "name": "Régularisation Mini : date réelle et libellé humain, contre-écriture identifiable",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

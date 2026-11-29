@@ -1,3 +1,4 @@
+import {AffectationGuide} from './GuidesFondsProgramme';
 import ModaleCorrection from '../components/ModaleCorrection';
 import SuiviMonPlan from '../screens/SuiviMonPlan';
 import DiagnosticPlanFenetre from '../components/DiagnosticPlanFenetre';
@@ -36,7 +37,6 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
  const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
  const [phase,setPhase]=useState<Phase>('home'),[parcours,setParcours]=useState<'consultation'|'isf'|'ajustement'|null>(configuration?'consultation':null),[revision,setRevision]=useState(0);
  const [fenetre,setFenetre]=useState<Fenetre>(intention?'operation':null),[erreur,setErreur]=useState(''),[occurrence,setOccurrence]=useState<OccurrenceProgramme>(),[rapportId,setRapportId]=useState<string>();
- const [affectation,setAffectation]=useState(String(Math.max(0,p.budget-montantAffecteSource(root.programmes,p))));
  const executer=(c:CommandeProgramme)=>{try{root.executerProgramme(c);setErreur('');return true;}catch(e){setErreur((e as Error).message);return false;}};
  const ouvrirOperation=(ligneId?:string,dateISO?:string)=>{setOccurrence(ligneId?budgetProgramme(root.programmes,p).occurrences.find(o=>o.ligne.id===ligneId&&(!dateISO||o.dateISO===dateISO)&&o.reste>0):undefined);setFenetre('operation');};
  const vue=useMemo(()=>creerVueF4(root,p,setErreur,ouvrirOperation),[root,p]);
@@ -67,10 +67,10 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
   {parcours?<View style={{padding:8}}><Action secondaire label="Revenir au Focus du projet" onPress={()=>setParcours(null)}/></View>:<TabBar active={phase==='declaration'?'consultation':phase} onChange={naviguer} onSuiviPress={()=>ouvrirOperation()}/>}
   <ModaleCorrection visible={!!fenetre} titre={titre} sousTitre={p.titre} icone="programme" etape={'mini-'+fenetre} onClose={fermer} pied={null}>
      {erreur?<Message texte={erreur} erreur/>:null}
-     {fenetre==='fonds'&&<>{p.source&&montantAffecteSource(root.programmes,p)<p.budget&&<Action label="Régler l’affectation prévue dans F4" onPress={()=>setFenetre('source')}/>}{ajoutFonds?<FinancementForm p={p} executer={executer} onDone={fermer}/>:<><Mesure label="Disponible dans le projet" valeur={formatMontant(fondsProgramme(root.programmes,p.id))}/><LienFiche label="Ajouter un financement" onPress={()=>setAjoutFonds(true)}/><LienFiche label="Financements et entrées à venir" onPress={()=>setHistoriqueFonds(!historiqueFonds)}/>{historiqueFonds?<FinancementForm p={p} executer={executer} onDone={fermer} lectureSeule/>:null}</>}</>}
+     {fenetre==='fonds'&&<>{!ajoutFonds&&!historiqueFonds&&p.source&&montantAffecteSource(root.programmes,p)<p.budget&&<Action label="Régler l’affectation prévue dans F4" onPress={()=>setFenetre('source')}/>}{ajoutFonds?<FinancementForm p={p} executer={executer} onDone={fermer}/>:<>{!historiqueFonds?<Mesure label="Disponible dans le projet" valeur={formatMontant(fondsProgramme(root.programmes,p.id))}/>:null}{!historiqueFonds?<><LienFiche label="Ajouter un financement" onPress={()=>setAjoutFonds(true)}/><LienFiche label="Financements et entrées à venir" onPress={()=>setHistoriqueFonds(true)}/></>:<LienFiche label="Revenir aux fonds du projet" onPress={()=>setHistoriqueFonds(false)}/>}{historiqueFonds?<FinancementForm p={p} executer={executer} onDone={fermer} lectureSeule/>:null}</>}</>}
      {fenetre==='historique'&&<HistoriqueVue p={p} executer={executer}/>}
      {fenetre==='options'&&<>{!actif&&<Action label="Réouvrir pour corriger" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'reouvrir'}))fermer();}}/>}<Action label="Consulter les entrées et les fonds" onPress={()=>setFenetre('fonds')}/>{p.source&&<Action secondaire label="Régler l’affectation depuis mon F4" onPress={()=>setFenetre('source')}/>}<Action secondaire label="Revoir la consultation" onPress={()=>{fermer();reevaluerPlan(p.id,'complet');}}/><Action secondaire label="Clôturer le projet" onPress={()=>setFenetre('cloture')}/><LienFiche label="Modifier les paramètres du projet" onPress={()=>setParametresVisibles(!parametresVisibles)}/>{parametresVisibles?<ParametresForm p={p} executer={executer} onDone={fermer}/>:null}</>}
-     {fenetre==='source'&&<><Mesure label="Déjà affecté depuis F4" valeur={formatMontant(montantAffecteSource(root.programmes,p))}/><Champ label="Montant à affecter (FCFA)" value={affectation} onChange={setAffectation} clavier="decimal-pad"/><Message texte="Cette action règle la ligne liée dans F4 et rend la même somme disponible dans le projet. Le débit est effectué une seule fois."/><Action label="Payer dans F4 et rendre disponible" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'payer_source',montant:Number(affectation.replace(/\s/g,''))}))fermer();}}/></>}
+     {fenetre==='source'&&<AffectationGuide p={p} executer={executer} onDone={fermer}/>}
      {fenetre==='cloture'&&<ClotureForm p={p} executer={executer} onDone={()=>{fermer();setPhase('ajustement');setParcours(null);}}/>}
 
   </ModaleCorrection>

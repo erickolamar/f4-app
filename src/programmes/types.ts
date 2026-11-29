@@ -21,12 +21,14 @@ export interface LigneProgramme {
  rubrique?: 'charge'|'engagement'|'besoin'|'entree'; configuration?: Charge | Engagement | Besoin | EntreeFinanciere;
 }
 export interface MouvementProgramme {
+ compteGestionId?:string;
  id: string; programmeId: string; nature: 'transfert' | 'apport' | 'restitution';
  source: 'principal' | 'externe' | string; destination: 'principal' | string;
  montant: number; dateISO: string; statut: 'prevu' | 'confirme'; certain: boolean; commentaire?: string;
  sourceF4?: boolean; reglementsSource?: string[];
 }
 export interface OperationProgramme {
+ compteGestionId?:string;effetSoldeGestion?:number;
  origineReprise?:boolean;
  qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
  qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
@@ -49,7 +51,8 @@ export interface ProgrammesState {
  operations: OperationProgramme[]; evenements: EvenementProgramme[]; rapports: RapportProgramme[]; commandes: string[];
 }
 export interface OccurrenceProgramme { ligne: LigneProgramme; dateISO: string; prevu: number; paye: number; reste: number; soldee: boolean }
-export type CommandeProgramme = { id: string; programmeId: string; now?: string } & (
+export type CommandeProgramme = { id: string; programmeId: string; now?: string;compteGestionId?:string } & (
+ | {type:'financer';mode?:ModeProgramme;action:{type:'reserver'|'liberer';montant:number}|{type:'mouvement';mouvement:Omit<MouvementProgramme,'id'|'programmeId'>}}
  | { type: 'creer'; titre: string; budget: number; debutISO: string; finISO: string; mode: ModeProgramme; source?: SourceProgramme; interfaceF4?: boolean }
  | { type: 'payer_source'; montant: number }
  | { type: 'synchroniser_source' }

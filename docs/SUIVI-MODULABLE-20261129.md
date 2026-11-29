@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations : bloc 1 **100 %**, bloc 2 **80 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **84 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -43,7 +43,7 @@ La branche `integration/suivi-modulable-20261129` reprend la publication et cons
 ## Reste avant publication du bloc 2
 1. Compléter l'analyse des dépenses budget/hors budget et l'accès aux bilans des périodes précédentes. L'analyse de rythme ne doit jamais transformer un repère de consommation en dette.
 2. Finaliser les migrations de calendriers complexes. Actuellement, une enveloppe utilisée conserve ses bornes ; une révision future du budget commence à la prochaine enveloppe, avec un message indiquant la date. Les avances ordinaires déjà payées interdisent une conversion qui recouvrirait leurs dates. Ces protections sont intentionnelles ; pas de découpage financier inventé.
-3. Vérifier les comptes effectifs des financements Mini F4 ; proposer leur remplacement ponctuel sans modifier les défauts. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
+3. Les comptes des financements Mini F4 et leur remplacement ponctuel sont raccordés et vérifiés. Poursuivre l'audit des projections des restitutions prévues, des opérations personnelles explicites d'une Mini indépendante et des dates du reste à financer d'une Mini liée. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
 4. Analyse des dépenses budget/hors budget, migrations et revue complète d'import/export avant publication. Les corrections guidées fonctionnent et sont contrôlées sur mobile ; les formulaires anciens qui restent denses doivent encore être inventoriés. La justesse financière vérifiée ne vaut pas validation finale de toute l'ergonomie.
 
 ## Bloc 3 à réaliser
@@ -72,3 +72,14 @@ Le code ajoute le choix du compte de réception (gestion ou épargne), un aperç
 Sept scénarios financiers et les régressions ciblées passent dans `retours-comptes.json` et `regressions-retours.json`. Vérification des types et construction web réussies. Cinq parcours mobiles passent sur la construction finale : réception sur OM ou sur Coffre, cotisations maintenues, date réelle en cas d’avance, fermeture sans écriture, compte lisible au journal, absence de gain sans total de versements connu, soldes négatifs en couleur d’alerte, largeurs 320/375/414 et texte doublé sans couper un groupe de chiffres. Les neuf parcours de rapprochement ont été revérifiés sur la même construction. Captures inspectées ; aucun essai sur téléphone physique annoncé.
 
 La passe est conservée localement, sans nouvelle publication. Estimations : bloc 1 **100 % publié**, bloc 2 **80 % local**, bloc 3 **5 %**. Le manque d’espace a été résolu suffisamment pour terminer ces contrôles ; les chiffres des recettes sont des données fictives isolées.
+
+## Étape vérifiée le 30 novembre : comptes et parcours Mini F4
+
+- Financement personnel, affectation de la ligne F4, restitution et clôture utilisent le registre de comptes commun. Une prévision conserve le compte choisi sans débit réel ; la confirmation peut le remplacer ponctuellement. Les fonds internes et apports externes ne créent aucun mouvement bancaire personnel.
+- Montant et compte d'abord, vérification ensuite ; date, certitude, type de financement et historique à la demande. Les réserves restent des réserves. Les surfaces dégradées, icônes et montants animés réutilisent les composants existants. La correction sépare montant/date, précisions facultatives puis confirmation.
+- Une correction restitue le compte d'origine, même depuis exclu, sans crédit fictif du solde inclus. L'historique personnel ouvre la bonne opération Mini. Libellé humain et date réelle de régularisation remplacent le titre technique et la date de journalisation pour les nouvelles traces. Anciennes écritures et bilans conservés.
+- Le mode et le financement composés sont validés atomiquement ; un échec n'enregistre pas un changement de mode isolé. L'aperçu ne modifie rien et doit être revérifié si les données ou le jour changent. Un compte négatif est signalé séparément de la situation globale.
+
+Preuves : 24 scénarios financiers ciblés, 25 suites financières de régression (comptages recoupés), vérification des types et export web. Sur la même construction finale : neuf parcours Mini F4, cinq retours de cotisation et huit contrôles de cohérence. Largeurs 320/375/414 et texte 200 % vérifiés ; captures inspectées. Les polices externes facultatives sont bloquées dans la recette Mini pour rester locale ; les icônes locales sont chargées. Aucun essai sur téléphone physique.
+
+Rapports : `mini-comptes-financiers.json`, `regressions-mini-comptes.json`, `mini-comptes-mobile/verification.json` et `mini-comptes-validation-finale.json` dans ce dossier de preuves. Bloc 2 **84 % local**, bloc 3 **5 %** ; aucune nouvelle publication ni version finale du bloc 2 annoncée.

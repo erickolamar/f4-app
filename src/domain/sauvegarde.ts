@@ -44,6 +44,10 @@ export function lireSauvegarde(texte:string):Record<string,any>{
  }
  for(const e of v.entrees){const f=e.financement;if(!f)continue;for(const [id,nature] of [[f.compteEpargneId,'epargne'],[f.compteGestionId,'gestion']])if(id!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===id&&c.nature===nature)))throw Error('Compte d’une ressource prévue introuvable dans la sauvegarde.');}
  for(const j of v.journal){const r=j.nouvelleValeur;if(j.typeObjet==='investissement'&&j.id?.startsWith('retour-')&&r?.compteReceptionId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===r.compteReceptionId&&c.nature===(r.versEpargne?'epargne':'gestion'))))throw Error('Compte de réception d’un retour introuvable dans la sauvegarde.');}
+ for(const [liste,operation]of [[v.programmes?.mouvements||[],false],[v.programmes?.operations||[],true]] as const)for(const x of liste){
+  if(x.compteGestionId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===x.compteGestionId&&c.nature==='gestion')||operation&&x.compte!=='principal'||!operation&&x.source!=='principal'&&x.destination!=='principal'))throw Error('Compte personnel d’une opération Mini F4 invalide.');
+  if(operation&&x.effetSoldeGestion!==undefined&&(!Number.isFinite(x.effetSoldeGestion)||Math.abs(x.effetSoldeGestion)>.005&&Math.abs(x.effetSoldeGestion-(x.nature==='entree'?1:-1)*x.montant)>.005))throw Error('Effet Mini F4 sur le solde suivi invalide.');
+ }
  verifierRapprochements(v as AppStore);controler(v);return v;
 }
 export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){

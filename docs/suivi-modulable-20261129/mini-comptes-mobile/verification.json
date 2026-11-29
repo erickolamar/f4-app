@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-29T23:49:58.415Z",
+  "fixture": "Profils fictifs isolés ; aucune donnée réelle modifiée. Police web externe facultative bloquée pour garder la recette locale ; icônes locales conservées.",
+  "checks": [
+    {
+      "name": "Financement OM guidé : montant, compte, aperçu sans écriture puis un débit unique",
+      "pass": true
+    },
+    {
+      "name": "Fermer l’aperçu ne déplace aucun fonds",
+      "pass": true
+    },
+    {
+      "name": "Prévision : compte prévu conservé et réception explicite même après changement de défaut",
+      "pass": true
+    },
+    {
+      "name": "Restitution à la clôture : choisir le compte, bilan et trace conservés",
+      "pass": true
+    },
+    {
+      "name": "Dépense liée : compte daté proposé, débit une fois et fonds Mini équivalents",
+      "pass": true
+    },
+    {
+      "name": "Historique personnel : corriger une opération du projet sur son vrai compte",
+      "pass": true
+    },
+    {
+      "name": "Compte à approvisionner : alerte locale sans inventer de déficit global",
+      "pass": true
+    },
+    {
+      "name": "Correction après exclusion : compte d’origine consultable et disponible inclus inchangé",
+      "pass": true
+    },
+    {
+      "name": "320/375/414 et texte 200% : montant, carte en relief et validation utilisables",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-86387bd4fa0a36aa8662baf28d066cb3.js"
+  ],
+  "complete": true
+}

@@ -43,7 +43,7 @@ export default function HistoriqueOperations({onClose}:{onClose:()=>void}){
  if(vue==='solde')return <HistoriqueSoldeFenetre onClose={()=>aller('liste')}/>;
  if(vue==='journal')return <JournalPlanFenetre references={journalReferences} onClose={()=>aller('liste')}/>;
  if(vue==='justifier'&&selection)return <VentilationOperationFenetre contexte={ctx} id={selection.operationId||selection.source?.id||selection.entreeId||selection.id} montant={selection.montant} onClose={()=>aller('detail')}/>;
- if(vue==='source'&&selection?.operationId){if(ctx!=='personnel')return <CorrectionOperationMini programmeId={ctx} id={selection.operationId} onClose={()=>aller('detail')}/>;if(root.validations.some(v=>v.id===selection.operationId))return <FichePaiement id={selection.operationId} onClose={()=>aller('liste')}/>;return <FicheEncaissement id={selection.operationId} onClose={()=>aller('liste')}/>;}
+ if(vue==='source'&&selection?.operationId){if(selection.programmeId)return <CorrectionOperationMini programmeId={selection.programmeId} id={selection.operationId} onClose={()=>aller('detail')}/>;if(ctx!=='personnel')return <CorrectionOperationMini programmeId={ctx} id={selection.operationId} onClose={()=>aller('detail')}/>;if(root.validations.some(v=>v.id===selection.operationId))return <FichePaiement id={selection.operationId} onClose={()=>aller('liste')}/>;return <FicheEncaissement id={selection.operationId} onClose={()=>aller('liste')}/>;}
  if(vue==='liste'){
   const groupes=new Map<string,ActiviteF4[]>();for(const a of lignes){const g=groupes.get(a.dateISO)||[];g.push(a);groupes.set(a.dateISO,g);}
   const jours=[...groupes].slice(0,(page+1)*14);

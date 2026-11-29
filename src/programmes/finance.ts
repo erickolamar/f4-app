@@ -1,5 +1,5 @@
 import {entreeApplicable} from '../domain/versionsFinancieres';
-import type {ValidationSuivi} from '../store/useAppStore';
+import type {ValidationSuivi,Charge} from '../store/useAppStore';
 import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme, OperationProgramme } from './types';
 import {getMontantChargePourDate} from '../domain/charges';
 import { chargeEstApplicableLeJour } from '../domain/charges';
@@ -88,7 +88,7 @@ export function budgetProgramme(state: ProgrammesState,p: Programme) {
  const horsPlan=effectives.filter(o=>o.nature==='depense'&&!o.ligneId).reduce((n,o)=>n+o.montant,0);
  return {occurrences,prevu:total,depense,imprevus,nonDates,nonVentile:Math.max(0,arrondi(p.budget-total-horsPlan)),depassement:Math.max(0,arrondi(total+horsPlan-p.budget))};
 }
-export interface FluxProgramme { dateISO: string; montant: number; sens: 'entree' | 'sortie'; nature: 'depense' | 'financement'; libelle: string; programmeId: string }
+export interface FluxProgramme {compteGestionId?:string;sourceCompte?:import('./types').SourceProgramme; dateISO: string; montant: number; sens: 'entree' | 'sortie'; nature: 'depense' | 'financement'; libelle: string; programmeId: string }
 export interface DonneesPersonnelles { charges: any[]; engagements: any[]; besoins: any[]; entrees: any[]; soldeInitial: number; [key: string]: any }
 /** Source conservée dans le store ; seule l'occurrence pilotée quitte la projection brute. */
 export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inputs:T, namespace?:ProgrammesState):T & {fluxProgrammes?:FluxProgramme[]} {
@@ -108,24 +108,24 @@ export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inpu
  });
  const besoins=inputs.besoins.filter(b=>!sources.some(s=>s.type==='besoin'&&s.id===b.id));
  const flux:FluxProgramme[]=[];
- const add=(p:Programme,dateISO:string,montant:number,libelle:string,nature:'depense'|'financement'='financement')=>{if(montant>0)flux.push({dateISO,montant:arrondi(montant),sens:'sortie',nature,libelle,programmeId:p.id});};
+ const add=(p:Programme,dateISO:string,montant:number,libelle:string,nature:'depense'|'financement'='financement',compteGestionId?:string,sourceCompte?:import('./types').SourceProgramme)=>{if(montant>0)flux.push({dateISO,montant:arrondi(montant),sens:'sortie',nature,libelle,programmeId:p.id,...(compteGestionId?{compteGestionId}:{}),...(sourceCompte?{sourceCompte}:{})});};
  for(const p of state.items){
   if(p.statut==='termine')continue;
   if(p.liaison==='independant'){
-   for(const m of state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal'))add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre);
+   for(const m of state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal'))add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre,'financement',m.compteGestionId);
    continue;
   }
   const b=budgetProgramme(state,p),future=b.occurrences.filter(o=>o.ligne.nature==='depense'&&o.reste>0);
-  for(const o of future.filter(o=>o.ligne.payeur==='principal'))add(p,o.dateISO,o.reste,p.titre+' · '+o.ligne.libelle,'depense');
+  for(const o of future.filter(o=>o.ligne.payeur==='principal'))add(p,o.dateISO,o.reste,p.titre+' · '+o.ligne.libelle,'depense',(o.ligne.configuration as Charge|undefined)?.compteDefaut);
   const transfers=state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal');
-  for(const m of transfers)add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre);
+  for(const m of transfers)add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre,'financement',m.compteGestionId);
   for(const o of b.occurrences.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain&&o.ligne.payeur==='principal'&&o.reste>0))flux.push({dateISO:o.dateISO,montant:o.reste,sens:'entree',nature:'financement',libelle:p.titre+' · '+o.ligne.libelle,programmeId:p.id});
   const attendu=state.mouvements.filter(m=>m.destination===p.id&&m.statut==='prevu'&&m.certain&&m.dateISO<=p.finISO).reduce((n,m)=>n+m.montant,0)
    + b.occurrences.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain&&o.ligne.payeur==='programme').reduce((n,o)=>n+o.reste,0);
   const aFinancer=future.filter(o=>o.ligne.payeur==='programme').reduce((n,o)=>n+o.reste,0);
   const manque=Math.max(0,aFinancer+b.nonDates+b.nonVentile-fondsProgramme(state,p.id)-attendu);
   const date=future.filter(o=>o.ligne.payeur==='programme')[0]?.dateISO||p.finISO;
-  add(p,date,manque,'Reste à financer · '+p.titre);
+  add(p,date,manque,'Reste à financer · '+p.titre,'financement',undefined,p.source);
  }
  return {...inputs,charges,engagements,besoins,programmes:undefined,fluxProgrammes:flux};
 }

@@ -18,7 +18,10 @@ function depuisJournal(root:AppStore,j:JournalEntry):Pick<MouvementSolde,'nature
  if(c?.type==='inclure'&&root.comptabilite?.commandes.includes(c.id))return{nature:'perimetre',source:{type:'journal',id:j.id},dateISO:dateOperationLocale(j.dateHeure)};
  if(v)return{nature:naturePaiement(root,v),source:{type:'paiement',id:v.id},dateISO:v.date};
  if(e)return{nature:'entree',source:{type:'entree',id:e.id},dateISO:e.dateISO};
- return{nature:j.typeObjet==='epargne'?'epargne':j.typeObjet==='investissement'?'investissement':j.typeObjet==='programme'?'mini':'solde',source:{type:'journal',id:j.id},dateISO:dateOperationLocale(j.dateHeure,j.nouvelleValeur?.dateISO)};
+ // Une régularisation Mini indépendante n'a pas de validation personnelle miroir.
+ // Sa date réelle vient donc de l'opération, jamais de la date de journalisation.
+ if(j.typeObjet==='programme'){const op=root.programmes.operations.find(o=>o.id===j.id),commande=c?.commande;return{nature:'mini',source:{type:'journal',id:j.id},dateISO:op?.dateISO||commande?.operation?.dateISO||commande?.mouvement?.dateISO||commande?.dateISO||dateOperationLocale(j.dateHeure)};}
+ return{nature:j.typeObjet==='epargne'?'epargne':j.typeObjet==='investissement'?'investissement':'solde',source:{type:'journal',id:j.id},dateISO:dateOperationLocale(j.dateHeure,j.nouvelleValeur?.dateISO)};
 }
 /** Écritures de trésorerie observées au même set que le solde. Les prévisions ne sont jamais des flux. */
 export function tracerVariationsSolde(avant:AppStore,apres:AppStore):MouvementSolde[] {
