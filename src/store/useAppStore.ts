@@ -157,6 +157,7 @@ export interface EpargneReguliere {
 // ─── ÉPARGNE ────────────────────────────────────────────────
 export interface AffectationEpargne {nature?:'reguliere'|'investissement';regleId:string;dateISO:string;montant:number}
 export interface TransfertEpargne {
+  effetSoldeGestion?:number;
   dateISO?:string;
   affectation?:AffectationEpargne;
   id: string;
@@ -233,6 +234,7 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  effetSoldeGestion?:number;
   compteGestionId?:string;
   qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
   qualificationCourante?:import('../domain/ecarts').QualificationPaiement;

@@ -1,0 +1,78 @@
+{
+  "date": "2026-11-29T06:23:06.688Z",
+  "scope": "Modèle de préparation, pas encore activé dans les parcours réels.",
+  "checks": [
+    {
+      "name": "12000 hebdomadaires répartis sur sept utilisations, somme exacte",
+      "pass": true
+    },
+    {
+      "name": "Une fréquence mensuelle le 25 reste un seul rendez-vous",
+      "pass": true
+    },
+    {
+      "name": "Mois civil, février bissextile et ancrage hebdomadaire",
+      "pass": true
+    },
+    {
+      "name": "Exception 2000 comprise dans le plafond, pas ajoutée une deuxième fois",
+      "pass": true
+    },
+    {
+      "name": "Exclusion enlève la date ; automatique redistribue sans économie fictive",
+      "pass": true
+    },
+    {
+      "name": "Montants personnalisés inférieurs laissent une marge, pas une économie réalisée",
+      "pass": true
+    },
+    {
+      "name": "Marge volontaire et arrondis conservés",
+      "pass": true
+    },
+    {
+      "name": "Solde seul ou occurrences : mêmes faits et chiffres",
+      "pass": true
+    },
+    {
+      "name": "Dépassement du rythme quotidien ne devient pas dépassement de période",
+      "pass": true
+    },
+    {
+      "name": "Plafond dépassé : solde négatif et excédent exact, sans dette créée",
+      "pass": true
+    },
+    {
+      "name": "Paiements annulés, autres postes/périodes et dates futures ne sont pas consommés",
+      "pass": true
+    },
+    {
+      "name": "Pas de date inventée si le calendrier ne comporte aucune utilisation",
+      "pass": true
+    },
+    {
+      "name": "Clôture interdite avant fin ; solde positif ne suffit pas à confirmer une économie",
+      "pass": true
+    },
+    {
+      "name": "Clôture produit un snapshot ; correction tardive exige de revalider",
+      "pass": true
+    },
+    {
+      "name": "Un snapshot altéré ou daté du futur ne valide aucune économie",
+      "pass": true
+    },
+    {
+      "name": "Fin personnalisée et limite de période explicites",
+      "pass": true
+    },
+    {
+      "name": "Paramètres et données invalides refusés avant calcul",
+      "pass": true
+    },
+    {
+      "name": "Calcul sans mutation du paramétrage et des paiements",
+      "pass": true
+    }
+  ]
+}

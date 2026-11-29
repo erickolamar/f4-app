@@ -1,4 +1,5 @@
 {
+  "date": "2026-11-29T06:29:52.186Z",
   "fixture": "Données fictives et profil isolé. Aucune donnée personnelle modifiée.",
   "checks": [
     {
@@ -24,8 +25,19 @@
     {
       "name": "Lecture mobile 320/375/414 et texte 200%, aucun débordement horizontal",
       "pass": true
+    },
+    {
+      "name": "Correction historique : compte exclu conservé, effet global expliqué, compte modifiable",
+      "pass": true
+    },
+    {
+      "name": "Prévision via + sur OM : compte repris dans le Plan, aucun débit immédiat",
+      "pass": true
     }
   ],
   "errors": [],
+  "bundles": [
+    "/_expo/static/js/web/index-198479b298ec8da7b6e88cbc7470c5bc.js"
+  ],
   "complete": true
 }

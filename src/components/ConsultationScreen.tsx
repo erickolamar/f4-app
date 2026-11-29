@@ -559,7 +559,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 onChange={setDateDebut}
                 placeholder="Choisir la date de début"
               />
-                <CompteSelecteur value={compteDefaut} onChange={setCompteDefaut}/><Action label="Garder ces précisions" onPress={()=>setOptionsInfos(false)}/>
+                <CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/><Action label="Garder ces précisions" onPress={()=>setOptionsInfos(false)}/>
               </View>}/>
             </>
           )}
@@ -657,6 +657,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const contextePlan=useAppStore();
+  const [compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
   const [libelle, setLibelle] = useState(initial?.libelle || '');
   const [montant, setMontant] = useState(initial?.montant?.toString() || '');
   const [date, setDate] = useState(initial?.datePrevueRemb || '');
@@ -689,6 +690,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
       libelle: libelle.trim(),
       montant: montantNum,
       datePrevueRemb: date || undefined,
+      compteDefaut,
       echelonne,
       echeances: echelonne ? echeances : undefined,
     });
@@ -753,6 +755,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
           {stepIndex === 2 && (
             <>
               <RecapHeader icone="plan" montant={montantNum} sousTitre={libelle || 'Engagement'} />
+              <CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/>
               <RecapSection title="Détails de l'engagement">
                 <RecapRow label="Montant" value={formatMontant(montantNum)} highlight />
                 {date && <RecapRow label="Remboursement prévu" value={formatDateDisplay(date) || ''} />}
@@ -788,13 +791,14 @@ export function BesoinForm({ initial, onSave, onClose }: {
   onSave: (b: Omit<Besoin, 'id'>) => void;
   onClose: () => void;
 }) {
+  const [compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
   const [libelle, setLibelle] = useState(initial?.libelle || '');
   const [montant, setMontant] = useState(initial?.montant?.toString() || '');
   const [date, setDate] = useState(initial?.datePrevue || '');
 
   const save = () => {
     if (!libelle.trim() || !montant.trim()) return Alert.alert('Champs requis', 'Libellé et montant sont obligatoires.');
-    onSave({ libelle: libelle.trim(), montant: parseFloat(montant), datePrevue: date || undefined });
+    onSave({ libelle: libelle.trim(), montant: parseFloat(montant), datePrevue: date || undefined,compteDefaut });
     onClose();
   };
 
@@ -832,6 +836,7 @@ export function BesoinForm({ initial, onSave, onClose }: {
           />
 
           <Button label={initial ? 'Modifier' : 'Ajouter le besoin'} onPress={save} variant="blue" size="lg" style={{ marginTop: Spacing.md }} />
+          <CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -840,9 +845,10 @@ export function BesoinForm({ initial, onSave, onClose }: {
 
 // ---- Entrée Form (court — reste en une seule étape) ----
 export function EntreeForm({initial,onSave,onClose}:{initial?:Partial<EntreeFinanciere>;onSave:(e:Omit<EntreeFinanciere,'id'>)=>void;onClose:()=>void}){
+ const [compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
  const contextePlan=useAppStore(),[etape,setEtape]=useState(0),[libelle,setLibelle]=useState(initial?.libelle||''),[montant,setMontant]=useState(String(initial?.montant||'')),[periode,setPeriode]=useState(initial?.periode||'Mensuel'),[jour,setJour]=useState(String(initial?.jourDuMois||'')),[date,setDate]=useState(initial?.dateSpecifique||''),[certain,setCertain]=useState<boolean|undefined>(initial?.id?initial.certain!==false:initial?.certain),[erreur,setErreur]=useState('');
- const suivant=()=>{const n=Number(montant.replace(',','.'));if(etape===0&&(!libelle.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez un libellé et un montant positif.');return;}if(etape===1&&(periode==='Mensuel'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)||periode==='Ponctuel'&&!/^\d{4}-\d{2}-\d{2}$/.test(date)||certain===undefined)){setErreur('Précisez la date ou le jour, et la certitude de cette entrée.');return;}setErreur('');if(etape<2)setEtape(e=>e+1);else{onSave({libelle:libelle.trim(),montant:n,amount:n,periode,jourDuMois:periode==='Mensuel'?Number(jour):undefined,dateSpecifique:periode==='Ponctuel'?date:undefined,certain});onClose();}};
- return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={['Entrée','Planning','Vérifier']} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{etape===0?<><Text style={u.section}>Quelle entrée prévoir ?</Text><Champ label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/><Champ label="Montant de l’entrée (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:etape===1?<><Text style={u.section}>Quand et avec quelle certitude ?</Text><SelectPill options={PERIODES_ENTREE} value={periode} onChange={setPeriode}/>{periode==='Mensuel'?<Champ label="Jour mensuel de l’entrée" value={jour} onChange={setJour} clavier="number-pad"/>:periode==='Ponctuel'?<DateProgramme label="Date prévue de l’entrée" value={date} onChange={setDate}/>:null}<View style={u.wrap}><Choix label="Entrée certaine" actif={certain===true} onPress={()=>setCertain(true)}/><Choix label="Entrée incertaine" actif={certain===false} onPress={()=>setCertain(false)}/></View></>:<><Text style={u.section}>{libelle}</Text><Text style={u.texte}>{formatMontant(Number(montant.replace(',','.')))}</Text><Text style={u.meta}>{periode}{periode==='Mensuel'?' · jour '+jour:periode==='Ponctuel'?' · '+formatDateDisplay(date):''} · {certain?'Certaine':'Incertaine'}</Text></>}<WizardNav isFirst={etape===0} onBack={()=>setEtape(e=>Math.max(0,e-1))} onNext={suivant} nextLabel={etape<2?'Suivant':contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':initial?.id?'Modifier':"Ajouter l’entrée"}/></ScrollView>;
+ const suivant=()=>{const n=Number(montant.replace(',','.'));if(etape===0&&(!libelle.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez un libellé et un montant positif.');return;}if(etape===1&&(periode==='Mensuel'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)||periode==='Ponctuel'&&!/^\d{4}-\d{2}-\d{2}$/.test(date)||certain===undefined)){setErreur('Précisez la date ou le jour, et la certitude de cette entrée.');return;}setErreur('');if(etape<2)setEtape(e=>e+1);else{onSave({compteDefaut,libelle:libelle.trim(),montant:n,amount:n,periode,jourDuMois:periode==='Mensuel'?Number(jour):undefined,dateSpecifique:periode==='Ponctuel'?date:undefined,certain});onClose();}};
+ return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={['Entrée','Planning','Vérifier']} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{etape===0?<><Text style={u.section}>Quelle entrée prévoir ?</Text><Champ label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/><Champ label="Montant de l’entrée (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:etape===1?<><Text style={u.section}>Quand et avec quelle certitude ?</Text><SelectPill options={PERIODES_ENTREE} value={periode} onChange={setPeriode}/>{periode==='Mensuel'?<Champ label="Jour mensuel de l’entrée" value={jour} onChange={setJour} clavier="number-pad"/>:periode==='Ponctuel'?<DateProgramme label="Date prévue de l’entrée" value={date} onChange={setDate}/>:null}<View style={u.wrap}><Choix label="Entrée certaine" actif={certain===true} onPress={()=>setCertain(true)}/><Choix label="Entrée incertaine" actif={certain===false} onPress={()=>setCertain(false)}/></View></>:<><Text style={u.section}>{libelle}</Text><Text style={u.texte}>{formatMontant(Number(montant.replace(',','.')))}</Text><Text style={u.meta}>{periode}{periode==='Mensuel'?' · jour '+jour:periode==='Ponctuel'?' · '+formatDateDisplay(date):''} · {certain?'Certaine':'Incertaine'}</Text><CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/></>}<WizardNav isFirst={etape===0} onBack={()=>setEtape(e=>Math.max(0,e-1))} onNext={suivant} nextLabel={etape<2?'Suivant':contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':initial?.id?'Modifier':"Ajouter l’entrée"}/></ScrollView>;
 }
 
 // ---- Épargne : formulaire de transfert (court — reste en une seule étape) ----

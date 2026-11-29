@@ -14,19 +14,23 @@ export const totauxComptes=(c:ComptabiliteF4)=>({gestion:arrondi(c.comptes.filte
 export function verifierComptabilite(c:ComptabiliteF4){
  exige(c?.version===1&&Array.isArray(c.comptes)&&Array.isArray(c.ecritures)&&Array.isArray(c.commandes),'Registre de comptes invalide.');
  exige(new Set(c.comptes.map(c=>c.id)).size===c.comptes.length,'Comptes en double.');
- exige(c.comptes.every(c=>c.id&&c.nom?.trim()&&['gestion','epargne'].includes(c.nature)&&typeof c.inclus==='boolean'&&Number.isFinite(c.solde)),'Compte invalide.');
+ exige(c.comptes.every(c=>c.id&&c.nom?.trim()&&['gestion','epargne'].includes(c.nature)&&typeof c.inclus==='boolean'&&Number.isFinite(c.solde)&&(c.nature!=='epargne'||c.solde>=0)),'Compte invalide.');
  exige(c.comptes.some(a=>a.id===c.gestionDefaut&&a.nature==='gestion'&&a.inclus)&&c.comptes.some(a=>a.id===c.epargneDefaut&&a.nature==='epargne'),'Compte par défaut invalide.');
  exige(c.ecritures.every(e=>c.comptes.some(c=>c.id===e.compteId)&&Number.isFinite(e.montant)&&dateValide(e.dateISO)),'Écriture de compte invalide.');
 }
 /** Pont de compatibilité : les anciens mutateurs sont comptabilisés dans le même set atomique. */
-export function synchroniserComptes(root:AppStore,patch:Partial<AppStore>,options?:{gestionId?:string;epargneId?:string;id?:string;dateISO?:string;now?:string;libelle?:string}):Partial<AppStore>{
+export function synchroniserComptes(root:AppStore,patch:Partial<AppStore>,options?:{gestionId?:string;epargneId?:string;id?:string;dateISO?:string;now?:string;libelle?:string;autoriserHorsGestion?:boolean}):Partial<AppStore>{
  const b=root.comptabilite;if(!b||patch.comptabilite||root.contexteMini)return patch;
  const dg=arrondi((patch.soldeActuel??root.soldeActuel)-root.soldeActuel),de=arrondi((patch.epargne?.solde??root.epargne.solde)-root.epargne.solde);if(!dg&&!de)return patch;
  const nouveauJournal=(patch.journal||[]).filter(j=>!root.journal.some(a=>a.id===j.id)),j=nouveauJournal.slice(-1)[0];
  const now=options?.now||j?.dateHeure||new Date().toISOString(),id=options?.id||j?.id||'compte-'+now,libelle=options?.libelle||j?.libelle||'Mouvement de solde',dateISO=options?.dateISO||jourISO(new Date(now));
  const comptes=b.comptes.map(c=>({...c})),ecritures=[...b.ecritures];
- for(const [montant,compteId,nature] of [[dg,options?.gestionId||b.gestionDefaut,'gestion'],[de,options?.epargneId||b.epargneDefaut,'epargne']] as const){if(!montant)continue;const c=comptes.find(c=>c.id===compteId);exige(c&&c.nature===nature&&(nature==='epargne'||c.inclus),'Choisissez un compte de gestion inclus ou un compte d’épargne valide.');if(!c)continue;c.solde=arrondi(c.solde+montant);exige(c.nature!=='epargne'||c.solde>=0,'Ce compte d’épargne ne couvre pas le retrait. Choisissez un autre compte ou transférez entre vos épargnes.');ecritures.push({id:id+'-'+nature,operationId:id,compteId,montant,dateISO,dateHeure:now,libelle,nature:'operation'});}
- const comptabilite={...b,comptes,ecritures};verifierComptabilite(comptabilite);return {...patch,comptabilite};
+ for(const [montant,compteId,nature] of [[dg,options?.gestionId||b.gestionDefaut,'gestion'],[de,options?.epargneId||b.epargneDefaut,'epargne']] as const){if(!montant)continue;const c=comptes.find(c=>c.id===compteId);exige(c&&c.nature===nature&&(nature==='epargne'||c.inclus||options?.autoriserHorsGestion),'Choisissez un compte de gestion inclus ou un compte d’épargne valide.');if(!c)continue;c.solde=arrondi(c.solde+montant);exige(c.nature!=='epargne'||c.solde>=0,'Ce compte d’épargne ne couvre pas le retrait. Choisissez un autre compte ou transférez entre vos épargnes.');ecritures.push({id:id+'-'+nature,operationId:id,compteId,montant,dateISO,dateHeure:now,libelle,nature:'operation'});}
+ const comptabilite={...b,comptes,ecritures};verifierComptabilite(comptabilite);
+ // Une correction peut porter sur un compte depuis exclu : son mouvement reste réel,
+ // mais seuls les comptes inclus contribuent au solde et à la projection personnels.
+ const totaux=totauxComptes(comptabilite),difference=arrondi(totaux.gestion-root.soldeActuel);
+ return {...patch,comptabilite,soldeActuel:totaux.gestion,...(patch.journal?{journal:patch.journal.map(j=>j.id===id?{...j,differenceEstimee:difference}:j)}:{})};
 }
 /** Les virements internes ne sont ni des revenus ni des dépenses de consommation. */
 export function appliquerCommandeCompte(root:AppStore,c:CommandeCompte):Partial<AppStore>{
@@ -56,6 +60,7 @@ export function appliquerCommandeCompte(root:AppStore,c:CommandeCompte):Partial<
   }
  }
  verifierComptabilite(b);const totaux=totauxComptes(b);
+ epargne.transferts=epargne.transferts.map(t=>t.id===c.id?{...t,effetSoldeGestion:arrondi(totaux.gestion-root.soldeActuel)}:t);
  // Les fonds réservés des projets et les mobilisations prévues ne sont jamais libérés par un virement.
  if(c.type!=='rapprocher'&&totaux.gestion<root.soldeActuel)exige(totaux.gestion>=Math.min(root.soldeActuel,Math.max(0,reserveTotale(root.programmes))),'Des fonds sont réservés aux Mini F4 : libérez leur réserve avant ce transfert.');
  if(c.type!=='rapprocher'&&totaux.epargne<root.epargne.solde)exige(root.epargne.solde-totaux.epargne<=epargneDisponible(root),'Une part de l’épargne finance déjà une entrée prévue.');

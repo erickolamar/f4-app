@@ -26,6 +26,11 @@ export function lireSauvegarde(texte:string):Record<string,any>{
  }
  for(const [cle,champs] of [['programmes',['items','lignes','mouvements','operations','evenements','rapports','commandes']],['suiviFinancier',['commandes','decisions','encaissements']],['epargne',['transferts']]] as const){if(v[cle]!==undefined){if(!objet(v[cle]))throw Error('Collection invalide : '+cle);for(const c of champs)if(!Array.isArray(v[cle][c]))throw Error('Collection incomplète : '+cle+'.'+c);}}
  if(v.comptabilite){verifierComptabilite(v.comptabilite);const t=totauxComptes(v.comptabilite);if(Math.abs(t.gestion-v.soldeActuel)>.005||Math.abs(t.epargne-(v.epargne?.solde||0))>.005)throw Error('Les soldes des comptes ne correspondent pas aux totaux de la sauvegarde.');}
+ for(const [liste,champ,sens]of [[v.validations,'montantReel',-1],[v.suiviFinancier?.encaissements||[],'montant',1],[v.epargne?.transferts||[],'montant',0]] as const)for(const x of liste){
+  if(x.compteGestionId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===x.compteGestionId&&c.nature==='gestion')))throw Error('Compte d’origine d’une opération introuvable dans la sauvegarde.');
+  const effet=x.effetSoldeGestion;
+  if(effet!==undefined&&(typeof effet!=='number'||!Number.isFinite(effet)||Math.abs(effet)>.005&&Math.abs(effet-(sens?sens*x[champ]:(x.sens==='vers_solde'?1:-1)*x[champ]))>.005))throw Error('Effet d’une opération sur le solde suivi invalide.');
+ }
  controler(v);return v;
 }
 export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){

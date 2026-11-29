@@ -24,7 +24,7 @@ import VentilationOperationFenetre from './VentilationOperationFenetre';
 import usePaiementIntelligent from './usePaiementIntelligent';
 import useValidationFinanciere from './useValidationFinanciere';
 export {JournalPlanFenetre} from './HistoriqueSoldeFenetre';
-const typesLabels:Record<string,string>={transfert:'Virement interne',charge:'Charges récurrentes',engagement:'Engagements',besoin:'Besoins',entree:'Entrées financières',imprevu:'Imprévus',epargne:'Épargne',investissement:'Investissements',mini:'Mini F4',solde:'Ajustements du solde',autre:'Autres opérations'};
+const typesLabels:Record<string,string>={perimetre:'Comptes suivis',transfert:'Virement interne',charge:'Charges récurrentes',engagement:'Engagements',besoin:'Besoins',entree:'Entrées financières',imprevu:'Imprévus',epargne:'Épargne',investissement:'Investissements',mini:'Mini F4',solde:'Ajustements du solde',autre:'Autres opérations'};
 const labels={effectuee:'Effectuée',a_prevoir:'À prévoir',a_verifier:'À vérifier',annulee:'Annulée',non_realisee:'Non réalisée'};
 export default function HistoriqueOperations({onClose}:{onClose:()=>void}){
  const nav=useProgrammesNavigation(),s=useAppStore(),root=useAppStore.getState(),ctx=s.contexteMini?.id||'personnel',paiement=usePaiementIntelligent(),validation=useValidationFinanciere();

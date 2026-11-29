@@ -1,0 +1,146 @@
+{
+  "date": "2026-11-29T06:26:15.755Z",
+  "checks": [
+    {
+      "name": "Migration explicite conserve solde et épargne, sans inventer les anciens comptes",
+      "pass": true
+    },
+    {
+      "name": "Virement gestion-gestion conserve le total, deux écritures, replay neutre",
+      "pass": true
+    },
+    {
+      "name": "Compte payé ponctuellement ne change pas le défaut",
+      "pass": true
+    },
+    {
+      "name": "Compte par défaut de charge appliqué sans question",
+      "pass": true
+    },
+    {
+      "name": "Correction changeant de compte restitue l’ancien puis débite le nouveau",
+      "pass": true
+    },
+    {
+      "name": "Annulation restitue le compte original",
+      "pass": true
+    },
+    {
+      "name": "Entrées et corrections restent sur le compte destinataire",
+      "pass": true
+    },
+    {
+      "name": "Épargne et retour sans faux revenu, comptes détaillés cohérents",
+      "pass": true
+    },
+    {
+      "name": "Ancien transfert épargne synchronisé sans double débit",
+      "pass": true
+    },
+    {
+      "name": "Compte exclu hors du total et paiement direct refusé",
+      "pass": true
+    },
+    {
+      "name": "Virements internes présents une fois, aucune consommation analytique",
+      "pass": true
+    },
+    {
+      "name": "Rapprochement justifié et mutation invalide sans effet",
+      "pass": true
+    },
+    {
+      "name": "NaN, infinité, montants nuls et dates futures refusés",
+      "pass": true
+    },
+    {
+      "name": "Réserve Mini F4 et épargne promise protégées",
+      "pass": true
+    },
+    {
+      "name": "Cotisation reçue : versements futurs maintenus, aucun double encaissement",
+      "pass": true
+    },
+    {
+      "name": "Projection des comptes réconcilie le total, alerte locale indépendante",
+      "pass": true
+    },
+    {
+      "name": "Annuler sur compte depuis exclu restitue ce compte, jamais le solde inclus",
+      "pass": true
+    },
+    {
+      "name": "Corriger sur le même compte exclu conserve deux contre-écritures sans faux cash",
+      "pass": true
+    },
+    {
+      "name": "Correction exclu vers inclus débite uniquement le nouveau compte inclus",
+      "pass": true
+    },
+    {
+      "name": "Un autre compte exclu ne peut pas recevoir une correction arbitraire",
+      "pass": true
+    },
+    {
+      "name": "Réception corrigée sur compte exclu ne crée ni revenu global ni second crédit",
+      "pass": true
+    },
+    {
+      "name": "Un compte affecté au plan ne peut pas être exclu avant réaffectation",
+      "pass": true
+    },
+    {
+      "name": "Projection ambiguë ne promet pas une couverture par compte inventée",
+      "pass": true
+    },
+    {
+      "name": "Une ancienne occurrence garde son compte malgré une révision future",
+      "pass": true
+    },
+    {
+      "name": "Entrée ancienne : réception et projection lisent la même affectation datée",
+      "pass": true
+    },
+    {
+      "name": "Effet affiché d’une correction : même résultat que le moteur pour chaque compte",
+      "pass": true
+    },
+    {
+      "name": "Effet de réception corrigée : origine et destination incluses ou exclues",
+      "pass": true
+    },
+    {
+      "name": "Épargne depuis un compte exclu : aucune dépense fictive dans le solde suivi",
+      "pass": true
+    },
+    {
+      "name": "Retrait vers compte exclu ne crédite pas le solde suivi",
+      "pass": true
+    },
+    {
+      "name": "Virement vers ou depuis la gestion : trace exacte, aucune consommation",
+      "pass": true
+    },
+    {
+      "name": "Un virement hors périmètre n’est ni un revenu ni une consommation",
+      "pass": true
+    },
+    {
+      "name": "Épargne négative refusée, compte de gestion négatif réellement constaté autorisé",
+      "pass": true
+    },
+    {
+      "name": "Sauvegarde : corrections hors gestion conservées, compte et effet incohérents refusés",
+      "pass": true
+    },
+    {
+      "name": "Prévision saisie dans + conserve son compte pour le Plan sans mouvement de cash",
+      "pass": true
+    },
+    {
+      "name": "Une prévision ne peut désigner un compte exclu ou inconnu",
+      "pass": true
+    }
+  ],
+  "complete": true
+}

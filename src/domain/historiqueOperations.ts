@@ -16,6 +16,13 @@ export function historiqueOperations(root:AppStore,contexte:string,debut:string,
  // Les déclarations anciennes sont visibles, sans fabriquer une preuve de débit/crédit.
  if(contexte==='personnel'){
  const couverts=new Set(flux.flatMap(m=>m.references));
+ // Une correction sur un compte depuis exclu reste consultable, sans mouvement
+ // fictif du solde suivi. Le montant de l'opération et son effet sont distincts.
+ const horsGestion=[
+  ...root.validations.filter(v=>!v.programmeId&&v.effetSoldeGestion===0&&root.suiviFinancier.commandes.includes(v.id)).map(v=>({id:v.id,dateISO:v.date,libelle:v.annulationDe?'Annulation · '+v.libelle:v.libelle,montant:-v.montantReel,compteId:v.compteGestionId,type:v.typeSource||'imprevu',source:v.qualificationInitiale?.affectations[0]?.source})),
+  ...root.suiviFinancier.encaissements.filter(e=>e.effetSoldeGestion===0).map(e=>({id:e.id,dateISO:e.dateISO,libelle:e.annulationDe?'Annulation · '+e.libelle:e.libelle,montant:e.montant,compteId:e.compteGestionId,type:'entree',entreeId:e.entreeId}))
+ ];
+ for(const o of horsGestion){const compte=root.comptabilite?.comptes.find(c=>c.id===o.compteId);result.push({id:'hors-gestion|'+o.id,contexte,dateISO:o.dateISO,libelle:o.libelle,montant:Math.abs(o.montant),sens:o.montant>0?'entree':'sortie',statut:'effectuee',effetSolde:0,enregistreLe:root.journal.find(j=>j.id===o.id)?.dateHeure,operationId:o.id,type:o.type,preuve:(compte?.nom||'Compte d’origine')+' · hors du solde de gestion au moment de la correction'});couverts.add(o.id);}
  for(const j of root.journal){const c=j.nouvelleValeur;if(c?.type!=='transfert'||!root.comptabilite?.commandes.includes(c.id)||couverts.has(j.id))continue;result.push({id:'transfert|'+c.id,contexte,dateISO:c.dateISO,libelle:j.libelle,montant:c.montant,sens:'sortie',statut:'effectuee',effetSolde:0,enregistreLe:j.dateHeure,type:'transfert',preuve:'Virement interne entre comptes · aucun revenu ni consommation'});}
 for(const v of root.validations)if(!v.programmeId&&!v.annulePar&&!v.annulationDe&&!couverts.has(v.id))result.push({id:'declare|'+v.id,contexte,dateISO:v.date,libelle:v.libelle,montant:v.montantReel,sens:'sortie',statut:'effectuee',effetSolde:0,operationId:v.id,preuve:'Déclaration ancienne · effet sur le solde non reconstitué',type:v.typeSource||'imprevu'});
  for(const i of root.imprevus)if(!root.validations.some(v=>v.id===i.id||v.libelle===i.libelle&&v.date===i.date&&v.montantReel===i.montant))result.push({id:'imprevu|'+i.id,contexte,dateISO:i.date,libelle:i.libelle,montant:i.montant,sens:'sortie',statut:'effectuee',effetSolde:0,preuve:'Déclaration historique · débit non reconstitué',type:'imprevu'});
@@ -29,6 +36,6 @@ for(const v of root.validations)if(!v.programmeId&&!v.annulePar&&!v.annulationDe
 export function repartitionOperations(root:AppStore,lignes:ActiviteF4[]){
  const groupes=new Map<string,{categorie:string;sens:'entree'|'sortie';montant:number;operations:string[]}>();
  const ajouter=(a:ActiviteF4,categorie:string,montant:number)=>{if(montant<=0)return;const key=a.sens+'|'+categorie,g=groupes.get(key)||{categorie,sens:a.sens,montant:0,operations:[]};g.montant=arrondi(g.montant+montant);if(!g.operations.includes(a.id))g.operations.push(a.id);groupes.set(key,g);};
- for(const a of lignes){if(a.statut==='annulee'||a.statut==='non_realisee'||a.type==='transfert')continue;const meta=root.detailsOperations?.[a.contexte+'|'+(a.operationId||a.source?.id||a.entreeId||a.id)];let reste=a.montant;for(const d of meta?.details||[]){const n=Math.min(reste,Math.max(0,d.montant));ajouter(a,d.categorie||meta?.categorie||a.categorie||'Sans catégorie',n);reste=arrondi(reste-n);}ajouter(a,meta?.categorie||a.categorie||'Sans catégorie',reste);}
+ for(const a of lignes){if(a.statut==='annulee'||a.statut==='non_realisee'||['transfert','perimetre'].includes(a.type||''))continue;const meta=root.detailsOperations?.[a.contexte+'|'+(a.operationId||a.source?.id||a.entreeId||a.id)];let reste=a.montant;for(const d of meta?.details||[]){const n=Math.min(reste,Math.max(0,d.montant));ajouter(a,d.categorie||meta?.categorie||a.categorie||'Sans catégorie',n);reste=arrondi(reste-n);}ajouter(a,meta?.categorie||a.categorie||'Sans catégorie',reste);}
  return [...groupes.values()].sort((a,b)=>b.montant-a.montant||a.categorie.localeCompare(b.categorie));
 }

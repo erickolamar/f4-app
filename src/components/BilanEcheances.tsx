@@ -1,3 +1,4 @@
+import {compteSourcePourDate} from '../domain/affectationComptes';
 import CompteSelecteur from './CompteSelecteur';
 import EspaceExplication from './EspaceExplication';
 import type {CibleAjustement} from '../domain/exploration';
@@ -41,7 +42,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
    {paiements.length?<LienFiche label="Voir les paiements enregistrés" detail={paiements.length+' écriture(s)'} onPress={()=>choisir('historique')}/>:null}
    <LienFiche label="Plus d’actions sur cette échéance" onPress={()=>setPlus(!plus)}/>{plus?<><LienFiche label="Comprendre cette dépense" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>{!store.contexteMini&&e.reste>0?<LienFiche label="Décaler cette échéance" onPress={()=>choisir('reporter')}/>:null}</>:null}{plus&&e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
   </>:intention==='payer'?<>
-   <CompteSelecteur value={compteGestion} onChange={setCompteGestion} defaut={e.source.type==='charge'?store.charges.find(c=>c.id===e.source.id)?.compteDefaut:undefined}/><Champ label="Montant payé maintenant (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
+   <CompteSelecteur value={compteGestion} onChange={setCompteGestion} defaut={compteSourcePourDate(store,e.source)}/><Champ label="Montant payé maintenant (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    <Action label="Enregistrer le paiement" onPress={()=>payer({id:uid(),type:'payer',source:e.source,libelle:e.libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:jourISO()},apres)}/>
   </>:intention==='reporter'?<>
    <Champ label="Nouvelle date (AAAA-MM-JJ)" value={date} onChange={setDate} date/><Champ label="Motif du report ou de l’annulation" value={motif} onChange={setMotif}/>

@@ -1,9 +1,9 @@
 # F4 — suite validée le 29 novembre 2026
 
 ## Bloc 1 — terminer la passe en attente
-Corrections financières et transferts épargne : commit 8360d27, vérifications locales réalisées. Montants animés et Plan : commit 6a6993f. Pas encore publiés.
+Publié : commit `13ac084`, sur https://f4-jyo-premium.vercel.app/. Corrections financières et transferts épargne, ISF du plan, saisie k/M et calculs, dates pratiques et règles mensuelles guidées, retour de cotisation sans arrêt des versements futurs, montants animés du Focus et du Plan.
 
-Compléter k/M, dates pratiques et règles mensuelles de calendrier ; tests, construction et revue mobile avant publication.
+Le code public est identique à la construction contrôlée. Les sept scénarios mobiles du bloc 1 passent aussi sur le site public. ZIP vérifié : `../f4-bloc1-13ac084-2026-11-29.zip`. Les tests de navigateur ne constituent pas un essai sur un iPhone physique.
 
 ## Bloc 2 — comptes et budgets optionnels
 Plusieurs comptes de gestion/épargne, sélection des soldes inclus, compte par défaut et remplacement ponctuel, transferts et rapprochement tracés. Migration explicite, historique ancien non affecté à une banque inventée.
@@ -18,9 +18,28 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
-## Séparation avant publication
-La branche `integration/suivi-modulable-20261129` conserve la base multicomptes en cours. Ses parcours ordinaires ont été essayés, mais elle n'est pas prête à être publiée : il reste notamment la correction historique sur un compte depuis exclu, les affectations datées de compte, la qualification détaillée des rapprochements et l'intégration du budget.
+## Avancement local après publication du bloc 1
+Estimations : bloc 1 **100 %**, bloc 2 **45 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
-Une publication distincte doit partir de la passe de cohérence `8360d27` et reprendre seulement la saisie k/M, les dates pratiques, les règles mensuelles et la correction du retour de cotisation. Les comptes et budgets n'y seront pas présentés comme terminés.
+La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
-Les revues périodiques, la clôture des budgets, les dates persistantes et les graphiques de capital restent à réaliser. Le traitement historique des comptes exclus doit préserver simultanément le solde du compte, le total des comptes inclus et les contre-écritures de l'historique ; aucune compensation fictive sur le compte par défaut.
+- Correction et annulation sur le compte d'origine, même depuis exclu ; pas de crédit fictif du solde inclus. Montant de l'opération et effet sur le solde suivis séparément, contre-écritures conservées.
+- Même affectation datée dans les formulaires, l'écriture et la projection ; compte par défaut facultatif dans charges, engagements, besoins et entrées ; remplacement ponctuel dans paiement/réception et correction historique.
+- Les prévisions ponctuelles et répétitions créées dans `+` conservent également le compte choisi ; elles ne créent aucun mouvement réel de trésorerie.
+- Virements internes et changements de périmètre distingués des revenus et de la consommation. Transfert épargne depuis/vers un compte exclu sans mouvement fictif du solde suivi. Compte de gestion négatif possible, épargne négative refusée.
+- Sauvegarde : vérification des totaux et des références de comptes, effets de corrections incohérents refusés.
+- Modèle budget pur dans `src/domain/budgets.ts` : enveloppes semaine/mois/période, calendrier existant, répartition exacte, marge, exceptions et exclusions, suivi du rythme, clôture versionnée et invalidation après correction tardive. **Ce modèle de préparation n'est pas encore activé dans les formulaires ni dans le moteur financier commun.** Il ne modifie aucune dépense existante.
+
+## Reste avant publication du bloc 2
+1. Brancher le budget sur la consultation puis la saisie, le Plan, la projection, l'ISF et les écarts. Les occurrences donnent le rythme : elles ne doivent jamais devenir des impayés quotidiens. L'excédent d'une utilisation n'est pas l'excédent de l'enveloppe.
+2. Présenter distinctement les montants d'utilisation et la marge non affectée ; conserver une explication cohérente de leur couverture sur la période. Ne pas affecter arbitrairement une date à une dépense inconnue.
+3. Rapprochement par compte : intégrer la qualification détaillée des écarts et les reliquats à justifier, sans double trésorerie. Vérifier les comptes sources d'une mobilisation prévue et la correction de celle-ci, ainsi que les comptes effectifs des financements Mini F4 et des retours de cotisation.
+4. Analyse des dépenses budget/hors budget, migration et import/export complets ; revue mobile des nouveaux parcours avant publication. Réduire les corrections de paiement/réception à des étapes courtes : montant et date d'abord, motif et compte ensuite, rattachement et libellé à la demande. La justesse financière vérifiée ne vaut pas validation finale de leur ergonomie.
+
+## Bloc 3 à réaliser
+Revues périodiques validables et rapports versionnés, clôture effective des budgets, retards fixes/variables/besoins et dates persistantes, fiabilité des échéances, courbes du solde et du capital constitué. Le modèle de clôture budget est prêt à être relié à ce parcours, mais aucun rapport périodique complet nouveau n'est annoncé comme terminé.
+
+## Preuves
+La passe courante réussit : 35 scénarios comptes, 18 contrôles du modèle budget, 326 contrôles de cohérence, vérification des types et construction web ; huit parcours de navigateur mobile, dont correction sur compte exclu, prévision `+` visible au Plan, largeurs 320/375/414 et texte agrandi. Le bloc 1 public dispose de ses sept scénarios distincts. Pas d'essai sur téléphone physique annoncé.
+
+`docs/suivi-modulable-20261129/comptes-financiers.json`, `budgets-preparation.json`, `navigateur/verification.json`. Les recettes utilisent des données fictives isolées ; les contrôles de cohérence communs restent dans `docs/coherence-20261129/financiers.json`. Les nombres de tests se recoupent et ne sont pas additionnés en un total global.

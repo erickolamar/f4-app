@@ -25,7 +25,7 @@ export function parseJourLocal(valeur?: string | null): Date | null {
   return new Date(Number(annee), Number(mois) - 1, Number(jour));
 }
 
-function dateInRange(date: Date, debut: string, fin: string, recurrentAnnuel: boolean): boolean {
+export function dateInRange(date: Date, debut: string, fin: string, recurrentAnnuel: boolean): boolean {
   const d = debut.length === 5 ? `${date.getFullYear()}-${debut}` : debut;
   const f = fin.length === 5 ? `${date.getFullYear()}-${fin}` : fin;
   const dDebut = parseJourLocal(d);

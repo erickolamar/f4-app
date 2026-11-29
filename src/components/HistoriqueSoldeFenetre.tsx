@@ -14,7 +14,7 @@ import {LienFiche} from './NavigationFiche';
 import FichePaiement from './FichePaiement';
 import FicheEncaissement from './FicheEncaissement';
 import CorrectionOperationMini from './CorrectionOperationMini';
-const noms:Record<NatureMouvement,string>={charge:'Charges récurrentes',engagement:'Engagements',besoin:'Besoins et dépenses ponctuelles',imprevu:'Imprévus',entree:'Entrées',epargne:'Épargne',investissement:'Investissements',mini:'Transferts et projets',solde:'Ajustements du solde'};
+const noms:Record<NatureMouvement,string>={perimetre:'Comptes suivis',transfert:'Virements internes',charge:'Charges récurrentes',engagement:'Engagements',besoin:'Besoins et dépenses ponctuelles',imprevu:'Imprévus',entree:'Entrées',epargne:'Épargne',investissement:'Investissements',mini:'Transferts et projets',solde:'Ajustements du solde'};
 type Vue='liste'|'options'|'sens'|'granularite'|'dates'|'journal'|'journalDetail'|'detail';
 function exporter(nom:string,lignes:(string|number)[][]){if(Platform.OS!=='web')return;const csv=lignes.map(l=>l.map(v=>'"'+String(typeof v==='string'&&/^[=+@-]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));a.href=url;a.download=nom;a.click();URL.revokeObjectURL(url);}
 function detailJournal(j:JournalEntry){
