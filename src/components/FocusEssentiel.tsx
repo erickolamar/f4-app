@@ -46,6 +46,7 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
  const alertes=alertesCartes(r);
  const delaiRisque=a.dateRisqueISO?Math.max(0,Math.round((Date.parse(a.dateRisqueISO+'T12:00:00Z')-Date.parse(r.referenceISO+'T12:00:00Z'))/86400000)):null;
  const couleur=risque?Colors.negative:a.etat==='fragile'?Colors.caution:a.etat==='incomplet'?Colors.inkSoft:Colors.positive;
+ const baseISF=d.baseISF;
  const fin=formaterDate(r.finISO),plage=formaterDate(r.referenceISO)+' → '+fin;
  const jours=d.joursDifficiles,soldeFinal=d.soldeFinal;
  const reste=r.plan.echeances.filter(e=>e.reste>0),enRisque=reste.filter(e=>e.statut==='impayee'||d.serie.some(j=>j.iso===e.dateISO&&j.solde<0));
@@ -63,10 +64,10 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
  const titre:Record<Exclude<Detail,null>,string>={isf:'Indice de sécurité financière',projection:'Solde projeté',solde:'Solde disponible',jours:'Jours difficiles',imprevus:'Résistance aux imprévus',economies:'Économies confirmées',facteurs:'Facteurs de la projection',court:'Tenue à court terme'};
  const lignes=!detail?[]:detail==='isf'?[
   {label:'Période analysée',valeur:plage},
-  {label:mini?'Ressources du projet':'Entrées certaines prévues',valeur:formatMontant(d.ressourcesMini??d.totalEntrees)},
-  {label:'Dépenses prévues',valeur:formatMontant(d.totalSorties)},
-  {label:'Épargne prévue',valeur:formatMontant(d.totalEpargne)},
-  {label:'Placements prévus',valeur:formatMontant(d.totalPlacements)},
+  {label:mini?'Ressources du projet':'Entrées certaines prévues',valeur:formatMontant(baseISF?.entrees??d.ressourcesMini??d.totalEntrees)},
+  {label:'Dépenses prévues',valeur:formatMontant(baseISF?.depenses??d.totalSorties)},
+  {label:'Épargne prévue',valeur:formatMontant(baseISF?.epargne??d.totalEpargne)},
+  {label:'Placements prévus',valeur:formatMontant(baseISF?.placements??d.totalPlacements)},
   {label:'Appréciation du score',valeur:appreciation},
   {label:'Trésorerie à une date',valeur:risque?'Difficulté le '+formaterDate(a.dateRisqueISO!):a.conclusion},
  ]:detail==='solde'||detail==='projection'?[

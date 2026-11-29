@@ -1,0 +1,6 @@
+PASS Jours nommés, prochain strict et répétition distincte
+PASS Mois abrégés, collés, accents et année la plus proche
+PASS Année explicite et dates impossibles
+PASS Quantités et calculs vérifiables
+PASS Dates extraites avant quantités et catégorie distincte du libellé
+PASS Opérations invalides et incomplètes refusées

@@ -1,3 +1,4 @@
+import {MAX_JOURS_PROJECTION} from './limitesProjection';
 import {dateLocale,dateValide,jourISO} from '../programmes/finance';
 /** Compatibilité : une ancienne fin explicite reste fixe ; aucune intention n'est inventée. */
 export interface HorizonAnalyse {mode?:'mobile'|'fixe';mois:1|3|6;finISO?:string;debutISO?:string}
@@ -9,7 +10,7 @@ export function finHorizon(mois:number,reference=new Date()):string {
 }
 export function resoudreHorizon(h?:HorizonAnalyse,referenceISO=jourISO(),finProjet?:string):string {
  const demandee=h?(modeHorizon(h)==='fixe'?h.finISO:finHorizon(h.mois,dateLocale(referenceISO))):finProjet||finHorizon(1,dateLocale(referenceISO));
- const limite=dateLocale(referenceISO);limite.setDate(limite.getDate()+730);
+ const limite=dateLocale(referenceISO);limite.setDate(limite.getDate()+MAX_JOURS_PROJECTION-1);
  const dates=[dateValide(demandee)?demandee!:referenceISO,jourISO(limite),...(finProjet?[finProjet]:[])];
  return dates.sort()[0]<referenceISO?referenceISO:dates.sort()[0];
 }

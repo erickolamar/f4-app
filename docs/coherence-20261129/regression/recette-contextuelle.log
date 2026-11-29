@@ -1,0 +1,20 @@
+PASS CTX01 Mensuel : aucune règle de semaine ni changement de rythme rapide
+PASS CTX02 Quotidien : jours et suspension pertinents
+PASS CTX03 Ponctuel : fractionnement sans règles de récurrence
+PASS CTX04 Aucun outil sur une échéance déjà payée ou passée
+PASS CTX05 Moyenne réservée à plusieurs observations variables
+PASS CTX06 Révision rétroactive refusée, configuration datée future acceptée
+PASS CTX07 Engagement passé conserve son montant d’origine
+PASS CTX08 Besoin futur modifiable, historique réel intact
+PASS CTX09 Rapport antérieur immuable
+PASS CTX10 Sauvegarde complète et format historique restaurables
+PASS CTX11 Fichier tronqué, incompatible ou collections absentes refusés
+PASS CTX12 Aucune fonction ou clé étrangère restaurée ; données actives remplacées
+PASS CTX13 Copie brute relisible et clés dangereuses rejetées
+PASS CTX14 Nouveau départ : toutes les collections repartent du défaut
+PASS CTX15 Mini F4 : la nouvelle règle ne modifie pas les jours précédents
+PASS CTX16 Une correction de saisie passée reste autorisée et traçable
+PASS CTX17 Exception mensuelle : montant différent sans échéance quotidienne
+PASS CTX18 Retrait Mini F4 : seules les prévisions futures disparaissent
+PASS CTX19 Révision Mini : ajout passé refusé, ajout futur accepté
+PASS CTX20 Sauvegarde des contre-écritures de paiements et d’entrées

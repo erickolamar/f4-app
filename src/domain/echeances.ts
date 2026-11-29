@@ -1,3 +1,4 @@
+import {MAX_JOURS_PROJECTION} from './limitesProjection';
 import type {AppStore,Charge,Engagement,Besoin} from '../store/useAppStore';
 import type {ReferenceEcheance} from './resultatsTypes';
 import {registreVide} from './resultatsTypes';
@@ -6,6 +7,8 @@ import {jourISO,dateLocale,dateValide,arrondi,preparerProjectionProgrammes,progr
 export type DonneesEcheances=Pick<AppStore,'charges'|'engagements'|'besoins'|'validations'|'reglements'|'programmes'|'suiviFinancier'>&Partial<Pick<AppStore,'journal'>>;
 export interface EcheanceResultat {cle:string;source:ReferenceEcheance;dateISO:string;dateInitialeISO:string;libelle:string;prevu:number;paye:number;reste:number;economie:number;statut:'a_venir'|'ouverte'|'partielle'|'reglee'|'soldee'|'annulee'|'reportee'|'impayee';imprevuOrigine:boolean;verification?:'du'|'non_consomme'|'a_verifier'}
 export const cleEcheance=(s:ReferenceEcheance)=>s.type+'|'+s.id+'|'+s.dateISO;
+/** Part réglée du budget sélectionné ; les avances d'autres jours et les surplus restent dans le journal réel. */
+export const montantPlanRegle=(es:EcheanceResultat[])=>arrondi(es.reduce((n,e)=>n+Math.min(e.prevu,e.paye),0));
 /** Le journal existant conserve les configurations : réutiliser ces preuves, sans inventer le passé. */
 export function configurationChargePourDate(root:DonneesEcheances,id:string,dateISO:string,courante?:Charge):Charge|undefined {
  const actuelle=courante||root.charges.find(c=>c.id===id);let cfg=actuelle;
@@ -71,7 +74,7 @@ export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:s
  const prepare=preparerProjectionProgrammes({charges:root.charges,engagements:root.engagements,besoins:root.besoins,entrees:[],soldeInitial:0},root.programmes);
  const result:EcheanceResultat[]=[];const fin=dateLocale(finISO);let count=0;const references=referencesPlan(root),presentes=new Set<string>();
  const push=(type:ReferenceEcheance['type'],id:string,date:string,libelle:string,prevu:number,imprevu=false)=>{const source={type,id,dateISO:date},cle=cleEcheance(source);prevu=montantRevise(root,source)??references.get(cle)?.plafond??prevu;if(prevu>0&&!presentes.has(cle)){presentes.add(cle);result.push(etatEcheance(root,source,libelle,prevu,reference,imprevu));}};
- for(let d=dateLocale(debutISO);d<=fin&&count<731;d.setDate(d.getDate()+1),count++){
+ for(let d=dateLocale(debutISO);d<=fin&&count<MAX_JOURS_PROJECTION;d.setDate(d.getDate()+1),count++){
   const iso=jourISO(d);
   for(const actuelle of prepare.charges){const c=configurationChargePourDate(root,actuelle.id,iso,actuelle)||actuelle;if(c.echelonne){const montant=(c.echeances||[]).filter(e=>e.date.slice(0,10)===iso).reduce((n,e)=>n+(e.montantInitial??e.montant),0);push('charge',c.id,iso,c.libelle,montant,!!c.imprevuOrigine);}else if(chargeEstApplicableLeJour(c,d))push('charge',c.id,iso,c.libelle,getMontantChargePourDate({...c,avances:[]},d),!!c.imprevuOrigine);}
   for(const e of prepare.engagements){if(e.echelonne){const montant=(e.echeances||[]).filter(x=>x.date.slice(0,10)===iso).reduce((n,x)=>n+(x.montantInitial??x.montant),0);push('engagement',e.id,iso,e.libelle,montant);}else if(e.datePrevueRemb?.slice(0,10)===iso)push('engagement',e.id,iso,e.libelle,e.montantInitial??e.montant);}

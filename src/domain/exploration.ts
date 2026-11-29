@@ -9,18 +9,21 @@ export interface NoeudExplication {id:string;titre:string;montant:number;flux:Fl
 const noms:Record<RubriqueFlux,string>={charge:'Charges',engagement:'Engagements',besoin:'Besoins',entree:'Entrées',epargne:'Épargne',investissement:'Placements',programme:'Programmes et transferts'};
 export function fenetreExploration(vue:PeriodeVue|'periode',reference:string,r:Pick<ResultatsFinanciers,'referenceISO'|'finISO'>){if(vue==='periode')return{debutISO:r.referenceISO,finISO:r.finISO};const b=bornesPeriode(vue,dateLocale(reference));return{debutISO:jourISO(b.debut)>r.referenceISO?jourISO(b.debut):r.referenceISO,finISO:jourISO(b.fin)<r.finISO?jourISO(b.fin):r.finISO};}
 /** Chaque feuille reprend un mouvement daté du moteur ; aucune moyenne ni montant fabriqué. */
-export function fluxExplication(store:AppStore,r:ResultatsFinanciers):FluxExplication[]{
+export function fluxExplication(store:AppStore,r:{referenceISO:string;diagnostic:ResultatsFinanciers['diagnostic'];plan:Pick<ResultatsFinanciers['plan'],'echeances'>}):FluxExplication[]{
  const utilises=new Set<unknown>();
+ const parDate=new Map<string,typeof r.plan.echeances>();
+ for(const e of r.plan.echeances){if(e.reste<=0)continue;const ancien=e.dateISO<r.referenceISO,k=(ancien?r.referenceISO:e.dateISO)+'|'+e.libelle+(ancien?' · impayé':'');parDate.set(k,[...(parDate.get(k)||[]),e]);}
+
  const programmes=preparerProjectionProgrammes({charges:store.charges,entrees:store.entrees,engagements:store.engagements,besoins:store.besoins,soldeInitial:store.soldeActuel},store.programmes).fluxProgrammes||[];
  return r.diagnostic.serie.flatMap(j=>j.details.filter(x=>x.montant>0).map((x,index)=>{
-  const es=r.plan.echeances.filter(e=>(e.libelle===x.libelle&&(store.contexteMini||e.source.type===x.type)||j.iso===r.referenceISO&&e.dateISO<r.referenceISO&&x.libelle===e.libelle+' · impayé')&&(e.dateISO===j.iso||j.iso===r.referenceISO&&e.dateISO<r.referenceISO)&&e.reste>0);
+  const es=(parDate.get(j.iso+'|'+x.libelle)||[]).filter(e=>(e.libelle===x.libelle&&(store.contexteMini||e.source.type===x.type)||j.iso===r.referenceISO&&e.dateISO<r.referenceISO&&x.libelle===e.libelle+' · impayé')&&(e.dateISO===j.iso||j.iso===r.referenceISO&&e.dateISO<r.referenceISO)&&e.reste>0);
   const depense=x.type!=='entree'&&x.type!=='epargne'&&x.type!=='investissement';
   const e=depense&&es.length===1?es[0]:undefined;
   const programme=x.type==='programme'?programmes.filter(f=>f.dateISO===j.iso&&f.libelle===x.libelle&&f.montant===x.montant):[];
   const fp=programme.find(f=>!utilises.has(f));if(fp)utilises.add(fp);
   const sens=fp?.sens||(x.type==='entree'?'entree':'sortie');
   const compartiment:FluxExplication['compartiment']=sens==='entree'?'entrees':x.type==='epargne'?'epargne':x.type==='investissement'||fp?.nature==='financement'?'placements':'depenses';
-  const rubrique:RubriqueFlux=e?.source.type||x.type;
+  const rubrique:RubriqueFlux=e?.source.type||(x.type==='epargne'&&!store.epargnesRegulieres.some(r=>r.libelle===x.libelle)&&store.investissements.some(i=>i.type==='epargne_programmee'&&i.libelle===x.libelle)?'investissement':x.type);
   const liste=rubrique==='charge'?store.charges:rubrique==='engagement'?store.engagements:rubrique==='besoin'?store.besoins:rubrique==='entree'?store.entrees:rubrique==='epargne'?store.epargnesRegulieres:rubrique==='investissement'?store.investissements:[];
   const candidats=liste.filter(p=>p.libelle===x.libelle);
   const objet=e?liste.find(p=>p.id===e.source.id):candidats.length===1?candidats[0]:undefined;

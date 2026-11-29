@@ -1,0 +1,12 @@
+PASS MV-01 Délais calendaires avant et pendant la difficulté
+PASS MV-02 Premier manque et reste de l’épisode distincts
+PASS MV-03 Une correction partielle laisse le vrai déficit résiduel
+PASS MV-04 Le solde réellement nul ne devient pas un résultat illustratif
+PASS MV-05 Une entrée tardive ne déplace pas la cible initiale
+PASS MV-06 Période corrigée et risque ultérieur présentés séparément
+PASS MV-07 Réduction et totaux repris du moteur existant
+PASS MV-08 Un résultat manquant ne devient pas un faux zéro
+PASS MV-09 Modèles et choix de catégories normalisés
+PASS MV-10 L’apparence ne périme aucun scénario et ne modifie pas les finances
+PASS MV-11 Mini : un compte payeur non financé ne devient pas une correction réussie
+PASS MV-12 Mini : financement ultérieur du compte payeur signalé malgré un solde global positif

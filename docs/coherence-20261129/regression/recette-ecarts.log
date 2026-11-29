@@ -1,0 +1,56 @@
+PASS IMP-01 Hors plan : un seul débit et aucun miroir doublé
+PASS IMP-02 5 000 prévus, 8 000 payés : seul le surplus de 3 000 est imprévu
+PASS IMP-03 1 FCFA au-dessus du prévu est comptabilisé
+PASS IMP-04 100 000 dus, 60 000 payés : dette 40 000, économie 0
+PASS IMP-05 Avance affectée sur deux dates : aucun surplus statistique
+PASS IMP-06 Taux 12 000 / 112 000 = 10,71 %
+PASS IMP-07 Sans consommation réelle, le taux est non calculable
+PASS IMP-08 Une recette imprévue est créditée et exclue des dépenses
+PASS IMP-09 Correction 6 000 → 8 000 : delta de solde −2 000 et surplus 3 000
+PASS IMP-10 Une correction rejouée ne débite jamais deux fois
+PASS IMP-11 Trois anciens hors-plan conservés après création d’une prévision future
+PASS IMP-12 Requalification explicite de deux occurrences : statistiques seules modifiées
+PASS IMP-13 Clôture définitive à 95 000 : économie confirmée de 5 000
+PASS IMP-14 Un report n’est jamais une économie acquise
+PASS IMP-15 Correction de date et motif : aucune duplication de miroir
+PASS IMP-16 Deux postes homonymes ne sont pas rapprochés par leur nom
+PASS IMP-19 Les faits restent affichables sans historique statistique suffisant
+PASS IMP-21 Mini-F4 liée : un achat de 8 000, surplus 3 000 ; financement exclu
+PASS MINI-02 Mini-F4 indépendante : dépenses isolées du personnel
+PASS MINI-03 Correction Mini-F4 : delta de fonds, statistiques et personnel cohérents
+PASS PARTIEL-02 Deux paiements 60 000 + 40 000 sur 100 000 : aucun faux dépassement
+PASS PARTIEL-03 Surplus daté au second paiement, même si le premier est hors filtre
+PASS PARTIEL-04 Corriger le premier de deux paiements conserve le reliquat
+PASS HIST-01 Modifier une charge actuelle ne réécrit pas le plafond historique figé
+PASS HIST-02 Ancien paiement sans référence fiable : montant conservé et limite explicite
+PASS SYNC-01 Focus, bilan et consolidation ont le même total d’imprévus
+PASS ATOME-01 Correction invalide : la source reste strictement inchangée
+PASS EPARGNE-01 Les transferts d’épargne ne gonflent pas les dépenses réelles
+PASS IMP-17 Exclusion temporaire : pas de sortie pendant la période ; retour à la règle habituelle
+PASS IMP-18 Exception changeant le jour : vendredi à la place du mensuel, montant 7 000 sans doublon
+PASS REGLE-01 Suspension refusée sans confirmation de disparition de l’obligation
+PASS REGLE-02 Une règle ne peut effacer un paiement partiel déjà fait
+PASS REGLE-03 Exclusion et exception d’un même poste se cumulent et gardent leur priorité
+PASS FRACTION-01 100 000 en deux dates : 60 000 + 40 000 sans paiement ni économie réelle
+PASS FRACTION-02 Un fractionnement ne peut perdre 1 FCFA dû
+PASS FRACTION-03 Fractionner un besoin conserve son obligation dans l’échéancier
+PASS FRACTION-04 Mini-F4 : fractionnement isolé et sans second financement
+PASS IMP-20 Prévoir un ancien incident ne le projette pas deux fois aux dates couvertes
+PASS IMP-23 Composition des écarts : chaque parent égale exactement ses enfants
+PASS ALERTE-01 Un paiement sans risque nouveau ne force pas une fenêtre de diagnostic
+PASS ALERTE-02 Une correction qui améliore la situation n’interrompt pas l’utilisateur
+PASS DETTE-01 Une modification future ne fait pas disparaître le reliquat d’un paiement réel
+PASS DETTE-02 Une exception future conserve les obligations antérieures
+PASS JOURNAL-01 Le journal de correction se réconcilie avec la variation réelle du solde
+PASS AVANCE-02 Une avance sans source est rejetée sans mouvement d’argent
+PASS MINI-04 Requalification Mini-F4 : statistiques seules, fonds et financements conservés
+PASS SYNC-02 Une déclaration historique figure dans les mêmes constats et rapports sans nouveau débit
+PASS DATE-01 Une date d’effet ISO horodatée s’applique bien dès ce jour
+PASS DETTE-03 Le journal réel permet de préserver une obligation ancienne sans paiement
+PASS DETTE-04 Une obligation ancienne préservée reste payable après la modification future
+PASS VERSION-01 Un ancien brouillon impose une référence actualisée ; les rapports restent conservés
+PASS PERIODE-01 Une fenêtre statistique arrêtée hier ne masque jamais un paiement réel d’aujourd’hui
+PASS DATE-02 Une modification datée dans le futur conserve la règle connue avant sa prise d’effet
+PASS PREVISION-01 Un dépassement déjà anticipé par le nouveau budget n’est pas ajouté une deuxième fois
+PASS MINI-05 Fenêtres statistiques isolées : la Mini se qualifie sans qualifier artificiellement le personnel
+{"total":55,"failed":0}

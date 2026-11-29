@@ -76,7 +76,7 @@ export default function FinancementSection() {
           sens="vers_epargne"
           soldeDisponible={store.soldeActuel}
           soldeEpargne={store.epargne.solde}
-          onSave={(montant, type, commentaire) => store.transfererVersEpargne(montant, type, commentaire)}
+          onSave={(montant,type,commentaire,options)=>store.transfererVersEpargne(montant,type,commentaire,options)}
           onClose={() => setFeuille(null)}
         />
       </BottomSheet>
@@ -86,7 +86,7 @@ export default function FinancementSection() {
           sens="vers_solde"
           soldeDisponible={store.soldeActuel}
           soldeEpargne={store.epargne.solde}
-          onSave={(montant, _type, commentaire) => store.transfererVersDisponible(montant, commentaire)}
+          onSave={(montant,_type,commentaire,options)=>store.transfererVersDisponible(montant,commentaire,options)}
           onClose={() => setFeuille(null)}
         />
       </BottomSheet>

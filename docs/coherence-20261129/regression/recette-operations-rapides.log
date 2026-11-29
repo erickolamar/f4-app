@@ -1,0 +1,9 @@
+PASS OR-01 Seulement les dépenses encore prévues du jour : charges, besoins et engagements
+PASS OR-02 Paiement partiel : reste visible puis disparition après règlement complet
+PASS OR-03 Avance1700 sur500/jour : trois journées disparaissent, quatrième à300
+PASS OR-04 Entrées : date exacte, montant restant, disparition et réapparition après annulation
+PASS OR-05 Clôture définitive et non-consommation : aucune carte résiduelle
+PASS OR-06 Même libellé : chaque carte garde son type et son échéance exacte
+PASS OR-07 Mini indépendante : dépenses et entrées disparaissent selon leur exécution réelle
+PASS OR-08 Mini liée : la carte du projet disparaît sans deuxième débit personnel
+PASS OR-09 Date libre hors horizon, périodicités et invalidité : jamais de valeur inventée

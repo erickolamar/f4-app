@@ -1,0 +1,36 @@
+PASS T01 Créer sans source ne modifie aucun solde
+PASS T02 Source unique et une seule obligation projetée
+PASS T03 Réserver sans débit réel ni faux fonds détenus
+PASS T04 Transfert équilibré sans consommation
+PASS T05 Achat sur fonds transférés sans second débit personnel
+PASS T06 Achat virtuel : un débit et réserve réduite
+PASS T07 Financement supplémentaire sans revenu fantôme
+PASS T08 Apport externe affecté à une destination
+PASS T09 Occurrences et paiement partiel datés
+PASS T10 Origine imprévue conservée après nouvelle planification
+PASS T11 Risque daté avant une entrée pourtant suffisante au total
+PASS T12 Rythme et couverture indépendants
+PASS T13 Clôture et restitution avec historique conservé
+PASS T14 Persistance et commande rejouée sans doublon
+PASS E01 Réserves multiples protégées
+PASS E02 Un financement prévu ne crédite pas les fonds réels
+PASS E03 Une réserve convertie en transfert prévu ne compte pas deux fois
+PASS E04 Un compte payeur non financé reste en risque
+PASS E05 Dates ou enveloppe non détaillées : projection partielle
+PASS E06 Rapport figé non réécrit par un ajustement
+PASS E07 Annulation par contre-écriture sans perte de trace
+PASS E08 Une ligne exécutée ne peut être effacée
+PASS E09 Aucune ressource : ISF Mini non calculable
+PASS E10 Source récurrente : seule une occurrence est remplacée
+PASS E11 Financement incertain hors ressources de couverture
+PASS E12 Deux programmes ne possèdent pas la même source
+PASS E13 Ancien stockage sans programme migré sans perte
+PASS E14 Clôture bloquée si financement encore prévu
+PASS E15 Entrée réelle dans F4 réservée au programme sans faux fonds détenus
+PASS E16 Clôture des paiements restants requiert un choix explicite
+PASS E17 Prévision de transfert exclue du rapport de consommation
+PASS E18 Un imprévu réduit la partie non ventilée sans recréer une obligation
+PASS E19 Annulation du paiement direct restaure aussi sa réserve
+PASS E20 Financements mixtes : réserve consommée avant un futur transfert
+PASS E21 Un financement personnel promis mais impossible ne donne pas un faux feu vert
+35 tests Mini-F4 réussis, 0 échecs

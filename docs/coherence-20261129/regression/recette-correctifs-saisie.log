@@ -1,0 +1,18 @@
+PASS CS-01 Saisie naturelle : montant au début ou à la fin
+PASS CS-02 Promesse demain : prévision, date et montant séparés
+PASS CS-03 Date impossible signalée ; hier et après-demain reconnus
+PASS CS-04 Multiplicateur calculé, saisie manuelle conservée, séquence réinitialisable
+PASS CS-05 Imprévu immédiat sans charge et sans faux gain
+PASS CS-06 Entrée réelle : un crédit unique et aucune sortie
+PASS CS-07 Dépense demain : calendrier modifié, solde inchangé
+PASS CS-08 Entrée prévue : aucun crédit avant réception
+PASS CS-09 Réception anticipée rapprochée : future entrée consommée une seule fois
+PASS CS-10 Paiement rapproché : ni deuxième charge ni double sortie
+PASS CS-11 Correction dépense 8000 → 6000 et date : différence nette, trace et imprévus actualisés
+PASS CS-12 Correction recette 8000 → 6000 et date : différence nette et trace
+PASS CS-13 Correction recette rattachée : prévision résiduelle et projection cohérentes
+PASS CS-14 Correction refusée atomiquement : aucune contre-écriture orpheline
+PASS CS-15 Petit dépassement compté sans alerte systématique
+PASS CS-16 Nouveau risque détecté, prévisions passées et réceptions futures refusées
+PASS CS-17 Ajustement temporaire mensuel : cadence préservée, aucune charge quotidienne créée
+{"total":17,"failed":0}

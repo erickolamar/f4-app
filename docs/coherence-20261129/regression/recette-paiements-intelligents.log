@@ -1,0 +1,15 @@
+PASS SYN-01 1700 = 500 + 500 + 500 + 200 ; un seul débit
+PASS SYN-02 Avance : aucun faux imprévu ni économie
+PASS SYN-03 Projection : dates couvertes et solde final conservé
+PASS SYN-04 Correction 1700 → 1200 : seule différence débitée
+PASS SYN-05 Annulation restitue toutes les affectations
+PASS SYN-06 300 partiel : 200 dus une seule fois
+PASS SYN-07 Reste partiel demain : impayé identique dans diagnostic et bilan
+PASS SYN-08 Exception 300 : 200 économisés, aucun reste
+PASS SYN-09 Dépassement 1700 : 1200 imprévus et aucune avance
+PASS SYN-10 Commande rejouée sans deuxième débit
+PASS SYN-11 Mini : avance FIFO et un seul débit des fonds
+PASS SYN-12 Mini : correction conserve les plafonds et répartit 1200
+PASS SYN-13 Mini : vue F4, registre et écarts concordent
+PASS SYN-14 Mini : partiel et exception distingués
+{"total":14,"failed":0}

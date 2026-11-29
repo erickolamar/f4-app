@@ -1,0 +1,33 @@
+PASS SE-01 Montant avant/après libellé et détail conservé
+PASS SE-02 Vente reconnue comme entrée ; catégorie distincte de l’origine prévue
+PASS SE-03 Date naturelle et intention de prévoir sans écrire
+PASS SE-04 Fréquence hebdomadaire reconnue et prochain lundi
+PASS SE-05 Paiement partiel textuel : ne pas payer 50000 au lieu de 30000
+PASS SE-06 Taps x1 x2 x3 et x40 : montant unitaire stable
+PASS SE-07 Une association validée et une suggestion restent distinctes
+PASS SE-08 Liste indépendante : trois mouvements, un total juste
+PASS SE-09 Liste atomique : seconde ligne invalide, aucune modification du réel
+PASS SE-10 Même lot rejoué : aucun deuxième débit
+PASS SE-11 Parent 30000 + détails 30000 : débit 30000 seulement
+PASS SE-12 Justification partielle et dépassement refusé sans modifier le solde
+PASS SE-13 Prévisions d’entrée et sortie : aucun cash avant réalisation
+PASS SE-14 Entrée prévue sans certitude : pas de validation silencieuse
+PASS SE-15 Rapprochement et paiement partiel explicite sans double charge
+PASS SE-16 Historique réunit les quatre combinaisons, sans additionner prévisions au solde
+PASS SE-17 Date dépassée sans exécution confirmée : à vérifier
+PASS SE-18 Non-consommation variable : aucun débit, dette ou économie
+PASS SE-19 Une obligation fixe ne peut être effacée par non-consommation
+PASS SE-20 Ancien chemin de modification : journal avant/après complet
+PASS SE-21 Mini issue d’un paiement : zéro nouveau débit et aucun faux disponible
+PASS SE-22 Correction du parent : Mini actualisée par contre-écriture, fonds inchangés
+PASS SE-23 Entrée hebdomadaire : mêmes échéances dans projection, réception et historique
+PASS SE-24 Une entrée répétée ne commence pas avant la date déclarée
+PASS SE-25 Historique ancien : les dates choisies restent consultables au-delà de30jours
+PASS SE-26 Catégories : parent50000 ventilé35000, reste15000 sans double total
+PASS SE-27 Sous-détails invalides refusés avant toute écriture
+PASS SE-28 Mini partiellement payée : non-consommation interdite, paiement et fonds conservés
+PASS SE-29 Historique Mini : non-consommation visible dans le même compte uniquement
+PASS SE-30 Obligation quotidienne confirmée due : reliquat consultable une seule fois
+PASS SE-31 Historique long : aucune coupure silencieuse après731jours
+PASS SE-32 Parent corrigé : réduction progressive d’un ancien dépassement sans nouveau montant financier
+PASS SE-33 Ancienne entrée reçue sans date : visible, sans inventer une date ni un crédit

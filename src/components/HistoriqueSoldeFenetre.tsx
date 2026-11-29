@@ -1,3 +1,4 @@
+import {dateOperationLocale} from '../domain/dateOperation';
 import React,{useMemo,useState} from 'react';
 import {View,Text,Platform} from 'react-native';
 import {useAppStore,type JournalEntry} from '../store/useAppStore';
@@ -40,7 +41,7 @@ export default function HistoriqueSoldeFenetre({onClose,journalInitial=false,ref
  const filtres=mouvements.filter(m=>m.dateISO>=bornes.debut&&m.dateISO<=bornes.fin&&(sens==='tout'||sens==='entrees'&&m.montant>0||sens==='sorties'&&m.montant<0)&&(!nature||m.nature===nature));if(ordreInverse)filtres.reverse();
  const types=[...new Set(filtres.map(m=>m.nature))];
  const journalCompte=contexte==='personnel'?root.journal.filter(j=>(!j.nouvelleValeur?.contexte||j.nouvelleValeur.contexte==='personnel')&&(!root.programmes.evenements.some(e=>e.id===j.id)||mouvements.some(m=>m.references.includes(j.id))||j.nouvelleValeur?.contexte==='personnel')):root.journal.filter(j=>root.programmes.evenements.some(e=>e.programmeId===contexte&&e.id===j.id)||j.nouvelleValeur?.contexte===contexte);
- const journaux=journalCompte.filter(j=>(!filtresJournal||j.dateHeure.slice(0,10)>=bornes.debut&&j.dateHeure.slice(0,10)<=bornes.fin)&&(!references?.length||references.some(id=>JSON.stringify(j).includes(JSON.stringify(id))))).slice().sort((a,b)=>b.dateHeure.localeCompare(a.dateHeure));
+ const journaux=journalCompte.filter(j=>(!filtresJournal||dateOperationLocale(j.dateHeure)>=bornes.debut&&dateOperationLocale(j.dateHeure)<=bornes.fin)&&(!references?.length||references.some(id=>JSON.stringify(j).includes(JSON.stringify(id))))).slice().sort((a,b)=>b.dateHeure.localeCompare(a.dateHeure));
  const details=journal?detailJournal(journal):[],limite=groupes&&!nature?types.length:filtres.length;
  const retour=()=>{if(vue==='detail'){setSelection(undefined);aller('liste');}else if(vue==='journalDetail')aller('journal');else if(vue==='dates')aller('granularite');else if(vue==='liste'&&nature){setNature(undefined);setPage(0);}else if(vue==='journal'&&journalInitial)onClose();else aller('liste');};
  const afficher=(m:MouvementSolde)=>{setSelection(m);setVue('detail');};
@@ -64,7 +65,7 @@ export default function HistoriqueSoldeFenetre({onClose,journalInitial=false,ref
   {gran==='periode'?<><DateProgramme label="Début de l’historique" value={debut} onChange={setDebut}/><DateProgramme label="Fin de l’historique" value={fin} onChange={setFin}/></>:<DateProgramme label={gran==='jour'?'Jour à consulter':'Consulter le mois de cette date'} value={date} onChange={setDate}/>}
   <Action label="Afficher cette période" onPress={()=>{if(!dateValide(bornes.debut)||!dateValide(bornes.fin)||gran!=='periode'&&!dateValide(date)||bornes.fin<bornes.debut){setErreur('Choisissez une période valide.');return;}if(periodeJournal)setFiltresJournal(true);aller(periodeJournal?'journal':'liste');}}/>
  </>:vue==='journal'?<>
-  {!journaux.length?<Text style={u.texte}>Aucune modification enregistrée dans cet espace.</Text>:journaux.slice(page*3,page*3+3).map(j=><LienFiche key={j.id} label={j.libelle} detail={formaterDate(j.dateHeure.slice(0,10))} onPress={()=>{setJournal(j);setPageDetails(0);setVue('journalDetail');}}/>)}
+  {!journaux.length?<Text style={u.texte}>Aucune modification enregistrée dans cet espace.</Text>:journaux.slice(page*3,page*3+3).map(j=><LienFiche key={j.id} label={j.libelle} detail={formaterDate(dateOperationLocale(j.dateHeure))} onPress={()=>{setJournal(j);setPageDetails(0);setVue('journalDetail');}}/>)}
   {page>0?<LienFiche label="Modifications précédentes" onPress={precedent}/>:null}{journaux.length>(page+1)*3?<LienFiche label="Modifications suivantes" onPress={suivant}/>:null}
   {filtresJournal?<LienFiche label="Revenir à toute la chronologie" onPress={()=>{setFiltresJournal(false);setPage(0);}}/>:null}{Platform.OS==='web'?<LienFiche label="Exporter le journal en CSV" onPress={()=>exporter('journal-f4.csv',[['Date','Type','Libellé','Avant','Après','Commentaire'],...journaux.map(j=>[j.dateHeure,j.typeObjet,j.libelle,JSON.stringify(j.ancienneValeur)||'',JSON.stringify(j.nouvelleValeur)||'',j.commentaire||''])])}/>:null}
  </>:vue==='journalDetail'?<>

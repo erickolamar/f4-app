@@ -1,0 +1,27 @@
+PASS RP-01 Un imprévu payé ne crée aucune charge
+PASS RP-02 Une anticipation ne devient pas une référence validée par sa seule saisie
+PASS RP-03 Une confirmation future ne réécrit pas les imprévus déjà payés
+PASS RP-04 Une copie de plan n’altère aucune donnée réelle pendant le diagnostic
+PASS RP-05 Risque signalé et confirmation explicite avant adoption
+PASS RP-06 Comparaison avant après sur la même nouvelle période
+PASS RP-07 Refus de confirmer avec des données financières devenues périmées
+PASS RP-08 Aucun paiement ou solde fictif dans une révision
+PASS RP-09 Besoin partiellement payé, réalisé puis nouvellement ajouté
+PASS RP-10 Engagement réglé retiré de la liste active, paiement conservé
+PASS RP-11 Une échéance fixe impayée apparaît une fois dans les sommes dues
+PASS RP-12 Une consommation quotidienne non réalisée ne crée pas une dette artificielle
+PASS RP-13 Journal et versements de solde dans le même mouvement vérifié
+PASS RP-14 Plusieurs opérations atomiques restent interrogeables séparément
+PASS RP-15 Correction d’un paiement : variation nette et ancienne écriture conservée
+PASS RP-16 Une déclaration historique sans preuve de débit ne fabrique pas de variation de solde
+PASS RP-17 Retour d’investissement : la variation entière est tracée, pas seulement la plus-value
+PASS RP-18 Transfert d’épargne : pas de double compte entre trace et ancien registre
+PASS RP-19 Rapports et diagnostics précédents restent immuables
+PASS RP-20 Un nouveau paiement rend le diagnostic conservé explicitement périmé
+PASS RP-21 Les pistes récurrentes s’appuient sur plusieurs dates, sans créer de charges
+PASS RP-22 Une entrée récurrente observée peut être proposée sans la programmer automatiquement
+PASS RP-23 Mini liée : reprise du payé sans deuxième débit personnel et relevé de fonds cohérent
+PASS RP-24 Mini indépendante : diagnostic indépendant des changements personnels
+PASS RP-25 Une autre révision historique n’est pas écrasée par une confirmation
+PASS RP-26 Révision du reste partiellement payé : projection actualisée, plafonds historiques inchangés
+PASS RP-27 Réduction du reste d’un besoin : diagnostic et solde séparés

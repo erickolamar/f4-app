@@ -1,3 +1,4 @@
+import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
 import {completerJournal} from '../domain/journalComplet';
@@ -147,7 +148,10 @@ export interface EpargneReguliere {
 }
 
 // ─── ÉPARGNE ────────────────────────────────────────────────
+export interface AffectationEpargne {nature?:'reguliere'|'investissement';regleId:string;dateISO:string;montant:number}
 export interface TransfertEpargne {
+  dateISO?:string;
+  affectation?:AffectationEpargne;
   id: string;
   date: string;
   montant: number;
@@ -403,8 +407,8 @@ export interface AppStore {
   deleteEntree: (id: string) => void;
 
   // Épargne
-  transfererVersEpargne: (montant: number, type: 'epargne_pure' | 'investissement', commentaire?: string) => void;
-  transfererVersDisponible: (montant: number, commentaire?: string) => void;
+  transfererVersEpargne: (montant: number, type: 'epargne_pure' | 'investissement', commentaire?: string, options?:OptionsTransfertEpargne) => void;
+  transfererVersDisponible: (montant: number, commentaire?: string, options?:OptionsTransfertEpargne) => void;
 
   // Règles d'épargne régulière
   addEpargneReguliere: (regle: Omit<EpargneReguliere, 'id'>) => void;
@@ -853,41 +857,8 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       },
 
       // ── Épargne (section 3) ──
-      transfererVersEpargne: (montant, type, commentaire) => {
-        const { soldeActuel, epargne, journal } = get();
-        if (montant <= 0 || montant > soldeActuel) return;
-        const transfert: TransfertEpargne = {
-          id: uid(), date: new Date().toISOString(),
-          montant, sens: 'vers_epargne', type, commentaire,
-        };
-        set({
-          soldeActuel: soldeActuel - montant,
-          epargne: { solde: epargne.solde + montant, transferts: [...epargne.transferts, transfert] },
-          journal: [...journal, {
-            id: uid(), dateHeure: new Date().toISOString(),
-            typeObjet: 'epargne', libelle: `Transfert vers épargne (${type === 'investissement' ? 'investissement' : 'épargne pure'})`,
-            nouvelleValeur: montant, differenceEstimee: -montant, commentaire,
-          }],
-        });
-      },
-
-      transfererVersDisponible: (montant, commentaire) => {
-        const { soldeActuel, epargne, journal } = get();
-        if (montant <= 0 || montant > epargne.solde) return;
-        const transfert: TransfertEpargne = {
-          id: uid(), date: new Date().toISOString(),
-          montant, sens: 'vers_solde', type: 'epargne_pure', commentaire,
-        };
-        set({
-          soldeActuel: soldeActuel + montant,
-          epargne: { solde: epargne.solde - montant, transferts: [...epargne.transferts, transfert] },
-          journal: [...journal, {
-            id: uid(), dateHeure: new Date().toISOString(),
-            typeObjet: 'epargne', libelle: 'Retrait vers disponible',
-            nouvelleValeur: montant, differenceEstimee: montant, commentaire,
-          }],
-        });
-      },
+      transfererVersEpargne: (montant,type,commentaire,options) => set(s=>appliquerTransfertEpargne(s,{...options,id:options?.id||uid(),sens:'vers_epargne',montant,type,commentaire})),
+      transfererVersDisponible: (montant,commentaire,options) => set(s=>appliquerTransfertEpargne(s,{...options,id:options?.id||uid(),sens:'vers_solde',montant,commentaire})),
 
       // ── Règles d'épargne régulière ──
       addEpargneReguliere: (regle) => set((s) => ({

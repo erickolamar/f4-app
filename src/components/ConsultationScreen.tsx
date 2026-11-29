@@ -1,3 +1,12 @@
+import {Keyboard} from 'react-native';
+import {formaterDate} from '../domain/diagnostic';
+import {useRacineF4} from '../store/useAppStore';
+import MontantAnime from './MontantAnime';
+import {appliquerTransfertEpargne,disponiblePourEpargne,versementsEpargnePrevus,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
+import {epargneDisponible} from '../domain/ressourcesCorrection';
+import {empreinteAjustement} from '../domain/ajustements';
+import {calculerResultats} from '../domain/resultats';
+import {resoudreHorizon} from '../domain/horizon';
 import {TouchableDepense} from './ActionsDepense';
 import FeuilleGuidee from './FeuilleGuidee';
 import {ActionCorrection,mc} from './ModaleCorrection';
@@ -825,60 +834,17 @@ export function EntreeForm({initial,onSave,onClose}:{initial?:Partial<EntreeFina
 }
 
 // ---- Épargne : formulaire de transfert (court — reste en une seule étape) ----
-export function EpargneTransfertForm({ sens, soldeDisponible, soldeEpargne, onSave, onClose }: {
-  sens: 'vers_epargne' | 'vers_solde';
-  soldeDisponible: number;
-  soldeEpargne: number;
-  onSave: (montant: number, type: 'epargne_pure' | 'investissement', commentaire?: string) => void;
-  onClose: () => void;
-}) {
-  const [montant, setMontant] = useState('');
-  const [type, setType] = useState<'epargne_pure' | 'investissement'>('epargne_pure');
-  const [commentaire, setCommentaire] = useState('');
-  const plafond = sens === 'vers_epargne' ? soldeDisponible : soldeEpargne;
-
-  const save = () => {
-    const m = parseFloat(montant);
-    if (!m || m <= 0) return Alert.alert('Montant invalide');
-    if (m > plafond) return Alert.alert('Montant trop élevé', `Maximum disponible : ${formatMontant(plafond)}`);
-    onSave(m, type, commentaire || undefined);
-    onClose();
-  };
-
-  return (
-    <View style={{ padding: Spacing.sm }}>
-      <FormHeader
-        icone="epargne"
-        title={sens === 'vers_epargne' ? 'Solde → Épargne' : 'Épargne → Solde'}
-        subtitle={`Disponible : ${formatMontant(plafond)}`}
-      />
-      <Text style={sf.fieldLabel}>Montant (FCFA) *</Text>
-      <TextInput
-        value={montant}
-        onChangeText={setMontant}
-        placeholder="0"
-        placeholderTextColor={Colors.gray400}
-        keyboardType="numeric"
-        style={[sf.input, sf.bigMontant]}
-        autoFocus
-      />
-      {sens === 'vers_epargne' && (
-        <>
-          <Text style={[sf.fieldLabel, { marginTop: Spacing.sm }]}>Type</Text>
-          <Toggle options={['epargne_pure', 'investissement']} value={type} onChange={(v) => setType(v as any)} />
-        </>
-      )}
-      <Text style={[sf.fieldLabel, { marginTop: Spacing.sm }]}>Commentaire (optionnel)</Text>
-      <TextInput
-        value={commentaire}
-        onChangeText={setCommentaire}
-        placeholder="Justification du transfert…"
-        placeholderTextColor={Colors.gray400}
-        style={sf.input}
-      />
-      <Button label="Confirmer le transfert" onPress={save} variant="blue" size="lg" style={{ marginTop: Spacing.md }} />
-    </View>
-  );
+export function EpargneTransfertForm({sens,soldeDisponible,soldeEpargne,onSave,onClose}:{sens:'vers_epargne'|'vers_solde';soldeDisponible:number;soldeEpargne:number;onSave:(montant:number,type:'epargne_pure'|'investissement',commentaire?:string,options?:OptionsTransfertEpargne)=>void;onClose:()=>void}){
+ const store=useAppStore(),api=useRacineF4(),[montant,setMontant]=useState(''),[type,setType]=useState<'epargne_pure'|'investissement'>('epargne_pure'),[note,setNote]=useState(''),[phase,setPhase]=useState<'montant'|'impact'|'options'|'affectation'|'note'>('montant'),[erreur,setErreur]=useState(''),[page,setPage]=useState(0),[choix,setChoix]=useState<{nature?:'reguliere'|'investissement';regleId:string;dateISO:string}>();
+ const id=useRef('transfert-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)),verrou=useRef(false);
+ const [apercu,setApercu]=useState<{empreinte:string;finISO:string;dateISO:string;solde:number;reserve:number;premierRisque:string|null;minimum:number;manque:number;incomplet:boolean}>();
+ const now=jourISO(),fin=resoudreHorizon(store.horizonResultats),n=Number(montant.replace(/\s/g,'').replace(',','.'));
+ const candidats=sens==='vers_epargne'?versementsEpargnePrevus(store,now,fin):[],candidat=candidats.find(c=>c.regleId===choix?.regleId&&c.dateISO===choix?.dateISO&&c.nature===choix?.nature),libre=sens==='vers_epargne'?disponiblePourEpargne(store):epargneDisponible(store);
+ const options:OptionsTransfertEpargne={id:id.current,dateISO:now,...(candidat?{affectation:{nature:candidat.nature,regleId:candidat.regleId,dateISO:candidat.dateISO,montant:Math.min(n,candidat.reste)}}:{})};
+ const continuer=()=>{try{const etat=api.getState();if(choix&&!candidat)throw Error('Cette mise de côté a changé : choisissez à nouveau son affectation.');const patch=appliquerTransfertEpargne(etat,{...options,id:id.current,sens,montant:n,type,commentaire:note}),apres=calculerResultats({...etat,...patch},fin);setApercu({empreinte:empreinteAjustement(etat,'personnel'),finISO:fin,dateISO:now,solde:apres.diagnostic.soldeInitial,reserve:patch.epargne?.solde??etat.epargne.solde,premierRisque:apres.analyse.dateRisqueISO,minimum:apres.diagnostic.soldeMin,manque:apres.analyse.manque,incomplet:apres.sante.etat==='incomplet'});setErreur('');setPhase('impact');Keyboard.dismiss();}catch(e){setErreur((e as Error).message);}};
+ const confirmer=()=>{if(verrou.current)return;try{if(!apercu||apercu.dateISO!==jourISO()||apercu.finISO!==resoudreHorizon(api.getState().horizonResultats)||apercu.empreinte!==empreinteAjustement(api.getState(),'personnel')){setPhase('montant');throw Error('Vos finances ont changé. Examinez à nouveau l’impact du transfert.');}verrou.current=true;onSave(n,type,note.trim()||undefined,options);onClose();}catch(e){verrou.current=false;setErreur((e as Error).message);}};
+ return <View testID="f4-transfert-epargne" style={{padding:8,gap:14}}><FormHeader icone="epargne" title={sens==='vers_epargne'?'Solde → Épargne':'Épargne → Solde'} subtitle={phase==='impact'?'Vérifiez l’impact avant de confirmer':'Un transfert entre vos deux soldes'}/>{erreur?<Message erreur texte={erreur}/>:null}
+ {phase==='montant'?<><Champ label="Montant à transférer (FCFA)" value={montant} onChange={v=>{setMontant(v);setErreur('');}} clavier="decimal-pad"/><View style={u.carte}><Text style={u.meta}>Montant libre : {formatMontant(libre)}</Text><Text style={u.meta}>Solde : {formatMontant(store.soldeActuel)} · Épargne : {formatMontant(store.epargne.solde)}</Text></View><LienFiche label={candidat?candidat.libelle+' · '+formaterDate(candidat.dateISO):sens==='vers_epargne'?'Versement supplémentaire':'Options du retrait'} detail={candidat?'Dont prévu : '+formatMontant(Math.min(Number.isFinite(n)?n:0,candidat.reste)):'Affectation et note en option'} onPress={()=>setPhase('options')}/><Action label="Voir l’impact du transfert" onPress={continuer}/></>:phase==='impact'&&apercu?<><View style={u.carte}><Text style={u.meta}>Solde disponible après transfert</Text><MontantAnime valeur={apercu.solde} style={{fontSize:34,lineHeight:43,color:Colors.ink,fontWeight:'600'}}/><Text style={u.texte}>Épargne : {formatMontant(apercu.reserve)}</Text></View><View style={u.carte}><Text style={[u.texte,{color:apercu.premierRisque?Colors.negative:Colors.ink}]}>{apercu.premierRisque?'Difficulté le '+formaterDate(apercu.premierRisque)+' · manque maximal '+formatMontant(apercu.manque):apercu.incomplet?'Diagnostic à compléter : certaines dates manquent.':'Aucun jour difficile identifié sur la période'}</Text><Text style={u.meta}>{candidat?'Le versement prévu sera couvert à hauteur de '+formatMontant(options.affectation!.montant)+'.':sens==='vers_epargne'?'Versement supplémentaire : la programmation reste inchangée.':'Retrait réel : aucun revenu supplémentaire n’est créé.'}</Text></View><Action label="Confirmer le transfert" onPress={confirmer}/><LienFiche label="Modifier le montant ou l’affectation" onPress={()=>setPhase('montant')}/></>:phase==='options'?<>{sens==='vers_epargne'?<LienFiche label="Affecter à une épargne programmée" detail={candidat?candidat.libelle:'Facultatif'} onPress={()=>{setPage(0);setPhase('affectation');}}/>:null}{sens==='vers_epargne'?<View style={u.wrap}><Choix label="Épargne" actif={type==='epargne_pure'} onPress={()=>setType('epargne_pure')}/><Choix label="Investissement" actif={type==='investissement'} onPress={()=>setType('investissement')}/></View>:null}<LienFiche label={note?'Modifier ma note':'Ajouter une note'} onPress={()=>setPhase('note')}/><Action label="Revenir au transfert" onPress={()=>setPhase('montant')}/></>:phase==='affectation'?<><LienFiche label="Versement supplémentaire" detail="Ne règle aucune contribution programmée" onPress={()=>{setChoix(undefined);setPhase('montant');}}/>{candidats.slice(page*2,page*2+2).map(c=><LienFiche key={(c.nature||'reguliere')+c.regleId+c.dateISO} label={c.libelle} detail={formaterDate(c.dateISO)+' · reste '+formatMontant(c.reste)} onPress={()=>{setChoix({nature:c.nature,regleId:c.regleId,dateISO:c.dateISO});setPhase('montant');}}/>)}{!candidats.length?<Text style={u.meta}>Aucune contribution encore attendue dans cette période.</Text>:null}{page>0?<LienFiche label="Versements précédents" onPress={()=>setPage(p=>p-1)}/>:null}{candidats.length>(page+1)*2?<LienFiche label="Autres versements prévus" onPress={()=>setPage(p=>p+1)}/>:null}<LienFiche label="Revenir sans changer l’affectation" onPress={()=>setPhase('montant')}/></>:phase==='note'?<><Champ label="Note facultative" value={note} onChange={setNote}/><Action label="Garder ma note" onPress={()=>setPhase('montant')}/></>:null}</View>;
 }
 
 // ===================================================================
@@ -954,7 +920,7 @@ function EpargneConsultation(){
  return <View style={{padding:16,gap:12}}>{vue==='choix'?<><LienFiche label="Mon épargne programmée" detail={s.epargnesRegulieres.length+' règle(s) de contribution'} onPress={()=>setVue('regles')}/><LienFiche label="Ma réserve et ses mouvements" detail={formatMontant(s.epargne.solde)+' disponibles dans la réserve'} onPress={()=>setVue('reserve')}/></>:vue==='regles'?<><Text style={u.section}>Mon épargne programmée</Text><Text style={u.meta}>Prévisions de mise de côté · réserve réelle : {formatMontant(s.epargne.solde)}</Text>{s.epargnesRegulieres.slice(page*3,page*3+3).map(r=><LienFiche key={r.id} label={r.libelle} detail={formatMontant(r.montant)+' · '+r.frequence} onPress={()=>setRegle(r.id)}/>)}{page>0?<LienFiche label="Règles précédentes" onPress={()=>setPage(p=>p-1)}/>:null}{s.epargnesRegulieres.length>(page+1)*3?<LienFiche label="Autres règles d’épargne" onPress={()=>setPage(p=>p+1)}/>:null}<Action label="Programmer une mise de côté" onPress={()=>{setRegle(undefined);setForm(true);}}/>{!s.contexteRevision?<LienFiche label="Consulter ma réserve réelle" onPress={()=>{setPage(0);setVue('reserve');}}/>:null}</>:<><Text style={u.section}>{formatMontant(s.epargne.solde)} dans la réserve</Text><View style={u.wrap}><Action label="Vers l’épargne" onPress={()=>setSens('vers_epargne')}/><Action secondaire label="Vers mon solde" onPress={()=>setSens('vers_solde')}/></View>{s.epargne.transferts.slice().reverse().slice(page*3,page*3+3).map(t=><View key={t.id}><Text style={u.texte}>{t.sens==='vers_solde'?'Vers le disponible':'Vers l’épargne'} · {formatMontant(t.montant)}</Text><Text style={u.meta}>{formatDateDisplay(t.date)}</Text></View>)}{s.epargne.transferts.length>(page+1)*3?<LienFiche label="Autres transferts" onPress={()=>setPage(p=>p+1)}/>:null}<LienFiche label="Revenir à l’épargne programmée" onPress={()=>{setPage(0);setVue('regles');}}/></>}
  <FicheInfo visible={!!selection&&!form} onClose={fermer} titre={selection?.libelle||'Épargne programmée'} valeur={selection?formatMontant(selection.montant):''} unite="" explication={selection?.frequence||''} contenuApres={<View style={{gap:12}}>{retrait?<><Text style={u.texte}>Ce retrait arrête la programmation. Les transferts passés restent conservés.</Text><Action label="Confirmer le retrait de la règle" onPress={()=>{if(selection)s.deleteEpargneReguliere(selection.id);fermer();}}/></>:<><Action label="Modifier cette programmation" onPress={()=>setForm(true)}/><LienFiche label="Retirer cette programmation" onPress={()=>setRetrait(true)}/></>}</View>}/>
  <BottomSheet visible={form} fullScreen contenuFixe title="Préparer mon épargne" onClose={fermer}><EpargneRegleForm initial={selection} onClose={fermer} onSave={r=>{if(selection)s.updateEpargneReguliere(selection.id,r);else s.addEpargneReguliere(r);fermer();}}/></BottomSheet>
- <BottomSheet visible={!!sens} fullScreen contenuFixe title="Transfert réel" onClose={fermer}>{sens?<EpargneTransfertForm sens={sens} soldeDisponible={s.soldeActuel} soldeEpargne={s.epargne.solde} onClose={fermer} onSave={(n,type,commentaire)=>{if(sens==='vers_epargne')s.transfererVersEpargne(n,type,commentaire);else s.transfererVersDisponible(n,commentaire);}}/>:null}</BottomSheet>
+ <BottomSheet visible={!!sens} fullScreen contenuFixe title="Transfert réel" onClose={fermer}>{sens?<EpargneTransfertForm sens={sens} soldeDisponible={s.soldeActuel} soldeEpargne={s.epargne.solde} onClose={fermer} onSave={(n,type,commentaire,options)=>{if(sens==='vers_epargne')s.transfererVersEpargne(n,type,commentaire,options);else s.transfererVersDisponible(n,commentaire,options);}}/>:null}</BottomSheet>
  </View>;
 }
 
@@ -1546,7 +1512,7 @@ export default function ConsultationScreen({
             sens="vers_epargne"
             soldeDisponible={store.soldeActuel}
             soldeEpargne={store.epargne.solde}
-            onSave={(montant, type, commentaire) => store.transfererVersEpargne(montant, type, commentaire)}
+            onSave={(montant,type,commentaire,options)=>store.transfererVersEpargne(montant,type,commentaire,options)}
             onClose={closeSheet}
           />
         )}
@@ -1555,7 +1521,7 @@ export default function ConsultationScreen({
             sens="vers_solde"
             soldeDisponible={store.soldeActuel}
             soldeEpargne={store.epargne.solde}
-            onSave={(montant, _type, commentaire) => store.transfererVersDisponible(montant, commentaire)}
+            onSave={(montant,_type,commentaire,options)=>store.transfererVersDisponible(montant,commentaire,options)}
             onClose={closeSheet}
           />
         )}

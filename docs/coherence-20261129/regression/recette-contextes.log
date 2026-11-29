@@ -1,0 +1,17 @@
+PASS C01 Mission déjà payée : 50 000 disponibles, aucun second débit
+PASS C02 Reprise et rechargement ne créditent pas deux fois
+PASS C03 Affectation non payée : pas de faux solde puis transfert équilibré
+PASS C04 Affectation partielle de 20 000 puis 30 000 sans doublon
+PASS C05 L’enveloppe est un plafond : une marge non dépensée est permise
+PASS C06 Projet indépendant : aucune obligation personnelle implicite
+PASS C07 Imprévu indépendant : solde, dépenses et imprévus personnels préservés
+PASS C08 Transfert explicite vers un indépendant : un flux personnel seulement
+PASS C09 Retour de mission : entrée reçue, incluse au solde une seule fois
+PASS C10 Charges F4 : tranches variables et jours de semaine conservés
+PASS C11 Engagements échelonnés et besoins datés utilisent le même planning
+PASS C12 Charge F4 échelonnée : deux dates et deux montants exacts
+PASS C13 Consultation partagée : aucune fonction personnelle ne fuit
+PASS C14 ISF sans ressources reste explicitement non calculable
+PASS C15 Paiement source et dépenses détaillées ne doublent pas la consommation
+PASS C16 Indicateurs : affectation exclue des achats, historique original conservé
+16/16 scénarios de contexte réussis.

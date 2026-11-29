@@ -1,0 +1,27 @@
+PASS Groupes, postes et dates se rapprochent exactement des dépenses et entrées du moteur
+PASS Un mensuel ne devient jamais une fausse moyenne quotidienne
+PASS Filtres bornés à la période principale sans changer les résultats
+PASS Simulation simple : aucun solde ni historique écrit
+PASS Plusieurs essais cumulés : une seule comparaison globale
+PASS Modifier un essai remplace sa version au lieu de la cumuler
+PASS Confirmer écrit les prévisions et le rapport ensemble, une seule fois
+PASS Abandonner conserve un rapport sans modifier les finances
+PASS Une opération concurrente empêche d’appliquer une comparaison périmée
+PASS Un plan périmé peut toujours être terminé sans appliquer
+PASS Un changement de jour ou de période exige une nouvelle référence
+PASS Ajuster toutes les occurrences d’une charge conserve les autres jours et le passé
+PASS Une échéance partiellement payée ne peut pas perdre ses paiements
+PASS Report simulé : pas d’économie artificielle ni de débit
+PASS Entrée simulée : modifie les ressources attendues, jamais le disponible
+PASS Une réception partielle se corrige dans son historique
+PASS Un ISF favorable ne masque pas une rupture datée
+PASS Rapport archivé explicable après évolution des finances
+PASS Montants invalides et dates hors période refusés sans effet partiel
+PASS Épargne prévue ajustée sans toucher à l’épargne réellement constituée
+PASS Mini indépendante : simulation et rapport isolés des charges personnelles
+PASS Mini F4 : report d’une échéance sans faux transfert ni faux paiement
+PASS Même libellé dans deux rubriques : aucune source confondue
+PASS Échéancier : seule la fraction future choisie change, le paiement reste conservé
+PASS Transfert de programme : classé en financement, pas en consommation
+PASS Mini liée déjà payée : ajustement sans second débit ni modification des affectations
+{"total":26,"failed":0}

@@ -1,0 +1,42 @@
+PASS R01 60 000 disponibles, 48 000 avant le revenu : minimum de 12 000
+PASS R02 Le revenu certain du jour est bien la prochaine entrée
+PASS R03 Sans revenu certain, horizon explicite et aucune date de revenu inventée
+PASS R04 Paiement partiel : un débit, un reste de 6 000, aucune économie
+PASS R05 Solde explicite de l’échéance : économie confirmée de 6 000
+PASS R06 Non payé ne signifie jamais économisé
+PASS R07 Un report ne débite rien et ne compte qu’une fois à sa nouvelle date
+PASS R08 Annuler un montant non dû confirme une économie sans fausse entrée
+PASS R09 Rejouer une commande ne réécrit ni solde ni journal
+PASS R10 Corriger un paiement partiel rétablit le solde et son échéance
+PASS R11 Corriger un paiement soldé annule aussi sa fausse économie
+PASS R12 Une avance de 2 500 couvre 1 000 + 1 000 + 500 aux bonnes dates
+PASS R13 Corriger une avance restitue toutes ses affectations futures
+PASS R14 Une échéance échelonnée garde son montant initial et son reliquat
+PASS R15 Le besoin payé disparaît du reste dû sans double sortie
+PASS R16 Réception partielle : le disponible augmente et le prévu baisse du même montant
+PASS R17 Un versement terminé à un montant inférieur ferme seulement cette occurrence
+PASS R18 Entrée inattendue : un crédit réel, aucune seconde recette projetée
+PASS R19 Correction de réception tracée et sans double débit
+PASS R20 Une recette incertaine ne finance pas la couverture
+PASS R21 Une rupture prime sur un ISF global positif
+PASS R22 Ajouter 3 000 au plan de 34 000 actualise 37 000 sans paiement
+PASS R23 Une simulation ne modifie ni la source ni le solde ni l’historique
+PASS R24 Sans données, aucun diagnostic positif inventé
+PASS R25 Historique insuffisant : aucun scénario chiffré fabriqué
+PASS R26 Scénarios d’imprévus datés, distincts des flux certains
+PASS R27 Un imprévu et sa validation miroir ne sont pas comptés deux fois
+PASS R28 L’origine imprévue demeure après conversion en charge planifiée
+PASS R29 Les opérations personnelles refusent de débiter une source Mini-F4 liée
+PASS R30 La vue Mini-F4 ne récupère pas les décisions ni les économies personnelles
+PASS R31 Un paiement à une date sans occurrence est rejeté
+PASS R32 Deux lectures du même périmètre et horizon produisent le même résultat
+PASS R33 Les anciennes validations déjà débitées réduisent la projection sans réécrire les données
+PASS R34 Les contre-écritures restent exclues même en présence d’un programme lié
+PASS R35 Une échéance ancienne explicitement payée n’est jamais recréée comme dette
+PASS R36 Deux fractions dues le même jour : un seul crédit réparti, puis correction
+PASS R37 Reprise partielle ancienne puis nouveau paiement : crédit existant repris une fois
+PASS R38 Un report ne devient pas un montant payé dans le bilan
+PASS R39 Une obligation ponctuelle ancienne reste due au-delà des 30 derniers jours
+PASS R40 Un solde actuel négatif reste en risque même si une recette est attendue aujourd’hui
+PASS R41 Une dépense aggravant un manque déjà connu déclenche la simulation
+{"total":41,"failed":0}

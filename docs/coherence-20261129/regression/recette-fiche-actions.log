@@ -1,0 +1,8 @@
+PASS FA-01 Remplacement quotidien et impact individuel exact
+PASS FA-02 Rythme hebdomadaire temporaire puis reprise sans double occurrence
+PASS FA-03 Deux exceptions internes conservent tous les autres jours
+PASS FA-04 Retrait ponctuel et retrait futur préservent le passé
+PASS FA-05 Fractionnement conserve le total et les opérations réalisées
+PASS FA-06 Jour mensuel invalide et règles contradictoires sont refusés
+PASS FA-07 Abandonner un ancien brouillon dont le projet a disparu
+PASS FA-08 Mini F4 hebdomadaire respecte son remplacement quotidien

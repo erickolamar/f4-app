@@ -1,0 +1,19 @@
+PASS Ancienne fin explicite conservée comme fixe sans inventer le choix initial
+PASS Période mobile trois mois avance au changement de jour
+PASS Une ancienne fin résiduelle ne fige pas un mode mobile explicite
+PASS La date fixe ne bouge pas au retour le lendemain
+PASS Fin de mois et année bissextile
+PASS Une fin expirée ne reconstruit pas un ancien solde
+PASS Une date invalide ne produit pas une projection invalide
+PASS Une période au-delà de deux ans est bornée sans modifier la configuration
+PASS Focus détecte une difficulté après le prochain revenu
+PASS Raccourcir la période exclut ce risque tardif des indicateurs principaux
+PASS Premier manque et manque maximal ne sont pas confondus
+PASS La formule ISF historique est conservée sur la période sélectionnée
+PASS Une alerte datée demeure prioritaire même avec un bon ISF
+PASS Une simulation aggravant un manque tardif est significative
+PASS Les scénarios futurs utilisent toute la période affichée
+PASS Recalculer ne modifie ni paiements, ni solde, ni historique
+PASS Mini F4 : projection courte distincte de la durée du projet
+PASS Mini F4 : la période personnelle et les fonds ne sont jamais modifiés
+{"total":18,"failed":0}

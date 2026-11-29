@@ -1,3 +1,4 @@
+import {indicePlan} from '../domain/isfPlan';
 import { construireDiagnostic, type EntreesDiagnostic } from '../domain/diagnostic';
 import type { Programme, ProgrammesState } from './types';
 import { budgetProgramme, dateLocale, dateValide, fondsProgramme, jourISO, reserveTotale, arrondi } from './finance';
@@ -26,8 +27,9 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
  const horizonTronque=jourISO(diagnostic.fin)!==fin;
  const detailPresent=state.lignes.some(l=>l.programmeId===p.id&&!l.annulee&&l.nature==='depense');
  const complet=!horsDates&&(p.interfaceF4?detailPresent:b.nonVentile===0)&&!horizonTronque&&p.statut!=='brouillon';
- const ressources=arrondi(fonds+reserveMobilisable+diagnostic.totalEntrees);
- const isf=ressources>0?arrondi(100*(ressources-diagnostic.totalSorties)/ressources):null;
+ const depensesRealisees=arrondi(state.operations.filter(o=>o.programmeId===p.id&&o.nature==='depense'&&o.dateISO<=fin&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id)).reduce((n,o)=>n+o.montant,0));
+ const ressources=arrondi(fonds+reserveMobilisable+diagnostic.totalEntrees+depensesRealisees);
+ const isf=ressources>0?indicePlan({entrees:ressources,depenses:diagnostic.totalSorties+depensesRealisees,epargne:0,placements:0}):null;
  // Contrôle du compte payeur : un fonds détenu ne finance pas silencieusement un paiement personnel.
  let pool=fonds,reserve=reserveMobilisable;let compteRisque:string|null=null,manqueCompte=0;
  for(const jour of diagnostic.serie){

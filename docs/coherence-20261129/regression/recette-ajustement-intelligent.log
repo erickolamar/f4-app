@@ -1,0 +1,36 @@
+PASS FD-01 Planification sans paiement ni historique fabriqué
+PASS FD-02 Partiel 8000 sur 10000 : 2000 dus, aucune économie
+PASS FD-03 Solde définitif : vraie économie et occurrence comparable
+PASS FD-04 Dépassement et débit unique
+PASS FD-05 Avance : montant affecté distinct du déboursé, sans faux dépassement
+PASS FD-06 Filtre local : horizon et données inchangés
+PASS FD-07 Exception et exclusion : paiement passé et référence conservés
+PASS FD-08 Correction conserve les preuves et débite seulement la différence
+PASS FD-09 Prévoir une ancienne dépense ne requalifie pas automatiquement le passé
+PASS FD-10 Mini liée : fonds isolés, fiche et paiement sans second débit personnel
+PASS PC-01 Premier défi borné à la prochaine entrée certaine
+PASS PC-02 Premier risque supprimé, suivant après le revenu conservé
+PASS PC-03 Sans prochaine entrée : horizon explicite, aucune date inventée
+PASS PC-04 Report : premier défi résolu, difficulté ultérieure signalée
+PASS PC-05 Même horizon et finances réelles intactes pendant les essais
+PASS PC-06 Logement et revenus futurs : anciennes valeurs avant effet, frais ponctuels hors train de vie
+PASS PC-08 Réduire une épargne programmée ne crée aucune économie réelle
+PASS PC-09 Abandon ne modifie ni prévisions ni paiements
+PASS PC-10 Confirmation idempotente, sans débit de simulation
+PASS PC-12 Réduction d’un loyer mensuel conserve sa périodicité
+PASS PC-13 Règles contradictoires refusées sans effacer d’obligation
+PASS PC-15 Révision durable après paiements : les montants et preuves antérieurs restent conservés
+PASS PC-16 Revenu déjà reçu : une hausse future ne recrée pas de reliquat aujourd’hui
+PASS PC-17 Un essai scinde un épisode : les deux difficultés restent guidées
+PASS PC-18 Encaisser après révision future utilise le montant et la date applicables
+PASS PC-19 Raccourcis de réception : mêmes anciennes et nouvelles dates que la projection
+PASS PC-20 Abandon périmé : dernière simulation conservée sans toucher aux finances
+PASS PC-21 Deux exceptions sur des jours distincts coexistent et préservent la cadence
+PASS PC-22 Révision antérieure à une révision enregistrée : refus explicite
+PASS PC-23 Rapport archivé indépendant des opérations ultérieures
+PASS PC-24 Difficulté créée avant le curseur : revue obligatoire sauf risque explicitement accepté
+PASS PC-25 Essai ciblé avant une révision future : effet daté conservé dans les deux ordres
+PASS PC-26 Nouvelle journée : référence actualisée malgré un essai ancien à revoir, sans blocage ni paiement
+PASS PC-07 Première date favorable réellement soutenable et sans nouveau risque
+PASS PC-11 Aucun plancher ISF imposé ; option explicite respectée
+PASS PC-14 Recherche annulable et contraintes de jours respectées

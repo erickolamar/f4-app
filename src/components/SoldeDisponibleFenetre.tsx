@@ -1,3 +1,4 @@
+import TransfertEpargneFenetre from './TransfertEpargneFenetre';
 import HistoriqueSoldeFenetre from './HistoriqueSoldeFenetre';
 import React,{useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
@@ -11,13 +12,16 @@ import {formatMontant} from '../utils/finance';
 import {formaterDate} from '../domain/diagnostic';
 /** Le premier clic donne le solde. La liste et l'actualisation suivent l'intention. */
 export default function SoldeDisponibleFenetre({onClose,onActualiser}:{onClose:()=>void;onActualiser:()=>void}){
+ const [transfert,setTransfert]=useState(false);
  const store=useAppStore(),[mouvementsVisibles,setMouvementsVisibles]=useState(false),[preuve,setPreuve]=useState(false),[paiement,setPaiement]=useState<string>();
  const mouvements=[...store.validations.filter(v=>!v.annulePar&&!v.annulationDe&&(!!store.contexteMini||!v.programmeId)).map(v=>({id:v.id,date:v.date,libelle:v.libelle,montant:-v.montantReel,paiement:true})),...store.suiviFinancier.encaissements.filter(e=>!e.annulePar&&!e.annulationDe).map(e=>({id:e.id,date:e.dateISO,libelle:e.libelle,montant:e.montant,paiement:false}))].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ if(transfert)return <TransfertEpargneFenetre onClose={()=>setTransfert(false)}/>;
  if(mouvementsVisibles)return <HistoriqueSoldeFenetre onClose={()=>setMouvementsVisibles(false)}/>;
  return <><FicheInfo animerMontant visible={!paiement} fixerEntete cleContenu={mouvementsVisibles?'mouvements':'solde'} onClose={onClose} onRetour={mouvementsVisibles?()=>setMouvementsVisibles(false):undefined} titre={mouvementsVisibles?'Paiements et entrées':'Solde disponible'} valeur={mouvementsVisibles?'':store.soldeActuel.toLocaleString('fr-FR')} unite={mouvementsVisibles?'':'FCFA'} explication=""
- contenuApres={<View>{!mouvementsVisibles?<View style={s.intentions}>
+ contenuApres={<View>{!mouvementsVisibles?<View style={[s.intentions,{gap:16}]}>
  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voir les mouvements du solde" style={s.intention} onPress={()=>setMouvementsVisibles(true)}><View style={s.icone}><Icone nom="historique" taille={20} couleur={Colors.ink}/></View><Text style={s.texte}>Mouvements</Text></TouchableOpacity>
  <TouchableOpacity accessibilityRole="button" accessibilityLabel={store.contexteMini?'Enregistrer une opération':'Mettre à jour mon solde'} style={s.intention} onPress={onActualiser}><View style={s.icone}><Icone nom="reglage" taille={20} couleur={Colors.ink}/></View><Text style={s.texte}>Actualiser</Text></TouchableOpacity>
+ {!store.contexteMini&&!store.contexteRevision?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Transférer entre solde et épargne" style={s.intention} onPress={()=>setTransfert(true)}><View style={s.icone}><Icone nom="epargne" taille={20} couleur={Colors.ink}/></View><Text style={s.texte}>Transférer</Text></TouchableOpacity>:null}
  </View>:<>
  {!mouvements.length?<Text style={s.meta}>Aucun paiement ni encaissement enregistré.</Text>:null}
  {mouvements.map((m,i)=>{const contenu=<><View style={{flex:1,minWidth:0}}><Text style={s.texte}>{m.libelle}</Text><Text style={s.meta}>{m.paiement?'Paiement':'Entrée reçue'}</Text></View><Text style={s.montant}>{m.montant>0?'+':''}{formatMontant(m.montant)}</Text></>;return <View key={m.id}>{!i||m.date!==mouvements[i-1].date?<Text style={s.date}>{formaterDate(m.date)}</Text>:null}{m.paiement?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Ouvrir le paiement '+m.libelle} style={s.mouvement} onPress={()=>setPaiement(m.id)}>{contenu}</TouchableOpacity>:<View style={s.mouvement}>{contenu}</View>}</View>;})}

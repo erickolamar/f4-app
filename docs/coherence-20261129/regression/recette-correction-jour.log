@@ -1,0 +1,17 @@
+PASS CJ-01 Synthèse : premier manque distinct du maximum et période exacte
+PASS CJ-02 Ressource à temps : baisse du manque selon les dates, sans argent créé
+PASS CJ-03 Ressource tardive : le premier déficit ne disparaît pas rétroactivement
+PASS CJ-04 Revenus incertains annoncés mais exclus de la couverture certaine
+PASS CJ-05 Épargne : simulation et confirmation ne transfèrent rien
+PASS CJ-06 Retrait partiel réel : deux comptes équilibrés et prévision réduite
+PASS CJ-07 Correction et annulation du retrait : contre-écritures cohérentes
+PASS CJ-08 Épargne surengagée : rejet atomique des mobilisations cumulées
+PASS CJ-09 Retrait externe déjà dans le solde : aucun double financement
+PASS CJ-10 Un emprunt résout le présent mais peut créer une difficulté au remboursement
+PASS CJ-11 Remboursement hors horizon conservé et signalé au rapport
+PASS CJ-12 Dates d’emprunt et montants incohérents refusés
+PASS CJ-13 Rappels désactivés : dates et engagements conservés
+PASS CJ-14 Couleurs : bon ISF et horizon positif gardent leur style même avec un risque daté
+PASS CJ-15 Retirer ou remplacer un essai ne crée pas une seconde ressource
+PASS CJ-16 Actualisation : les essais incompatibles restent conservés, pas appliqués silencieusement
+PASS CJ-17 Mini indépendante et liée : ressource et dette restent dans leur projet

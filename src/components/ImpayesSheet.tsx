@@ -1,3 +1,6 @@
+import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
+import useValidationFinanciere from './useValidationFinanciere';
+import {jourISO} from '../programmes/finance';
 import ModaleCorrection,{ActionCorrection} from './ModaleCorrection';
 import Modal from '../jyo/FinancialModal';
 /**
@@ -30,7 +33,7 @@ const POLITIQUES: { cle: PolitiqueImpayes; titre: string; sous: string }[] = [
   {
     cle: 'ignorer',
     titre: 'Ignorer',
-    sous: 'Ces échéances ne sont pas suivies.',
+    sous: 'Masquer leurs alertes. Les sommes dues restent dans le plan.',
   },
 ];
 
@@ -38,36 +41,11 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
   const store = useAppStore();
   const grand = estGrandEcran(useBreakpoint());
 
-  const impayes = useMemo(
-    () => echeancesEchues(store.charges, store.validations, store.impayesIgnores, new Date(), 30, store.programmes),
-    [store.charges, store.validations, store.impayesIgnores, store.programmes],
-  );
-
-  const total = impayes.reduce((somme, item) => somme + item.montant, 0);
-
-  const marquerPayee = (item: (typeof impayes)[number]) => {
-    store.addValidation({
-      date: item.dateISO,
-      chargeId: item.chargeId,
-      libelle: item.libelle,
-      montantPrevu: item.montant,
-      montantReel: item.montant,
-      imprévu: false,
-    });
-    store.setSoldeActuel(store.soldeActuel - item.montant);
-  };
-
-  const passerEnDette = (item: (typeof impayes)[number]) => {
-    const date = new Date();
-    date.setDate(date.getDate() + 7);
-    const datePrevue = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    store.addEngagement({
-      libelle: `Impayé — ${item.libelle} (${formaterDate(item.dateISO)})`,
-      montant: item.montant,
-      datePrevueRemb: datePrevue,
-    });
-    store.ignorerImpaye(item.cle);
-  };
+  const r=useResultatsFinanciers(),{proposer,confirmation}=useValidationFinanciere();
+  const impayes=r.plan.impayesEcheances.filter(e=>!store.impayesIgnores.includes(e.cle)&&!store.impayesIgnores.includes(e.source.id+'|'+e.dateInitialeISO)).map(e=>({...e,dateISO:e.dateInitialeISO,montant:e.reste,chargeId:e.source.id,variable:e.source.type==='charge'&&store.charges.find(c=>c.id===e.source.id)?.type==='Variable'}));
+  const total=impayes.reduce((n,e)=>n+e.montant,0),uid=()=> 'impaye-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  const marquerPayee=(item:typeof impayes[number])=>proposer([{id:uid(),type:'payer',source:item.source,libelle:item.libelle,montant:item.reste,dateISO:jourISO()}]);
+  const passerEnDette=(item:typeof impayes[number])=>{const d=new Date();d.setDate(d.getDate()+7);proposer([{id:uid(),type:'reporter_echeance',source:item.source,nouvelleDateISO:jourISO(d),motif:'Report de la somme encore due'}]);};
 
   const appliquerPolitiqueATous = () => {
     if (store.politiqueImpayes === 'ignorer') {
@@ -80,7 +58,7 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
   };
 
   return (
-    <ModaleCorrection visible={visible} titre="Échéances non réglées" sousTitre="Conserver les sommes dues et décider de la suite" icone="historique" etape="echeances-impayees" onClose={onClose} pied={<ActionCorrection secondaire label="Fermer" icone="fermer" onPress={onClose}/>}>
+    <><ModaleCorrection visible={visible} titre="Échéances non réglées" sousTitre="Conserver les sommes dues et décider de la suite" icone="historique" etape="echeances-impayees" onClose={onClose} pied={<ActionCorrection secondaire label="Fermer" icone="fermer" onPress={onClose}/>}>
           <MontantListe valeur={total} label="Échéances en attente de règlement"/>
           <Text style={s.resume}>
             {impayes.length === 0
@@ -141,7 +119,7 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
                         style={s.actionNeutre}
                         onPress={() => store.ignorerImpaye(item.cle)}
                       >
-                        <Text style={s.actionNeutreTexte}>Ignorer</Text>
+                        <Text style={s.actionNeutreTexte}>Masquer l’alerte</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -149,7 +127,7 @@ export default function ImpayesSheet({ visible, onClose }: { visible: boolean; o
               </>
             ) : null}
           </View>
-    </ModaleCorrection>
+    </ModaleCorrection>{confirmation}</>
   );
 }
 

@@ -1,3 +1,4 @@
+import {MAX_JOURS_PROJECTION} from './limitesProjection';
 import {entreeApplicable} from './versionsFinancieres';
 import type { ProgrammesState } from '../programmes/types';
 import { preparerProjectionProgrammes, type FluxProgramme } from '../programmes/finance';
@@ -19,6 +20,8 @@ import type {
   Besoin,
   Investissement,
   EpargneReguliere,
+  Epargne,
+  TransfertEpargne,
 } from '../store/useAppStore';
 import { chargeEstApplicableLeJour, getMontantChargePourDate, parseJourLocal } from './charges';
 
@@ -118,6 +121,7 @@ export interface BesoinPlanifiable {
 }
 
 export interface Diagnostic {
+  baseISF?:import('./isfPlan').BaseISF;
   ressourcesMini?: number;
   verdictMini?: string; dateRisqueMini?:string|null; manqueMini?:number; budgetMini?:number; depensesMini?:number;
   isfCalculable?: boolean;
@@ -156,11 +160,17 @@ export interface EntreesDiagnostic {
   besoins: Besoin[];
   investissements?: Investissement[];
   epargnesRegulieres?: EpargneReguliere[];
+  epargne?:Epargne;
   soldeInitial: number;
 }
 
 /** Épargne régulière : sortie du disponible, vers la réserve (pas une dépense). */
-function montantEpargneReguliereJour(regle: EpargneReguliere, date: Date): number {
+/** Seule la part réellement affectée à cette occurrence réduit sa prévision. */
+export function montantEpargneRestanteJour(regle:EpargneReguliere,date:Date,transferts:TransfertEpargne[]=[]):number {
+ const deja=transferts.filter(t=>t.sens==='vers_epargne'&&t.affectation?.nature!=='investissement'&&t.affectation?.regleId===regle.id&&t.affectation.dateISO===iso(date)).reduce((n,t)=>n+t.affectation!.montant,0);
+ return Math.max(0,Math.round((montantEpargneReguliereJour(regle,date)-deja+Number.EPSILON)*100)/100);
+}
+export function montantEpargneReguliereJour(regle: EpargneReguliere, date: Date): number {
   const reference = parseJourLocal(regle.dateDebut);
   if (reference && date < reference) return 0;
   if (regle.dateFin) {
@@ -198,7 +208,12 @@ function montantEpargneReguliereJour(regle: EpargneReguliere, date: Date): numbe
  * consommation : il réduit le solde disponible et justifie une baisse de
  * trésorerie, sans être compté dans le train de vie.
  */
-function montantInvestissementJour(investissement: Investissement, date: Date): number {
+export function montantInvestissementRestantJour(inv:Investissement,date:Date,transferts:TransfertEpargne[]=[]):number {
+ const brut=montantInvestissementJour(inv,date);if(inv.type!=='epargne_programmee')return brut;
+ const verse=transferts.filter(t=>t.sens==='vers_epargne'&&t.affectation?.nature==='investissement'&&t.affectation.regleId===inv.id&&t.affectation.dateISO===iso(date)).reduce((n,t)=>n+t.affectation!.montant,0);
+ return Math.max(0,Math.round((brut-verse+Number.EPSILON)*100)/100);
+}
+export function montantInvestissementJour(investissement: Investissement, date: Date): number {
   if (investissement.statut !== 'actif') return 0;
   const debut = parseJourLocal(investissement.dateDebut);
   if (!debut || date < debut) return 0;
@@ -315,7 +330,7 @@ function totalJour(
         type: 'entree',
       });
     }
-    const montantPlace = montantInvestissementJour(investissement, date);
+    const montantPlace = montantInvestissementRestantJour(investissement, date, inputs.epargne?.transferts||[]);
     if (montantPlace > 0) {
       if (investissement.type === 'epargne_programmee') {
         // §4.2 : une épargne programmée alimente la réserve, ce n'est pas une dépense.
@@ -329,7 +344,7 @@ function totalJour(
   }
 
   for (const regle of inputs.epargnesRegulieres || []) {
-    const montantEpargne = montantEpargneReguliereJour(regle, date);
+    const montantEpargne = montantEpargneRestanteJour(regle, date, inputs.epargne?.transferts||[]);
     if (montantEpargne > 0) {
       epargne += montantEpargne;
       details.push({ libelle: regle.libelle, montant: montantEpargne, type: 'epargne' });
@@ -480,7 +495,7 @@ export function trouverDateAuPlusTot(
 
 /**
  * Construit le diagnostic complet sur un intervalle donné.
- * Le calcul est borné à 730 jours pour rester fluide sur mobile.
+ * Le calcul est borné à 731 jours inclus pour rester fluide sur mobile.
  */
 export function construireDiagnostic(
   inputs: EntreesDiagnostic,
@@ -491,7 +506,7 @@ export function construireDiagnostic(
   const debutN = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate());
   let finN = new Date(fin.getFullYear(), fin.getMonth(), fin.getDate());
   if (finN < debutN) finN = new Date(debutN);
-  const maxJours = 730;
+  const maxJours = MAX_JOURS_PROJECTION;
   const limite = new Date(debutN);
   limite.setDate(limite.getDate() + maxJours - 1);
   if (finN > limite) finN = limite;

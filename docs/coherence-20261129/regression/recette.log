@@ -1,0 +1,63 @@
+
+Moteur — dates, périodicité, exclusions
+  ✓ T30a — jour 31 absent en avril → 0 occurrence
+  ✓ T30b — 29 février 2028 compté une fois
+  ✓ T23 — une modification datée ne touche pas le passé
+  ✓ T24 — exclusion appliquée à la seule période visée
+  ✓ exception — l'exception remplace le montant par défaut
+
+Revenus — prudence et horizon
+  ✓ T04 — un revenu incertain est exclu de la projection
+  ✓ T10 — sans revenu sûr, horizon choisi (pas de date inventée)
+  ✓ horizon — l'horizon est la prochaine entrée sûre (25 mars)
+  ✓ T09 — solde initial positif mais projection négative → risque daté
+
+Épargne, investissements, retours
+  ✓ T26 — un retour non sûr n'entre pas dans la trésorerie
+  ✓ T26b — les sorties d'investissement restent comptées
+  ✓ T27 — l'épargne baisse le disponible sans créer de dépense de consommation
+  ✓ §4.2 — épargne programmée comptée en épargne, pas en investissement
+
+Simulateur d'achat
+  ✓ T28 — une date n'est proposée que si solde ≥ 0 et ISF ≥ 20 %
+  ✓ T28b — la date proposée respecte bien les deux contraintes
+  ✓ T28c — aucune date fantaisiste si l'achat est hors de portée
+  ✓ T25 — un besoin sans date n'entre pas dans la projection
+  ✓ ISF — ISF borné entre -100 et +100
+
+Prévu — jour, semaine, mois
+  ✓ P1 — mois : une seule occurrence du loyer
+  ✓ P2 — jour : le loyer du 5 apparaît ce jour-là
+  ✓ P3 — jour : rien le 4
+  ✓ P4 — semaine : la période couvre lundi → dimanche
+  ✓ P5 — un besoin planifié compte le jour prévu, pas avant
+
+Rapport — prévu vs réel
+  ✓ R1 — prévu = plan de la période
+  ✓ R2 — réel = somme des validations
+  ✓ R3 — écart = réel − prévu
+  ✓ R4 — les imprévus sont distingués
+  ✓ R5 — taux de respect dans [0,100]
+  ✓ R6 — période vide → 100 % et aucun écart
+
+Avance — le surplus soldé les prochaines échéances
+  ✓ AV1 — une avance de 1 000 réduit l'échéance de 2 000 à 1 000
+  ✓ AV2 — une avance couvrant l'échéance l'annule
+  ✓ AV3 — l'avance ne touche pas les autres échéances
+
+Impayés — échéances passées
+  ✓ IM1 — une échéance passée non réglée est détectée
+  ✓ IM2 — une échéance réglée n'est plus en attente
+  ✓ IM3 — une échéance ignorée n'est plus listée
+  ✓ IM4 — une dépense variable est signalée comme telle
+
+Filigrane — description du paramétrage
+  ✓ PA1 — un mensuel décrit son jour
+  ✓ PA2 — les tranches sont décrites jour par jour
+
+Besoins — réalisé vs planifié
+  ✓ B1 — un besoin planifié pèse sur la projection
+  ✓ B2 — un besoin réalisé ne pèse plus sur la projection
+  ✓ B3 — un besoin réalisé sort du planning
+
+41 scénario(s) réussi(s), 0 échec(s).

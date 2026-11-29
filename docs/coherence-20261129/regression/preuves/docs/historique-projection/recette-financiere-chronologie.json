@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-28T23:32:01.111Z",
+  "checks": [
+    {
+      "id": "CH-01 Les soldes intermédiaires et la variation se rapprochent du moteur",
+      "pass": true
+    },
+    {
+      "id": "CH-02 Entrées, sorties et soldes négatifs restent signés",
+      "pass": true
+    },
+    {
+      "id": "CH-03 Un écart de composition masque les soldes de ligne, sans montant inventé",
+      "pass": true
+    },
+    {
+      "id": "CH-04 Filtrer une vue conserve le vrai solde antérieur, pas le solde initial global",
+      "pass": true
+    },
+    {
+      "id": "CH-05 Les jours sans mouvement conservent leur solde et les données ne sont pas modifiées",
+      "pass": true
+    },
+    {
+      "id": "CH-06 La prévision reprend les impayés, paiements partiels, besoins et engagements réels",
+      "pass": true
+    },
+    {
+      "id": "CH-07 Les entrées incertaines ne créent aucun solde prévisionnel fictif",
+      "pass": true
+    },
+    {
+      "id": "CH-08 Une archive retrouve ses montants sans les recalculer sur les finances actuelles",
+      "pass": true
+    },
+    {
+      "id": "CH-09 Mini indépendante : la chronologie reste dans son compte",
+      "pass": true
+    },
+    {
+      "id": "CH-10 Historique : le net connu exclut les prévisions sans masquer leurs montants",
+      "pass": true
+    },
+    {
+      "id": "CH-11 Historique : seuls les soldes réellement enregistrés sont exposés",
+      "pass": true
+    }
+  ],
+  "total": 11,
+  "failed": 0
+}
