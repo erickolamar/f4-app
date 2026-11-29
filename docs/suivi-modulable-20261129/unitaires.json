@@ -1,0 +1,14 @@
+{
+  "fixture": "Scénarios fictifs, aucun compte utilisateur modifié.",
+  "date": "2026-11-29T02:17:19.743Z",
+  "checks": [
+    {
+      "script": "recette-comptes",
+      "exitCode": 0
+    },
+    {
+      "script": "recette-suivi-modulable",
+      "exitCode": 0
+    }
+  ]
+}

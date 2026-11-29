@@ -1,0 +1,31 @@
+{
+  "fixture": "Données fictives et profil isolé. Aucune donnée personnelle modifiée.",
+  "checks": [
+    {
+      "name": "Activation explicite, solde et épargne conservés",
+      "pass": true
+    },
+    {
+      "name": "Création OM et répartition interne sans faux revenu",
+      "pass": true
+    },
+    {
+      "name": "Saisie k et libellé conservé, compte ponctuel appliqué",
+      "pass": true
+    },
+    {
+      "name": "Compte à approvisionner distinct du déficit global",
+      "pass": true
+    },
+    {
+      "name": "Rapprochement par compte tracé et comptabilisé une fois",
+      "pass": true
+    },
+    {
+      "name": "Lecture mobile 320/375/414 et texte 200%, aucun débordement horizontal",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "complete": true
+}

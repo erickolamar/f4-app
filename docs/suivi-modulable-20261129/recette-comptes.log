@@ -1,0 +1,17 @@
+PASS Migration explicite conserve solde et épargne, sans inventer les anciens comptes
+PASS Virement gestion-gestion conserve le total, deux écritures, replay neutre
+PASS Compte payé ponctuellement ne change pas le défaut
+PASS Compte par défaut de charge appliqué sans question
+PASS Correction changeant de compte restitue l’ancien puis débite le nouveau
+PASS Annulation restitue le compte original
+PASS Entrées et corrections restent sur le compte destinataire
+PASS Épargne et retour sans faux revenu, comptes détaillés cohérents
+PASS Ancien transfert épargne synchronisé sans double débit
+PASS Compte exclu hors du total et paiement direct refusé
+PASS Virements internes présents une fois, aucune consommation analytique
+PASS Rapprochement justifié et mutation invalide sans effet
+PASS NaN, infinité, montants nuls et dates futures refusés
+PASS Réserve Mini F4 et épargne promise protégées
+14 scénarios comptes réussis.
+PASS Cotisation reçue : versements futurs maintenus, aucun double encaissement
+PASS Projection des comptes réconcilie le total, alerte locale indépendante

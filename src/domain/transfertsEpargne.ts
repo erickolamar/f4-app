@@ -3,8 +3,9 @@ import {arrondi,dateLocale,dateValide,jourISO,montantValide,reserveTotale} from 
 import {montantEpargneRestanteJour,montantInvestissementRestantJour} from './diagnostic';
 import {epargneDisponible} from './ressourcesCorrection';
 import {MAX_JOURS_PROJECTION} from './limitesProjection';
+import {synchroniserComptes} from './comptes';
 
-export interface OptionsTransfertEpargne {id?:string;now?:string;dateISO?:string;affectation?:AffectationEpargne}
+export interface OptionsTransfertEpargne {id?:string;now?:string;dateISO?:string;affectation?:AffectationEpargne;gestionId?:string;epargneId?:string}
 export interface CommandeTransfertEpargne extends OptionsTransfertEpargne {id:string;sens:TransfertEpargne['sens'];montant:number;type?:TransfertEpargne['type'];commentaire?:string}
 export function disponiblePourEpargne(root:Pick<AppStore,'soldeActuel'|'programmes'>){return Math.max(0,arrondi(root.soldeActuel-Math.max(0,reserveTotale(root.programmes))));}
 /** Les candidats ne sont pas affectés automatiquement : c'est une décision explicite. */
@@ -17,6 +18,9 @@ export function versementsEpargnePrevus(root:Pick<AppStore,'epargnesRegulieres'|
 }
 /** Un transfert est atomique et rejouable, sans revenu, consommation ou économie fictive. */
 export function appliquerTransfertEpargne(root:AppStore,c:CommandeTransfertEpargne):Partial<AppStore>{
+ return synchroniserComptes(root,executerTransfertEpargne(root,c),{gestionId:c.gestionId,epargneId:c.epargneId,id:c.id,now:c.now,dateISO:c.dateISO});
+}
+function executerTransfertEpargne(root:AppStore,c:CommandeTransfertEpargne):Partial<AppStore>{
  if(!c.id?.trim())throw Error('Référence du transfert manquante.');
  if(root.epargne.transferts.some(t=>t.id===c.id))return {};
  if(root.contexteMini||root.contexteRevision)throw Error('Les transferts réels se font depuis votre F4 personnel.');

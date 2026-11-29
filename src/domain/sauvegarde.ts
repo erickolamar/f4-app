@@ -1,3 +1,4 @@
+import {verifierComptabilite,totauxComptes} from './comptes';
 /** Format portable versionné. L'import ne touche jamais au stockage avant validation. */
 export const FORMAT_SAUVEGARDE='f4-sauvegarde';
 const collections=['charges','engagements','besoins','entrees','validations','reglements','journal','imprevus','investissements','epargnesRegulieres','ajustementsSolde'];
@@ -24,6 +25,7 @@ export function lireSauvegarde(texte:string):Record<string,any>{
   if(x[champ]<0){const origine=liste.find((o:any)=>o.id===x.annulationDe);if(!origine||origine.annulePar!==x.id||origine[champ]!==-x[champ])throw Error('Contre-écriture négative sans opération d’origine vérifiable.');}
  }
  for(const [cle,champs] of [['programmes',['items','lignes','mouvements','operations','evenements','rapports','commandes']],['suiviFinancier',['commandes','decisions','encaissements']],['epargne',['transferts']]] as const){if(v[cle]!==undefined){if(!objet(v[cle]))throw Error('Collection invalide : '+cle);for(const c of champs)if(!Array.isArray(v[cle][c]))throw Error('Collection incomplète : '+cle+'.'+c);}}
+ if(v.comptabilite){verifierComptabilite(v.comptabilite);const t=totauxComptes(v.comptabilite);if(Math.abs(t.gestion-v.soldeActuel)>.005||Math.abs(t.epargne-(v.epargne?.solde||0))>.005)throw Error('Les soldes des comptes ne correspondent pas aux totaux de la sauvegarde.');}
  controler(v);return v;
 }
 export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){

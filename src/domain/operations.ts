@@ -1,4 +1,5 @@
 import {configurationEntreePourDate,entreeApplicable} from './versionsFinancieres';
+import {synchroniserComptes} from './comptes';
 import type {AppStore,Charge,Engagement,Besoin,ValidationSuivi} from '../store/useAppStore';
 import type {CommandeFinanciere,ReferenceEcheance} from './resultatsTypes';
 import {normaliserRegistre} from './resultatsTypes';
@@ -10,6 +11,17 @@ import type {QualificationPaiement} from './ecarts';
 function exige(ok:unknown,message:string):asserts ok {if(!ok)throw Error(message);}
 /** Écriture atomique et rejouable : aucune simulation ne passe par cette fonction. */
 export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):Partial<AppStore> {
+ const patch=executerCommande(root,c);if(!root.comptabilite||!Object.keys(patch).length||patch.comptabilite||root.contexteMini)return patch;
+ let compteId=c.compteId;
+ if(!compteId&&('validationId' in c))compteId=root.validations.find(v=>v.id===c.validationId)?.compteGestionId;
+ if(!compteId&&('encaissementId' in c))compteId=root.suiviFinancier.encaissements.find(e=>e.id===c.encaissementId)?.compteGestionId;
+ if(!compteId&&c.type==='payer'&&c.source){const s=c.source;compteId=(s.type==='charge'?configurationChargePourDate(root,s.id,c.dateISO):(s.type==='besoin'?root.besoins:root.engagements).find(v=>v.id===s.id))?.compteDefaut;}
+ if(!compteId&&c.type==='encaisser'){const e=root.entrees.find(e=>e.id===c.entreeId);compteId=e?configurationEntreePourDate(root,e,c.dateISO).compteDefaut:undefined;}
+ compteId=compteId||root.comptabilite.gestionDefaut;
+ const resultat=synchroniserComptes(root,patch,{gestionId:compteId,id:c.id,dateISO:'dateISO' in c?c.dateISO:undefined,now:c.now});
+ return {...resultat,validations:resultat.validations?.map(v=>!root.validations.some(a=>a.id===v.id)?{...v,compteGestionId:compteId}:v),suiviFinancier:resultat.suiviFinancier?{...resultat.suiviFinancier,encaissements:resultat.suiviFinancier.encaissements.map(e=>!root.suiviFinancier.encaissements.some(a=>a.id===e.id)?{...e,compteGestionId:compteId}:e)}:undefined};
+}
+function executerCommande(root:AppStore,c:CommandeFinanciere):Partial<AppStore> {
  const initial=normaliserRegistre(root.suiviFinancier);if(initial.commandes.includes(c.id))return {};
  exige(c.id,'Référence de l’opération manquante.');
  const registre={...initial,commandes:[...initial.commandes,c.id],decisions:initial.decisions.map(x=>({...x})),encaissements:initial.encaissements.map(x=>({...x}))};
@@ -21,7 +33,7 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   const annulation=appliquerCommandeFinanciere(root,{id:c.id+'-annulation',now,type:'annuler_encaissement',encaissementId:avant.id,motif:c.motif});
   const intermediaire={...root,...annulation};
   const entreeId=c.horsPlan?undefined:c.entreeId||avant.entreeId;
-  const nouveau=appliquerCommandeFinanciere(intermediaire,{id:c.id+'-reception',now,type:'encaisser',libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,entreeId,occurrenceISO:entreeId?c.occurrenceISO||avant.occurrenceISO:undefined,soldeOccurrence:c.soldeOccurrence??avant.soldeOccurrence});
+  const nouveau=appliquerCommandeFinanciere(intermediaire,{id:c.id+'-reception',now,type:'encaisser',compteId:c.compteId||avant.compteGestionId,libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,entreeId,occurrenceISO:entreeId?c.occurrenceISO||avant.occurrenceISO:undefined,soldeOccurrence:c.soldeOccurrence??avant.soldeOccurrence});
   return {...nouveau,suiviFinancier:{...nouveau.suiviFinancier!,commandes:[...nouveau.suiviFinancier!.commandes,c.id],encaissements:nouveau.suiviFinancier!.encaissements.map(e=>e.id===c.id+'-reception'?{...e,correctionDe:avant.id}:e)},journal:[...nouveau.journal!,{id:c.id,dateHeure:now,typeObjet:'validation',libelle:'Modification de la réception · '+c.libelle,ancienneValeur:avant,nouvelleValeur:{...c,receptionId:c.id+'-reception'},commentaire:'Correction atomique par contre-écriture ; variation nette seulement.'}]};
  }
  if(c.type==='corriger_paiement'){
@@ -33,7 +45,7 @@ export function appliquerCommandeFinanciere(root:AppStore,c:CommandeFinanciere):
   const intermediaire={...root,...annulation};
   const soldee=c.soldeOccurrence??initial.decisions.some(d=>d.id===avant.id&&!d.annulePar&&d.type==='soldee');
   const avance=c.avancerSurplus??!!avant.affectations?.some(a=>source&&cleEcheance(a.source)!==cleEcheance(source));
-  const nouveau=appliquerCommandeFinanciere(intermediaire,{id:c.id+'-paiement',now,type:'payer',libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,source,soldeOccurrence:soldee,avancerSurplus:avance});
+  const nouveau=appliquerCommandeFinanciere(intermediaire,{id:c.id+'-paiement',now,type:'payer',compteId:c.compteId||avant.compteGestionId,libelle:c.libelle,montant:c.montant,dateISO:c.dateISO,source,soldeOccurrence:soldee,avancerSurplus:avance});
   const memeSource=source&&avant.qualificationInitiale?.affectations.find(a=>cleEcheance(a.source)===cleEcheance(source));
   const validations=nouveau.validations!.map(v=>v.id!==c.id+'-paiement'?v:{...v,correctionDe:avant.id,qualificationCourante:!c.source&&!c.horsPlan&&avant.qualificationCourante?{...avant.qualificationCourante,dateDecision:now,affectations:avant.qualificationCourante.affectations.map(a=>({...a,montant:c.montant}))}:undefined,qualificationInitiale:memeSource&&v.qualificationInitiale?{...v.qualificationInitiale,affectations:v.qualificationInitiale.affectations.map(a=>({...a,plafond:avant.qualificationInitiale!.affectations.find(x=>cleEcheance(x.source)===cleEcheance(a.source))?.plafond??a.plafond}))}:v.qualificationInitiale});
   return {...nouveau,validations,suiviFinancier:{...nouveau.suiviFinancier!,commandes:[...nouveau.suiviFinancier!.commandes,c.id]},journal:[...nouveau.journal!,{id:c.id,dateHeure:now,typeObjet:'validation',libelle:'Modification du paiement · '+c.libelle,ancienneValeur:avant,nouvelleValeur:{...c,paiementId:c.id+'-paiement'},commentaire:'Résumé de correction : les contre-écritures portent la variation du solde.'}]};

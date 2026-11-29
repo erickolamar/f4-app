@@ -7,6 +7,7 @@
 import type { Charge, TrancheHebdo } from '../store/useAppStore';
 
 const JOURS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+export function libelleRegleMensuelle(c:Pick<Charge,'regleMensuelle'|'jourDuMois'>){return c.regleMensuelle?.type==='fin_mois'?'Fin du mois':c.regleMensuelle?.type==='jour_classe'?(c.regleMensuelle.rang===1?'1er':'2e')+' '+JOURS_FR[c.regleMensuelle.jour].toLowerCase()+' du mois':c.jourDuMois?'Le '+c.jourDuMois+' du mois':'Jour à préciser';}
 
 /**
  * Parse une date « AAAA-MM-JJ » à minuit **local**.
@@ -122,6 +123,8 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
     case 'Sam-Dim':
       return dow === 0 || dow === 6;
     case 'Mensuel':
+      if(charge.regleMensuelle?.type==='fin_mois')return date.getDate()===new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
+      if(charge.regleMensuelle?.type==='jour_classe')return dow===charge.regleMensuelle.jour&&Math.ceil(date.getDate()/7)===charge.regleMensuelle.rang;
       return charge.jourDuMois === date.getDate();
     case 'Hebdomadaire': {
       const debut=charge.dateDebut?.slice(0,10)||charge.dateSpecifique;
@@ -181,6 +184,8 @@ export function descriptionParametrage(charge: Charge): string {
     case 'Sam-Dim':
       return `${montant(charge.montant)} le sam-dim`;
     case 'Mensuel':
+      if(charge.regleMensuelle?.type==='fin_mois')return `${montant(charge.montant)} en fin de mois`;
+      if(charge.regleMensuelle?.type==='jour_classe')return `${montant(charge.montant)} · ${charge.regleMensuelle.rang===1?'1er':'2e'} ${JOURS_FR[charge.regleMensuelle.jour].toLowerCase()} du mois`;
       return `${montant(charge.montant)}${charge.jourDuMois ? ` le ${charge.jourDuMois}` : ''} de chaque mois`;
     case 'Ponctuel':
       return `${montant(charge.montant)} une fois${charge.dateSpecifique ? ` le ${charge.dateSpecifique}` : ''}`;
@@ -191,7 +196,7 @@ export function descriptionParametrage(charge: Charge): string {
 
 /** Total d'une charge sur un mois donné, tranches/exceptions/exclusions incluses. */
 export function calculerTotalMensuelCharge(charge: Charge, moisRef: Date): number {
-  if (charge.periode === 'Mensuel') {
+  if (charge.periode === 'Mensuel'&&!charge.regleMensuelle) {
     if (!charge.jourDuMois) return 0;
     const occ = new Date(moisRef.getFullYear(), moisRef.getMonth(), charge.jourDuMois);
     if (occ.getMonth() !== moisRef.getMonth()) return 0;

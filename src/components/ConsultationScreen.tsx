@@ -1,4 +1,5 @@
 import {Keyboard} from 'react-native';
+import {libelleRegleMensuelle} from '../domain/charges';
 import {formaterDate} from '../domain/diagnostic';
 import {useRacineF4} from '../store/useAppStore';
 import MontantAnime from './MontantAnime';
@@ -13,6 +14,9 @@ import {ActionCorrection,mc} from './ModaleCorrection';
 import {EpargneRegleForm} from '../screens/ParcoursScreen';
 import {Action,Champ,Choix,Message,u} from '../programmes/ui';
 import DateProgramme from '../programmes/DateProgramme';
+import CompteSelecteur from './CompteSelecteur';
+import DateFinIntelligente from './DateFinIntelligente';
+import RegleMensuelle from './RegleMensuelle';
 import {engagementsActifs,besoinsActifs,restesDusConsultation} from '../domain/consultationActualisee';
 import ReglesChargeGuidees from './ReglesChargeGuidees';
 import {useWindowDimensions} from 'react-native';
@@ -394,7 +398,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const contextePlan=useAppStore(),enEdition=!!initial?.id;
-  const [reglesVisibles,setReglesVisibles]=useState(false);
+  const [reglesVisibles,setReglesVisibles]=useState(false),[compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
   const [recapOuvert,setRecapOuvert]=useState(false),[pageRecap,setPageRecap]=useState(0);
   const [optionsInfos,setOptionsInfos]=useState(false),[pageCategories,setPageCategories]=useState(0);
   const [libelle, setLibelle] = useState(initial?.libelle || '');
@@ -403,6 +407,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const [type, setType] = useState<'Fixe' | 'Variable'>(initial?.type || 'Fixe');
   const [periode, setPeriode] = useState<string>(initial?.periode || 'Mensuel');
   const [jourDuMois, setJourDuMois] = useState(initial?.jourDuMois?.toString() || '');
+  const [regleMensuelle,setRegleMensuelle]=useState<Charge['regleMensuelle']>(initial?.regleMensuelle);
   const [dateSpecifique, setDateSpecifique] = useState(initial?.dateSpecifique || '');
   const [dateDebut, setDateDebut] = useState(initial?.dateDebut || '');
   const [dateEffet, setDateEffet] = useState(enEdition?jourISO():initial?.dateEffet || '');
@@ -469,9 +474,11 @@ export function ChargeForm({ initial, onSave, onClose }: {
     onSave({
       libelle: libelle.trim(),
       categorie: categorie || undefined,
+      compteDefaut,
       montant: Number(montant.replace(/\s/g,'').replace(',','.')),
       type,
       periode,
+      regleMensuelle:periode==='Mensuel'?regleMensuelle:undefined,
       jourDuMois: periode === 'Mensuel' ? (parseInt(jourDuMois) || undefined) : undefined,
       dateSpecifique: periode === 'Ponctuel' ? dateSpecifique : undefined,
       dateDebut: dateDebut || undefined,
@@ -550,7 +557,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 onChange={setDateDebut}
                 placeholder="Choisir la date de début"
               />
-                <Action label="Garder ces précisions" onPress={()=>setOptionsInfos(false)}/>
+                <CompteSelecteur value={compteDefaut} onChange={setCompteDefaut}/><Action label="Garder ces précisions" onPress={()=>setOptionsInfos(false)}/>
               </View>}/>
             </>
           )}
@@ -570,7 +577,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 </View>
               )}
 
-              {periode === 'Mensuel' && (
+              {periode === 'Mensuel' && !regleMensuelle && (
                 <Input
                   label="Jour du mois (1-31)"
                   value={jourDuMois}
@@ -579,6 +586,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                   placeholder="Ex: 25"
                 />
               )}
+              {periode==='Mensuel'?<RegleMensuelle value={regleMensuelle} onChange={setRegleMensuelle}/>:null}
               {periode === 'Ponctuel' && (
                 <>
                   <DatePickerField
@@ -587,6 +595,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                     onChange={setDateSpecifique}
                     placeholder="Choisir la date"
                   />
+                  <DateFinIntelligente debutISO={jourISO()} finISO={resoudreHorizon(contextePlan.horizonResultats)} onChoisir={setDateSpecifique}/>
                   <View style={{ marginTop: Spacing.sm }}>
                     <Text style={sf.fieldLabel}>Paiement échelonné</Text>
                     <Toggle
@@ -621,7 +630,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
             <>
               <View style={mc.carte}><Text style={mc.optionTitre}>{libelle || 'Dépense'}</Text><Text style={mc.montant}>{formatMontant(montantNum)}</Text></View>
 
-              <Text style={u.texte}>{periode}{periode==='Mensuel'&&jourDuMois?' · jour '+jourDuMois:''}{periode==='Ponctuel'&&dateSpecifique?' · '+formatDateDisplay(dateSpecifique):''}</Text>
+              <Text style={u.texte}>{periode}{periode==='Mensuel'?' · '+libelleRegleMensuelle({regleMensuelle,jourDuMois:Number(jourDuMois)||undefined}):''}{periode==='Ponctuel'&&dateSpecifique?' · '+formatDateDisplay(dateSpecifique):''}</Text>
               <LienFiche label="Vérifier les détails de cette charge" onPress={()=>{setPageRecap(0);setRecapOuvert(true);}}/>
               <FeuilleGuidee visible={recapOuvert} onClose={()=>setRecapOuvert(false)} cleContenu={'charge-recap|'+pageRecap} titre="Détails de la charge" valeur="" unite="" explication="" details={[
                {label:'Catégorie',valeur:categorie||'Non précisée'},{label:'Montant',valeur:formatMontant(montantNum)},{label:'Type',valeur:type},{label:'Fréquence',valeur:periode},{label:'Début',valeur:formatDateDisplay(dateDebut)||'Non précisé'},{label:'Prise d’effet',valeur:formatDateDisplay(dateEffet)||'Aujourd’hui'},...echeances.map(e=>({label:formatDateDisplay(e.date)||e.date,valeur:formatMontant(e.montant)})),{label:'Montants par jour',valeur:tranchesHebdo.length+' groupe(s)'},{label:'Exceptions',valeur:periodesException.length+' période(s)'},{label:'Exclusions',valeur:periodesExclusion.length+' période(s)'}
@@ -835,16 +844,17 @@ export function EntreeForm({initial,onSave,onClose}:{initial?:Partial<EntreeFina
 
 // ---- Épargne : formulaire de transfert (court — reste en une seule étape) ----
 export function EpargneTransfertForm({sens,soldeDisponible,soldeEpargne,onSave,onClose}:{sens:'vers_epargne'|'vers_solde';soldeDisponible:number;soldeEpargne:number;onSave:(montant:number,type:'epargne_pure'|'investissement',commentaire?:string,options?:OptionsTransfertEpargne)=>void;onClose:()=>void}){
+ const [gestionId,setGestionId]=useState<string>(),[epargneId,setEpargneId]=useState<string>();
  const store=useAppStore(),api=useRacineF4(),[montant,setMontant]=useState(''),[type,setType]=useState<'epargne_pure'|'investissement'>('epargne_pure'),[note,setNote]=useState(''),[phase,setPhase]=useState<'montant'|'impact'|'options'|'affectation'|'note'>('montant'),[erreur,setErreur]=useState(''),[page,setPage]=useState(0),[choix,setChoix]=useState<{nature?:'reguliere'|'investissement';regleId:string;dateISO:string}>();
  const id=useRef('transfert-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)),verrou=useRef(false);
  const [apercu,setApercu]=useState<{empreinte:string;finISO:string;dateISO:string;solde:number;reserve:number;premierRisque:string|null;minimum:number;manque:number;incomplet:boolean}>();
  const now=jourISO(),fin=resoudreHorizon(store.horizonResultats),n=Number(montant.replace(/\s/g,'').replace(',','.'));
  const candidats=sens==='vers_epargne'?versementsEpargnePrevus(store,now,fin):[],candidat=candidats.find(c=>c.regleId===choix?.regleId&&c.dateISO===choix?.dateISO&&c.nature===choix?.nature),libre=sens==='vers_epargne'?disponiblePourEpargne(store):epargneDisponible(store);
- const options:OptionsTransfertEpargne={id:id.current,dateISO:now,...(candidat?{affectation:{nature:candidat.nature,regleId:candidat.regleId,dateISO:candidat.dateISO,montant:Math.min(n,candidat.reste)}}:{})};
+ const options:OptionsTransfertEpargne={id:id.current,dateISO:now,gestionId,epargneId,...(candidat?{affectation:{nature:candidat.nature,regleId:candidat.regleId,dateISO:candidat.dateISO,montant:Math.min(n,candidat.reste)}}:{})};
  const continuer=()=>{try{const etat=api.getState();if(choix&&!candidat)throw Error('Cette mise de côté a changé : choisissez à nouveau son affectation.');const patch=appliquerTransfertEpargne(etat,{...options,id:id.current,sens,montant:n,type,commentaire:note}),apres=calculerResultats({...etat,...patch},fin);setApercu({empreinte:empreinteAjustement(etat,'personnel'),finISO:fin,dateISO:now,solde:apres.diagnostic.soldeInitial,reserve:patch.epargne?.solde??etat.epargne.solde,premierRisque:apres.analyse.dateRisqueISO,minimum:apres.diagnostic.soldeMin,manque:apres.analyse.manque,incomplet:apres.sante.etat==='incomplet'});setErreur('');setPhase('impact');Keyboard.dismiss();}catch(e){setErreur((e as Error).message);}};
  const confirmer=()=>{if(verrou.current)return;try{if(!apercu||apercu.dateISO!==jourISO()||apercu.finISO!==resoudreHorizon(api.getState().horizonResultats)||apercu.empreinte!==empreinteAjustement(api.getState(),'personnel')){setPhase('montant');throw Error('Vos finances ont changé. Examinez à nouveau l’impact du transfert.');}verrou.current=true;onSave(n,type,note.trim()||undefined,options);onClose();}catch(e){verrou.current=false;setErreur((e as Error).message);}};
  return <View testID="f4-transfert-epargne" style={{padding:8,gap:14}}><FormHeader icone="epargne" title={sens==='vers_epargne'?'Solde → Épargne':'Épargne → Solde'} subtitle={phase==='impact'?'Vérifiez l’impact avant de confirmer':'Un transfert entre vos deux soldes'}/>{erreur?<Message erreur texte={erreur}/>:null}
- {phase==='montant'?<><Champ label="Montant à transférer (FCFA)" value={montant} onChange={v=>{setMontant(v);setErreur('');}} clavier="decimal-pad"/><View style={u.carte}><Text style={u.meta}>Montant libre : {formatMontant(libre)}</Text><Text style={u.meta}>Solde : {formatMontant(store.soldeActuel)} · Épargne : {formatMontant(store.epargne.solde)}</Text></View><LienFiche label={candidat?candidat.libelle+' · '+formaterDate(candidat.dateISO):sens==='vers_epargne'?'Versement supplémentaire':'Options du retrait'} detail={candidat?'Dont prévu : '+formatMontant(Math.min(Number.isFinite(n)?n:0,candidat.reste)):'Affectation et note en option'} onPress={()=>setPhase('options')}/><Action label="Voir l’impact du transfert" onPress={continuer}/></>:phase==='impact'&&apercu?<><View style={u.carte}><Text style={u.meta}>Solde disponible après transfert</Text><MontantAnime valeur={apercu.solde} style={{fontSize:34,lineHeight:43,color:Colors.ink,fontWeight:'600'}}/><Text style={u.texte}>Épargne : {formatMontant(apercu.reserve)}</Text></View><View style={u.carte}><Text style={[u.texte,{color:apercu.premierRisque?Colors.negative:Colors.ink}]}>{apercu.premierRisque?'Difficulté le '+formaterDate(apercu.premierRisque)+' · manque maximal '+formatMontant(apercu.manque):apercu.incomplet?'Diagnostic à compléter : certaines dates manquent.':'Aucun jour difficile identifié sur la période'}</Text><Text style={u.meta}>{candidat?'Le versement prévu sera couvert à hauteur de '+formatMontant(options.affectation!.montant)+'.':sens==='vers_epargne'?'Versement supplémentaire : la programmation reste inchangée.':'Retrait réel : aucun revenu supplémentaire n’est créé.'}</Text></View><Action label="Confirmer le transfert" onPress={confirmer}/><LienFiche label="Modifier le montant ou l’affectation" onPress={()=>setPhase('montant')}/></>:phase==='options'?<>{sens==='vers_epargne'?<LienFiche label="Affecter à une épargne programmée" detail={candidat?candidat.libelle:'Facultatif'} onPress={()=>{setPage(0);setPhase('affectation');}}/>:null}{sens==='vers_epargne'?<View style={u.wrap}><Choix label="Épargne" actif={type==='epargne_pure'} onPress={()=>setType('epargne_pure')}/><Choix label="Investissement" actif={type==='investissement'} onPress={()=>setType('investissement')}/></View>:null}<LienFiche label={note?'Modifier ma note':'Ajouter une note'} onPress={()=>setPhase('note')}/><Action label="Revenir au transfert" onPress={()=>setPhase('montant')}/></>:phase==='affectation'?<><LienFiche label="Versement supplémentaire" detail="Ne règle aucune contribution programmée" onPress={()=>{setChoix(undefined);setPhase('montant');}}/>{candidats.slice(page*2,page*2+2).map(c=><LienFiche key={(c.nature||'reguliere')+c.regleId+c.dateISO} label={c.libelle} detail={formaterDate(c.dateISO)+' · reste '+formatMontant(c.reste)} onPress={()=>{setChoix({nature:c.nature,regleId:c.regleId,dateISO:c.dateISO});setPhase('montant');}}/>)}{!candidats.length?<Text style={u.meta}>Aucune contribution encore attendue dans cette période.</Text>:null}{page>0?<LienFiche label="Versements précédents" onPress={()=>setPage(p=>p-1)}/>:null}{candidats.length>(page+1)*2?<LienFiche label="Autres versements prévus" onPress={()=>setPage(p=>p+1)}/>:null}<LienFiche label="Revenir sans changer l’affectation" onPress={()=>setPhase('montant')}/></>:phase==='note'?<><Champ label="Note facultative" value={note} onChange={setNote}/><Action label="Garder ma note" onPress={()=>setPhase('montant')}/></>:null}</View>;
+ {phase==='montant'?<><Champ label="Montant à transférer (FCFA)" value={montant} onChange={v=>{setMontant(v);setErreur('');}} clavier="decimal-pad"/><View style={u.carte}><Text style={u.meta}>Montant libre : {formatMontant(libre)}</Text><Text style={u.meta}>Solde : {formatMontant(store.soldeActuel)} · Épargne : {formatMontant(store.epargne.solde)}</Text><CompteSelecteur value={gestionId} onChange={setGestionId}/><CompteSelecteur nature="epargne" value={epargneId} onChange={setEpargneId}/></View><LienFiche label={candidat?candidat.libelle+' · '+formaterDate(candidat.dateISO):sens==='vers_epargne'?'Versement supplémentaire':'Options du retrait'} detail={candidat?'Dont prévu : '+formatMontant(Math.min(Number.isFinite(n)?n:0,candidat.reste)):'Affectation et note en option'} onPress={()=>setPhase('options')}/><Action label="Voir l’impact du transfert" onPress={continuer}/></>:phase==='impact'&&apercu?<><View style={u.carte}><Text style={u.meta}>Solde disponible après transfert</Text><MontantAnime valeur={apercu.solde} style={{fontSize:34,lineHeight:43,color:Colors.ink,fontWeight:'600'}}/><Text style={u.texte}>Épargne : {formatMontant(apercu.reserve)}</Text></View><View style={u.carte}><Text style={[u.texte,{color:apercu.premierRisque?Colors.negative:Colors.ink}]}>{apercu.premierRisque?'Difficulté le '+formaterDate(apercu.premierRisque)+' · manque maximal '+formatMontant(apercu.manque):apercu.incomplet?'Diagnostic à compléter : certaines dates manquent.':'Aucun jour difficile identifié sur la période'}</Text><Text style={u.meta}>{candidat?'Le versement prévu sera couvert à hauteur de '+formatMontant(options.affectation!.montant)+'.':sens==='vers_epargne'?'Versement supplémentaire : la programmation reste inchangée.':'Retrait réel : aucun revenu supplémentaire n’est créé.'}</Text></View><Action label="Confirmer le transfert" onPress={confirmer}/><LienFiche label="Modifier le montant ou l’affectation" onPress={()=>setPhase('montant')}/></>:phase==='options'?<>{sens==='vers_epargne'?<LienFiche label="Affecter à une épargne programmée" detail={candidat?candidat.libelle:'Facultatif'} onPress={()=>{setPage(0);setPhase('affectation');}}/>:null}{sens==='vers_epargne'?<View style={u.wrap}><Choix label="Épargne" actif={type==='epargne_pure'} onPress={()=>setType('epargne_pure')}/><Choix label="Investissement" actif={type==='investissement'} onPress={()=>setType('investissement')}/></View>:null}<LienFiche label={note?'Modifier ma note':'Ajouter une note'} onPress={()=>setPhase('note')}/><Action label="Revenir au transfert" onPress={()=>setPhase('montant')}/></>:phase==='affectation'?<><LienFiche label="Versement supplémentaire" detail="Ne règle aucune contribution programmée" onPress={()=>{setChoix(undefined);setPhase('montant');}}/>{candidats.slice(page*2,page*2+2).map(c=><LienFiche key={(c.nature||'reguliere')+c.regleId+c.dateISO} label={c.libelle} detail={formaterDate(c.dateISO)+' · reste '+formatMontant(c.reste)} onPress={()=>{setChoix({nature:c.nature,regleId:c.regleId,dateISO:c.dateISO});setPhase('montant');}}/>)}{!candidats.length?<Text style={u.meta}>Aucune contribution encore attendue dans cette période.</Text>:null}{page>0?<LienFiche label="Versements précédents" onPress={()=>setPage(p=>p-1)}/>:null}{candidats.length>(page+1)*2?<LienFiche label="Autres versements prévus" onPress={()=>setPage(p=>p+1)}/>:null}<LienFiche label="Revenir sans changer l’affectation" onPress={()=>setPhase('montant')}/></>:phase==='note'?<><Champ label="Note facultative" value={note} onChange={setNote}/><Action label="Garder ma note" onPress={()=>setPhase('montant')}/></>:null}</View>;
 }
 
 // ===================================================================
@@ -897,6 +907,7 @@ function formatDateDisplay(dateStr?: string): string | undefined {
 }
 
 function getChargeSubtitle(c: Charge): string {
+  if(c.periode==='Mensuel'&&c.regleMensuelle)return libelleRegleMensuelle(c)+' · '+c.type;
   let sub = `${c.periode}`;
   if (c.jourDuMois) sub += ` · le ${c.jourDuMois} du mois`;
   sub += ` · ${c.type}`;

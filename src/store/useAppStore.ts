@@ -1,4 +1,6 @@
+import {encaisserRetour} from '../domain/retourCotisation';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
+import {synchroniserComptes,appliquerCommandeCompte,type CommandeCompte,type ComptabiliteF4} from '../domain/comptes';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
 import {completerJournal} from '../domain/journalComplet';
@@ -61,6 +63,8 @@ export interface PeriodeExclusion {
 }
 
 export interface Charge {
+  compteDefaut?:string;
+  regleMensuelle?:{type:'fin_mois'}|{type:'jour_classe';rang:1|2;jour:0|1|2|3|4|5|6};
   commentaire?:string;
   planification?:Planification;
   reportDe?:import('../domain/resultatsTypes').ReferenceEcheance;
@@ -91,6 +95,7 @@ export interface Charge {
 }
 
 export interface Engagement {
+  compteDefaut?:string;
   financementEntreeId?:string;preteur?:string;dateAlerte?:string;
   planification?:Planification;
   montantInitial?:number;
@@ -103,6 +108,7 @@ export interface Engagement {
 }
 
 export interface Besoin {
+  compteDefaut?:string;
   planification?:Planification;
   montantInitial?:number; imprevuOrigine?:boolean;
   id: string;
@@ -114,6 +120,7 @@ export interface Besoin {
 }
 
 export interface EntreeFinanciere {
+  compteDefaut?:string;
   financement?:import('../domain/ressourcesCorrection').FinancementPrevu;
   categorie?:string;commentaire?:string;
   planification?:Planification;
@@ -226,6 +233,7 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  compteGestionId?:string;
   qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
   qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
   correctionDe?:string;
@@ -264,6 +272,8 @@ export interface OnboardingData {
 }
 
 export interface AppStore {
+  comptabilite?:ComptabiliteF4;
+  executerCompte:(c:CommandeCompte)=>void;
   preferencesIcones?:import('../domain/icones').PreferencesIcones;
   preferencesAlertes?:{emprunts:boolean};
   creerMiniDepuisOperation:(id:string,finISO:string)=>void;
@@ -471,6 +481,7 @@ function tracer(
 export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
  const set:typeof setBrut=((partial:Partial<AppStore>|((s:AppStore)=>Partial<AppStore>))=>setBrut(avant=>{
   let patch=typeof partial==='function'?partial(avant):partial;
+  patch=synchroniserComptes(avant,patch);
   if(patch.validations||patch.suiviFinancier){let details=patch.detailsOperations||avant.detailsOperations;for(const v of patch.validations||[]){if(avant.validations.some(a=>a.id===v.id))continue;const contexte=v.programmeId||'personnel',source=v.correctionDe||v.qualificationInitiale?.affectations[0]?.source.id,ancien=source?details?.[contexte+'|'+source]:undefined;if(ancien&&!details?.[contexte+'|'+v.id])details={...details,[contexte+'|'+v.id]:{...ancien,operationId:v.id}};}for(const e of patch.suiviFinancier?.encaissements||[]){const source=e.correctionDe||e.entreeId,ancien=source?details?.['personnel|'+source]:undefined;if(ancien&&!details?.['personnel|'+e.id])details={...details,['personnel|'+e.id]:{...ancien,operationId:e.id}};}if(details!==avant.detailsOperations)patch={...patch,detailsOperations:details};}
   if(patch.validations&&patch.validations!==avant.validations)patch={...patch,...suivreReprises({...avant,...patch})};
   const journal=completerJournal(avant,patch);if(journal!==avant.journal&&journal!==patch.journal)patch={...patch,journal};
@@ -478,6 +489,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
   return flux.length?{...patch,mouvementsSolde:[...(avant.mouvementsSolde||[]),...flux]}:patch;
  })) as typeof setBrut;
  return ({
+      comptabilite:undefined,executerCompte:c=>set(s=>appliquerCommandeCompte(s,c)),
       creerMiniDepuisOperation:(id,finISO)=>set(s=>miniDepuisOperation(s,id,finISO)),
       lotsSaisie:[],enregistrerLotSaisie:(contexte,id,lignes,origine)=>set(s=>preparerLotSaisie(s,contexte,id,lignes,origine)),
       preferencesSaisie:preferencesSaisieDefaut,brouillonsSaisie:{},detailsOperations:{},
@@ -876,31 +888,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       updateInvestissement: (id, inv) => set((s) => ({ investissements: s.investissements.map((x) => x.id === id ? { ...x, ...inv } : x) })),
       deleteInvestissement: (id) => set((s) => ({ investissements: s.investissements.filter((x) => x.id !== id) })),
 
-      encaisserRetourInvestissement: (id, versEpargne) => {
-        const { investissements, soldeActuel, epargne, journal } = get();
-        const inv = investissements.find(i => i.id === id);
-        if (!inv || !inv.retourMontant) return;
-        const plusValue = inv.retourMontant - (inv.totalSorties || 0);
-        const updated = investissements.map(i => i.id === id ? { ...i, statut: 'termine' as const, retourRecu: true, plusValue } : i);
-        if (versEpargne) {
-          set({
-            investissements: updated,
-            epargne: { ...epargne, solde: epargne.solde + inv.retourMontant },
-          });
-        } else {
-          set({
-            investissements: updated,
-            soldeActuel: soldeActuel + inv.retourMontant,
-          });
-        }
-        set((s) => ({
-          journal: [...s.journal, {
-            id: uid(), dateHeure: new Date().toISOString(),
-            typeObjet: 'investissement', libelle: `Retour reçu : ${inv.libelle}`,
-            nouvelleValeur: inv.retourMontant, differenceEstimee: plusValue,
-          }],
-        }));
-      },
+      encaisserRetourInvestissement: (id, versEpargne) => set(s=>encaisserRetour(s,id,versEpargne)),
 
       // ── Imprévus ──
       addImprevu: (imp) => {

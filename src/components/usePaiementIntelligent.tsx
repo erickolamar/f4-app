@@ -17,8 +17,8 @@ import FicheInfo from './FicheInfo';
 import useValidationFinanciere from './useValidationFinanciere';
 type Paiement=Extract<CommandeFinanciere,{type:'payer'}>;
 /** Même décision et même commande atomique depuis +, Plan et les échéances. */
-export default function usePaiementIntelligent(identite?:IdentiteSaisie){
- const store=useAppStore(),r=useResultatsFinanciers(),nav=useProgrammesNavigation(),{proposer,confirmation}=useValidationFinanciere(true,identite);
+export default function usePaiementIntelligent(identite?:IdentiteSaisie,compteId?:string){
+ const store=useAppStore(),r=useResultatsFinanciers(),nav=useProgrammesNavigation(),{proposer,confirmation}=useValidationFinanciere(true,identite,compteId);
  const [details,setDetails]=useState(false),[limite,setLimite]=useState(5);
  const [attente,setAttente]=useState<{c:Paiement;e?:EcheanceResultat;candidats?:EcheanceResultat[];done?:()=>void}>();
  const envoyer=(c:Paiement,done?:()=>void)=>{setAttente(undefined);proposer([c],()=>done?.());};
