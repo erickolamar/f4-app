@@ -1,3 +1,4 @@
+import {encaisserRetour} from '../domain/retourCotisation';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
@@ -61,6 +62,7 @@ export interface PeriodeExclusion {
 }
 
 export interface Charge {
+  regleMensuelle?:{type:'fin_mois'}|{type:'jour_classe';rang:1|2;jour:0|1|2|3|4|5|6};
   commentaire?:string;
   planification?:Planification;
   reportDe?:import('../domain/resultatsTypes').ReferenceEcheance;
@@ -575,7 +577,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       },
 
       addCharge: (c) => {
-        const charge: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || new Date().toISOString() };
+        const charge: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || jourISO() };
         set((s) => ({
           charges: [...s.charges, charge],
           journal: [...s.journal, tracer('charge', charge.libelle, undefined, charge)],
@@ -588,12 +590,12 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
         set((s) => ({
           // Non-rétroactivité : on ne touche jamais aux échéances déjà passées/payées,
           // on ne fait que remplacer la config à partir de la date d'effet fournie (ou maintenant).
-          charges: s.charges.map((x) => x.id === id ? { ...x, ...c, dateEffet: c.dateEffet || new Date().toISOString() } : x),
+          charges: s.charges.map((x) => x.id === id ? { ...x, ...c, dateEffet: c.dateEffet || jourISO() } : x),
           journal: [...journal, {
             id: uid(), dateHeure: new Date().toISOString(),
             typeObjet: 'charge', libelle: old?.libelle || id,
             ancienneValeur: old, nouvelleValeur: { ...old, ...c },
-            periodeDebut: c.dateEffet || new Date().toISOString(),
+            periodeDebut: c.dateEffet || jourISO(),
           }],
         }));
       },
@@ -876,31 +878,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       updateInvestissement: (id, inv) => set((s) => ({ investissements: s.investissements.map((x) => x.id === id ? { ...x, ...inv } : x) })),
       deleteInvestissement: (id) => set((s) => ({ investissements: s.investissements.filter((x) => x.id !== id) })),
 
-      encaisserRetourInvestissement: (id, versEpargne) => {
-        const { investissements, soldeActuel, epargne, journal } = get();
-        const inv = investissements.find(i => i.id === id);
-        if (!inv || !inv.retourMontant) return;
-        const plusValue = inv.retourMontant - (inv.totalSorties || 0);
-        const updated = investissements.map(i => i.id === id ? { ...i, statut: 'termine' as const, retourRecu: true, plusValue } : i);
-        if (versEpargne) {
-          set({
-            investissements: updated,
-            epargne: { ...epargne, solde: epargne.solde + inv.retourMontant },
-          });
-        } else {
-          set({
-            investissements: updated,
-            soldeActuel: soldeActuel + inv.retourMontant,
-          });
-        }
-        set((s) => ({
-          journal: [...s.journal, {
-            id: uid(), dateHeure: new Date().toISOString(),
-            typeObjet: 'investissement', libelle: `Retour reçu : ${inv.libelle}`,
-            nouvelleValeur: inv.retourMontant, differenceEstimee: plusValue,
-          }],
-        }));
-      },
+      encaisserRetourInvestissement: (id, versEpargne) => set(s=>encaisserRetour(s,id,versEpargne)),
 
       // ── Imprévus ──
       addImprevu: (imp) => {

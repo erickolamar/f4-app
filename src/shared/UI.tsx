@@ -4,7 +4,7 @@ import Modal from '../jyo/FinancialModal';
 import React from 'react';
 import {
   View, Text, TouchableOpacity, TextInput, StyleSheet,
-  ActivityIndicator, ViewStyle, TextStyle, ScrollView, Pressable,
+  ActivityIndicator, ViewStyle, TextStyle, ScrollView, Pressable, useWindowDimensions,
 } from 'react-native';
 import { Colors, Radius, Spacing, Typography } from '../constants/theme';
 
@@ -160,15 +160,19 @@ export function EmptyState({ icon, message, action, onAction }: {
 
 // ---- SelectPill ----
 export function SelectPill({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
+  /* ergo mobile: fréquences lisibles et cibles de 48 px, sans modifier le desktop. */
+  const mobile=useWindowDimensions().width<=480;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: Spacing.xs }}>
       {options.map((opt) => (
         <TouchableOpacity
           key={opt}
+          accessibilityRole="button"
+          accessibilityState={{selected:value===opt}}
           onPress={() => onChange(opt)}
-          style={[s.pill, value === opt && s.pillActive]}
+          style={[s.pill, mobile&&{minHeight:48,minWidth:48,justifyContent:'center'},value === opt && s.pillActive]}
         >
-          <Text style={[s.pillText, value === opt && s.pillTextActive]}>{opt}</Text>
+          <Text style={[s.pillText,mobile&&{fontSize:16,lineHeight:23},value === opt && s.pillTextActive]}>{opt}</Text>
         </TouchableOpacity>
       ))}
     </View>

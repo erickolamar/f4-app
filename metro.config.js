@@ -5,6 +5,14 @@ const { getDefaultConfig } = require('expo/metro-config');
 const path = require('path');
 
 const config = getDefaultConfig(__dirname);
+// Une copie de publication peut réutiliser les dépendances par jonction Windows.
+// Seul le dossier des bibliothèques est partagé, jamais les sources de l'autre copie.
+const fs = require('fs');
+const dependances = fs.realpathSync(path.resolve(__dirname, 'node_modules'));
+if (dependances !== path.resolve(__dirname, 'node_modules')) {
+  config.watchFolders = [...new Set([...config.watchFolders, dependances])];
+  config.resolver.nodeModulesPaths = [dependances, ...config.resolver.nodeModulesPaths];
+}
 
 const DATETIMEPICKER_SHIM = path.resolve(__dirname, 'src/shims/datetimepicker.web.tsx');
 const DATETIMEPICKER_MODULE = '@react-native-community/datetimepicker';

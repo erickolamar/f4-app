@@ -1,4 +1,5 @@
 import {parametrerDepense} from '../domain/revisionNavigation';
+import {libelleRegleMensuelle} from '../domain/charges';
 import {MenuActionsDepense} from './ActionsDepense';
 import ModaleCorrection,{mc,ActionCorrection} from './ModaleCorrection';
 import {configurationChargePourDate} from '../domain/echeances';
@@ -44,7 +45,7 @@ export default function FicheDepense({simulation=false,cible,visible,onClose,onA
   const exceptions=cfg?.periodesException||[];
   const exclusions=cfg?.periodesExclusion||[];
   const lignes=[
-   ...(frequence?[{label:'Fréquence',valeur:frequence==='Mensuel'&&cfg.jourDuMois?'Chaque '+cfg.jourDuMois+' du mois':frequence}]:[]),
+   ...(frequence?[{label:'Fréquence',valeur:frequence==='Mensuel'?libelleRegleMensuelle(cfg):frequence}]:[]),
    ...(dateUnique?[{label:'Date prévue',valeur:formaterDate(dateUnique.slice(0,10))}]:[]),
    ...(prochaine&&frequence?[{label:'Prochaine échéance',valeur:formaterDate(prochaine.dateISO)}]:[]),
    ...(enAttente?[{label:'Modification à venir',valeur:formaterDate(courant.dateEffet)+' · '+formatMontant(courant.montant),action:()=>choisir('futur')}]:[]),

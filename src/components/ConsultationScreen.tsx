@@ -1,4 +1,5 @@
 import {Keyboard} from 'react-native';
+import {libelleRegleMensuelle} from '../domain/charges';
 import {formaterDate} from '../domain/diagnostic';
 import {useRacineF4} from '../store/useAppStore';
 import MontantAnime from './MontantAnime';
@@ -13,6 +14,8 @@ import {ActionCorrection,mc} from './ModaleCorrection';
 import {EpargneRegleForm} from '../screens/ParcoursScreen';
 import {Action,Champ,Choix,Message,u} from '../programmes/ui';
 import DateProgramme from '../programmes/DateProgramme';
+import DateFinIntelligente from './DateFinIntelligente';
+import RegleMensuelle from './RegleMensuelle';
 import {engagementsActifs,besoinsActifs,restesDusConsultation} from '../domain/consultationActualisee';
 import ReglesChargeGuidees from './ReglesChargeGuidees';
 import {useWindowDimensions} from 'react-native';
@@ -322,7 +325,8 @@ function DatePickerField({
 function WeekPreview({ periode }: { periode: string }) {
   const today = new Date();
   const startOfWeek = new Date(today);
-  startOfWeek.setDate(today.getDate() - today.getDay() + 1);
+  /* ergo mobile: le dimanche appartient à la semaine affichée, sans saut au lundi suivant. */
+  startOfWeek.setDate(today.getDate() - (today.getDay()+6)%7);
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(startOfWeek);
     d.setDate(startOfWeek.getDate() + i);
@@ -394,6 +398,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const contextePlan=useAppStore(),enEdition=!!initial?.id;
+  const mobileConsultation=useWindowDimensions().width<=480;
   const [reglesVisibles,setReglesVisibles]=useState(false);
   const [recapOuvert,setRecapOuvert]=useState(false),[pageRecap,setPageRecap]=useState(0);
   const [optionsInfos,setOptionsInfos]=useState(false),[pageCategories,setPageCategories]=useState(0);
@@ -403,6 +408,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const [type, setType] = useState<'Fixe' | 'Variable'>(initial?.type || 'Fixe');
   const [periode, setPeriode] = useState<string>(initial?.periode || 'Mensuel');
   const [jourDuMois, setJourDuMois] = useState(initial?.jourDuMois?.toString() || '');
+  const [regleMensuelle,setRegleMensuelle]=useState<Charge['regleMensuelle']>(initial?.regleMensuelle);
   const [dateSpecifique, setDateSpecifique] = useState(initial?.dateSpecifique || '');
   const [dateDebut, setDateDebut] = useState(initial?.dateDebut || '');
   const [dateEffet, setDateEffet] = useState(enEdition?jourISO():initial?.dateEffet || '');
@@ -472,10 +478,11 @@ export function ChargeForm({ initial, onSave, onClose }: {
       montant: Number(montant.replace(/\s/g,'').replace(',','.')),
       type,
       periode,
+      regleMensuelle:periode==='Mensuel'?regleMensuelle:undefined,
       jourDuMois: periode === 'Mensuel' ? (parseInt(jourDuMois) || undefined) : undefined,
       dateSpecifique: periode === 'Ponctuel' ? dateSpecifique : undefined,
       dateDebut: dateDebut || undefined,
-      dateEffet: dateEffet || new Date().toISOString(),
+      dateEffet: dateEffet || jourISO(),
       echelonne: periode === 'Ponctuel' ? echelonne : false,
       echeances: periode === 'Ponctuel' && echelonne ? echeances : undefined,
       tranchesHebdo: ['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode) && type === 'Variable' ? tranchesHebdo : undefined,
@@ -563,14 +570,15 @@ export function ChargeForm({ initial, onSave, onClose }: {
               <Text style={sf.fieldLabel}>Fréquence *</Text>
               <SelectPill options={PERIODES} value={periode} onChange={setPeriode} />
 
-              {periodique && (
+              {/* ergo mobile: l'aperçu hebdomadaire n'aide que les fréquences de semaine. */}
+              {periodique&&(!mobileConsultation||['Lun-Ven','Sam-Dim','Tous les jours'].includes(periode)) && (
                 <View style={{ marginTop: Spacing.sm, marginBottom: Spacing.sm }}>
                   <Text style={[sf.fieldLabel, { marginBottom: 8 }]}>Jours d'application (semaine en cours)</Text>
                   <WeekPreview periode={periode} />
                 </View>
               )}
 
-              {periode === 'Mensuel' && (
+              {periode === 'Mensuel' && !regleMensuelle && (
                 <Input
                   label="Jour du mois (1-31)"
                   value={jourDuMois}
@@ -579,6 +587,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                   placeholder="Ex: 25"
                 />
               )}
+              {periode==='Mensuel'?<RegleMensuelle value={regleMensuelle} onChange={setRegleMensuelle}/>:null}
               {periode === 'Ponctuel' && (
                 <>
                   <DatePickerField
@@ -587,6 +596,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                     onChange={setDateSpecifique}
                     placeholder="Choisir la date"
                   />
+                  <DateFinIntelligente debutISO={jourISO()} finISO={resoudreHorizon(contextePlan.horizonResultats)} onChoisir={setDateSpecifique}/>
                   <View style={{ marginTop: Spacing.sm }}>
                     <Text style={sf.fieldLabel}>Paiement échelonné</Text>
                     <Toggle
@@ -621,7 +631,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
             <>
               <View style={mc.carte}><Text style={mc.optionTitre}>{libelle || 'Dépense'}</Text><Text style={mc.montant}>{formatMontant(montantNum)}</Text></View>
 
-              <Text style={u.texte}>{periode}{periode==='Mensuel'&&jourDuMois?' · jour '+jourDuMois:''}{periode==='Ponctuel'&&dateSpecifique?' · '+formatDateDisplay(dateSpecifique):''}</Text>
+              <Text style={u.texte}>{periode}{periode==='Mensuel'?' · '+libelleRegleMensuelle({regleMensuelle,jourDuMois:Number(jourDuMois)||undefined}):''}{periode==='Ponctuel'&&dateSpecifique?' · '+formatDateDisplay(dateSpecifique):''}</Text>
               <LienFiche label="Vérifier les détails de cette charge" onPress={()=>{setPageRecap(0);setRecapOuvert(true);}}/>
               <FeuilleGuidee visible={recapOuvert} onClose={()=>setRecapOuvert(false)} cleContenu={'charge-recap|'+pageRecap} titre="Détails de la charge" valeur="" unite="" explication="" details={[
                {label:'Catégorie',valeur:categorie||'Non précisée'},{label:'Montant',valeur:formatMontant(montantNum)},{label:'Type',valeur:type},{label:'Fréquence',valeur:periode},{label:'Début',valeur:formatDateDisplay(dateDebut)||'Non précisé'},{label:'Prise d’effet',valeur:formatDateDisplay(dateEffet)||'Aujourd’hui'},...echeances.map(e=>({label:formatDateDisplay(e.date)||e.date,valeur:formatMontant(e.montant)})),{label:'Montants par jour',valeur:tranchesHebdo.length+' groupe(s)'},{label:'Exceptions',valeur:periodesException.length+' période(s)'},{label:'Exclusions',valeur:periodesExclusion.length+' période(s)'}
@@ -897,6 +907,7 @@ function formatDateDisplay(dateStr?: string): string | undefined {
 }
 
 function getChargeSubtitle(c: Charge): string {
+  if(c.periode==='Mensuel'&&c.regleMensuelle)return libelleRegleMensuelle(c)+' · '+c.type;
   let sub = `${c.periode}`;
   if (c.jourDuMois) sub += ` · le ${c.jourDuMois} du mois`;
   sub += ` · ${c.type}`;

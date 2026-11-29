@@ -26,8 +26,10 @@ let html = fs.readFileSync(htmlPath, "utf8");
 // Expose Expo icon fonts as public assets. Hosting can omit node_modules paths.
 // Only generated asset URLs change; the application code stays identical.
 const fontAssets = [];
-const fontRoot = path.join(distDir, 'assets/node_modules');
+const fontRoot = path.join(distDir, 'assets');
+const publicFonts = path.join(distDir, 'assets/fonts');
 function collectFonts(folder) {
+  if (path.resolve(folder) === path.resolve(publicFonts)) return;
   if (!fs.existsSync(folder)) return;
   for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
     const file = path.join(folder, entry.name);
