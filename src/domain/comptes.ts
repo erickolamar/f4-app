@@ -1,14 +1,16 @@
 import type {AppStore} from '../store/useAppStore';
 import {arrondi,dateValide,jourISO,reserveTotale} from '../programmes/finance';
 import {epargneDisponible,disponibleEpargneCompte} from './ressourcesCorrection';
+import {appliquerRapprochement,type RapprochementCompte,type LigneRapprochement} from './rapprochementComptes';
 export interface CompteF4 {id:string;nom:string;nature:'gestion'|'epargne';inclus:boolean;solde:number}
 export interface EcritureCompte {id:string;operationId:string;compteId:string;montant:number;dateISO:string;dateHeure:string;libelle:string;nature:'operation'|'transfert'|'rapprochement'}
-export interface ComptabiliteF4 {version:1;comptes:CompteF4[];ecritures:EcritureCompte[];gestionDefaut:string;epargneDefaut:string;commandes:string[]}
+export interface ComptabiliteF4 {rapprochements?:RapprochementCompte[];version:1;comptes:CompteF4[];ecritures:EcritureCompte[];gestionDefaut:string;epargneDefaut:string;commandes:string[]}
 export type CommandeCompte={id:string;now?:string}&(
  |{type:'initialiser'}|{type:'creer';nom:string;nature:'gestion'|'epargne'}
  |{type:'renommer';compteId:string;nom:string}|{type:'inclure';compteId:string;inclus:boolean}
  |{type:'defaut';compteId:string}|{type:'transfert';de:string;vers:string;montant:number;dateISO:string;note?:string}
- |{type:'rapprocher';compteId:string;solde:number;motif:string;dateISO:string});
+ |{type:'rapprocher';compteId:string;solde:number;motif:string;dateISO:string;lignes?:LigneRapprochement[];remplaceRapprochementId?:string}
+ |{type:'justifier_rapprochement';rapprochementId:string;motif:string;lignes:LigneRapprochement[]});
 const exige=(ok:unknown,message:string)=>{if(!ok)throw Error(message);};
 export const totauxComptes=(c:ComptabiliteF4)=>({gestion:arrondi(c.comptes.filter(c=>c.nature==='gestion'&&c.inclus).reduce((n,c)=>n+c.solde,0)),epargne:arrondi(c.comptes.filter(c=>c.nature==='epargne').reduce((n,c)=>n+c.solde,0))});
 export function verifierComptabilite(c:ComptabiliteF4){
@@ -34,6 +36,11 @@ export function synchroniserComptes(root:AppStore,patch:Partial<AppStore>,option
 }
 /** Les virements internes ne sont ni des revenus ni des dépenses de consommation. */
 export function appliquerCommandeCompte(root:AppStore,c:CommandeCompte):Partial<AppStore>{
+ if(c.type==='rapprocher'||c.type==='justifier_rapprochement')return appliquerRapprochement(root,c);
+ return appliquerCommandeCompteSimple(root,c);
+}
+/** Primitive interne : les rapprochements publics passent par leur registre et leurs justifications. */
+export function appliquerCommandeCompteSimple(root:AppStore,c:Exclude<CommandeCompte,{type:'justifier_rapprochement'}>):Partial<AppStore>{
  exige(!root.contexteMini&&!root.contexteRevision,'Gérez les comptes depuis votre F4 personnel.');
  exige(c.id,'Référence requise.');if(root.comptabilite?.commandes.includes(c.id))return {};
  const now=c.now||new Date().toISOString(),date=jourISO(new Date(now));let b=root.comptabilite;

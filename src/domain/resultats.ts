@@ -1,3 +1,4 @@
+import {rapprochementsARevoir} from './rapprochementComptes';
 import {baseISFPersonnel,indicePlan} from './isfPlan';
 import {MAX_JOURS_PROJECTION} from './limitesProjection';
 import {bornerMobilisations,epargneReservee} from './ressourcesCorrection';
@@ -83,7 +84,7 @@ export function analyserImprevus(root:Source,diagnostic:Diagnostic,referenceISO:
 }
 /** Même résultat pour un même périmètre et une même période. L'ISF du plan est distinct du cash restant. */
 export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO()):ResultatsFinanciers {
- const qualite:string[]=[];if(root.comptabilite&&bornerMobilisations(root,root.entrees).some(e=>e.financement?.nature==='epargne'&&e.montant<(root.entrees.find(x=>x.id===e.id)?.montant||0)))qualite.push('Le compte d’épargne prévu ne couvre plus une mobilisation ; la projection retient seulement sa capacité réelle, sans emprunter à un autre compte.');if(epargneReservee(root)>(root.epargne?.solde||0))qualite.push('Une mobilisation prévue dépasse l’épargne encore disponible ; seul le montant disponible finance la projection.');const references=referencesPlan(root);if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
+ const qualite:string[]=[];if(rapprochementsARevoir(root).length)qualite.push('Un rapprochement doit être vérifié après la correction d’une opération liée.');if(root.comptabilite&&bornerMobilisations(root,root.entrees).some(e=>e.financement?.nature==='epargne'&&e.montant<(root.entrees.find(x=>x.id===e.id)?.montant||0)))qualite.push('Le compte d’épargne prévu ne couvre plus une mobilisation ; la projection retient seulement sa capacité réelle, sans emprunter à un autre compte.');if(epargneReservee(root)>(root.epargne?.solde||0))qualite.push('Une mobilisation prévue dépasse l’épargne encore disponible ; seul le montant disponible finance la projection.');const references=referencesPlan(root);if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
  if(joursEntre(referenceISO,finISO)>MAX_JOURS_PROJECTION){finISO=decaler(referenceISO,MAX_JOURS_PROJECTION-1);qualite.push('Horizon limité à '+MAX_JOURS_PROJECTION+' jours inclus.');}
  const data=donneesDiagnostic(root,referenceISO,finISO>decaler(referenceISO,92)?finISO:decaler(referenceISO,92),referenceISO),mini=root.contexteMini;
  const diag=root.diagnosticMiniPourHorizon?.(finISO,referenceISO)||root.diagnosticMini||construireDiagnostic(data,dateLocale(referenceISO),dateLocale(finISO));

@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-29T16:35:17.094Z",
+  "fixture": "Profils fictifs isolés. Aucune donnée personnelle.",
+  "checks": [
+    {
+      "name": "Constat guidé : une dépense identifiée et un reliquat sans fausse consommation",
+      "pass": true
+    },
+    {
+      "name": "Explication ultérieure : bilan accessible et solde conservé",
+      "pass": true
+    },
+    {
+      "name": "Historique : deux lignes, qualification sans second débit, retour au constat",
+      "pass": true
+    },
+    {
+      "name": "Paiement prévu partiel : décision explicite, reste dû et compte exacts",
+      "pass": true
+    },
+    {
+      "name": "Budget : sélection de l’enveloppe entière et paiement sans dette quotidienne",
+      "pass": true
+    },
+    {
+      "name": "Correction d’un fait lié : ancien constat conservé et nouveau bilan sans double reliquat",
+      "pass": true
+    },
+    {
+      "name": "Solde vide refusé et retour des précisions sans perdre la saisie",
+      "pass": true
+    },
+    {
+      "name": "Dépassement de budget annoncé avant confirmation du constat",
+      "pass": true
+    },
+    {
+      "name": "320/375/414 px et texte doublé : lecture, boutons accessibles, aucun débordement",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-f5bb0a6e0c52cb0894c3bfa7e1f3309d.js"
+  ],
+  "complete": true
+}

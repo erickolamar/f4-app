@@ -1,4 +1,6 @@
 import {verifierComptabilite,totauxComptes} from './comptes';
+import {verifierRapprochements} from './rapprochementComptes';
+import type {AppStore} from '../store/useAppStore';
 import {verifierBudget,type ChargeBudget} from './budgets';
 import {dateValide,dateLocale} from '../programmes/finance';
 /** Format portable versionné. L'import ne touche jamais au stockage avant validation. */
@@ -41,7 +43,7 @@ export function lireSauvegarde(texte:string):Record<string,any>{
   if(effet!==undefined&&(typeof effet!=='number'||!Number.isFinite(effet)||Math.abs(effet)>.005&&Math.abs(effet-(sens?sens*x[champ]:(x.sens==='vers_solde'?1:-1)*x[champ]))>.005))throw Error('Effet d’une opération sur le solde suivi invalide.');
  }
  for(const e of v.entrees){const f=e.financement;if(!f)continue;for(const [id,nature] of [[f.compteEpargneId,'epargne'],[f.compteGestionId,'gestion']])if(id!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===id&&c.nature===nature)))throw Error('Compte d’une ressource prévue introuvable dans la sauvegarde.');}
- controler(v);return v;
+ verifierRapprochements(v as AppStore);controler(v);return v;
 }
 export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){
  const brut=JSON.parse(JSON.stringify(donnees));lireSauvegarde(JSON.stringify(brut));

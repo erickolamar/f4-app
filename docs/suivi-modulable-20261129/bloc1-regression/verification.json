@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T13:44:19.116Z",
+  "date": "2026-11-29T16:38:42.368Z",
   "fixture": "Données fictives et profils isolés ; aucune donnée personnelle modifiée.",
   "checks": [
     {
@@ -33,7 +33,7 @@
   ],
   "errors": [],
   "bundles": [
-    "/_expo/static/js/web/index-80d823b19ef490db101e6b4e8d940d81.js"
+    "/_expo/static/js/web/index-f5bb0a6e0c52cb0894c3bfa7e1f3309d.js"
   ],
   "complete": true
 }

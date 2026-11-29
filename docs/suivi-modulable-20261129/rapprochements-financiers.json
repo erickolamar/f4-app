@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-29T14:20:31.825Z",
+  "checks": [
+    {
+      "name": "Constat seul : le manque reste à expliquer, aucun imprévu ni revenu inventé",
+      "pass": true
+    },
+    {
+      "name": "Dépense retrouvée : débit unique, imprévu et solde synchronisés",
+      "pass": true
+    },
+    {
+      "name": "Paiement prévu partiel : reste dû conservé et ISF du plan stable",
+      "pass": true
+    },
+    {
+      "name": "Budget : consommation unique de l’enveloppe, aucune dette quotidienne",
+      "pass": true
+    },
+    {
+      "name": "Justification partielle : seul le reliquat reste signalé",
+      "pass": true
+    },
+    {
+      "name": "Justification ultérieure : pas de second débit, historique et analyses exacts",
+      "pass": true
+    },
+    {
+      "name": "Un autre paiement ultérieur ne fige pas le compte à son ancien constat",
+      "pass": true
+    },
+    {
+      "name": "Correction de relevé explicite : justification sans fausse consommation",
+      "pass": true
+    },
+    {
+      "name": "Entrée et sortie retrouvées : signes compensés correctement",
+      "pass": true
+    },
+    {
+      "name": "Transfert retrouvé : deux comptes, aucun faux revenu et global inchangé",
+      "pass": true
+    },
+    {
+      "name": "Épargne et compte exclu : constat hors du solde de gestion, aucun revenu global inventé",
+      "pass": true
+    },
+    {
+      "name": "Rejouer une validation est neutre, même identifiant de ligne refusé ensuite",
+      "pass": true
+    },
+    {
+      "name": "Échec au milieu d’un lot : aucune mutation ni solde partiel",
+      "pass": true
+    },
+    {
+      "name": "Dates futures ou après le constat, centimes invalides et épargne négative refusés",
+      "pass": true
+    },
+    {
+      "name": "Une correction historique périme le rapport sans réécrire les versions",
+      "pass": true
+    },
+    {
+      "name": "La consultation des rapprochements ne modifie aucune donnée",
+      "pass": true
+    },
+    {
+      "name": "Sauvegarde : versions, reliquats et preuves survivent à un export/import",
+      "pass": true
+    },
+    {
+      "name": "Import : totaux, preuves, opérations et références altérés sont refusés",
+      "pass": true
+    },
+    {
+      "name": "Justification ultérieure d’entrée : pas de second crédit ni revenu doublé",
+      "pass": true
+    },
+    {
+      "name": "Sur-explication : l’écart opposé reste à expliquer, aucun masquage",
+      "pass": true
+    },
+    {
+      "name": "Historique corrigé : import accepté, nouveau constat remplace le bilan à revérifier",
+      "pass": true
+    },
+    {
+      "name": "Transfert : contrepartie déjà rapprochée protégée contre un nouveau débit",
+      "pass": true
+    },
+    {
+      "name": "Identifiant pris par une opération financière et constat ancien : refus atomique",
+      "pass": true
+    },
+    {
+      "name": "Transfert vers épargne retrouvé après constat : pas de second débit dans l’historique",
+      "pass": true
+    },
+    {
+      "name": "Mobilisation retrouvée après constat : crédit unique, épargne source réelle",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

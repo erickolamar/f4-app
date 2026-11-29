@@ -1,0 +1,130 @@
+{
+  "date": "2026-11-29T16:39:04.104Z",
+  "complete": true,
+  "bilan": [
+    {
+      "nom": "recette-budgets-web.cjs",
+      "checks": [
+        {
+          "name": "Plan : une seule carte enveloppe, fiche et détails à la demande",
+          "pass": true
+        },
+        {
+          "name": "Paiement via Plan : budget, cash et ISF synchronisés sans dette quotidienne",
+          "pass": true
+        },
+        {
+          "name": "Saisie + : raccourci solde seul, libellé conservé, dépassement confirmé avant écriture",
+          "pass": true
+        },
+        {
+          "name": "Budget optionnel : paramétrage guidé et diagnostic avant application",
+          "pass": true
+        },
+        {
+          "name": "Clôture automatique au retour : une trace sans augmentation du solde",
+          "pass": true
+        },
+        {
+          "name": "Fiche mobile 320/375/414 et texte doublé : contenu accessible sans débordement",
+          "pass": true
+        },
+        {
+          "name": "Ancien rapprochement : une enveloppe ne peut être transformée en règlement quotidien",
+          "pass": true
+        }
+      ],
+      "bundle": [
+        "/_expo/static/js/web/index-f5bb0a6e0c52cb0894c3bfa7e1f3309d.js"
+      ]
+    },
+    {
+      "nom": "recette-suivi-modulable-web.cjs",
+      "checks": [
+        {
+          "name": "Activation explicite, solde et épargne conservés",
+          "pass": true
+        },
+        {
+          "name": "Création OM et répartition interne sans faux revenu",
+          "pass": true
+        },
+        {
+          "name": "Saisie k et libellé conservé, compte ponctuel appliqué",
+          "pass": true
+        },
+        {
+          "name": "Compte à approvisionner distinct du déficit global",
+          "pass": true
+        },
+        {
+          "name": "Rapprochement par compte tracé et comptabilisé une fois",
+          "pass": true
+        },
+        {
+          "name": "Lecture mobile 320/375/414 et texte 200%, aucun débordement horizontal",
+          "pass": true
+        },
+        {
+          "name": "Correction historique : compte exclu conservé, effet global expliqué, compte modifiable",
+          "pass": true
+        },
+        {
+          "name": "Prévision via + sur OM : compte repris dans le Plan, aucun débit immédiat",
+          "pass": true
+        },
+        {
+          "name": "Réception corrigée par étapes : source épargne explicite, deux comptes exacts",
+          "pass": true
+        },
+        {
+          "name": "Mobilisation simulée : choix discret des comptes puis confirmation sans transfert réel",
+          "pass": true
+        },
+        {
+          "name": "Solde ventilé : actualiser dirige vers les comptes avant tout rapprochement",
+          "pass": true
+        }
+      ],
+      "bundle": [
+        "/_expo/static/js/web/index-f5bb0a6e0c52cb0894c3bfa7e1f3309d.js"
+      ]
+    },
+    {
+      "nom": "recette-bloc1-web.cjs",
+      "checks": [
+        {
+          "name": "Calcul k/M et date, aperçu sans débit · 320",
+          "pass": true
+        },
+        {
+          "name": "Calcul k/M et date, aperçu sans débit · 375",
+          "pass": true
+        },
+        {
+          "name": "Calcul k/M et date, aperçu sans débit · 414",
+          "pass": true
+        },
+        {
+          "name": "Terminer au clavier enregistre 1510, catégorie et libellé préservés",
+          "pass": true
+        },
+        {
+          "name": "Calcul invalide refusé sans écriture financière",
+          "pass": true
+        },
+        {
+          "name": "Règle mensuelle guidée, deuxième dimanche, sans modifier le plan avant validation",
+          "pass": true
+        },
+        {
+          "name": "Icônes chargées depuis les chemins publics",
+          "pass": true
+        }
+      ],
+      "bundle": [
+        "/_expo/static/js/web/index-f5bb0a6e0c52cb0894c3bfa7e1f3309d.js"
+      ]
+    }
+  ]
+}

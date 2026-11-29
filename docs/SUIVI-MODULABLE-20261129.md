@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations : bloc 1 **100 %**, bloc 2 **70 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations : bloc 1 **100 %**, bloc 2 **78 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -37,13 +37,13 @@ La branche `integration/suivi-modulable-20261129` reprend la publication et cons
 - La réception débite le compte d'épargne prévu et crédite la destination. Une correction/annulation conserve les sources réelles même après changement du compte par défaut ; la source peut être corrigée explicitement. Transferts et retraits ne contournent pas une mobilisation réservée. L'import vérifie les références de comptes d'épargne.
 - Correction d'un paiement ou d'une réception : montant et date d'abord ; motif, effet et confirmation ensuite ; libellé, rapprochement et source d'épargne dans des étapes facultatives. Même feuille visuelle avec icône que les autres parcours guidés.
 - La clôture d'un budget avec comptes actifs conserve les paiements et l'épargne. Un patch partiel sans changement de trésorerie ne remet plus ces collections à `undefined`.
-- Avec plusieurs comptes, l'action d'actualisation du solde dirige vers leur liste avant le rapprochement : aucune affectation tacite au compte par défaut. L'ancien rapprochement global refuse une ligne de budget avant toute écriture ; son paiement s'enregistre depuis `+` ou la fiche, puis le solde peut être rapproché. La qualification détaillée dans un seul parcours reste à terminer avant publication.
+- Avec plusieurs comptes, l'action d'actualisation du solde dirige vers leur liste avant le rapprochement : aucune affectation tacite au compte par défaut. L'ancien rapprochement global refuse une ligne de budget avant toute écriture ; son paiement s'enregistre depuis `+` ou la fiche, puis le solde peut être rapproché. Le rapprochement par compte propose maintenant la qualification détaillée et conserve le reliquat, sans second débit lors d’une explication ultérieure.
 - Dans la Consultation, le montant d'une enveloppe garde le libellé « Budget hebdomadaire / mensuel / de la période », même avec des tranches d'utilisation. Il n'est plus présenté comme un montant quotidien.
 
 ## Reste avant publication du bloc 2
 1. Compléter l'analyse des dépenses budget/hors budget et l'accès aux bilans des périodes précédentes. L'analyse de rythme ne doit jamais transformer un repère de consommation en dette.
 2. Finaliser les migrations de calendriers complexes. Actuellement, une enveloppe utilisée conserve ses bornes ; une révision future du budget commence à la prochaine enveloppe, avec un message indiquant la date. Les avances ordinaires déjà payées interdisent une conversion qui recouvrirait leurs dates. Ces protections sont intentionnelles ; pas de découpage financier inventé.
-3. Rapprochement par compte : intégrer la qualification détaillée des écarts et les reliquats à justifier, sans double trésorerie. Vérifier les comptes effectifs des financements Mini F4 et des retours de cotisation ; proposer leur remplacement ponctuel sans modifier les défauts.
+3. Vérifier les comptes effectifs des financements Mini F4 et des retours de cotisation ; proposer leur remplacement ponctuel sans modifier les défauts. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
 4. Analyse des dépenses budget/hors budget, migrations et revue complète d'import/export avant publication. Les corrections guidées fonctionnent et sont contrôlées sur mobile ; les formulaires anciens qui restent denses doivent encore être inventoriés. La justesse financière vérifiée ne vaut pas validation finale de toute l'ergonomie.
 
 ## Bloc 3 à réaliser
@@ -53,3 +53,14 @@ Revues périodiques validables et rapports versionnés, intégration des bilans 
 La passe courante réussit : 28 scénarios d'intégration budget, 18 contrôles du modèle, 35 scénarios comptes, 15 scénarios épargne par compte, 326 contrôles de cohérence et 22 suites de régression (nombres se recoupant), vérification des types et construction web. Sept parcours budget vérifient le Plan, le paiement, la saisie, le dépassement avant écriture, la Consultation jusqu'à la confirmation, la clôture automatique, les largeurs 320/375/414 et le texte doublé, ainsi que le refus d'un faux règlement de budget depuis l'ancien rapprochement. Onze parcours comptes vérifient aussi la réception corrigée par étapes, le changement explicite d'épargne, une mobilisation préparée puis confirmée sans transfert réel et l'actualisation du solde ventilé. Les sept scénarios du bloc 1 sont également revérifiés en local dans `bloc1-regression/verification.json` ; ses preuves publiques originales restent distinctes. Pas d'essai sur téléphone physique annoncé.
 
 `docs/suivi-modulable-20261129/comptes-financiers.json`, `budgets-preparation.json`, `budgets-integration.json`, `epargne-comptes.json`, `regressions-epargne-comptes.json`, `budgets-mobile/verification.json`, `navigateur/verification.json`. Les recettes utilisent des données fictives isolées ; les contrôles de cohérence communs restent dans `docs/coherence-20261129/financiers.json`. Les nombres de tests se recoupent et ne sont pas additionnés en un total global.
+
+## Étape : rapprochements détaillés par compte
+
+- Parcours en trois intentions : constater le solde actuel, expliquer les faits retrouvés, vérifier l’impact avant une seule validation atomique. Libellé et montant d’abord ; date, prévision, sens et contrepartie à la demande. Surfaces dégradées F4, icônes, montant animé et pied d’action accessible.
+- Une dépense ou entrée manquante utilise le registre financier commun, y compris le budget, le paiement partiel, l’exception et l’avance. Une correction explicite de relevé ne fabrique ni consommation ni revenu. Le dépassement d’un budget est annoncé avant confirmation.
+- Un reliquat signé reste lié au constat et au compte. Expliquer plus tard conserve le solde actuel, y compris après d’autres paiements : aucun second débit/crédit. Les transferts et retraits d’épargne retrouvés conservent leur contrepartie sans réémettre le mouvement déjà constaté.
+- Le journal, l’historique à deux lignes et les versions donnent accès au même bilan. Les opérations déjà comprises dans le solde sont signalées ; l’ajustement comptable du constat n’est pas additionné une seconde fois à la consommation analytique.
+- Corriger une opération liée conserve les anciennes versions et marque le bilan à revérifier. Une nouvelle observation réelle peut le remplacer ; un ancien reliquat n’est alors pas présenté comme un second écart courant.
+- Import/export contrôlent les versions, montants, références et preuves financières. Les rapports périmés restent restaurables avec leur état à revérifier. Les lots invalides et les doublons n’écrivent rien.
+
+Preuves : 25 scénarios financiers dans `rapprochements-financiers.json`, 23 suites dont ces nouveaux tests dans `regressions-rapprochements.json` (comptages recoupés), neuf parcours mobiles dans `rapprochements-mobile/verification.json`. Contrôles aux largeurs 320/375/414 et texte doublé, inspection des captures ; pas de téléphone physique testé. La passe reste locale et n’est pas une nouvelle publication.

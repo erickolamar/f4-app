@@ -236,6 +236,7 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  rapprochementId?:string;
   affectationBudget?:{chargeId:string;debutISO:string;finISO:string;plafond:number};
   effetSoldeGestion?:number;
   compteGestionId?:string;
@@ -386,7 +387,7 @@ export interface AppStore {
   enregistrerReglementLibre: (libelle: string, montant: number, dateISO: string) => void;
 
   /** Écarts de solde validés sans justification complète (à traiter plus tard). */
-  ecartsNonJustifies: { id: string; dateHeure: string; montant: number; sens: 'entree' | 'sortie' }[];
+  ecartsNonJustifies: { id: string; dateHeure: string; montant: number; sens: 'entree' | 'sortie';compteId?:string;rapprochementId?:string }[];
   ajouterEcartNonJustifie: (montant: number, sens: 'entree' | 'sortie') => void;
 
   /** Autorise plusieurs règlements par jour pour les dépenses variables. */
