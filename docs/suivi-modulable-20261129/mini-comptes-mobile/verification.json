@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T23:49:58.415Z",
+  "date": "2026-11-30T00:07:52.055Z",
   "fixture": "Profils fictifs isolés ; aucune donnée réelle modifiée. Police web externe facultative bloquée pour garder la recette locale ; icônes locales conservées.",
   "checks": [
     {
@@ -35,13 +35,17 @@
       "pass": true
     },
     {
+      "name": "Prévisions synchronisées : restitution future dans F4, fonds et ISF nets dans la Mini",
+      "pass": true
+    },
+    {
       "name": "320/375/414 et texte 200% : montant, carte en relief et validation utilisables",
       "pass": true
     }
   ],
   "errors": [],
   "bundle": [
-    "/_expo/static/js/web/index-86387bd4fa0a36aa8662baf28d066cb3.js"
+    "/_expo/static/js/web/index-d7fe1e9e8339754e74cdfd7edc6b6b61.js"
   ],
   "complete": true
 }

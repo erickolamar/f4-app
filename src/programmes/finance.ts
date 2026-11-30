@@ -111,20 +111,22 @@ export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inpu
  const add=(p:Programme,dateISO:string,montant:number,libelle:string,nature:'depense'|'financement'='financement',compteGestionId?:string,sourceCompte?:import('./types').SourceProgramme)=>{if(montant>0)flux.push({dateISO,montant:arrondi(montant),sens:'sortie',nature,libelle,programmeId:p.id,...(compteGestionId?{compteGestionId}:{}),...(sourceCompte?{sourceCompte}:{})});};
  for(const p of state.items){
   if(p.statut==='termine')continue;
-  if(p.liaison==='independant'){
-   for(const m of state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal'))add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre,'financement',m.compteGestionId);
-   continue;
-  }
   const b=budgetProgramme(state,p),future=b.occurrences.filter(o=>o.ligne.nature==='depense'&&o.reste>0);
   for(const o of future.filter(o=>o.ligne.payeur==='principal'))add(p,o.dateISO,o.reste,p.titre+' · '+o.ligne.libelle,'depense',(o.ligne.configuration as Charge|undefined)?.compteDefaut);
   const transfers=state.mouvements.filter(m=>m.programmeId===p.id&&m.statut==='prevu'&&m.certain&&m.source==='principal');
   for(const m of transfers)add(p,m.dateISO,m.montant,'Transfert prévu · '+p.titre,'financement',m.compteGestionId);
-  for(const o of b.occurrences.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain&&o.ligne.payeur==='principal'&&o.reste>0))flux.push({dateISO:o.dateISO,montant:o.reste,sens:'entree',nature:'financement',libelle:p.titre+' · '+o.ligne.libelle,programmeId:p.id});
+   for(const o of b.occurrences.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain&&o.ligne.payeur==='principal'&&o.reste>0))flux.push({dateISO:o.dateISO,montant:o.reste,sens:'entree',nature:'financement',libelle:p.titre+' · '+o.ligne.libelle,programmeId:p.id,compteGestionId:(o.ligne.configuration as Charge|undefined)?.compteDefaut});
+   const restitutions=state.mouvements.filter(m=>m.source===p.id&&m.destination==='principal'&&m.statut==='prevu'&&m.certain);
+   for(const m of restitutions)flux.push({dateISO:m.dateISO,montant:m.montant,sens:'entree',nature:'financement',libelle:'Restitution prévue · '+p.titre,programmeId:p.id,compteGestionId:m.compteGestionId});
+   // Un projet autonome n'est pas financé implicitement par le personnel.
+   // Ses mouvements personnels explicitement déclarés restent néanmoins réels.
+   if(p.liaison==='independant')continue;
   const attendu=state.mouvements.filter(m=>m.destination===p.id&&m.statut==='prevu'&&m.certain&&m.dateISO<=p.finISO).reduce((n,m)=>n+m.montant,0)
    + b.occurrences.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain&&o.ligne.payeur==='programme').reduce((n,o)=>n+o.reste,0);
   const aFinancer=future.filter(o=>o.ligne.payeur==='programme').reduce((n,o)=>n+o.reste,0);
-  const manque=Math.max(0,aFinancer+b.nonDates+b.nonVentile-fondsProgramme(state,p.id)-attendu);
-  const date=future.filter(o=>o.ligne.payeur==='programme')[0]?.dateISO||p.finISO;
+   const manque=Math.max(0,aFinancer+b.nonDates+b.nonVentile+restitutions.reduce((n,m)=>n+m.montant,0)-fondsProgramme(state,p.id)-attendu);
+   const dates=[p.source?.dateISO,future.find(o=>o.ligne.payeur==='programme')?.dateISO].filter((d):d is string=>dateValide(d)).sort();
+   const date=dates[0]||p.finISO;
   add(p,date,manque,'Reste à financer · '+p.titre,'financement',undefined,p.source);
  }
  return {...inputs,charges,engagements,besoins,programmes:undefined,fluxProgrammes:flux};

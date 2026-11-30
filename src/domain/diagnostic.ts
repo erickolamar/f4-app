@@ -93,6 +93,7 @@ export function totalDepensesNormalise(charges: Charge[], unite: Unite): number 
 // ─────────────────────────────────────────────────────────────
 
 export interface DetailJour {
+  programme?:FluxProgramme;
   sourceId?:string;
   budget?:import('./budgetsFinanciers').ReferenceBudget;
   libelle: string;
@@ -367,7 +368,7 @@ function totalJour(
     if (flux.sens === 'entree') entrees += flux.montant;
     else if(flux.nature==='depense') sorties += flux.montant;
     else placements += flux.montant; // financement : sortie de trésorerie, jamais consommation.
-    details.push({libelle:flux.libelle,montant:flux.montant,type:'programme'});
+    details.push({libelle:flux.libelle,montant:flux.montant,type:'programme',programme:flux});
   }
   return { entrees:arrondi(entrees), sorties:arrondi(sorties), placements:arrondi(placements), epargne:arrondi(epargne), details };
 }

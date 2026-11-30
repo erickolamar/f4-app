@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **84 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **86 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -43,7 +43,7 @@ La branche `integration/suivi-modulable-20261129` reprend la publication et cons
 ## Reste avant publication du bloc 2
 1. Compléter l'analyse des dépenses budget/hors budget et l'accès aux bilans des périodes précédentes. L'analyse de rythme ne doit jamais transformer un repère de consommation en dette.
 2. Finaliser les migrations de calendriers complexes. Actuellement, une enveloppe utilisée conserve ses bornes ; une révision future du budget commence à la prochaine enveloppe, avec un message indiquant la date. Les avances ordinaires déjà payées interdisent une conversion qui recouvrirait leurs dates. Ces protections sont intentionnelles ; pas de découpage financier inventé.
-3. Les comptes des financements Mini F4 et leur remplacement ponctuel sont raccordés et vérifiés. Poursuivre l'audit des projections des restitutions prévues, des opérations personnelles explicites d'une Mini indépendante et des dates du reste à financer d'une Mini liée. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
+3. Les comptes des financements Mini F4 et leur remplacement ponctuel sont raccordés et vérifiés. Restitutions prévues, opérations personnelles explicites d'une Mini indépendante et date du reste à financer lié sont maintenant reprises dans les projections. Poursuivre la revue de disponibilité des restitutions promises : une déclaration certaine ne prouve pas à elle seule la capacité du projet à rendre ces fonds. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
 4. Analyse des dépenses budget/hors budget, migrations et revue complète d'import/export avant publication. Les corrections guidées fonctionnent et sont contrôlées sur mobile ; les formulaires anciens qui restent denses doivent encore être inventoriés. La justesse financière vérifiée ne vaut pas validation finale de toute l'ergonomie.
 
 ## Bloc 3 à réaliser
@@ -83,3 +83,15 @@ La passe est conservée localement, sans nouvelle publication. Estimations : blo
 Preuves : 24 scénarios financiers ciblés, 25 suites financières de régression (comptages recoupés), vérification des types et export web. Sur la même construction finale : neuf parcours Mini F4, cinq retours de cotisation et huit contrôles de cohérence. Largeurs 320/375/414 et texte 200 % vérifiés ; captures inspectées. Les polices externes facultatives sont bloquées dans la recette Mini pour rester locale ; les icônes locales sont chargées. Aucun essai sur téléphone physique.
 
 Rapports : `mini-comptes-financiers.json`, `regressions-mini-comptes.json`, `mini-comptes-mobile/verification.json` et `mini-comptes-validation-finale.json` dans ce dossier de preuves. Bloc 2 **84 % local**, bloc 3 **5 %** ; aucune nouvelle publication ni version finale du bloc 2 annoncée.
+
+## Corrections ciblées des projections Mini — 30 novembre
+
+L'audit a reproduit des omissions, puis contrôlé leur correction : dépenses et entrées personnelles explicitement prévues dans une Mini indépendante, restitutions prévues vers F4 et leurs comptes, financement implicite lié à la date de sa source. Le projet indépendant ne reçoit toujours aucun financement personnel implicite. Les restitutions certaines diminuent ses fonds projetés et peuvent révéler un jour difficile ; les montants incertains restent hors couverture.
+
+Les détails du diagnostic portent désormais leur mouvement d'origine. Le sens, le compte et l'explication restent identiques même pour une prévision passée non confirmée, reportée au début de l'analyse. Dans le projet, les ressources sont nettes des restitutions prévues : elles ne sont pas déduites une seconde fois comme consommation. Confirmer une restitution prévue conserve l'ISF et le solde final projeté. Annuler une opération personnelle de Mini exclut ses contre-écritures de la base ISF, tout en préservant leur historique.
+
+Les anciens essais impliquant une Mini doivent être recalculés avant application après changement du moteur. Les rapports historiques figés ne sont pas réécrits.
+
+Preuves : 12 scénarios complémentaires dans `mini-projections-financiers.json`, 26 suites de régression dans `regressions-mini-projections.json` (comptages recoupés), types et export web réussis. Même construction finale : dix parcours Mini et huit contrôles de cohérence du Focus/transferts/historique ; `mini-projections-validation-finale.json` conserve les rapports et l'empreinte de cette construction. Captures locales fictives inspectées, pas de test sur téléphone physique.
+
+**86 % pour le bloc 2, local uniquement.** L'analyse budget/hors budget, les bilans antérieurs, les calendriers complexes, les rapprochements croisés, la revue complète de restauration et l'inventaire ergonomique restent requis avant publication. La revue de capacité des restitutions promises reste à compléter ; le diagnostic Mini signale déjà les fonds insuffisants, mais la propagation de cette réserve dans la lecture personnelle doit être contrôlée. Le bloc 3 demeure à **5 %**.

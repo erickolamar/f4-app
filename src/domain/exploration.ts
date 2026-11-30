@@ -19,8 +19,8 @@ export function fluxExplication(store:AppStore,r:{referenceISO:string;diagnostic
   const es=(parDate.get(j.iso+'|'+x.libelle)||[]).filter(e=>(e.libelle===x.libelle&&(store.contexteMini||e.source.type===x.type)||j.iso===r.referenceISO&&e.dateISO<r.referenceISO&&x.libelle===e.libelle+' · impayé')&&(e.dateISO===j.iso||j.iso===r.referenceISO&&e.dateISO<r.referenceISO)&&e.reste>0&&(!x.sourceId||e.source.id===x.sourceId));
   const depense=x.type!=='entree'&&x.type!=='epargne'&&x.type!=='investissement';
   const e=depense&&es.length===1?es[0]:undefined;
-  const programme=x.type==='programme'?programmes.filter(f=>f.dateISO===j.iso&&f.libelle===x.libelle&&f.montant===x.montant):[];
-  const fp=programme.find(f=>!utilises.has(f));if(fp)utilises.add(fp);
+  const programme=x.type==='programme'?programmes.filter(f=>(f.dateISO<r.referenceISO?r.referenceISO:f.dateISO)===j.iso&&f.libelle===x.libelle&&f.montant===x.montant):[];
+  const fp=x.programme||programme.find(f=>!utilises.has(f));if(fp)utilises.add(fp);
   const sens=fp?.sens||(x.type==='entree'?'entree':'sortie');
   const compartiment:FluxExplication['compartiment']=sens==='entree'?'entrees':x.type==='epargne'?'epargne':x.type==='investissement'||fp?.nature==='financement'?'placements':'depenses';
   const rubrique:RubriqueFlux=e?.source.type||(x.type==='epargne'&&!store.epargnesRegulieres.some(r=>r.libelle===x.libelle)&&store.investissements.some(i=>i.type==='epargne_programmee'&&i.libelle===x.libelle)?'investissement':x.type);

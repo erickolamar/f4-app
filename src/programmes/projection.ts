@@ -12,6 +12,7 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
  const charges=restes.filter(o=>o.ligne.nature==='depense').map(o=>({id:o.ligne.id+'|'+o.dateISO,libelle:o.ligne.libelle,montant:o.reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:o.dateISO<reference?reference:o.dateISO}));
  const entrees=restes.filter(o=>o.ligne.nature==='entree'&&o.ligne.certain).map(o=>({id:o.ligne.id+'|'+o.dateISO,libelle:o.ligne.libelle,montant:o.reste,periode:'Ponctuel',dateSpecifique:o.dateISO<reference?reference:o.dateISO,certain:true}));
  const mouvements=state.mouvements.filter(m=>m.destination===p.id&&m.statut==='prevu'&&m.certain&&m.dateISO<=fin).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
+ const restitutions=state.mouvements.filter(m=>m.source===p.id&&m.destination==='principal'&&m.statut==='prevu'&&m.certain&&m.dateISO<=fin);
  let reserveTransferee=reserveMobilisable;
  const datesFinancement=[...new Set([...mouvements.map(m=>m.dateISO<reference?reference:m.dateISO),...restes.map(o=>o.dateISO<reference?reference:o.dateISO)])].sort();
  for(const date of datesFinancement){
@@ -23,13 +24,13 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
   }
   for(const o of restes.filter(o=>o.ligne.nature==='depense'&&o.ligne.payeur==='principal'&&(o.dateISO<reference?reference:o.dateISO)===date))reserveTransferee-=o.reste;
  }
- const diagnostic=construireDiagnostic({charges,entrees,engagements:[],besoins:[],soldeInitial:fonds+reserveMobilisable},dateLocale(reference),dateLocale(fin));
+ const diagnostic=construireDiagnostic({charges,entrees,engagements:[],besoins:[],soldeInitial:fonds+reserveMobilisable,fluxProgrammes:restitutions.map(m=>({dateISO:m.dateISO,montant:m.montant,sens:'sortie' as const,nature:'financement' as const,libelle:'Restitution prévue vers F4',programmeId:p.id}))},dateLocale(reference),dateLocale(fin));
  const horsDates=state.lignes.some(l=>l.programmeId===p.id&&!l.annulee&&(!dateValide(l.dateISO)||l.dateISO!<p.debutISO||l.dateISO!>p.finISO||!!l.finISO&&l.finISO>p.finISO));
  const horizonTronque=jourISO(diagnostic.fin)!==fin;
  const detailPresent=state.lignes.some(l=>l.programmeId===p.id&&!l.annulee&&l.nature==='depense');
  const complet=!horsDates&&(p.interfaceF4?detailPresent:b.nonVentile===0)&&!horizonTronque&&p.statut!=='brouillon';
  const depensesRealisees=arrondi(state.operations.filter(o=>o.programmeId===p.id&&o.nature==='depense'&&o.dateISO<=fin&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id)).reduce((n,o)=>n+o.montant,0));
- const ressources=arrondi(fonds+reserveMobilisable+diagnostic.totalEntrees+depensesRealisees);
+ const ressources=arrondi(fonds+reserveMobilisable+diagnostic.totalEntrees+depensesRealisees-diagnostic.totalPlacements);
  const isf=ressources>0?indicePlan({entrees:ressources,depenses:diagnostic.totalSorties+depensesRealisees,epargne:0,placements:0}):null;
  // Contrôle du compte payeur : un fonds détenu ne finance pas silencieusement un paiement personnel.
  let pool=fonds,reserve=reserveMobilisable;let compteRisque:string|null=null,manqueCompte=0;
@@ -41,6 +42,7 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
   for(const o of restes.filter(o=>o.ligne.nature==='depense'&&(o.dateISO<reference?reference:o.dateISO)===jour.iso)){
    if(o.ligne.payeur==='programme')pool-=o.reste;else reserve-=o.reste;
   }
+  for(const m of restitutions.filter(m=>(m.dateISO<reference?reference:m.dateISO)===jour.iso))pool-=m.montant;
   const manque=Math.max(0,-pool,-reserve);
   if(manque>0&&!compteRisque)compteRisque=jour.iso;
   manqueCompte=Math.max(manqueCompte,manque);

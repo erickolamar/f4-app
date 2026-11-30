@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-30T00:07:05.750Z",
+  "checks": [
+    {
+      "name": "Mini indépendante : dépense personnelle explicitement prévue, sans financer le reste du projet",
+      "pass": true
+    },
+    {
+      "name": "Mini indépendante : entrée personnelle certaine explicite et compte choisi",
+      "pass": true
+    },
+    {
+      "name": "Restitution prévue : crédit personnel, débit du projet, aucune consommation",
+      "pass": true
+    },
+    {
+      "name": "Restitution promise impossible : la Mini identifie le manque sans emprunt personnel implicite",
+      "pass": true
+    },
+    {
+      "name": "Restitution incertaine : aucune couverture ni consommation prévisionnelle supposée",
+      "pass": true
+    },
+    {
+      "name": "Reste à financer lié : respecter la date de la dépense source, sans doublon de la ligne F4",
+      "pass": true
+    },
+    {
+      "name": "Mini liée : une restitution promise ne finance pas silencieusement les dépenses restantes",
+      "pass": true
+    },
+    {
+      "name": "Prévision passée non confirmée : sens et compte identiques dans projection et explication",
+      "pass": true
+    },
+    {
+      "name": "Confirmer une restitution remplace la prévision : solde final et ISF restent identiques",
+      "pass": true
+    },
+    {
+      "name": "Annuler une dépense personnelle Mini restaure exactement la base ISF du plan",
+      "pass": true
+    },
+    {
+      "name": "Mini : restitution prévue puis reçue, même ISF net et même solde final projeté",
+      "pass": true
+    },
+    {
+      "name": "Ancien essai Mini : recalcul demandé après correction du moteur, rapport conservé",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}
