@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **87 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **91 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -41,10 +41,10 @@ La branche `integration/suivi-modulable-20261129` reprend la publication et cons
 - Dans la Consultation, le montant d'une enveloppe garde le libellé « Budget hebdomadaire / mensuel / de la période », même avec des tranches d'utilisation. Il n'est plus présenté comme un montant quotidien.
 
 ## Reste avant publication du bloc 2
-1. Compléter l'analyse des dépenses budget/hors budget et l'accès aux bilans des périodes précédentes. L'analyse de rythme ne doit jamais transformer un repère de consommation en dette.
-2. Finaliser les migrations de calendriers complexes. Actuellement, une enveloppe utilisée conserve ses bornes ; une révision future du budget commence à la prochaine enveloppe, avec un message indiquant la date. Les avances ordinaires déjà payées interdisent une conversion qui recouvrirait leurs dates. Ces protections sont intentionnelles ; pas de découpage financier inventé.
-3. Les comptes des financements Mini F4 et leur remplacement ponctuel sont raccordés et vérifiés. Restitutions prévues, opérations personnelles explicites d'une Mini indépendante et date du reste à financer lié sont maintenant reprises dans les projections. Poursuivre la revue de disponibilité des restitutions promises : une déclaration certaine ne prouve pas à elle seule la capacité du projet à rendre ces fonds. Pour les anciens transferts déjà compris dans un constat de l’autre compte, le rapprochement refuse une recréation qui doublerait la contrepartie ; leur rapprochement croisé reste à finaliser.
-4. Analyse des dépenses budget/hors budget, migrations et revue complète d'import/export avant publication. Les corrections guidées fonctionnent et sont contrôlées sur mobile ; les formulaires anciens qui restent denses doivent encore être inventoriés. La justesse financière vérifiée ne vaut pas validation finale de toute l'ergonomie.
+1. Contrôler les migrations de calendriers complexes : enveloppes déjà utilisées conservées, révision future à la prochaine période, avances ordinaires et transformations encadrées. Les refus actuels protègent les données ; ne pas inventer un découpage financier.
+2. Terminer la revue complète de sauvegarde/restauration avec comptes, budgets, anciennes versions et corrections liées.
+3. Finaliser le rapprochement croisé d’un transfert déjà compris dans les constats des deux comptes. Le refus actuel d’une recréation qui doublerait la contrepartie est maintenu tant que l’appariement n’est pas vérifié.
+4. Finir l’inventaire des anciens formulaires et modales encore denses, puis la revue ergonomique globale. L’analyse budget/hors budget et les bilans antérieurs sont maintenant raccordés ; leur validation ne signifie pas que toute l’ergonomie est terminée.
 
 ## Bloc 3 à réaliser
 Revues périodiques validables et rapports versionnés, intégration des bilans de budget à ces revues, retards fixes/variables/besoins et dates persistantes, fiabilité des échéances, courbes du solde et du capital constitué. La clôture budget fonctionne déjà séparément ; aucun rapport périodique complet nouveau n'est annoncé comme terminé.
@@ -103,3 +103,15 @@ Le diagnostic personnel reste conditionnel si les fonds projetés ne couvrent pa
 Le contrôle suit chronologiquement les fonds internes, dépenses, entrées certaines et restitutions successives. Une réserve personnelle non transférée ne devient pas un fonds détenu ; une entrée tardive ne couvre pas une restitution antérieure. Les retours incertains et hors horizon restent exclus de cette vérification.
 
 Preuves : 21 scénarios de projection/capacité, 26 suites financières, types et export web ; onze parcours Mini et huit contrôles de cohérence sur la même construction, captures inspectées. `restitutions-capacite-validation.json` conserve cette preuve. Le refus d’une réception sans fonds ne modifie ni la promesse ni aucun solde. Pas de téléphone physique testé. Bloc 2 **87 % local**, sans nouvelle publication. L’analyse des dépenses est la prochaine étape.
+
+## Analyse des dépenses et anciens bilans — 30 novembre
+
+Accès : **Suivi → Historique et journal → Analyser mes dépenses**. Consommation constatée en grand, trois postes par page, filtre semaine/mois/période discret. Les fenêtres reprennent les surfaces dégradées, icônes, feuilles JYO et montants animés existants. Rythme, écarts, économies, qualité des données et archives se consultent à la demande. La fiche courante reste le passage pour payer ou corriger ; la simulation n’est pas proposée en premier.
+
+La consommation reprend la date réelle des opérations du registre commun. Le rythme explique séparément les échéances auxquelles elles sont affectées. Une avance ne se duplique pas ; les homonymes gardent leurs identifiants ; les transferts ne deviennent pas des achats et les imprévus ne créent pas de charges. Les obligations non réglées ne deviennent pas des économies. Les estimations sont présentées comme telles, sans modifier la projection principale ni créer une dette quotidienne.
+
+Chaque enveloppe conserve ses propres dates et son plafond complet, même dans une analyse hebdomadaire. Les paiements tardifs ou anticipés restent reliés à leur vraie enveloppe. Les clôtures antérieures demeurent consultables après retrait du poste, sans recréer sa règle ; une correction invalide l’économie jusqu’à revalidation tout en conservant l’ancienne version. Une fiche retirée dirige vers ses opérations plutôt que vers un poste actif inventé. Les économies sont datées à leur confirmation.
+
+Contrôles : **18 scénarios financiers nouveaux**, **27 suites financières** (comptages recoupés), types et construction web. Même construction finale : **8 parcours d’analyse**, **7 budgets**, **11 Mini F4**, **8 cohérence Focus/transferts/historique**. Largeurs 320/375/414 et texte 200 % ; les mots et montants s’empilent quand nécessaire, captures inspectées. Pas de téléphone physique testé. `analyse-depenses-validation-finale.json` conserve les rapports et l’empreinte de cette construction.
+
+Bloc 1 **100 % publié**, bloc 2 **91 % local**, bloc 3 **5 %**. Aucune nouvelle publication.

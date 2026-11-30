@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-30T04:14:19.273Z",
+  "fixture": "Données fictives et moteurs réels, aucune donnée personnelle.",
+  "checks": [
+    {
+      "name": "Sans données : pas de dépense ni d’enveloppe inventée",
+      "pass": true
+    },
+    {
+      "name": "Charges et budgets : même total réel que les paiements, sans dette de budget quotidienne",
+      "pass": true
+    },
+    {
+      "name": "Paiement partiel : reste réel, pas une économie automatique",
+      "pass": true
+    },
+    {
+      "name": "Exception définitive : économie confirmée reliée à sa source",
+      "pass": true
+    },
+    {
+      "name": "Avance de 1700 : coût une fois, quatre échéances, pas de duplication analytique",
+      "pass": true
+    },
+    {
+      "name": "Deux postes homonymes restent distingués par leurs références",
+      "pass": true
+    },
+    {
+      "name": "Imprévu et miroir : une consommation, aucune charge créée",
+      "pass": true
+    },
+    {
+      "name": "Virement épargne : aucun achat analytique fictif",
+      "pass": true
+    },
+    {
+      "name": "Correction puis annulation : seule la saisie active contribue",
+      "pass": true
+    },
+    {
+      "name": "Fenêtre future : aucun paiement déjà réalisé n’est antidaté dans cette fenêtre",
+      "pass": true
+    },
+    {
+      "name": "Le rythme n’efface pas les obligations fixes non payées",
+      "pass": true
+    },
+    {
+      "name": "Enveloppe mensuelle : jamais proratisée en faux budget hebdomadaire",
+      "pass": true
+    },
+    {
+      "name": "Ancien bilan consultable après retrait du poste, sans recréer une règle active",
+      "pass": true
+    },
+    {
+      "name": "Bilan après correction : ancienne version conservée, économie retirée jusqu’à revalidation",
+      "pass": true
+    },
+    {
+      "name": "Paiement tardif : rattaché à sa vraie enveloppe sans modifier sa date réelle",
+      "pass": true
+    },
+    {
+      "name": "Report entrant : retrouvé même si l’échéance initiale est hors fenêtre",
+      "pass": true
+    },
+    {
+      "name": "Mini liée : financement exclu des achats, utilisation interne suivie une fois",
+      "pass": true
+    },
+    {
+      "name": "Calcul pur et période bornée : aucun bilan ni solde modifié à la lecture",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

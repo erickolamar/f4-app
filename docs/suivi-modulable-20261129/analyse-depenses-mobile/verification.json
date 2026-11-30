@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-30T04:19:16.596Z",
+  "fixture": "Profils locaux fictifs isolés. Polices externes facultatives bloquées ; icônes locales chargées.",
+  "checks": [
+    {
+      "name": "Consommation commune : montant réel, trois postes et explication à la demande",
+      "pass": true
+    },
+    {
+      "name": "Budget : solde entier puis paiement par la fiche courante, analyse actualisée",
+      "pass": true
+    },
+    {
+      "name": "Correction depuis l’analyse : même historique, même total et contre-écriture conservée",
+      "pass": true
+    },
+    {
+      "name": "Archive sans poste actif : bilan consultable, économie confirmée, aucune réactivation",
+      "pass": true
+    },
+    {
+      "name": "Archive corrigée : à revérifier, aucune économie confirmée affichée à tort",
+      "pass": true
+    },
+    {
+      "name": "Période future : aucune consommation réelle ni économie inventée",
+      "pass": true
+    },
+    {
+      "name": "Ancien poste retiré : opérations accessibles sans fiche active inventée",
+      "pass": true
+    },
+    {
+      "name": "320/375/414 et texte 200% : montants, cartes et accès restent lisibles",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-22cd2dd62c6f02cb93a1056509eb86e6.js"
+  ],
+  "complete": true
+}

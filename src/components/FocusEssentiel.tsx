@@ -118,7 +118,7 @@ export default function FocusEssentiel({resultats:r,...actions}:Props){
    {h.plan?<Action secondaire label={'Reprendre mes '+h.plan.modifications.length+' ajustement(s) simulé(s)'} onPress={ajustement}/>:null}
    <View nativeID="f4-focus-kpis" style={s.indicateurs}>
     {carte('À payer',formatMontant(r.plan.resteDu),'finances',()=>ouvrirPlan(),'Détailler le reste à payer','Sur la période')}
-    {carte('Sécurité',isfTexte,'epargne',()=>setDetail('isf'),"Consulter l'indice de sécurité financière",d.isfCalculable===false?'À compléter':risque?'Risque daté à traiter':d.isf>=20?'Marge favorable':'Marge à renforcer')}
+    {carte('Sécurité',isfTexte,'epargne',()=>setDetail('isf'),"Consulter l'indice de sécurité financière",d.isfCalculable===false?'À compléter':retourRisque?'À confirmer':risque?'Risque daté à traiter':d.isf>=20?'Marge favorable':'Marge à renforcer')}
     {carte('Horizon',formatMontant(soldeFinal),'prevoir',()=>setDetail('projection'),'Consulter le solde projeté',retourRisque?'Retour à vérifier':'Au '+fin)}
    </View>
    <ReperesFocus avecProgres={!mini} r={r} onPlan={()=>ouvrirPlan()} onProjection={()=>setDetail('projection')} onImprevus={()=>setExploration('imprevus')} onEconomies={()=>setExploration('economies-reelles')} onProgres={()=>{if(mini)nav.ouvrir(mini.id);else setProgres(true);}} onExplorer={()=>{setAutres(false);setDetailsVisibles(true);}} programmes={mini?0:store.programmes.items.filter(p=>p.statut!=='termine').length} onProgrammes={()=>nav.ouvrir()}/>
