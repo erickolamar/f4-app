@@ -118,9 +118,9 @@ function AppContent() {
   const [phase, setPhase] = useState<Phase>('home');
   const [instanceSuivi,setInstanceSuivi]=useState(0);
   const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
-  const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'}|null>(null);
+  const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'}|null>(null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
-  const navigationProgrammes={ouvrir:(id?:string,intention?:'operation')=>{if(id&&!intention)setApercuProgramme(id);else setEspaceProgrammes({id,intention});},creer:(brouillon?:BrouillonProgramme)=>{
+  const navigationProgrammes={ouvrir:(id?:string,intention?:'operation'|'fonds')=>{if(id&&!intention)setApercuProgramme(id);else setEspaceProgrammes({id,intention});},creer:(brouillon?:BrouillonProgramme)=>{
     const lie=brouillon?.source?programmePourSource(store.programmes,brouillon.source.type,brouillon.source.id,brouillon.source.dateISO):undefined;
     setEspaceProgrammes(lie?{id:lie.id}:{brouillon:brouillon||{titre:'',budget:0}});
   }};

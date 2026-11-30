@@ -7,7 +7,7 @@ import EspaceMiniF4 from './EspaceMiniF4';
 import {paiementSource,montantAffecteSource} from './liaison';
 import type {BrouillonProgramme} from './navigation';
 import {u} from './ui';
-export default function ProgrammesScreen({onClose,initialId,intention,brouillon}:{onClose:()=>void;initialId?:string;intention?:'operation';brouillon?:BrouillonProgramme}) {
+export default function ProgrammesScreen({onClose,initialId,intention,brouillon}:{onClose:()=>void;initialId?:string;intention?:'operation'|'fonds';brouillon?:BrouillonProgramme}) {
  const root=useAppStore(),insets=useSafeAreaInsets(),[selection,setSelection]=useState(initialId),[configuration,setConfiguration]=useState(false),[initial,setInitial]=useState(brouillon);
  const p=root.programmes.items.find(p=>p.id===selection);
  useEffect(()=>{if(p?.source&&p.statut!=='termine'&&paiementSource(root,p).montant>montantAffecteSource(root.programmes,p))root.executerProgramme({id:'sync-source-'+p.id+'-'+paiementSource(root,p).montant,programmeId:p.id,type:'synchroniser_source'});},[p,root.reglements,root.validations,root.besoins,root.charges]);

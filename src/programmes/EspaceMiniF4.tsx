@@ -28,15 +28,15 @@ import {FinancementForm,OperationForm,ParametresForm,ClotureForm,RapportVue,Hist
 import type {Programme,CommandeProgramme,OccurrenceProgramme} from './types';
 const uid=()=> 'espace-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 type Fenetre='operation'|'fonds'|'options'|'cloture'|'historique'|'source'|null;
-export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheque,intention}:{p:Programme;configuration?:boolean;onClose:()=>void;onBibliotheque:()=>void;intention?:'operation'}) {
+export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheque,intention}:{p:Programme;configuration?:boolean;onClose:()=>void;onBibliotheque:()=>void;intention?:'operation'|'fonds'}) {
  const root=useAppStore();
  const [diagnosticPlan,setDiagnosticPlan]=useState(false);
- const [historiqueFonds,setHistoriqueFonds]=useState(false);
+ const [historiqueFonds,setHistoriqueFonds]=useState(intention==='fonds');
  const [ajoutFonds,setAjoutFonds]=useState(false),[parametresVisibles,setParametresVisibles]=useState(false),[rapportPeriodeVisible,setRapportPeriodeVisible]=useState(false),[archivesVisibles,setArchivesVisibles]=useState(false);
  const [instanceSuivi,setInstanceSuivi]=useState(0);
  const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
  const [phase,setPhase]=useState<Phase>('home'),[parcours,setParcours]=useState<'consultation'|'isf'|'ajustement'|null>(configuration?'consultation':null),[revision,setRevision]=useState(0);
- const [fenetre,setFenetre]=useState<Fenetre>(intention?'operation':null),[erreur,setErreur]=useState(''),[occurrence,setOccurrence]=useState<OccurrenceProgramme>(),[rapportId,setRapportId]=useState<string>();
+ const [fenetre,setFenetre]=useState<Fenetre>(intention==='fonds'?'fonds':intention==='operation'?'operation':null),[erreur,setErreur]=useState(''),[occurrence,setOccurrence]=useState<OccurrenceProgramme>(),[rapportId,setRapportId]=useState<string>();
  const executer=(c:CommandeProgramme)=>{try{root.executerProgramme(c);setErreur('');return true;}catch(e){setErreur((e as Error).message);return false;}};
  const ouvrirOperation=(ligneId?:string,dateISO?:string)=>{setOccurrence(ligneId?budgetProgramme(root.programmes,p).occurrences.find(o=>o.ligne.id===ligneId&&(!dateISO||o.dateISO===dateISO)&&o.reste>0):undefined);setFenetre('operation');};
  const vue=useMemo(()=>creerVueF4(root,p,setErreur,ouvrirOperation),[root,p]);

@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-30T00:07:05.833Z",
+  "date": "2026-11-30T03:56:28.783Z",
   "complete": true,
   "bilan": [
     {
@@ -130,7 +130,7 @@
     {
       "nom": "recette-mini-projections",
       "code": 0,
-      "fin": "PASS Ancien essai Mini : recalcul demandé après correction du moteur, rapport conservé\n{\"total\":12,\"failed\":0}"
+      "fin": "PASS Contrôle de capacité pur : prévision et données déclarées conservées\n{\"total\":21,\"failed\":0}"
     }
   ]
 }

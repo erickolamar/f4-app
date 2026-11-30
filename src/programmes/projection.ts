@@ -34,6 +34,7 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
  const isf=ressources>0?indicePlan({entrees:ressources,depenses:diagnostic.totalSorties+depensesRealisees,epargne:0,placements:0}):null;
  // Contrôle du compte payeur : un fonds détenu ne finance pas silencieusement un paiement personnel.
  let pool=fonds,reserve=reserveMobilisable;let compteRisque:string|null=null,manqueCompte=0;
+ const restitutionsARevoir:{mouvementId:string;dateISO:string;montant:number;manque:number}[]=[];
  for(const jour of diagnostic.serie){
   for(const m of mouvements.filter(m=>(m.dateISO<reference?reference:m.dateISO)===jour.iso)){
    pool+=m.montant;if(m.source==='principal')reserve-=Math.min(reserve,m.montant);
@@ -42,7 +43,11 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
   for(const o of restes.filter(o=>o.ligne.nature==='depense'&&(o.dateISO<reference?reference:o.dateISO)===jour.iso)){
    if(o.ligne.payeur==='programme')pool-=o.reste;else reserve-=o.reste;
   }
-  for(const m of restitutions.filter(m=>(m.dateISO<reference?reference:m.dateISO)===jour.iso))pool-=m.montant;
+  for(const m of restitutions.filter(m=>(m.dateISO<reference?reference:m.dateISO)===jour.iso).sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.id.localeCompare(b.id))){
+   const manque=arrondi(Math.max(0,m.montant-Math.max(0,pool)));
+   if(manque>0)restitutionsARevoir.push({mouvementId:m.id,dateISO:jour.iso,montant:m.montant,manque});
+   pool=arrondi(pool-m.montant);
+  }
   const manque=Math.max(0,-pool,-reserve);
   if(manque>0&&!compteRisque)compteRisque=jour.iso;
   manqueCompte=Math.max(manqueCompte,manque);
@@ -58,7 +63,7 @@ export function diagnosticProgramme(state:ProgrammesState,p:Programme,soldePerso
  const dateRisque=[rupture,compteRisque,risquePersonnel].filter(Boolean).sort()[0]||null;
  const retard=restes.filter(o=>o.ligne.nature==='depense'&&o.dateISO<reference);
  const statut=dateRisque?'risque':!complet?'partiel':ressources===0?'a_financer':'couvert';
- return {...diagnostic,...b,fonds,reserveMobilisable,ressources,isf,complet,horizonTronque,dateRisque,manque:Math.max(0,-diagnostic.soldeMin,manqueCompte,manquePersonnel),statut,retard,
+ return {...diagnostic,...b,fonds,reserveMobilisable,ressources,isf,complet,horizonTronque,dateRisque,manque:Math.max(0,-diagnostic.soldeMin,manqueCompte,manquePersonnel),statut,retard,restitutionsARevoir,
   prevuADate:b.occurrences.filter(o=>o.ligne.nature==='depense'&&o.dateISO<=reference).reduce((n,o)=>n+o.prevu,0),
   rythmeEcart:arrondi(b.depense-b.occurrences.filter(o=>o.ligne.nature==='depense'&&o.dateISO<=reference).reduce((n,o)=>n+o.prevu,0)),
   verdict:dateRisque?(risquePersonnel===dateRisque?'Financement F4 à sécuriser le ':'Risque le ')+dateRisque:!complet?'Projection partielle':ressources===0?'À financer':'Fin du programme couverte'};

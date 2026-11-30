@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **86 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **87 %**, bloc 3 **5 %**. Le bloc 2 n'est pas publié ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -95,3 +95,11 @@ Les anciens essais impliquant une Mini doivent être recalculés avant applicati
 Preuves : 12 scénarios complémentaires dans `mini-projections-financiers.json`, 26 suites de régression dans `regressions-mini-projections.json` (comptages recoupés), types et export web réussis. Même construction finale : dix parcours Mini et huit contrôles de cohérence du Focus/transferts/historique ; `mini-projections-validation-finale.json` conserve les rapports et l'empreinte de cette construction. Captures locales fictives inspectées, pas de test sur téléphone physique.
 
 **86 % pour le bloc 2, local uniquement.** L'analyse budget/hors budget, les bilans antérieurs, les calendriers complexes, les rapprochements croisés, la revue complète de restauration et l'inventaire ergonomique restent requis avant publication. La revue de capacité des restitutions promises reste à compléter ; le diagnostic Mini signale déjà les fonds insuffisants, mais la propagation de cette réserve dans la lecture personnelle doit être contrôlée. Le bloc 3 demeure à **5 %**.
+
+## Capacité des restitutions promises — 30 novembre
+
+Le diagnostic personnel reste conditionnel si les fonds projetés ne couvrent pas une restitution certaine. La promesse, son montant et sa date restent visibles : le contrôle ne crée ni nouveau déficit de trésorerie ni écriture réelle. Le Focus affiche « Retour de projet à vérifier », qualifie l’Horizon et ouvre directement les financements du projet. Un vrai déficit personnel conserve la priorité.
+
+Le contrôle suit chronologiquement les fonds internes, dépenses, entrées certaines et restitutions successives. Une réserve personnelle non transférée ne devient pas un fonds détenu ; une entrée tardive ne couvre pas une restitution antérieure. Les retours incertains et hors horizon restent exclus de cette vérification.
+
+Preuves : 21 scénarios de projection/capacité, 26 suites financières, types et export web ; onze parcours Mini et huit contrôles de cohérence sur la même construction, captures inspectées. `restitutions-capacite-validation.json` conserve cette preuve. Le refus d’une réception sans fonds ne modifie ni la promesse ni aucun solde. Pas de téléphone physique testé. Bloc 2 **87 % local**, sans nouvelle publication. L’analyse des dépenses est la prochaine étape.

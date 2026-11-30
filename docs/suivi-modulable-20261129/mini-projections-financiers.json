@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-30T00:07:05.750Z",
+  "date": "2026-11-30T03:56:28.381Z",
   "checks": [
     {
       "name": "Mini indépendante : dépense personnelle explicitement prévue, sans financer le reste du projet",
@@ -47,6 +47,42 @@
     },
     {
       "name": "Ancien essai Mini : recalcul demandé après correction du moteur, rapport conservé",
+      "pass": true
+    },
+    {
+      "name": "Restitution sans fonds : F4 personnel reste conditionnel, sans inventer de manque de cash",
+      "pass": true
+    },
+    {
+      "name": "Retour finançable : aucune réserve de lecture artificielle",
+      "pass": true
+    },
+    {
+      "name": "Entrée trop tardive : elle ne couvre pas un retour promis avant sa réception",
+      "pass": true
+    },
+    {
+      "name": "Réserve personnelle : aucun remboursement de fonds non encore transférés",
+      "pass": true
+    },
+    {
+      "name": "Deux retours : le second ne réutilise pas les fonds du premier",
+      "pass": true
+    },
+    {
+      "name": "Limite de période : pas d’alerte anticipée hors du périmètre demandé",
+      "pass": true
+    },
+    {
+      "name": "Risques distincts : un vrai déficit personnel garde sa priorité",
+      "pass": true
+    },
+    {
+      "name": "Retour incertain : ignoré par la couverture et les vérifications de promesse certaine",
+      "pass": true
+    },
+    {
+      "name": "Contrôle de capacité pur : prévision et données déclarées conservées",
       "pass": true
     }
   ],
