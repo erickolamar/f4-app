@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-30T18:51:13.693Z",
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "fixture": "Profils Edge isolés, données fictives ; aucun compte utilisateur modifié.",
+  "checks": [
+    {
+      "name": "ISF stable après un paiement conforme ; solde et projection réconciliés",
+      "pass": true
+    },
+    {
+      "name": "Composition de l’ISF : 21000 de coût du plan, distincts des 18000 encore à payer",
+      "pass": true
+    },
+    {
+      "name": "Transfert vers épargne : aperçu sans écriture, effet exact et aucun gain ISF fictif",
+      "pass": true
+    },
+    {
+      "name": "Retrait de l’épargne : deux soldes, deux transferts, aucun faux revenu",
+      "pass": true
+    },
+    {
+      "name": "Historique et prévision gardent leur présentation et leurs opérations à deux lignes",
+      "pass": true
+    },
+    {
+      "name": "Versement programmé : choix explicite, prévision soldée et ISF inchangé",
+      "pass": true
+    },
+    {
+      "name": "Fonds réservés Mini F4 : refus clair sans débit",
+      "pass": true
+    },
+    {
+      "name": "Accès au transfert depuis +, mêmes protections et ergonomie mobile",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "complete": true
+}

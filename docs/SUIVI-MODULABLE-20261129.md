@@ -19,7 +19,7 @@ Action courante d'abord ; options et explications à la demande ; au plus trois 
 Les pourcentages annoncés décrivent du travail vérifié, jamais une publication supposée.
 
 ## Avancement local après publication du bloc 1
-Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **99 %**, bloc 3 **5 %**. Le bloc 2 attend la publication ; la version publique ne présente donc pas les comptes multiples ni les budgets comme disponibles.
+Estimations actualisées le 30 novembre : bloc 1 **100 %**, bloc 2 **100 % publié**, bloc 3 **5 %**. La version publique inclut les comptes multiples et les budgets.
 
 La branche `integration/suivi-modulable-20261129` reprend la publication et conserve le travail suivant :
 
@@ -41,7 +41,7 @@ La branche `integration/suivi-modulable-20261129` reprend la publication et cons
 - Dans la Consultation, le montant d'une enveloppe garde le libellé « Budget hebdomadaire / mensuel / de la période », même avec des tranches d'utilisation. Il n'est plus présenté comme un montant quotidien.
 
 ## État final du bloc 2 avant publication
-Les quatre points restants ont été traités : calendriers utilisés et conversions avec avances vérifiés ; restauration complète contrôlée ; transferts déjà constatés dans deux comptes reliés explicitement ; derniers formulaires Mini et progrès financiers organisés par étapes. La publication et sa vérification publique restent la dernière étape. Les sections suivantes conservent la chronologie des passes précédentes.
+Les quatre points restants ont été traités : calendriers utilisés et conversions avec avances vérifiés ; restauration complète contrôlée ; transferts déjà constatés dans deux comptes reliés explicitement ; derniers formulaires Mini et progrès financiers organisés par étapes. La publication et sa vérification publique sont réussies (preuve en fin de document). Les sections suivantes conservent la chronologie des passes précédentes.
 
 ## Bloc 3 à réaliser
 Revues périodiques validables et rapports versionnés, intégration des bilans de budget à ces revues, retards fixes/variables/besoins et dates persistantes, fiabilité des échéances, courbes du solde et du capital constitué. La clôture budget fonctionne déjà séparément ; aucun rapport périodique complet nouveau n'est annoncé comme terminé.
@@ -125,3 +125,15 @@ Validation finale locale : types et construction web réussis ; **29 suites fina
 Preuves : construction-bloc2.json (209 empreintes source et livrable), regressions-bloc2-final.json, navigateur-bloc2-final.json, rapprochements-croises.json, calendriers-restauration.json, bloc2-final-mobile/verification.json et restauration-complete-mobile/verification.json. Un ancien test Mini a été adapté au nouvel emplacement de Clôturer/Affectation dans Gérer le projet, puis les onze parcours ont été repassés avec succès.
 
 **Bloc 1 : 100 % publié ; bloc 2 : 99 % vérifié, publication en cours ; bloc 3 : 5 %.** Les rapports périodiques, politiques de retard et dates persistantes restent dans le bloc 3.
+
+## Publication finale vérifiée — bloc 2
+
+**Bloc 1 : 100 % ; bloc 2 : 100 % publié ; bloc 3 : 5 %.**
+
+Lien : https://f4-jyo-premium.vercel.app/
+Source publiée : 9406bea17b33c2b566133b087be234297ff461ef ; déploiement dpl_G13zHZS9JTQNhrqny7CSiKrKsKaY.
+Le bundle public correspond exactement à la construction testée (3cd5c7d6ebf0862d39ce259907ee6b33479a25f2e5c149ed7ce1bd064f9db269). Les 52 ressources publiques utilisées sont accessibles ; les copies générées sous node_modules ne sont pas utilisées, les polices étant servies depuis assets/fonts.
+
+Sur le site public : huit scénarios de cohérence Focus/ISF/épargne/historique/projection, puis six modes de démarrage réussis. Stockage ancien conservé, lecture refusée récupérable, JSON invalide exportable et versions inconnues protégées. Captures publiques inspectées ; aucun test sur téléphone physique. Toutes les recettes emploient des profils fictifs isolés.
+
+Le bloc 3 reste à réaliser : rapports périodiques validables et versionnés, politiques de retard et dates persistantes, fiabilité des échéances et courbes du patrimoine. La publication du bloc 2 ne prétend pas terminer ces fonctions.

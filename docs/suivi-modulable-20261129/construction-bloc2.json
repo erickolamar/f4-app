@@ -851,7 +851,7 @@
   "typecheck": true,
   "financialSuites": 29,
   "financialReport": "regressions-bloc2-final.json",
-  "publication": "Prête à publier : 29 suites financières, 64 scénarios navigateur et 2 parcours de sauvegarde/restauration réussis",
+  "publication": "Publiée et contrôlée : voir publication-bloc2.json",
   "browserSuites": 8,
   "browserScenarios": 64,
   "restoreScenarios": 2,
