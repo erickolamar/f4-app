@@ -1,4 +1,5 @@
 import {AffectationGuide} from './GuidesFondsProgramme';
+import {OptionCorrection,ActionCorrection} from '../components/ModaleCorrection';
 import ModaleCorrection from '../components/ModaleCorrection';
 import SuiviMonPlan from '../screens/SuiviMonPlan';
 import DiagnosticPlanFenetre from '../components/DiagnosticPlanFenetre';
@@ -27,7 +28,7 @@ import {Action,Carte,Champ,Message,Mesure,u} from './ui';
 import {FinancementForm,OperationForm,ParametresForm,ClotureForm,RapportVue,HistoriqueVue,PeriodeRapport} from './FenetresProgramme';
 import type {Programme,CommandeProgramme,OccurrenceProgramme} from './types';
 const uid=()=> 'espace-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
-type Fenetre='operation'|'fonds'|'options'|'cloture'|'historique'|'source'|null;
+type Fenetre='operation'|'fonds'|'options'|'cloture'|'historique'|'source'|'gestion'|'parametres'|null;
 export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheque,intention}:{p:Programme;configuration?:boolean;onClose:()=>void;onBibliotheque:()=>void;intention?:'operation'|'fonds'}) {
  const root=useAppStore();
  const [diagnosticPlan,setDiagnosticPlan]=useState(false);
@@ -43,7 +44,7 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
  vue.gererFondsMini=()=>setFenetre('fonds');
  const allerParcours=(depart:'consultation'|'isf'|'ajustement')=>{setRevision(n=>n+1);setParcours(depart);setErreur('');};
  const fermer=()=>{setFenetre(null);setAjoutFonds(false);setHistoriqueFonds(false);setParametresVisibles(false);setErreur('');};
- const titre=fenetre==='operation'?'Enregistrer une opération':fenetre==='fonds'?'Entrées et fonds du projet':fenetre==='cloture'?'Clôturer le projet':fenetre==='historique'?'Historique du projet':fenetre==='source'?'Affectation depuis mon F4':'Options du projet';
+ const titre=fenetre==='operation'?'Enregistrer une opération':fenetre==='fonds'?'Entrées et fonds du projet':fenetre==='cloture'?'Clôturer le projet':fenetre==='historique'?'Historique du projet':fenetre==='source'?'Affectation depuis mon F4':fenetre==='parametres'?'Paramètres du projet':fenetre==='gestion'?'Gérer le projet':'Options du projet';
  const actif=p.statut!=='termine';
  if(fenetre==='operation')return <F4StoreContext.Provider value={vue}><SaisieOperation miniId={p.id} initialOccurrence={occurrence} onClose={fermer}/></F4StoreContext.Provider>;
  return <View style={u.racine} nativeID="f4-mini-espace">
@@ -69,7 +70,9 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
      {erreur?<Message texte={erreur} erreur/>:null}
      {fenetre==='fonds'&&<>{!ajoutFonds&&!historiqueFonds&&p.source&&montantAffecteSource(root.programmes,p)<p.budget&&<Action label="Régler l’affectation prévue dans F4" onPress={()=>setFenetre('source')}/>}{ajoutFonds?<FinancementForm p={p} executer={executer} onDone={fermer}/>:<>{!historiqueFonds?<Mesure label="Disponible dans le projet" valeur={formatMontant(fondsProgramme(root.programmes,p.id))}/>:null}{!historiqueFonds?<><LienFiche label="Ajouter un financement" onPress={()=>setAjoutFonds(true)}/><LienFiche label="Financements et entrées à venir" onPress={()=>setHistoriqueFonds(true)}/></>:<LienFiche label="Revenir aux fonds du projet" onPress={()=>setHistoriqueFonds(false)}/>}{historiqueFonds?<FinancementForm p={p} executer={executer} onDone={fermer} lectureSeule/>:null}</>}</>}
      {fenetre==='historique'&&<HistoriqueVue p={p} executer={executer}/>}
-     {fenetre==='options'&&<>{!actif&&<Action label="Réouvrir pour corriger" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'reouvrir'}))fermer();}}/>}<Action label="Consulter les entrées et les fonds" onPress={()=>setFenetre('fonds')}/>{p.source&&<Action secondaire label="Régler l’affectation depuis mon F4" onPress={()=>setFenetre('source')}/>}<Action secondaire label="Revoir la consultation" onPress={()=>{fermer();reevaluerPlan(p.id,'complet');}}/><Action secondaire label="Clôturer le projet" onPress={()=>setFenetre('cloture')}/><LienFiche label="Modifier les paramètres du projet" onPress={()=>setParametresVisibles(!parametresVisibles)}/>{parametresVisibles?<ParametresForm p={p} executer={executer} onDone={fermer}/>:null}</>}
+     {fenetre==='options'&&<><OptionCorrection label="Consulter les entrées et les fonds" icone="revenu" onPress={()=>setFenetre('fonds')}/><OptionCorrection label="Revoir la consultation" icone="plan" onPress={()=>{fermer();reevaluerPlan(p.id,'complet');}}/><OptionCorrection label="Gérer le projet" detail="Paramètres, affectation et clôture" icone="reglage" onPress={()=>setFenetre('gestion')}/></>}
+     {fenetre==='gestion'&&<>{p.source?<OptionCorrection label="Régler l’affectation depuis mon F4" icone="revenu" onPress={()=>setFenetre('source')}/>:null}<OptionCorrection label="Modifier les paramètres du projet" icone="reglage" onPress={()=>setFenetre('parametres')}/>{actif?<OptionCorrection label="Clôturer le projet" icone="valider" onPress={()=>setFenetre('cloture')}/>:<OptionCorrection label="Réouvrir pour corriger" icone="modifier" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'reouvrir'}))fermer();}}/>}<LienFiche label="Revenir aux options du projet" onPress={()=>setFenetre('options')}/></>}
+     {fenetre==='parametres'&&<><LienFiche label="Revenir à la gestion du projet" onPress={()=>setFenetre('gestion')}/><ParametresForm p={p} executer={executer} onDone={fermer}/></>}
      {fenetre==='source'&&<AffectationGuide p={p} executer={executer} onDone={fermer}/>}
      {fenetre==='cloture'&&<ClotureForm p={p} executer={executer} onDone={()=>{fermer();setPhase('ajustement');setParcours(null);}}/>}
 

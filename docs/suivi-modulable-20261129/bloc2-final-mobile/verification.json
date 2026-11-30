@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-30T18:37:57.640Z",
+  "fixture": "Profils fictifs isolés ; aucune donnée réelle modifiée. Police web externe facultative bloquée pour garder la recette locale ; icônes locales conservées.",
+  "checks": [
+    {
+      "name": "Virement compris dans deux constats : choix explicite, aperçu neutre et deux bilans expliqués",
+      "pass": true
+    },
+    {
+      "name": "Virement : 320/375/414 px et texte 200 %, aucune écriture avant confirmation",
+      "pass": true
+    },
+    {
+      "name": "Mini F4 : options en trois intentions et paramètres séparés des dates",
+      "pass": true
+    },
+    {
+      "name": "Création indépendante : lien, identité, dates puis consultation sans faux financement",
+      "pass": true
+    },
+    {
+      "name": "Progrès : trois accès, réserve courante puis options et règles à la demande",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-3cd5c7d6ebf0862d39ce259907ee6b33.js"
+  ],
+  "complete": true
+}

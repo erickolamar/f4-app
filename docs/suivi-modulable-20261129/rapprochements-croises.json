@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-30T18:31:20.725Z",
+  "checks": [
+    {
+      "name": "Deux constats : liaison sans mouvement monétaire, anciennes versions conservées",
+      "pass": true
+    },
+    {
+      "name": "Liaison pendant un nouveau constat : contrepartie conservée",
+      "pass": true
+    },
+    {
+      "name": "Liaisons partielles successives : identifiants et reliquats cohérents",
+      "pass": true
+    },
+    {
+      "name": "Un paiement postérieur ne réécrit pas le solde réel lors de la liaison",
+      "pass": true
+    },
+    {
+      "name": "Compte sans fonds actuels : qualifier le passé sans faux débit",
+      "pass": true
+    },
+    {
+      "name": "Épargne : un seul transfert qualifié, effet nouveau nul",
+      "pass": true
+    },
+    {
+      "name": "Sens, montant, compte, date ou référence incohérents : refus atomique",
+      "pass": true
+    },
+    {
+      "name": "Rejouer une liaison ne déplace ni ne duplique rien",
+      "pass": true
+    },
+    {
+      "name": "Import refuse une contrepartie manquante, falsifiée ou sans référence réciproque",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

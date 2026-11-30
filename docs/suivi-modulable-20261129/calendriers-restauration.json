@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-30T18:31:21.508Z",
+  "checks": [
+    {
+      "name": "Calendrier utilisé : passage semaine vers mois à la prochaine période sans réécrire le passé",
+      "pass": true
+    },
+    {
+      "name": "Exceptions et exclusions révisées : usages futurs changés, enveloppe utilisée intacte",
+      "pass": true
+    },
+    {
+      "name": "Conversion d’une avance : début après les dates couvertes, aucun paiement déplacé",
+      "pass": true
+    },
+    {
+      "name": "Restauration complète : comptes, calendrier révisé, bilan invalidé et anciennes preuves",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

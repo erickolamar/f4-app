@@ -1,0 +1,859 @@
+{
+  "date": "2026-11-30T18:41:53.179Z",
+  "sources": [
+    {
+      "file": "src/components/ActionsDepense.tsx",
+      "sha256": "f59cd84e0692687376e707a04255f148b5093adad56ac3786552ab16855a9b23"
+    },
+    {
+      "file": "src/components/AjustementRessources.tsx",
+      "sha256": "c5d6e3776638c2bda22e2d23f5efa9252908e1f1430de9eecf788ceec532479e"
+    },
+    {
+      "file": "src/components/AjustementScreen.tsx",
+      "sha256": "913341e4cb3bcc67121431b5319d61927709d048dbf58aaa274c145500a93461"
+    },
+    {
+      "file": "src/components/AjustementSpecifique.tsx",
+      "sha256": "f53492f09bbefaea4c7505780f8ff2f24c503b47edd7466bb7281b6f389323fe"
+    },
+    {
+      "file": "src/components/AnalyseDepensesFenetre.tsx",
+      "sha256": "f104e7d92bb9458e9927c1610025885cc393efe822ff0c826b9090737585c3a7"
+    },
+    {
+      "file": "src/components/AnalyseScreen.tsx",
+      "sha256": "7a9e17dbd33423a9c9f219ec8a7cfe96175c2293f270cefc744c2f8430924de7"
+    },
+    {
+      "file": "src/components/ApparenceIcones.tsx",
+      "sha256": "78d490d868049cce8f3fba000f815e9755b4738faacc9cb1c0bc779f9b82dd47"
+    },
+    {
+      "file": "src/components/BilanEcheances.tsx",
+      "sha256": "fd0ec8721a414e0961fc072448fda0b806341333cce720395a58a9c485c9c3da"
+    },
+    {
+      "file": "src/components/BudgetParametres.tsx",
+      "sha256": "57a24d140e82012733146c59f967458d318a272bffd526a71d4e17cf0b7f65e4"
+    },
+    {
+      "file": "src/components/Charts.tsx",
+      "sha256": "2f276a6048333970a27c6a1676a6eaf99514990b815a2a2b634727ba857e711c"
+    },
+    {
+      "file": "src/components/ChronologieFinanciere.tsx",
+      "sha256": "86f2b7a1a242a24a0ee1324e031f51a4c860a3ede09f7d2b795ff3138bfcc7c1"
+    },
+    {
+      "file": "src/components/ComposerPlan.tsx",
+      "sha256": "99374c45f8a05adfb77ce1dab1f2cf13b6ece50caf5d412554fdb7b8e353e9f3"
+    },
+    {
+      "file": "src/components/ComposerRapide.tsx",
+      "sha256": "e3c2bc74f352372957acced308f3d4874553918489415193de57286fd84dc6f9"
+    },
+    {
+      "file": "src/components/CompteSelecteur.tsx",
+      "sha256": "831d473e37dc28bbf2823a8e869c43921fa056b5a494c7add143454a49110c5c"
+    },
+    {
+      "file": "src/components/ComptesFenetre.tsx",
+      "sha256": "b007129062c66511a59191d94674889e417352654784448106da2dcef1f1d0c5"
+    },
+    {
+      "file": "src/components/ConsultationScreen.tsx",
+      "sha256": "c6f1c2f2cbf33d4c90f33b0885f41276a20f84e0a4b4327e6aa4ea5f1d28269e"
+    },
+    {
+      "file": "src/components/CorrectionOperationMini.tsx",
+      "sha256": "b9106594966d775a9c1300aa2eb6f9c3ff50007565c00776f6142fb3e13eb740"
+    },
+    {
+      "file": "src/components/DateFinIntelligente.tsx",
+      "sha256": "2f95f3f7ac84138d1a8b5065576b0ddb4b91ff6ea0ef6b90dca97a8ecfe553d0"
+    },
+    {
+      "file": "src/components/DiagnosticPlanFenetre.tsx",
+      "sha256": "a9e99dcfe518e48d1c58cab9207fe0c3812190ed069d2360c980eb2f082fb24a"
+    },
+    {
+      "file": "src/components/DiagnosticSynthese.tsx",
+      "sha256": "970e8600277422c32b311add3137a3ef706c678610b95e588805860f9d3033bc"
+    },
+    {
+      "file": "src/components/DonneesF4.tsx",
+      "sha256": "bcd5d3e50f72f15e2e000052b071b1f5f35fce4d90dfc53227bd11bc0b830e37"
+    },
+    {
+      "file": "src/components/DossierFinancier.tsx",
+      "sha256": "7ecc8ab71bbd645c958333184cc6a885c28e154c8108e3337d3bc842b82969d8"
+    },
+    {
+      "file": "src/components/EcranOuverture.tsx",
+      "sha256": "92e8f6e824ebadc5dea6ea78cbbbb5cc16fcf4c32082263bd763971461ec5e2b"
+    },
+    {
+      "file": "src/components/EntreesPlan.tsx",
+      "sha256": "acd6eb4e79cb27a7f808e3e47626710a7455702e74143fed54553a08d30474b6"
+    },
+    {
+      "file": "src/components/EntreesReelles.tsx",
+      "sha256": "3f1371ff61af24c116aa31dc1ed76421e9db78dc6b794fb339f3bc0ce2d9b9df"
+    },
+    {
+      "file": "src/components/EspaceExplication.tsx",
+      "sha256": "3f36f36da6bbc79429749139d7f54ee802ebf17ec3b770a180d3142ace5463e5"
+    },
+    {
+      "file": "src/components/ExplorationEcarts.tsx",
+      "sha256": "c077a75ca44d3d7dd233f0546bbce997768f149b68d9470be4eafbc0b25c64c6"
+    },
+    {
+      "file": "src/components/ExplorationFinanciere.tsx",
+      "sha256": "a949bb61ca29471f36c4cd73054f6c5152d3950231a44f9d01e4e0397341d1f0"
+    },
+    {
+      "file": "src/components/FeuilleDeRoute.tsx",
+      "sha256": "54ebb38748465e424de69c82c9cac19d012d79c1bcaef44979fb14920b62db4e"
+    },
+    {
+      "file": "src/components/FeuilleGuidee.tsx",
+      "sha256": "bf45049cc55f9a30c6480e062506f1d9a4e667f4581d85645337435c56b484f1"
+    },
+    {
+      "file": "src/components/FicheBudget.tsx",
+      "sha256": "ca4a58128213298a3e7df9d3fb40d5550a2735d3eb2b823a59877f37b72af512"
+    },
+    {
+      "file": "src/components/FicheDepense.tsx",
+      "sha256": "d53acb5e533776339a349943f8e0256dbcd8bc538b0f0d65aaf8325c58fbc60e"
+    },
+    {
+      "file": "src/components/FicheEncaissement.tsx",
+      "sha256": "a4b7b6d6264da99a0811942bd44e3bf73816e0387b69b2c3e731cae3e7004059"
+    },
+    {
+      "file": "src/components/FicheInfo.tsx",
+      "sha256": "e83d62f7d6f1bdf5c83589ee4fc0da2b2ce291b92e44b9bfe1bf120621b7bbc1"
+    },
+    {
+      "file": "src/components/FichePaiement.tsx",
+      "sha256": "ada16823d0e5937d64fa647cc61b28935ab1e26fac759f352a94a33e06627f15"
+    },
+    {
+      "file": "src/components/FinancementSection.tsx",
+      "sha256": "d21121511d8e36311f413fe86ddaee34ca05f668b7a15ba8f01f36849dcb56d3"
+    },
+    {
+      "file": "src/components/FocusEssentiel.tsx",
+      "sha256": "73e2934862bb11ef40c45920b7487c3974763f51e9df50b4f24b0f7233eb6540"
+    },
+    {
+      "file": "src/components/HistoriqueOperations.tsx",
+      "sha256": "b6dab2fade2de4a9f4e9555a95a5f95f77beafd8b4ae651c37d00a0d09f04fe0"
+    },
+    {
+      "file": "src/components/HistoriqueSoldeFenetre.tsx",
+      "sha256": "240b832c6fef56d353354becf00115014c299c652532716ec3bebe79cf4364f9"
+    },
+    {
+      "file": "src/components/HomeScreen.tsx",
+      "sha256": "9b626e69d2da56f2026e92a6dd963344a17d59a5a945866c04c294d286a4e27e"
+    },
+    {
+      "file": "src/components/Icone.tsx",
+      "sha256": "fb0d962bc372579635d610fbb01ed9ea800b7276575fec6f589734375f61a0e7"
+    },
+    {
+      "file": "src/components/iconeContexte.ts",
+      "sha256": "62af9ae918e8b2bbe06df6a230fa7318fe6a1307941d8588089ed805cc84bb4b"
+    },
+    {
+      "file": "src/components/IdentiteOperation.tsx",
+      "sha256": "9f9e73e1c0120bfc94537b281273b77b36075a9c38cd441e40ea3290444f148e"
+    },
+    {
+      "file": "src/components/ImpayesSheet.tsx",
+      "sha256": "69a7259fecf15c067a9528f8a72c7045fd4bcd1307f7d89b34bb1cee1025e262"
+    },
+    {
+      "file": "src/components/ListeSaisieFenetre.tsx",
+      "sha256": "7f22a4630a6703bd2ae0e24cf3e9a39edf0c515ff28d308b5ed3ac4c30af2e2e"
+    },
+    {
+      "file": "src/components/ModaleCorrection.tsx",
+      "sha256": "0f28e5d9cddd97c23d32c7fd921d1b388f951b714b692306f92528787da64dfa"
+    },
+    {
+      "file": "src/components/MontantAnime.tsx",
+      "sha256": "7a759aed932832a31ccd7df728e8ec6ff7661267837d6184a27e9b88cd366f26"
+    },
+    {
+      "file": "src/components/NavigationF4.tsx",
+      "sha256": "64dfac93ea024671678ac88521c4de6433da2c7741eb12aab29290b7be97afd2"
+    },
+    {
+      "file": "src/components/NavigationFiche.tsx",
+      "sha256": "f44b22e28f82fabd770a7086e9416ce7889d0c4635f41969981f1833f2efbed0"
+    },
+    {
+      "file": "src/components/NouvelleRessourceCorrection.tsx",
+      "sha256": "470e55edfae632a3531ab655f34fb67f19266f3b0877dabfc8e775f6a94f24e0"
+    },
+    {
+      "file": "src/components/NumericKeypad.tsx",
+      "sha256": "e03d0bd011d04332270a80f4c6127a813c75ea8a91f4910f2cd0f996abfc6869"
+    },
+    {
+      "file": "src/components/ObjectifPermanent.tsx",
+      "sha256": "2bd48be441450c598b3f0224293842a7a829d3096ae4a9da98510b6f4a9d920d"
+    },
+    {
+      "file": "src/components/ObservationOperation.tsx",
+      "sha256": "e56abf618f510f9492f7f03f199c83f1552bf083c1f6f99d9d97891cab05a613"
+    },
+    {
+      "file": "src/components/OnboardingScreen.tsx",
+      "sha256": "a4373be0957c62c3b0d092f55e17b7a297abce87d56c26b101acde32d4107fb4"
+    },
+    {
+      "file": "src/components/PlanAjustementFenetre.tsx",
+      "sha256": "b4e42ed34a216cf3994c1c1f5ba647a22d8741d7d29f194cc3d89e5102f98b62"
+    },
+    {
+      "file": "src/components/PlanHeader.tsx",
+      "sha256": "523aa2f883b738835ab43d28f169c12f2966bbaa98bfc838ad7af94b2bcc8428"
+    },
+    {
+      "file": "src/components/PrevisionsAIntegrer.tsx",
+      "sha256": "5406505dc7eb2b2ab8eb65c738e775c7994b2849baf423bb9220d5a0d30142bd"
+    },
+    {
+      "file": "src/components/PrevuPeriode.tsx",
+      "sha256": "e91b331c779b47001f6e3b3b95e325e46ef2668e48e3af38e955120af1fd7d81"
+    },
+    {
+      "file": "src/components/ProgrammeAjustement.tsx",
+      "sha256": "d54c05e33be77923bb12b460a3105b643aeb16066b97fc87e04726720d846c6e"
+    },
+    {
+      "file": "src/components/ProgresFinanciers.tsx",
+      "sha256": "5122d81c3f5141b3f2154a9d9c31e9a6576a185e10126870e77809224b9b9450"
+    },
+    {
+      "file": "src/components/Projection.tsx",
+      "sha256": "42dccc9a3399b56b78ad215ac1014c7000c33dcddd62ed675c13c5b05379ed30"
+    },
+    {
+      "file": "src/components/ProjectionChronologique.tsx",
+      "sha256": "583a721860b25e96ef9eb0a656519bb87a53dfb77326f45dde81fcaeda1e8333"
+    },
+    {
+      "file": "src/components/RappelsEmprunts.tsx",
+      "sha256": "e90ebd6ff02b6646e9c6df6751ae64cba9f42c0e8111928cfff825e4e8edb4ce"
+    },
+    {
+      "file": "src/components/RapportAjustementFenetre.tsx",
+      "sha256": "9a85f6041d7d9cfb4b415ff792a0d983b25bbc85993ebc37c4713b56157c0033"
+    },
+    {
+      "file": "src/components/RapportPeriode.tsx",
+      "sha256": "f8019313230fbfa4510d1fb67fd5b7b632aca6e27b5cd9816b6d39d95808b985"
+    },
+    {
+      "file": "src/components/RapprochementCompteFenetre.tsx",
+      "sha256": "db3ab9cd54a250a2e07aaa3f1fd02368a9d7877ce5bd9de3f6a4bcf6f2c3a271"
+    },
+    {
+      "file": "src/components/RapprochementSolde.tsx",
+      "sha256": "09db41366cca636a66f5b1ef02dffd387469477c90142ab138fd445185ac720f"
+    },
+    {
+      "file": "src/components/RecevoirRetourCotisation.tsx",
+      "sha256": "92c07bbfdc0ed46d65aeea952ace7f3f5067fb166162e4ce3c63218e7e93094b"
+    },
+    {
+      "file": "src/components/ReglagesSaisie.tsx",
+      "sha256": "48904a536fb457eaa1c3373db87fe4cbe77d9acbb10478a40d979e311f750ea6"
+    },
+    {
+      "file": "src/components/RegleDepenseGuidee.tsx",
+      "sha256": "a3ce34443c10e8d4bbd7e4e74c0205c3a2795e189c8c810d5e4a3e33b4376980"
+    },
+    {
+      "file": "src/components/RegleMensuelle.tsx",
+      "sha256": "ddc10ef6a2da60d7844abba81c6d952f3b9d7a2eeb41fde183e1f416cddd3586"
+    },
+    {
+      "file": "src/components/ReglesChargeGuidees.tsx",
+      "sha256": "fc31ec2cac4acb4bf889cc360b98c72137b8d3adba14a2950f4d63d782adc709"
+    },
+    {
+      "file": "src/components/ReperesFocus.tsx",
+      "sha256": "62fc487e154b80335d28a7a5898b2e415635ea42c82785787eddd57e1eba2f55"
+    },
+    {
+      "file": "src/components/RestesEngagements.tsx",
+      "sha256": "426747efa9055cd71b646423fa6c9cba2b930294d3608d5e3e4fe8df6c46bab2"
+    },
+    {
+      "file": "src/components/RevisionPlanProvider.tsx",
+      "sha256": "a0acd41fcb1b64b22f2932686e5cf5c27d888fb1fdef22fd341e18632e8ab106"
+    },
+    {
+      "file": "src/components/SaisieOperation.tsx",
+      "sha256": "1701cc0e9a00510382ec92264bd666a584bd88622ac304e8664d7a222c2bc936"
+    },
+    {
+      "file": "src/components/SaisieRapideScreen.tsx",
+      "sha256": "7fe9220974899aa0e0e905fed20fcb6ae8ae7418ebcd0396a9498f1c7117d3d7"
+    },
+    {
+      "file": "src/components/SoldeDisponibleFenetre.tsx",
+      "sha256": "863448ce5cd93b22d2432f62b064220b65d601ad3f64125e232f72c862ac94d7"
+    },
+    {
+      "file": "src/components/StudioAjustement.tsx",
+      "sha256": "678be784c0252e093d124a0fd226726ffd55bb762a5905bbf12fdb7a274dee8c"
+    },
+    {
+      "file": "src/components/SuggestionsConsultation.tsx",
+      "sha256": "1ad5299256a1fa79a8f86fe01480bf9d7ea3d00ed6b877c941f36ee93664fb6d"
+    },
+    {
+      "file": "src/components/suiviEngine.ts",
+      "sha256": "a223915ca17e4908f8db2a0032d06023e21709752d6d7626f9237ab9c97868f6"
+    },
+    {
+      "file": "src/components/SuiviScreen.tsx",
+      "sha256": "05602ef7de906fffc2412fab966af45bb1e0565e060a9a09da53c9733a995133"
+    },
+    {
+      "file": "src/components/SuiviTypes.ts",
+      "sha256": "f92e4cceb46a44e29d9d3d870cea76b6a3a65069a23549ccd73c4313bed2d2ba"
+    },
+    {
+      "file": "src/components/SyntheseResultats.tsx",
+      "sha256": "087ef23e2f6e83af5e8c67a12753a5f44ee22c2fe7235a4e9ae592c79cf79aa7"
+    },
+    {
+      "file": "src/components/TransfertEpargneFenetre.tsx",
+      "sha256": "b979701ac77152f57f78a2e88901bfbfc0f878f28f107337e402e053013804d3"
+    },
+    {
+      "file": "src/components/usePaiementIntelligent.tsx",
+      "sha256": "5cc54b3ed1b0e3bd6d35262ef7a23c4dfddfe466175a12a257949cb77513ab15"
+    },
+    {
+      "file": "src/components/useValidationFinanciere.tsx",
+      "sha256": "7a934099bbaefcb7ddeba5f7224ed8f22d3cb40bc38a4d751744f3264dd13982"
+    },
+    {
+      "file": "src/components/VentilationOperationFenetre.tsx",
+      "sha256": "7d2d77ddfdf5e59b8386e6110674c2afe1a0ac9e9a1a92b8928ad800c909a358"
+    },
+    {
+      "file": "src/components/VuesCorrection.tsx",
+      "sha256": "c076d9977678a6f259bf527bdd0854e836b76517ebfec32377127c099cb58593"
+    },
+    {
+      "file": "src/constants/theme.ts",
+      "sha256": "225f9cafea12f416886e02844fd2872a19c3a34183f1bdad4d5939a89d17fc1f"
+    },
+    {
+      "file": "src/domain/affectationComptes.ts",
+      "sha256": "fc0ace2fc08f5eddef07dd8b2297743430e3c2f89fdfd42cbf57fdb1cb716fce"
+    },
+    {
+      "file": "src/domain/ajustements.ts",
+      "sha256": "09d9f0dfd158aca7a79a10a162849efad404fe2ccc4c28b3d4eb065b23ecaade"
+    },
+    {
+      "file": "src/domain/analyseDepenses.ts",
+      "sha256": "86d0338be93d4f546b0fdf6e34d9f0d7ee278925e8c06aa8cade8a4882b3c8ac"
+    },
+    {
+      "file": "src/domain/bilan.ts",
+      "sha256": "47ce116828c48770ecea62132b056f60636630f784c5524547df7125accd862e"
+    },
+    {
+      "file": "src/domain/budgets.ts",
+      "sha256": "2134b4e6484060255b1fb35dcdd5f58c5aa79500ee90241e65446792fefbb39b"
+    },
+    {
+      "file": "src/domain/budgetsFinanciers.ts",
+      "sha256": "f5e413f54ff86eba399ac4588bde3b7c30e72341364daf105b3855503690f9df"
+    },
+    {
+      "file": "src/domain/charges.ts",
+      "sha256": "b517b7236801d0681ce87329f94fd85206037b8a5ae38d63263a793fa5aa3cdf"
+    },
+    {
+      "file": "src/domain/chronologie.ts",
+      "sha256": "cb0ccd67f973bc31b60d8dea783ba1d09c4f735619e65bf9038567a4089b698c"
+    },
+    {
+      "file": "src/domain/comptes.ts",
+      "sha256": "e4ba4206110a50906c4e2ca35ca776b528b400d2e917dfa0e8c4288f8b4690bb"
+    },
+    {
+      "file": "src/domain/consultationActualisee.ts",
+      "sha256": "3dd2568fa303df0bc27158ed10c78ea756d694e0d1c0471de1009257e8afb58e"
+    },
+    {
+      "file": "src/domain/correctionJour.ts",
+      "sha256": "7535ca2b55360d29d59127531b5bb6dff70a74fb353add4c8bf1dfe025dfddbb"
+    },
+    {
+      "file": "src/domain/dateOperation.ts",
+      "sha256": "764eb2605cefed224e205eaf321f7b153ff47407e54826894bf2347b9367b969"
+    },
+    {
+      "file": "src/domain/datesIntelligentes.ts",
+      "sha256": "9b6f03d415c71c35686a6fd4214082743be3b78332fe3d215f839e79a2938661"
+    },
+    {
+      "file": "src/domain/diagnostic.ts",
+      "sha256": "efe7454b8c434a1d24cc93d907a598ca34cdc3ee67496b2a1a56969ff9cff048"
+    },
+    {
+      "file": "src/domain/ecarts.ts",
+      "sha256": "0413e1caf3e3875531431529c189bb4c9b82771117fff9a7a20138c185392d49"
+    },
+    {
+      "file": "src/domain/echeances.ts",
+      "sha256": "005889bc3d6d1e0c394db01253dfbf035567faccc3580f3e87fdb4eb5d50f0e5"
+    },
+    {
+      "file": "src/domain/exploration.ts",
+      "sha256": "b2883803167f08961e37f445cfdce76e3aa6e932eb3a908d81ad9694765089ba"
+    },
+    {
+      "file": "src/domain/ficheDepense.ts",
+      "sha256": "42594abab49e718c111437a0a6bd82bc42b05f6b050e4d78aa6adc61e54c29f0"
+    },
+    {
+      "file": "src/domain/habitudesFinancieres.ts",
+      "sha256": "50fd5caa99d6621bf39928cfef66196065c85eaff5d7192d6bb30efb231b9004"
+    },
+    {
+      "file": "src/domain/historiqueOperations.ts",
+      "sha256": "5a0dc2744cf6950340663d9e4c2cdf9ef4f27e0056ebc7b8968ade0f9694836b"
+    },
+    {
+      "file": "src/domain/historiqueSolde.ts",
+      "sha256": "d562dfede4d639c09f68f9fe11d325b0e90fa6232700750f390aa3e5c5b1edc2"
+    },
+    {
+      "file": "src/domain/horizon.ts",
+      "sha256": "dcdebf51e82978f011eebe8551327a7be3f36d4a056e8f9171cde607d04a9cc3"
+    },
+    {
+      "file": "src/domain/icones.ts",
+      "sha256": "936a9f9c9bf7ab562271775ec272e4fe1a93c33c8b6e014633f4642c568a8c92"
+    },
+    {
+      "file": "src/domain/impayes.ts",
+      "sha256": "08e5b498a34f6bd17638cef1a4a51533a6e0667cea42365f2105e868fa1b5903"
+    },
+    {
+      "file": "src/domain/isfPlan.ts",
+      "sha256": "aa2cd6d90d9ab988688b08299eeec08e700c72a2ee7069183f79aa50c5891605"
+    },
+    {
+      "file": "src/domain/journalComplet.ts",
+      "sha256": "6d9ff3cde8cc15fd48ce55c652fca0cc08929234f8620c7437d07325f22f2b8a"
+    },
+    {
+      "file": "src/domain/langageSaisie.ts",
+      "sha256": "9382129ca1f85bff9894799e030cfe6270975e719aeb79f46af81e2b896377aa"
+    },
+    {
+      "file": "src/domain/limitesProjection.ts",
+      "sha256": "20ab07302f0b44c80fb0d15391ca90822661884bf4c28d8b857bcd49bf0cdd38"
+    },
+    {
+      "file": "src/domain/lotSaisie.ts",
+      "sha256": "ea59750a7f63b365f890d312811ce6d6a8d4f0a8cc86f931ab551c515f9d4bf8"
+    },
+    {
+      "file": "src/domain/miniDepuisOperation.ts",
+      "sha256": "2cd687bfecbed4a25bb40fed7c47f204c816849d56daac3b6152d7c02a7a433c"
+    },
+    {
+      "file": "src/domain/ocrPhoto.ts",
+      "sha256": "e5314ed57a376c8498ecaadb98960f3409959ded0db31805358c5c0940fcb46b"
+    },
+    {
+      "file": "src/domain/ocrPhoto.web.ts",
+      "sha256": "11d69ea1a9c02b35744eee82a32e3b6e2d1bf22779b7c6f1347e6560efbda413"
+    },
+    {
+      "file": "src/domain/operations.ts",
+      "sha256": "6f4badeaf94146ba153fc042dbeac1c8b2d5cf8beefa17dcc234b5a855bad467"
+    },
+    {
+      "file": "src/domain/operationsRapides.ts",
+      "sha256": "40e7b3458501c204fadbe9fce003317e85303fb3a9e71b907e1eceac3bd274b2"
+    },
+    {
+      "file": "src/domain/optionsAjustement.ts",
+      "sha256": "2af52a2aa28df632c4708ece3e185e3bc0d308dc77ea8229faf06681b45c0c66"
+    },
+    {
+      "file": "src/domain/periode.ts",
+      "sha256": "70c4db85cb2ace76bec9d49785da6ae343f98f6a0a5b8a573c1c84499fd2fae7"
+    },
+    {
+      "file": "src/domain/programmeAjustement.ts",
+      "sha256": "a1260b3cf86a11065ef73d13e9e223c037e9af82620ce03c087ccca2a0237642"
+    },
+    {
+      "file": "src/domain/projectionComptes.ts",
+      "sha256": "02bf0b222ac366ef0ec8480ad4e97f521f089d4280a01e4fc9769a54c63fc4ac"
+    },
+    {
+      "file": "src/domain/protectionPlanning.ts",
+      "sha256": "8051fc4eb7f6cfb6d0d011f2fbef339c95a281b9acf2ddb2a0b40169b7ececc6"
+    },
+    {
+      "file": "src/domain/rappelsEmprunts.ts",
+      "sha256": "f0d5c401f8414b2179f46a2f6e765a8b4c0d1d11fdbdb9bf89b83eb55ba5204e"
+    },
+    {
+      "file": "src/domain/rapport.ts",
+      "sha256": "ff26cce8a3a12a1592168c1fcd83345dd44d203ae426201dbd75141175e0919b"
+    },
+    {
+      "file": "src/domain/rapprochementComptes.ts",
+      "sha256": "d465854f9a3914fed5a8707b05b03004bb57a13c4b34aae97e157e66ce7efbb7"
+    },
+    {
+      "file": "src/domain/ressourcesCorrection.ts",
+      "sha256": "0e2723bf190179b0ff44c0352ad1e76a0f879c8f778d593fcd5ee132a61264df"
+    },
+    {
+      "file": "src/domain/resultats.ts",
+      "sha256": "8d7fdad0559504ad4278073a81aaf6b752d887b3d58a5d0019a53a0a37674191"
+    },
+    {
+      "file": "src/domain/resultatsTypes.ts",
+      "sha256": "d7d8b731a021829192f914fa160cd6cfb157a922c7b70468db960f5801d32c73"
+    },
+    {
+      "file": "src/domain/retourCotisation.ts",
+      "sha256": "81f70d734c2e721729c94b6b9f460baa943d41f184dd03968a6b0b098fc5a529"
+    },
+    {
+      "file": "src/domain/revisionNavigation.ts",
+      "sha256": "7f7966cefc9852acd4a8f195d83a3cf0053604ef5376693df9cb0ca9a2b73324"
+    },
+    {
+      "file": "src/domain/revisionPlan.ts",
+      "sha256": "6217c8edd8fa9f8e2ca6088588233c8354afb2cb621d2e3d614eab167217eabb"
+    },
+    {
+      "file": "src/domain/revisionTypes.ts",
+      "sha256": "e6dc62ac30834eee8e438bd03ac6f0dfe3473a5abe6d0ae31252230ea276018d"
+    },
+    {
+      "file": "src/domain/saisieAvancee.ts",
+      "sha256": "d5cfd924fd380f68ce25f0934e4f06b4ad0c598d8c3ba25a4efef3e88dee943a"
+    },
+    {
+      "file": "src/domain/saisieRapide.ts",
+      "sha256": "6590cc4d61a0ec029bf053b3a2eceb9761de8f22b193ab64d4ff29dcb1c64b8d"
+    },
+    {
+      "file": "src/domain/saisieTypes.ts",
+      "sha256": "c02b57576719d26ca9aa6c1b19ce7eafb7d39269f73bc2dc9e629613e8658ba0"
+    },
+    {
+      "file": "src/domain/sauvegarde.ts",
+      "sha256": "55f8f0c5095afd7f580ad88ec7757fc3c53cba5862c78fe0a20c27279da1845c"
+    },
+    {
+      "file": "src/domain/suggestionsConsultation.ts",
+      "sha256": "6ddd2a3cc242b13c79a29edb3b4792821640463499ea042a3acffe5c9a98f32d"
+    },
+    {
+      "file": "src/domain/transfertsEpargne.ts",
+      "sha256": "9ceb5947c0172e85b55ef22a4abe8f496707cda018f06e189dd50d346dd77f28"
+    },
+    {
+      "file": "src/domain/versionsCharges.ts",
+      "sha256": "8c7cfb922c5269d2ba55b20836131cedca0ef19ead9387d3dd13f7c5ba97062a"
+    },
+    {
+      "file": "src/domain/versionsFinancieres.ts",
+      "sha256": "54cb658ab9baf082dda7fb9cfa909bf340702597112ffc9d8458df0540345f4a"
+    },
+    {
+      "file": "src/export/exporterAjustement.ts",
+      "sha256": "c058adc9041e8e7950af8685311e6ae550736667848499dadf250704608b27c8"
+    },
+    {
+      "file": "src/export/exporterAjustement.web.ts",
+      "sha256": "f8c256e7c7c8f869f93b105860246af84096c2e8bfe05d5589590af450eb0d32"
+    },
+    {
+      "file": "src/export/rapportAjustementPdf.ts",
+      "sha256": "36263ac810b4daec897ddd9899af6d960d5a071a945d9863c59fc2a006ff98be"
+    },
+    {
+      "file": "src/hooks/useBreakpoint.ts",
+      "sha256": "e7179bcdd04f6b2cc6c14025c1198070e0f6d09b280dd2d025965784025edb4b"
+    },
+    {
+      "file": "src/hooks/useClavierSaisie.ts",
+      "sha256": "f6f8bc699ec61582bcbe6c103541b7e8fcb2867974d7d1c962b2bdfa495d989f"
+    },
+    {
+      "file": "src/hooks/useCloturesBudgets.ts",
+      "sha256": "2109fddbfc47bcdecb4cd77b6ece74f5a684c2243a22e010ed6e9d514be09b32"
+    },
+    {
+      "file": "src/hooks/usePlanAjustement.ts",
+      "sha256": "531f1f848e798351c0a9cc8035197122cfa93b1a789fb41062810b3d7bc9db15"
+    },
+    {
+      "file": "src/hooks/useResultatsFinanciers.ts",
+      "sha256": "def40551582809eb5e4e14d7ed11eb607a73c4f0698be1f2dac0ae2c017cfa8e"
+    },
+    {
+      "file": "src/jyo/FinancialModal.tsx",
+      "sha256": "ad217941a68c63ffb99c5d2498e294cd9d8176249e92ff80b5e467f1a8534c15"
+    },
+    {
+      "file": "src/jyo/FinancialModal.web.tsx",
+      "sha256": "73847807f8c79e40163b8a1f6e91df38af3a30453094dd2583e98261ca0ac00f"
+    },
+    {
+      "file": "src/jyo/JyoFrame.tsx",
+      "sha256": "8c0bda905225f483fee717b8f356e8d34631d3f6a5a4af84dcde68351d06ba9a"
+    },
+    {
+      "file": "src/jyo/JyoFrame.web.tsx",
+      "sha256": "4f7c56ea5556bec1a5aeee7018995134c81b83a8fafa12a6d7f865a4eba11303"
+    },
+    {
+      "file": "src/jyo/JyoHeader.tsx",
+      "sha256": "ed8740a6e59587e484732c9cf3c390ebf1da2e75593ac245ab61f054ee600eaf"
+    },
+    {
+      "file": "src/jyo/JyoHeader.web.tsx",
+      "sha256": "86b6ecccbaa80f0a7ebe62d7cf16badaf937e5c504b9d1b36eaea1be3b5ec781"
+    },
+    {
+      "file": "src/jyo/provenance.json",
+      "sha256": "974ff30267d2fae5ab8f411683069ae8ab74d19cef43d303c1d5a471f5021157"
+    },
+    {
+      "file": "src/jyo/react-dom.d.ts",
+      "sha256": "4d4ec6b4217507186ff980959c72f54b730ae61f3fe9d941f612173ad25403c8"
+    },
+    {
+      "file": "src/jyo/ReadingDialog.web.tsx",
+      "sha256": "2217189b4540e0a734abf814485c8a2aebf1117a54549f248e27be738fe2acd4"
+    },
+    {
+      "file": "src/jyo/tokens.ts",
+      "sha256": "7ab6f812802e5cc2c06d995c4efa34f1a4d1ec1623b064387451b2d047adb729"
+    },
+    {
+      "file": "src/jyo/vendor/fast-navigation.ts",
+      "sha256": "1ae5b03b369a16aeb6752c7e4fde2d6d034666c1683326c15f2643794fe2086f"
+    },
+    {
+      "file": "src/jyo/vendor/reading-dialog.tsx",
+      "sha256": "4d816c0a2bf011055ffe569134b34bcafd5e4790064c17b906e1e738932c8b48"
+    },
+    {
+      "file": "src/jyo/vendor/retained-views.tsx",
+      "sha256": "f788b3606b4b348386597db36335717e6d0d178841466486e08b955f260a1d60"
+    },
+    {
+      "file": "src/programmes/ApercuMiniF4.tsx",
+      "sha256": "1187493f1225d31ab0ba2d4b31dcb4fb10ccfaedc131e032eed59e3f62a784c1"
+    },
+    {
+      "file": "src/programmes/BibliothequeMiniF4.tsx",
+      "sha256": "ed3bad75865168472c7d3c397e2fd162778c1ce5a63de2a6589f8e4fdacb62c1"
+    },
+    {
+      "file": "src/programmes/commands.ts",
+      "sha256": "0c0b147868e8d1bb15d7ebe3991f780aa2447f5d6ff06630387bd53abcae9358"
+    },
+    {
+      "file": "src/programmes/comptesProgramme.ts",
+      "sha256": "0941260d319b5c98fe94118dbc53e710b65bf22b4624278b366bb311d93d0848"
+    },
+    {
+      "file": "src/programmes/DateProgramme.tsx",
+      "sha256": "05ac695dc0ed23d99edb5a8608c89cbea7bda1a998f38273a398b8fb8c994b2d"
+    },
+    {
+      "file": "src/programmes/DateProgramme.web.tsx",
+      "sha256": "569d8b8be50e3b2b939f391f1afec74d26b6ec58b50cd6749004b2075c42c497"
+    },
+    {
+      "file": "src/programmes/EspaceMiniF4.tsx",
+      "sha256": "7f490035a6d1e8d7b91535a7a13a46a15e634aff0326a09700ef8ff0a10131f5"
+    },
+    {
+      "file": "src/programmes/export.ts",
+      "sha256": "d4c01b1703c1127bdbef73ee5f7516b489f96a465379ce0d070e99ef20be1857"
+    },
+    {
+      "file": "src/programmes/FenetresProgramme.tsx",
+      "sha256": "5f2e67a9fe684130b83a3ece6f14d5f0acafcda36b43c581b2d2bf068605b087"
+    },
+    {
+      "file": "src/programmes/finance.ts",
+      "sha256": "34383ad424474e9920aa33179896bf42ff2e4a9dddc44aedb1a2b5f7c6a2b4b5"
+    },
+    {
+      "file": "src/programmes/GuidesFondsProgramme.tsx",
+      "sha256": "f4387af6101e29c67a481c6b9266159d1955b2199a3fe07f073d33159ef2be74"
+    },
+    {
+      "file": "src/programmes/liaison.ts",
+      "sha256": "1a56aace34ad027e61c8197d8d25648fbaf8994170e024fbb1ad1eb0907ad82d"
+    },
+    {
+      "file": "src/programmes/navigation.tsx",
+      "sha256": "f778a08179e5f1852cc854178def5e3d1d4243b5e8ec29b16dce5e776ef14bd5"
+    },
+    {
+      "file": "src/programmes/ProgrammesScreen.tsx",
+      "sha256": "d846cf273e1b375dcbb1e0a5f90371a5d94fd428d4f0eca95d16ff8280fe35a3"
+    },
+    {
+      "file": "src/programmes/projection.ts",
+      "sha256": "56f231dbc9bd86f73531f24dcbafda64b5b8250348d6ad970d3da02e80b04f3d"
+    },
+    {
+      "file": "src/programmes/types.ts",
+      "sha256": "7f279380e5008734d697032efd23d04d1b0785a4e9c5f6a3d709069867b64f0c"
+    },
+    {
+      "file": "src/programmes/ui.tsx",
+      "sha256": "3bf65b2b3d314be91a1813ce59f2aa40e79271e8772a7724eecbca56a616322b"
+    },
+    {
+      "file": "src/programmes/vueF4.ts",
+      "sha256": "20bb72d3ad54eb28baf0a1b5c9c5da99d64aaf7f5cf7799e483f2c97ca3fff49"
+    },
+    {
+      "file": "src/screens/AccueilGeneralScreen.tsx",
+      "sha256": "ccb29f28d49f294d37e8489d94a3712a26e068bd45855218a844b4900999b67e"
+    },
+    {
+      "file": "src/screens/ParcoursScreen.tsx",
+      "sha256": "2a3b87e1383f5f4cb25bc7d6679b34c239291e765e986d853f2294c87c740424"
+    },
+    {
+      "file": "src/screens/PilotageScreen.tsx",
+      "sha256": "467127c4de693dc17cd3626353c8a056a37ef9905db93cc76bb0a2219d9cb27b"
+    },
+    {
+      "file": "src/screens/PlanScreen.tsx",
+      "sha256": "6b891860a036e94ebdfc8e148cc01bef9d06811f1d4dcf5ac3fbda7c173145dc"
+    },
+    {
+      "file": "src/screens/PrevoirScreen.tsx",
+      "sha256": "5b56a5bdd18072abb95ceb568094d1ca187ed2776e4513051d018b0a59e9771a"
+    },
+    {
+      "file": "src/screens/RapportsScreen.tsx",
+      "sha256": "dc6a61eaac6c3791250bfd40f91826935cbbf68a062edc5925d416001ce22a1b"
+    },
+    {
+      "file": "src/screens/ReglagesScreen.tsx",
+      "sha256": "7021f75548da7efd31f88fc26a7e35786494303c21fc79be4fd4c675ee781d86"
+    },
+    {
+      "file": "src/screens/resultats/EcransResultat.tsx",
+      "sha256": "740e62723f5768f1707b5a9c5c453d0324fc9c6093dc5206e21ba1376b050c77"
+    },
+    {
+      "file": "src/screens/SuiviMonPlan.tsx",
+      "sha256": "20a56f56530928d1a02ce1245df7c5128f748c96b2e5d3b5957ab3fc6cbe72b6"
+    },
+    {
+      "file": "src/shared/ExpenseList.tsx",
+      "sha256": "95a4d7f798ac0acd949aa772187549b4c78b12de90657cee919965a11a18ee50"
+    },
+    {
+      "file": "src/shared/UI.tsx",
+      "sha256": "70a4f0884f3ff4542899b70ccda942aadb930ddb8d35e361f10665c9bac057b9"
+    },
+    {
+      "file": "src/shims/datetimepicker.web.tsx",
+      "sha256": "41c32a30e865cd9e93ae58e73314775be8200c9e970cc13c6af87394ce46c99c"
+    },
+    {
+      "file": "src/store/stockageSur.ts",
+      "sha256": "9cf4452122b7fe5f007f1de56ba679dccfd9393eb7310117b6d965aaeda0d942"
+    },
+    {
+      "file": "src/store/useAppStore.ts",
+      "sha256": "808064f7e014d5a271307a16991f5bb628f73273bf22ec0318fbffde4d1461aa"
+    },
+    {
+      "file": "src/store/useConsommationStore.ts",
+      "sha256": "ae5422c7a9b387439e8c09b6e4b8cab649bffcf9cffb426cb79f01807e1230b3"
+    },
+    {
+      "file": "src/utils/finance.ts",
+      "sha256": "1e7c82ad144b2b2eaa41e7590ba77c8bf0440b4c8ff9e20943fa462333ab4d67"
+    },
+    {
+      "file": "App.tsx",
+      "sha256": "9b6336410d83b65772d4bf0943dc07f31043b423d48de7fa63ca6264e83ade16"
+    },
+    {
+      "file": "index.ts",
+      "sha256": "5c157f4d44972d9c84415e1e4bda595b3abcd8cf733f8a9cd20935bec3eccc42"
+    },
+    {
+      "file": "package.json",
+      "sha256": "61293ea03dc10bd9ae0fe609eb0a3c301d2c83d6499de2ec9d8678d6b25b6c18"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "sha256": "25bcf7559e7eef014b9f6a21534f3c3c39f364beaa22b06216a3bf49af9fa8c5"
+    },
+    {
+      "file": "app.json",
+      "sha256": "b89a84a00bce74e10ab7dba11f8d6f1b61438a1e94c1e41a8506b8e282295ecd"
+    },
+    {
+      "file": "tsconfig.json",
+      "sha256": "1f87001e6ce160ae0e34a7c8a34e53376839463aa66fe8964fc0c88e121101cb"
+    },
+    {
+      "file": "scripts/patch-web-html.cjs",
+      "sha256": "ba19ecb32acefe143b82cf8630c9405ece3712fe519c76f7b7cda369d815238e"
+    }
+  ],
+  "artifacts": [
+    {
+      "url": "/_expo/static/js/web/index-3cd5c7d6ebf0862d39ce259907ee6b33.js",
+      "sha256": "3cd5c7d6ebf0862d39ce259907ee6b33479a25f2e5c149ed7ce1bd064f9db269"
+    },
+    {
+      "url": "/index.html",
+      "sha256": "5507d30df807b55d235fd9646e71410f9a0f69f11584c3ff28aec01ecff79607"
+    }
+  ],
+  "typecheck": true,
+  "financialSuites": 29,
+  "financialReport": "regressions-bloc2-final.json",
+  "publication": "Prête à publier : 29 suites financières, 64 scénarios navigateur et 2 parcours de sauvegarde/restauration réussis",
+  "browserSuites": 8,
+  "browserScenarios": 64,
+  "restoreScenarios": 2,
+  "physicalPhoneTested": false
+}

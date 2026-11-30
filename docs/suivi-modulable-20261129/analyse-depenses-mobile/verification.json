@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-30T04:19:16.596Z",
+  "date": "2026-11-30T18:44:14.123Z",
   "fixture": "Profils locaux fictifs isolés. Polices externes facultatives bloquées ; icônes locales chargées.",
   "checks": [
     {
@@ -37,7 +37,7 @@
   ],
   "errors": [],
   "bundle": [
-    "/_expo/static/js/web/index-22cd2dd62c6f02cb93a1056509eb86e6.js"
+    "/_expo/static/js/web/index-3cd5c7d6ebf0862d39ce259907ee6b33.js"
   ],
   "complete": true
 }
