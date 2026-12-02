@@ -2,9 +2,9 @@
 
 ## État courant — 2 décembre 2026
 
-Blocs 1 et 2 : **100 % publiés**. Bloc 3 : **100 % du code local vérifié**, publication en cours. Le détail actuel est dans [BLOC3-REVUES-PERIODIQUES-20261202.md](BLOC3-REVUES-PERIODIQUES-20261202.md). Les états et pourcentages plus bas sont conservés comme historique des passes antérieures.
+Blocs 1 et 2 : **100 % publiés**. Bloc 3 : **100 % publié et vérifié**. Le détail actuel est dans [BLOC3-REVUES-PERIODIQUES-20261202.md](BLOC3-REVUES-PERIODIQUES-20261202.md). Les états et pourcentages plus bas sont conservés comme historique des passes antérieures.
 
-La version finale passe les types, la construction web, 30 suites financières, 10 nouveaux parcours mobiles et 7 suites de régression mobile (52 scénarios, dont la sauvegarde/restauration enrichie). Chiffres de contrôle se recoupant. Les preuves sont dans docs/bloc3-20261202 ; les preuves publiques suivent après mise en ligne.
+La version finale passe les types, la construction web, 30 suites financières, 10 nouveaux parcours mobiles et 7 suites de régression mobile (52 scénarios, dont la sauvegarde/restauration enrichie). Chiffres de contrôle se recoupant. Les preuves sont dans docs/bloc3-20261202 ; la publication et ses preuves publiques sont maintenant vérifiées.
 
 
 ## Bloc 1 — terminer la passe en attente
@@ -144,3 +144,14 @@ Le bundle public correspond exactement à la construction testée (3cd5c7d6ebf08
 Sur le site public : huit scénarios de cohérence Focus/ISF/épargne/historique/projection, puis six modes de démarrage réussis. Stockage ancien conservé, lecture refusée récupérable, JSON invalide exportable et versions inconnues protégées. Captures publiques inspectées ; aucun test sur téléphone physique. Toutes les recettes emploient des profils fictifs isolés.
 
 Le bloc 3 reste à réaliser : rapports périodiques validables et versionnés, politiques de retard et dates persistantes, fiabilité des échéances et courbes du patrimoine. La publication du bloc 2 ne prétend pas terminer ces fonctions.
+
+
+## Publication finale du bloc 3 — 2 décembre 2026
+
+Site : https://f4-jyo-premium.vercel.app/
+Source publiée : `10840d8c7b2c6bdf11f6024e3bba7a002378024d`. Déploiement : `dpl_4zfmMrGchvg1eNrQR7GbFpqHRKfD`.
+Construction publique identique à la construction testée ; 52 ressources publiques accessibles. Dix parcours du nouveau bilan, huit parcours de cohérence financière et six scénarios de démarrage/protection des données passent également sur le site public.
+
+Bilans facultatifs, archives et observations, règles datées des échéances, régularisation tardive et capital sans double compte sont disponibles. Focus / Plan / Historique / Prévision conservent leur présentation. Données de recette fictives isolées ; aucune vérification sur iPhone physique ou Safari annoncée.
+
+Preuves : docs/bloc3-20261202/publication.json, regressions-publiques.json et sous-dossiers public-revues / public-mobile / public-demarrage. ZIP de livraison : ../f4-bloc3-2026-12-02.zip, avec sources, construction web et manifestes vérifiés.

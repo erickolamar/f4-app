@@ -32,3 +32,7 @@ Les cotisations multiples et leur réception séparée des versements futurs son
 Bilans, versions, observations, valeurs constatées et décisions d’échéances sont inclus dans l’export et vérifiés à l’import. Les preuves de journal correspondantes sont contrôlées. Le parcours sauvegarder → vérifier le fichier → repartir à zéro → restaurer a été enrichi pour ces nouvelles données. Les versions de stockage inconnues ne sont pas effacées.
 
 Preuves dans docs/bloc3-20261202 : financiers.json (25 scénarios ciblés), regressions-financieres.json (30 suites), mobile/verification.json (10 parcours), restauration-complete-mobile/verification.json, regressions-mobiles.json et construction.json. Les nombres se recoupent ; ils ne sont pas additionnés artificiellement. Données de test fictives dans des profils isolés. Les contrôles mobiles utilisent Edge avec 320/375/414 px et texte 200 % ; ils ne remplacent pas un essai sur iPhone physique ou Safari. Les preuves publiques sont ajoutées après la publication.
+
+## Publication vérifiée
+
+Disponible sur https://f4-jyo-premium.vercel.app/. Source publiée : `10840d8c7b2c6bdf11f6024e3bba7a002378024d`. Les 52 ressources publiques sont accessibles et le programme servi correspond exactement à la construction testée. Les 24 scénarios publics réussissent (10 nouveaux parcours, 8 de cohérence, 6 de démarrage/protection). Les preuves sont conservées dans le même dossier de contrôle.

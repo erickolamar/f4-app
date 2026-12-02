@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-02T07:46:06.799Z",
+  "fixture": "Profils fictifs isolés ; aucune donnée réelle modifiée. Police web externe facultative bloquée pour garder la recette locale ; icônes locales conservées.",
+  "checks": [
+    {
+      "name": "Bilan guidé : vérifier les flux, ajouter une observation puis valider sans mouvement monétaire",
+      "pass": true
+    },
+    {
+      "name": "Correction historique : ancienne version figée, alerte puis nouvelle version recalculée",
+      "pass": true
+    },
+    {
+      "name": "Filtres jour/semaine/mois et dates futures : aperçu seul et validation impossible des dates invalides",
+      "pass": true
+    },
+    {
+      "name": "ISF : réponse au clic, groupes de dépenses et explications datées conservées",
+      "pass": true
+    },
+    {
+      "name": "Règles automatiques : engagement, économie et besoin sans date, aucun paiement inventé",
+      "pass": true
+    },
+    {
+      "name": "Décision individuelle : aperçu neutre puis conservation réelle d’un engagement",
+      "pass": true
+    },
+    {
+      "name": "Saisie + après non-consommation : choix d’exception, économie ramenée au vrai reste",
+      "pass": true
+    },
+    {
+      "name": "Capital : valeur comprise dans l’épargne, aperçu sans cash puis courbe distincte de la consommation",
+      "pass": true
+    },
+    {
+      "name": "Mini F4 : bilan propre au projet validé sans mouvement personnel",
+      "pass": true
+    },
+    {
+      "name": "320/375/414 px et texte 200 % : bilan, actions et courbe sans débordement",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-a04d488748f919d4fecfc6d21cdaf0eb.js"
+  ],
+  "complete": true
+}

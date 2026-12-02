@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-02T07:48:50.722Z",
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "complete": true,
+  "checks": [
+    {
+      "name": "recette-bloc3-web",
+      "code": 0,
+      "fin": "PASS Bilan guidé : vérifier les flux, ajouter une observation puis valider sans mouvement monétaire\nPASS Correction historique : ancienne version figée, alerte puis nouvelle version recalculée\nPASS Filtres jour/semaine/mois et dates futures : aperçu seul et validation impossible des dates invalides\nPASS ISF : réponse au clic, groupes de dépenses et explications datées conservées\nPASS Règles automatiques : engagement, économie et besoin sans date, aucun paiement inventé\nPASS Décision individuelle : aperçu neutre puis conservation réelle d’un engagement\nPASS Saisie + après non-consommation : choix d’exception, économie ramenée au vrai reste\nPASS Capital : valeur comprise dans l’épargne, aperçu sans cash puis courbe distincte de la consommation\nPASS Mini F4 : bilan propre au projet validé sans mouvement personnel\nPASS 320/375/414 px et texte 200 % : bilan, actions et courbe sans débordement\n"
+    },
+    {
+      "name": "recette-bloc3-public-web",
+      "code": 0,
+      "fin": "PASS ISF stable après un paiement conforme ; solde et projection réconciliés\nPASS Composition de l’ISF : 21000 de coût du plan, distincts des 18000 encore à payer\nPASS Transfert vers épargne : aperçu sans écriture, effet exact et aucun gain ISF fictif\nPASS Retrait de l’épargne : deux soldes, deux transferts, aucun faux revenu\nPASS Historique et prévision gardent leur présentation et leurs opérations à deux lignes\nPASS Versement programmé : choix explicite, prévision soldée et ISF inchangé\nPASS Fonds réservés Mini F4 : refus clair sans débit\nPASS Accès au transfert depuis +, mêmes protections et ergonomie mobile\n{\"complete\":true,\"checks\":8}\n"
+    },
+    {
+      "name": "recette-demarrage-web",
+      "code": 0,
+      "fin": "{\"mode\":\"quota-copie\",\"pass\":true,\"reprise\":false,\"exportBrut\":false}\n{\"mode\":\"lecture-refusee\",\"pass\":true,\"reprise\":true,\"exportBrut\":false}\n{\"mode\":\"json-invalide\",\"pass\":true,\"reprise\":false,\"exportBrut\":true}\n{\"mode\":\"version-inconnue\",\"pass\":true,\"reprise\":false,\"exportBrut\":false}\n{\"mode\":\"version-enveloppe-inconnue\",\"pass\":true,\"reprise\":false,\"exportBrut\":false}\n{\"mode\":\"normal\",\"pass\":true,\"reprise\":false,\"exportBrut\":false}\n"
+    }
+  ]
+}

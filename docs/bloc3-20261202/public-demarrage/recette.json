@@ -1,0 +1,43 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "before": false,
+  "checks": [
+    {
+      "mode": "quota-copie",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "lecture-refusee",
+      "pass": true,
+      "reprise": true,
+      "exportBrut": false
+    },
+    {
+      "mode": "json-invalide",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": true
+    },
+    {
+      "mode": "version-inconnue",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "version-enveloppe-inconnue",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    },
+    {
+      "mode": "normal",
+      "pass": true,
+      "reprise": false,
+      "exportBrut": false
+    }
+  ],
+  "errors": []
+}

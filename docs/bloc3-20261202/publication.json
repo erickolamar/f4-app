@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-02T07:45:52.846Z",
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "deploymentId": "dpl_4zfmMrGchvg1eNrQR7GbFpqHRKfD",
+  "sourceCommit": "10840d8c7b2c6bdf11f6024e3bba7a002378024d",
+  "checks": [
+    {
+      "name": "Page publique et bundle identiques à la construction vérifiée",
+      "pass": true
+    },
+    {
+      "name": "Fichiers web et ressources publiques accessibles, polices servies depuis assets/fonts",
+      "pass": true,
+      "files": 52
+    }
+  ],
+  "errors": [],
+  "bundle": "/_expo/static/js/web/index-a04d488748f919d4fecfc6d21cdaf0eb.js",
+  "bundleSha256": "a04d488748f919d4fecfc6d21cdaf0eb4b48d462a0f66bb249d7c1222e37a1ea",
+  "generatedFontSourcesOmitted": true,
+  "complete": true
+}
