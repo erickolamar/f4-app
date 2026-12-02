@@ -1,0 +1,29 @@
+import React,{useRef,useState} from 'react';
+import {Text,View} from 'react-native';
+import {useAppStore,useRacineF4} from '../store/useAppStore';
+import {appliquerConstatPlacement,capitalAuJour,type CommandeConstatPlacement} from '../domain/patrimoine';
+import {jourISO} from '../programmes/finance';
+import {formatMontant} from '../utils/finance';
+import {formaterDate} from '../domain/diagnostic';
+import {Champ,Message,u} from '../programmes/ui';
+import DateProgramme from '../programmes/DateProgramme';
+import FeuilleGuidee from './FeuilleGuidee';
+import {ActionCorrection,OptionCorrection,mc} from './ModaleCorrection';
+import {LienFiche} from './NavigationFiche';
+import {ExpenseSurface} from '../shared/ExpenseList';
+import MontantAnime from './MontantAnime';
+const uid=()=> 'valeur-placement-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
+export default function ValeurPlacementsFenetre({onClose}:{onClose:()=>void}){
+ const active=useAppStore(),api=useRacineF4(),s=api.getState(),today=jourISO(),[vue,setVue]=useState<'liste'|'montant'|'perimetre'|'impact'|'note'>('liste'),[page,setPage]=useState(0),[id,setId]=useState(''),[montant,setMontant]=useState(''),[date,setDate]=useState(today),[note,setNote]=useState(''),[erreur,setErreur]=useState(''),[attente,setAttente]=useState<{c:CommandeConstatPlacement;empreinte:string;capital:ReturnType<typeof capitalAuJour>}>(),verrou=useRef(false);
+ const i=s.investissements.find(i=>i.id===id),empreinte=()=>JSON.stringify([jourISO(),s.investissements,s.constatsPlacements,s.epargne,s.comptabilite]);
+ const preparer=(inclusEpargne:boolean)=>{try{const c:CommandeConstatPlacement={id:uid(),investissementId:id,dateISO:date,montant:Number(montant.replace(/\s/g,'').replace(',','.')),inclusEpargne,note};const patch=appliquerConstatPlacement(s,c);setAttente({c,empreinte:empreinte(),capital:capitalAuJour({...s,...patch},date)});setVue('impact');setErreur('');}catch(x){setErreur((x as Error).message);}};
+ const confirmer=()=>{if(!attente||verrou.current)return;try{if(attente.empreinte!==empreinte())throw Error('Les informations ont changé. Reprenez l’aperçu.');verrou.current=true;api.getState().constaterPlacement({...attente.c,note});setAttente(undefined);setVue('liste');setErreur('');}catch(x){setErreur((x as Error).message);}finally{verrou.current=false;}};
+ if(active.contexteMini)return <FeuilleGuidee visible onClose={onClose} titre="Placements personnels" valeur="" explication="Les valeurs de placement se suivent dans votre F4 personnel."/>;
+ return <FeuilleGuidee visible onClose={onClose} onRetour={vue==='liste'?undefined:()=>setVue(vue==='perimetre'?'montant':'liste')} titre={vue==='liste'?'Valeur de mes placements':vue==='montant'?i?.libelle||'Valeur constatée':vue==='perimetre'?'Où cette valeur est-elle comptée ?':vue==='note'?'Observation du constat':'Vérifier cette valeur'} valeur="" explication="" icone="epargne" cleContenu={'placement-valeur|'+vue+'|'+page} pied={vue==='montant'?<ActionCorrection label="Préciser où elle est comptée" icone="fleche" onPress={()=>setVue('perimetre')}/>:vue==='impact'?<ActionCorrection label="Conserver cette valeur" icone="valider" onPress={confirmer}/>:null} contenuApres={<View style={{gap:14}}>{erreur?<Message erreur texte={erreur}/>:null}
+ {vue==='liste'?<><Text style={u.meta}>Une valeur constatée, distincte des versements prévus. Rien n’est ajouté au solde ni à l’ISF.</Text>{s.investissements.slice(page*3,page*3+3).map(p=>{const v=s.constatsPlacements?.filter(v=>v.investissementId===p.id).slice(-1)[0];return <OptionCorrection key={p.id} label={p.libelle} detail={v?formatMontant(v.montant)+' · constat du '+formaterDate(v.dateISO):'Valeur actuelle à renseigner'} icone="epargne" onPress={()=>{setId(p.id);setMontant(v?String(v.montant):'');setDate(today);setNote('');setVue('montant');}}/>;})}{!s.investissements.length?<Text style={u.meta}>Déclarez d’abord un placement ou une cotisation dans la consultation.</Text>:null}{page>0?<LienFiche label="Placements précédents" onPress={()=>setPage(n=>n-1)}/>:null}{s.investissements.length>(page+1)*3?<LienFiche label="Autres placements" onPress={()=>setPage(n=>n+1)}/>:null}</>:null}
+ {vue==='montant'?<><Champ label="Valeur actuelle du placement (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/><DateProgramme label="Date du constat du placement" value={date} maxISO={today} onChange={setDate}/><Text style={u.meta}>Le montant réellement connu, y compris zéro. Aucun rendement ni gain futur n’est calculé à votre place.</Text></>:null}
+ {vue==='perimetre'?<><OptionCorrection label="Déjà comprise dans mes comptes d’épargne" detail="Elle ne sera pas ajoutée une seconde fois au capital." icone="epargne" onPress={()=>preparer(true)}/><OptionCorrection label="Détenue hors de mes comptes d’épargne" detail="Elle complète le capital, sans créditer le solde disponible." icone="programme" onPress={()=>preparer(false)}/></>:null}
+ {vue==='impact'&&attente?<><View style={[mc.carte,{overflow:'hidden'}]}><ExpenseSurface/><Text style={u.meta}>{i?.libelle} · {formaterDate(date)}</Text><MontantAnime valeur={attente.c.montant} style={mc.montant}/><Text style={u.meta}>{attente.c.inclusEpargne?'Déjà comprise dans l’épargne.':'Valeur détenue hors épargne.'}</Text></View><Text style={u.texte}>{attente.capital.total===null?'Le capital total reste incomplet : d’autres valeurs sont à vérifier.':'Capital suivi à cette date : '+formatMontant(attente.capital.total)}</Text><LienFiche label="Ajouter une observation" detail={note||'Facultatif'} onPress={()=>setVue('note')}/><Text style={u.meta}>Solde et épargne inchangés. Un nouveau versement ou retour lié pourra demander d’actualiser ce constat.</Text></>:null}
+ {vue==='note'?<><Champ label="Observation de la valeur du placement" value={note} onChange={setNote}/><ActionCorrection label="Garder l’observation" icone="valider" onPress={()=>setVue('impact')}/></>:null}
+ </View>}/>;
+}

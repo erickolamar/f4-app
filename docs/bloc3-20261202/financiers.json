@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-02T07:38:58.324Z",
+  "checks": [
+    {
+      "name": "Bilan : entrées, sorties, transfert et solde justifiés, aucune fausse consommation",
+      "pass": true
+    },
+    {
+      "name": "Validation atomique et version figée : aucun paiement, aucune modification de solde",
+      "pass": true
+    },
+    {
+      "name": "Correction historique : rapport à revoir et ancienne version intacte",
+      "pass": true
+    },
+    {
+      "name": "Paiement normal après une période close : ancien solde et bilan restent stables",
+      "pass": true
+    },
+    {
+      "name": "Dates futures, absence de contrôle, aperçu périmé et import falsifié refusés",
+      "pass": true
+    },
+    {
+      "name": "Fixe non réglée : engagement unique, aucun cash, projection et ISF cohérents",
+      "pass": true
+    },
+    {
+      "name": "Engagement issu d’une charge : paiement et correction sur compte exact sans double coût du bilan",
+      "pass": true
+    },
+    {
+      "name": "Variable : économie automatique après le jour clos, aucune économie anticipée ou cash fictif",
+      "pass": true
+    },
+    {
+      "name": "Mode validation, ancien paramétrage, paiement partiel et budget : aucune clôture implicite",
+      "pass": true
+    },
+    {
+      "name": "Besoin passé : date désactivée, reste conservé, payé ensuite sans faux imprévu",
+      "pass": true
+    },
+    {
+      "name": "Date persistante : un seul montant proposé les jours suivants, origine et jours conservés",
+      "pass": true
+    },
+    {
+      "name": "Capital : placement déjà compris dans l’épargne jamais additionné deux fois",
+      "pass": true
+    },
+    {
+      "name": "Placement externe : valeur déclarée ajoutée au capital, aucun crédit ni variation ISF",
+      "pass": true
+    },
+    {
+      "name": "Courbes : épargne réelle, consommation distincte et dates sans valorisation laissées inconnues",
+      "pass": true
+    },
+    {
+      "name": "Épargne historique : transferts entre épargnes neutres et stocks reconstitués depuis les écritures",
+      "pass": true
+    },
+    {
+      "name": "Retour de cotisation après constat : valeur à actualiser, anciens constats et bilans conservés",
+      "pass": true
+    },
+    {
+      "name": "Constat : doublon neutre, valeur négative/future et fausse inclusion refusés ou signalés",
+      "pass": true
+    },
+    {
+      "name": "Import : photographie du bilan protégée, même si un total isolé reste arithmétiquement plausible",
+      "pass": true
+    },
+    {
+      "name": "Mini indépendante : bilans et archives séparés, pas de flux bancaire personnel inventé",
+      "pass": true
+    },
+    {
+      "name": "Ancienne dette au-delà de deux ans : retrouvée sans tronquer son montant",
+      "pass": true
+    },
+    {
+      "name": "Empreinte des bilans compacte pour le téléphone",
+      "pass": true
+    },
+    {
+      "name": "Saisie tardive après économie automatique : reprise du prévu, économie corrigée et débit unique",
+      "pass": true
+    },
+    {
+      "name": "Annulation après saisie tardive : économie à vérifier, jamais revalidée silencieusement",
+      "pass": true
+    },
+    {
+      "name": "Nouvelle règle future : ancienne règle automatique appliquée seulement aux anciennes dates",
+      "pass": true
+    },
+    {
+      "name": "Besoin reprogrammé : promesse antérieure conservée, plafond du bilan compté une seule fois",
+      "pass": true
+    }
+  ],
+  "failed": 0
+}

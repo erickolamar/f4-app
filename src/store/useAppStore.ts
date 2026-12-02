@@ -1,3 +1,5 @@
+import {appliquerConstatPlacement,type ConstatPlacement,type CommandeConstatPlacement} from '../domain/patrimoine';
+import {appliquerRevue,type RevuePeriode,type CommandeRevue} from '../domain/revuesPeriodiques';
 import {encaisserRetour} from '../domain/retourCotisation';
 import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
@@ -63,7 +65,9 @@ export interface PeriodeExclusion {
   recurrentAnnuel: boolean;
 }
 
+export interface SuiviEcheance {debutISO:string;mode:'automatique'|'validation';persistante?:boolean}
 export interface Charge {
+  suiviEcheance?:SuiviEcheance;
   budget?:import('../domain/budgets').ConfigurationBudget;
   compteDefaut?:string;
   regleMensuelle?:{type:'fin_mois'}|{type:'jour_classe';rang:1|2;jour:0|1|2|3|4|5|6};
@@ -86,7 +90,7 @@ export interface Charge {
    * Sommes payées d'avance, imputées sur les prochaines occurrences.
    * Une avance réduit (ou annule) l'échéance visée dans la projection.
    */
-  avances?: { date: string; montant: number }[];
+  avances?: { date: string; montant: number;clotureId?:string }[];
   /** Moment de la journée (optionnel) : sert uniquement à ordonner le planning. */
   moment?: 'matin' | 'midi' | 'soir';
   echeances?: Echeance[];
@@ -97,6 +101,7 @@ export interface Charge {
 }
 
 export interface Engagement {
+  sourceEcheance?:import('../domain/resultatsTypes').ReferenceEcheance;
   compteDefaut?:string;
   financementEntreeId?:string;preteur?:string;dateAlerte?:string;
   planification?:Planification;
@@ -110,6 +115,7 @@ export interface Engagement {
 }
 
 export interface Besoin {
+  suiviEcheanceDepuis?:string;
   compteDefaut?:string;
   planification?:Planification;
   montantInitial?:number; imprevuOrigine?:boolean;
@@ -303,6 +309,10 @@ export interface AppStore {
   setHorizonMini:(id:string,horizon:HorizonAnalyse)=>void;
   diagnosticMiniPourHorizon?:(finISO:string,referenceISO?:string)=>Diagnostic;
   echeancesMini?:import('../domain/echeances').EcheanceResultat[];
+  constatsPlacements?:ConstatPlacement[];
+  constaterPlacement:(c:CommandeConstatPlacement)=>void;
+  revuesPeriodiques?:RevuePeriode[];
+  executerRevue:(commande:CommandeRevue)=>void;
   suiviFinancier:RegistreResultats;
   executerFinancier:(commande:CommandeFinanciere)=>void;
   executerFinanciers:(commandes:CommandeFinanciere[])=>void;
@@ -509,6 +519,10 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       horizonsMini:{},
       setHorizonMini:(id,horizon)=>set(s=>({horizonsMini:{...s.horizonsMini,[id]:horizon}})),
       setHorizonResultats:horizon=>set({horizonResultats:horizon}),
+      constatsPlacements:[],
+      constaterPlacement:c=>set(s=>appliquerConstatPlacement(s,c)),
+      revuesPeriodiques:[],
+      executerRevue:commande=>set(etat=>appliquerRevue(etat,commande)),
       suiviFinancier:registreVide(),
       executerFinancier:(commande)=>set(etat=>appliquerCommandeFinanciere(etat,commande)),
       executerFinanciers:commandes=>set(etat=>commandes.reduce((vue,commande)=>({...vue,...appliquerCommandeFinanciere(vue,commande)}),etat)),

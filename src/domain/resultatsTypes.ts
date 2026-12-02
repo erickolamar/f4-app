@@ -2,10 +2,12 @@ export type TypeSourceFinanciere='charge'|'engagement'|'besoin';
 export interface ReferenceEcheance {type:TypeSourceFinanciere;id:string;dateISO:string}
 export interface DecisionEcheance {id:string;source:ReferenceEcheance;type:'soldee'|'annulee'|'reportee';dateHeure:string;montantAvant:number;montantPaye:number;economieConfirmee:number;nouvelleDateISO?:string;motif:string;annulePar?:string}
 export interface Encaissement {rapprochementId?:string;effetSoldeGestion?:number;compteGestionId?:string;compteEpargneId?:string;mobilisationEpargne?:number;correctionDe?:string;id:string;libelle:string;montant:number;dateISO:string;entreeId?:string;occurrenceISO?:string;soldeOccurrence:boolean;attendu:number;imprevuOrigine:boolean;annulePar?:string;annulationDe?:string}
-export interface RegistreResultats {cloturesBudget?:import('./budgetsFinanciers').ClotureFinanciereBudget[];verifications?:{source:ReferenceEcheance;etat:'du'|'non_consomme';dateHeure:string}[];version:1;commandes:string[];decisions:DecisionEcheance[];encaissements:Encaissement[];observation?:{debutISO:string;finISO:string};}
+export interface TraitementEcheance {annulePar?:string;id:string;source:ReferenceEcheance;action:'engagement'|'economie'|'attente';dateHeure:string;libelle:string;montantInitial:number;engagementId?:string}
+export interface RegistreResultats {traitementsEcheances?:TraitementEcheance[];cloturesBudget?:import('./budgetsFinanciers').ClotureFinanciereBudget[];verifications?:{source:ReferenceEcheance;etat:'du'|'non_consomme';dateHeure:string}[];version:1;commandes:string[];decisions:DecisionEcheance[];encaissements:Encaissement[];observation?:{debutISO:string;finISO:string};}
 export const registreVide=():RegistreResultats=>({version:1,commandes:[],decisions:[],encaissements:[]});
 export const normaliserRegistre=(value?:Partial<RegistreResultats>|null):RegistreResultats=>{if(value?.version&&value.version!==1)throw Error('Version de suivi non reconnue : données conservées.');return {...registreVide(),...value};};
 export type CommandeFinanciere={id:string;now?:string;compteId?:string;compteEpargneId?:string}&(
+ |{type:'traiter_echeance';source:ReferenceEcheance;action:'engagement'|'economie'|'attente';motif:string}
  |{type:'cloturer_budget';chargeId:string;debutISO:string;finISO:string;mode:'automatique'|'validation'}
  |{type:'planifier';nature:'sortie'|'entree';libelle:string;montant:number;dateISO:string;certain?:boolean}
  |{type:'payer';libelle:string;montant:number;dateISO:string;source?:ReferenceEcheance;soldeOccurrence?:boolean;imprevuOrigine?:boolean;avancerSurplus?:boolean}

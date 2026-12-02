@@ -1,3 +1,4 @@
+import RegleSuiviEcheance from './RegleSuiviEcheance';
 import RecevoirRetourCotisation from './RecevoirRetourCotisation';
 import BudgetParametres from './BudgetParametres';
 import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
@@ -406,6 +407,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
   const [budget,setBudget]=useState<Charge['budget']>(initial?.budget),[budgetOuvert,setBudgetOuvert]=useState(false);
   const [erreurBudget,setErreurBudget]=useState('');
   const mobileConsultation=useWindowDimensions().width<=480;
+  const [suiviEcheance,setSuiviEcheance]=useState<Charge['suiviEcheance']>(initial?.suiviEcheance),[suiviOuvert,setSuiviOuvert]=useState(false);
   const [reglesVisibles,setReglesVisibles]=useState(false),[compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
   const [recapOuvert,setRecapOuvert]=useState(false),[pageRecap,setPageRecap]=useState(0);
   const [optionsInfos,setOptionsInfos]=useState(false),[pageCategories,setPageCategories]=useState(0);
@@ -482,7 +484,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
     const prochaine:Omit<Charge,'id'>={
       libelle: libelle.trim(),
       categorie: categorie || undefined,
-      compteDefaut,budget,
+      compteDefaut,budget,suiviEcheance:budget||contextePlan.contexteMini?undefined:suiviEcheance?{...suiviEcheance,debutISO:(enEdition?dateEffet||jourISO():suiviEcheance.debutISO).slice(0,10),persistante:!!suiviEcheance.persistante&&(['Mensuel','Ponctuel'].includes(periode)||echelonne)}:!enEdition?{debutISO:jourISO(),mode:contextePlan.politiqueImpayes==='auto_echeance'?'automatique':'validation'}:undefined,
       montant: Number(montant.replace(/\s/g,'').replace(',','.')),
       type,
       periode,
@@ -569,7 +571,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
                 onChange={setDateDebut}
                 placeholder="Choisir la date de début"
               />
-                <CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/><Action label="Garder ces précisions" onPress={()=>setOptionsInfos(false)}/>
+                <CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/>{!budget&&!contextePlan.contexteMini?<><RegleSuiviEcheance visible={suiviOuvert} onClose={()=>setSuiviOuvert(false)} value={suiviEcheance} onChange={setSuiviEcheance} type={type} periode={periode}/><LienFiche label="Après une échéance non réglée" detail={suiviEcheance?.persistante?'Date persistante':suiviEcheance?.mode==='validation'?'Me demander':enEdition&&!suiviEcheance?'Règle à choisir':'Suivi automatique'} onPress={()=>setSuiviOuvert(true)}/></>:null}<Action label="Garder ces précisions" onPress={()=>setOptionsInfos(false)}/>
               </View>}/>
             </>
           )}
@@ -808,7 +810,7 @@ export function BesoinForm({ initial, onSave, onClose }: {
 
   const save = () => {
     if (!libelle.trim() || !montant.trim()) return Alert.alert('Champs requis', 'Libellé et montant sont obligatoires.');
-    onSave({ libelle: libelle.trim(), montant: parseFloat(montant), datePrevue: date || undefined,compteDefaut });
+    onSave({ libelle: libelle.trim(), montant: parseFloat(montant), datePrevue: date || undefined,compteDefaut,suiviEcheanceDepuis:initial?.suiviEcheanceDepuis||jourISO() });
     onClose();
   };
 

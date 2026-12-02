@@ -1,0 +1,8 @@
+PASS Consommation commune : montant réel, trois postes et explication à la demande
+PASS Budget : solde entier puis paiement par la fiche courante, analyse actualisée
+PASS Correction depuis l’analyse : même historique, même total et contre-écriture conservée
+PASS Archive sans poste actif : bilan consultable, économie confirmée, aucune réactivation
+PASS Archive corrigée : à revérifier, aucune économie confirmée affichée à tort
+PASS Période future : aucune consommation réelle ni économie inventée
+PASS Ancien poste retiré : opérations accessibles sans fiche active inventée
+PASS 320/375/414 et texte 200% : montants, cartes et accès restent lisibles

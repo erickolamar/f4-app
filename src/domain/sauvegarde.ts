@@ -1,3 +1,5 @@
+import {verifierConstatsPlacements} from './patrimoine';
+import {verifierRevues} from './revuesPeriodiques';
 import {verifierComptabilite,totauxComptes} from './comptes';
 import {verifierRapprochements} from './rapprochementComptes';
 import type {AppStore} from '../store/useAppStore';
@@ -21,7 +23,9 @@ export function lireSauvegarde(texte:string):Record<string,any>{
  if(!objet(v)||typeof v.soldeActuel!=='number'||!Number.isFinite(v.soldeActuel))throw Error('Sauvegarde F4 invalide : solde manquant ou invalide.');
  for(const c of collections)if(!Array.isArray(v[c]))throw Error('Sauvegarde F4 incomplète : '+c+'.');
  for(const c of ['charges','engagements','besoins','entrees'])for(const x of v[c])if(!objet(x)||typeof x.id!=='string'||typeof x.libelle!=='string'||typeof x.montant!=='number'||!Number.isFinite(x.montant)||x.montant<0)throw Error('Poste financier invalide : '+c+'.');
- for(const c of v.charges)if(c.budget)verifierBudget(c as ChargeBudget);
+ for(const c of v.charges){if(c.budget)verifierBudget(c as ChargeBudget);if(c.suiviEcheance&&(!dateValide(c.suiviEcheance.debutISO)||!['automatique','validation'].includes(c.suiviEcheance.mode)||c.suiviEcheance.persistante&&!['Mensuel','Ponctuel'].includes(c.periode)&&!c.echelonne))throw Error('Règle de suivi d’échéance invalide.');}
+ const traitements=v.suiviFinancier?.traitementsEcheances;if(traitements!==undefined){if(!Array.isArray(traitements)||new Set(traitements.map((t:any)=>t.id)).size!==traitements.length)throw Error('Registre de traitement des échéances invalide.');for(const t of traitements){const preuve=v.journal.find((j:any)=>j.id===t.id)?.nouvelleValeur;if(!t.id||!dateValide(t.source?.dateISO)||!['charge','besoin'].includes(t.source.type)||!['engagement','economie','attente'].includes(t.action)||!(t.montantInitial>0)||!Number.isFinite(new Date(t.dateHeure).getTime())||preuve?.type!=='traiter_echeance'||preuve.action!==t.action||JSON.stringify(preuve.source)!==JSON.stringify(t.source)||!v.suiviFinancier.commandes.includes(t.id)||t.annulePar&&!v.suiviFinancier.commandes.includes(t.annulePar))throw Error('Traitement d’échéance sans preuve correspondante.');}}
+
  if(!objet(v.profile)||typeof v.onboardingDone!=='boolean')throw Error('Profil F4 incomplet.');
  if(v.programmes&&v.programmes.schemaVersion!==1)throw Error('Version des Mini F4 non prise en charge.');
  if(v.epargne&&(typeof v.epargne.solde!=='number'||!Number.isFinite(v.epargne.solde)))throw Error('Solde d’épargne invalide.');
@@ -48,7 +52,7 @@ export function lireSauvegarde(texte:string):Record<string,any>{
   if(x.compteGestionId!==undefined&&(!v.comptabilite||!v.comptabilite.comptes.some((c:any)=>c.id===x.compteGestionId&&c.nature==='gestion')||operation&&x.compte!=='principal'||!operation&&x.source!=='principal'&&x.destination!=='principal'))throw Error('Compte personnel d’une opération Mini F4 invalide.');
   if(operation&&x.effetSoldeGestion!==undefined&&(!Number.isFinite(x.effetSoldeGestion)||Math.abs(x.effetSoldeGestion)>.005&&Math.abs(x.effetSoldeGestion-(x.nature==='entree'?1:-1)*x.montant)>.005))throw Error('Effet Mini F4 sur le solde suivi invalide.');
  }
- verifierRapprochements(v as AppStore);controler(v);return v;
+ verifierConstatsPlacements(v as AppStore);verifierRevues(v as AppStore);verifierRapprochements(v as AppStore);controler(v);return v;
 }
 export function creerSauvegarde(donnees:unknown,date=new Date().toISOString()){
  const brut=JSON.parse(JSON.stringify(donnees));lireSauvegarde(JSON.stringify(brut));

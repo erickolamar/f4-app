@@ -8,7 +8,7 @@ import {registreVide} from './resultatsTypes';
 import {chargeEstApplicableLeJour,getMontantChargePourDate} from './charges';
 import {jourISO,dateLocale,dateValide,arrondi,preparerProjectionProgrammes,programmePourSource,validationsConsommation} from '../programmes/finance';
 export type DonneesEcheances=Pick<AppStore,'charges'|'engagements'|'besoins'|'validations'|'reglements'|'programmes'|'suiviFinancier'>&Partial<Pick<AppStore,'journal'>>;
-export interface EcheanceResultat {budget?:import('./budgetsFinanciers').ReferenceBudget;cle:string;source:ReferenceEcheance;dateISO:string;dateInitialeISO:string;libelle:string;prevu:number;paye:number;reste:number;economie:number;statut:'a_venir'|'ouverte'|'partielle'|'reglee'|'soldee'|'annulee'|'reportee'|'impayee';imprevuOrigine:boolean;verification?:'du'|'non_consomme'|'a_verifier'}
+export interface EcheanceResultat {dateInactive?:boolean;persistante?:boolean;budget?:import('./budgetsFinanciers').ReferenceBudget;cle:string;source:ReferenceEcheance;dateISO:string;dateInitialeISO:string;libelle:string;prevu:number;paye:number;reste:number;economie:number;statut:'a_venir'|'ouverte'|'partielle'|'reglee'|'soldee'|'annulee'|'reportee'|'impayee';imprevuOrigine:boolean;verification?:'du'|'non_consomme'|'a_verifier'}
 export const cleEcheance=(s:ReferenceEcheance)=>s.type+'|'+s.id+'|'+s.dateISO;
 /** Part réglée du budget sélectionné ; les avances d'autres jours et les surplus restent dans le journal réel. */
 export const montantPlanRegle=(es:EcheanceResultat[])=>arrondi(es.reduce((n,e)=>n+Math.min(e.prevu,e.paye),0));
@@ -51,10 +51,12 @@ export function etatEcheance(root:DonneesEcheances,s:ReferenceEcheance,libelle:s
  const realise=s.type==='besoin'&&root.besoins.find(b=>b.id===s.id)?.realise;
  const verification=registre.verifications?.find(v=>cleEcheance(v.source)===cleEcheance(s))?.etat;
  const nonConsomme=verification==='non_consomme'&&s.type==='charge'&&root.charges.find(c=>c.id===s.id)?.type==='Variable';
- const reste=decision||realise||nonConsomme?0:Math.max(0,arrondi(prevu-paiement));
- const date=decision?.type==='reportee'?decision.nouvelleDateISO!:s.dateISO;
+ const attente=registre.traitementsEcheances?.some(t=>t.action==='attente'&&cleEcheance(t.source)===cleEcheance(s));
+ const reste=decision||realise||nonConsomme?0:Math.max(0,Math.min(arrondi(prevu-paiement),attente&&s.type==='besoin'?(root.besoins.find(b=>b.id===s.id)?.montant??0):Infinity));
+ const cfg=s.type==='charge'?configurationChargePourDate(root,s.id,s.dateISO):undefined,persistante=!!cfg?.suiviEcheance?.persistante&&s.dateISO>=cfg.suiviEcheance.debutISO&&s.dateISO<reference&&reste>0;
+ const date=persistante?reference:decision?.type==='reportee'?decision.nouvelleDateISO!:s.dateISO;
  const statut:EcheanceResultat['statut']=decision?.type==='annulee'?'annulee':decision?.type==='soldee'?'soldee':decision?.type==='reportee'?'reportee':reste===0?'reglee':date<reference?'impayee':paiement>0?'partielle':date>reference?'a_venir':'ouverte';
- return {cle:cleEcheance(s),source:s,dateISO:date,dateInitialeISO:s.dateISO,libelle,prevu:arrondi(prevu),paye:paiement,reste,economie:decision?.economieConfirmee||0,statut,imprevuOrigine,verification:verification||(date<reference&&paiement===0&&!decision?'a_verifier':undefined)};
+ return {...(attente?{dateInactive:true}:{}),...(persistante?{persistante:true}:{}),cle:cleEcheance(s),source:s,dateISO:date,dateInitialeISO:s.dateISO,libelle,prevu:arrondi(prevu),paye:paiement,reste,economie:decision?.economieConfirmee||0,statut,imprevuOrigine,verification:verification||(date<reference&&paiement===0&&!decision?'a_verifier':undefined)};
 }
 /** Une occurrence, un reste dû. Les avances et validations ne sont jamais additionnées deux fois. */
 export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:string,reference=jourISO()):EcheanceResultat[] {
@@ -70,5 +72,6 @@ export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:s
  }
  // Une règle future ne peut faire disparaître une occurrence partiellement payée.
  for(const r of references.values())if(r.source.dateISO>=debutISO&&r.source.dateISO<=finISO)push(r.source.type,r.source.id,r.source.dateISO,r.libelle,r.plafond);
+ for(const t of root.suiviFinancier.traitementsEcheances||[])if(t.action==='attente'&&t.source.dateISO>=debutISO&&t.source.dateISO<=finISO)push(t.source.type,t.source.id,t.source.dateISO,t.libelle,t.montantInitial);
  result.push(...echeancesBudgets(root,debutISO,finISO,reference));return result.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.libelle.localeCompare(b.libelle));
 }

@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-02T07:39:09.048Z",
+  "fixture": "Profils fictifs isolés ; aucune donnée réelle modifiée. Police web externe facultative bloquée pour garder la recette locale ; icônes locales conservées.",
+  "checks": [
+    {
+      "name": "Sauvegarder, relire le fichier puis recommencer : copie réelle conservée et nouvel utilisateur vide",
+      "pass": true
+    },
+    {
+      "name": "Restaurer le fichier : aperçu sans mutation puis comptes, budget, Mini et corrections identiques",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "bundle": [
+    "/_expo/static/js/web/index-a04d488748f919d4fecfc6d21cdaf0eb.js"
+  ],
+  "complete": true
+}

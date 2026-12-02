@@ -1,3 +1,4 @@
+import {nonConsommationsPourPaiement} from '../domain/suiviEcheances';
 import {periodesBudgets} from '../domain/budgetsFinanciers';
 import {configurationChargePourDate} from '../domain/echeances';
 import {enumererEcheances} from '../domain/echeances';
@@ -30,6 +31,7 @@ export default function usePaiementIntelligent(identite?:IdentiteSaisie,compteId
   if(c.source?.type==='charge'&&configurationChargePourDate(store,c.source.id,c.source.dateISO)?.budget){envoyer({...c,avancerSurplus:false,soldeOccurrence:false},done);return;}
   const disponibles=c.source?(store.echeancesMini||enumererEcheances(store,c.source.dateISO,c.source.dateISO)):r.plan.echeances;
   const es=disponibles.filter(e=>e.reste>0&&(!!c.source||e.dateISO>=c.dateISO||e.paye>0||e.source.type!=='charge'||store.charges.some(x=>x.id===e.source.id&&(x.echelonne||['Mensuel','Ponctuel'].includes(x.periode))))&&(c.source?e.source.id===c.source.id&&e.source.type===c.source.type&&e.source.dateISO===c.source.dateISO:e.libelle.trim().toLocaleLowerCase()===c.libelle.trim().toLocaleLowerCase())).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
+  for(const e of nonConsommationsPourPaiement(store,c.source?.dateISO||c.dateISO,c.source?undefined:c.libelle)){if(c.source&&(c.source.type!==e.source.type||c.source.id!==e.source.id))continue;if(!es.some(x=>x.cle===e.cle))es.push(e);}
   if(!c.source){const lib=c.libelle.trim().toLocaleLowerCase();for(const {configuration:b,etat:e} of periodesBudgets(store,c.dateISO,c.dateISO,c.dateISO)){const nom=b.libelle.trim().toLocaleLowerCase();if(lib!==nom&&!lib.startsWith(nom+' '))continue;if(es.some(x=>x.source.type==='charge'&&x.source.id===b.id))continue;es.push({cle:'budget|'+b.id+'|'+e.debutISO,source:{type:'charge',id:b.id,dateISO:c.dateISO},dateISO:c.dateISO,dateInitialeISO:c.dateISO,libelle:b.libelle,prevu:e.plafond,paye:e.depense,reste:e.reste,economie:0,statut:e.reste>0?'a_venir':'reglee',imprevuOrigine:false,budget:{chargeId:b.id,debutISO:e.debutISO,finISO:e.finISO,reserve:false}});}}
   const postes=[...new Map(es.map(e=>[e.source.type+'|'+e.source.id,e])).keys()];
   if(!c.source&&postes.length>1){setAttente({c,candidats:postes.map(id=>es.find(e=>e.source.type+'|'+e.source.id===id)!),done});return;}

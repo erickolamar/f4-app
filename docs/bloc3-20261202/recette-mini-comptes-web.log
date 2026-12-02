@@ -1,0 +1,11 @@
+PASS Financement OM guidé : montant, compte, aperçu sans écriture puis un débit unique
+PASS Fermer l’aperçu ne déplace aucun fonds
+PASS Prévision : compte prévu conservé et réception explicite même après changement de défaut
+PASS Restitution à la clôture : choisir le compte, bilan et trace conservés
+PASS Dépense liée : compte daté proposé, débit une fois et fonds Mini équivalents
+PASS Historique personnel : corriger une opération du projet sur son vrai compte
+PASS Compte à approvisionner : alerte locale sans inventer de déficit global
+PASS Correction après exclusion : compte d’origine consultable et disponible inclus inchangé
+PASS Prévisions synchronisées : restitution future dans F4, fonds et ISF nets dans la Mini
+PASS Retour non financé : Focus conditionnel et accès direct aux fonds sans écriture
+PASS 320/375/414 et texte 200% : montant, carte en relief et validation utilisables

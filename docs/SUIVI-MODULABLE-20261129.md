@@ -1,5 +1,12 @@
 # F4 — suite validée le 29 novembre 2026
 
+## État courant — 2 décembre 2026
+
+Blocs 1 et 2 : **100 % publiés**. Bloc 3 : **100 % du code local vérifié**, publication en cours. Le détail actuel est dans [BLOC3-REVUES-PERIODIQUES-20261202.md](BLOC3-REVUES-PERIODIQUES-20261202.md). Les états et pourcentages plus bas sont conservés comme historique des passes antérieures.
+
+La version finale passe les types, la construction web, 30 suites financières, 10 nouveaux parcours mobiles et 7 suites de régression mobile (52 scénarios, dont la sauvegarde/restauration enrichie). Chiffres de contrôle se recoupant. Les preuves sont dans docs/bloc3-20261202 ; les preuves publiques suivent après mise en ligne.
+
+
 ## Bloc 1 — terminer la passe en attente
 Publié : commit `13ac084`, sur https://f4-jyo-premium.vercel.app/. Corrections financières et transferts épargne, ISF du plan, saisie k/M et calculs, dates pratiques et règles mensuelles guidées, retour de cotisation sans arrêt des versements futurs, montants animés du Focus et du Plan.
 

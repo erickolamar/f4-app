@@ -1,3 +1,4 @@
+import {nonConsommationsPourPaiement} from './suiviEcheances';
 import {datesEntreeProches} from './versionsFinancieres';
 import type {AppStore} from '../store/useAppStore';
 import type {ReferenceEcheance} from './resultatsTypes';
@@ -23,8 +24,9 @@ export function preparerLotSaisie(root:AppStore,contexte:string,id:string,lignes
   const operationId=id+'-'+l.id;
   if(contexte==='personnel'){
    let source=l.source,entreeId=l.entreeId;const r=calculerResultats(vue,l.dateISO>jourISO()?l.dateISO:jourISO());
-   if(!l.prevue&&l.nature==='sortie'&&!source&&!l.horsPlan){const cs=(l.horsPlan?[]:r.plan.echeances).filter(e=>e.reste>0&&e.libelle.trim().toLocaleLowerCase()===l.libelle.trim().toLocaleLowerCase()).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));const postes=[...new Set(cs.map(e=>e.source.type+'|'+e.source.id))];if(postes.length>1)throw Error('Plusieurs postes correspondent à '+l.libelle+'. Choisissez sa prévision.');source=cs[0]?.source;}
-   const e=source?r.plan.echeances.find(e=>e.source.id===source!.id&&e.source.type===source!.type&&e.source.dateISO===source!.dateISO):undefined;
+   const nonConsommees=nonConsommationsPourPaiement(vue,source?.dateISO||l.dateISO,source?undefined:l.libelle),candidats=[...r.plan.echeances.filter(e=>!nonConsommees.some(n=>n.cle===e.cle)),...nonConsommees];
+   if(!l.prevue&&l.nature==='sortie'&&!source&&!l.horsPlan){const cs=(l.horsPlan?[]:candidats).filter(e=>e.reste>0&&(e.libelle.trim().toLocaleLowerCase()===l.libelle.trim().toLocaleLowerCase()||nonConsommees.some(n=>n.cle===e.cle))).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));const postes=[...new Set(cs.map(e=>e.source.type+'|'+e.source.id))];if(postes.length>1)throw Error('Plusieurs postes correspondent à '+l.libelle+'. Choisissez sa prévision.');source=cs[0]?.source;}
+   const e=source?candidats.find(e=>e.source.id===source!.id&&e.source.type===source!.type&&e.source.dateISO===source!.dateISO):undefined;
    if(!l.prevue&&e&&l.montant!==e.reste&&!l.decision)throw Error(l.libelle+' : confirmez paiement partiel, économie, avance ou dépassement.');
    if(!l.prevue&&l.nature==='entree'&&!entreeId&&!l.horsPlan){const es=vue.entrees.filter(e=>!e.dejaRecue&&e.libelle.trim().toLocaleLowerCase()===l.libelle.trim().toLocaleLowerCase());if(es.length>1)throw Error('Plusieurs entrées correspondent à '+l.libelle+'. Choisissez sa prévision.');entreeId=es[0]?.id;}
    const cfg=entreeId?vue.entrees.find(e=>e.id===entreeId):undefined;

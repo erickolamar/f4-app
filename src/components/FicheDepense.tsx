@@ -1,3 +1,4 @@
+import {libelleSuiviEcheance} from '../domain/suiviEcheances';
 import FicheBudget from './FicheBudget';
 import {bornesBudget,type ChargeBudget} from '../domain/budgets';
 import {parametrerDepense} from '../domain/revisionNavigation';
@@ -33,7 +34,7 @@ function FicheDepenseClassique({simulation=false,cible,visible,onClose,onAjuster
  const calcul=useMemo(()=>{try{return {f:ficheDepense(store,cible,filtre==='periode'?du:jourISO(bornes.debut),filtre==='periode'?au:jourISO(bornes.fin)),erreur:''};}catch(e){return {f:undefined,erreur:(e as Error).message};}},[store,cible.type,cible.id,filtre,du,au]);
  const [regleChoisie,setRegleChoisie]=useState<any>();
  const cfg=(cible.type==='charge'?configurationChargePourDate(store,cible.id,cible.dateISO||jourISO())||poste:poste) as any;
- const parametres=[['Catégorie',cfg?.categorie],['Caisse',cfg?.caisse],['Observation',cfg?.commentaire],['Montant paramétré',cfg&&formatMontant(cfg.montant)],['Fréquence',cfg?.periode],['Type',cfg?.type],['Date prévue',cfg?.dateSpecifique||cfg?.datePrevue||cfg?.datePrevueRemb],['À partir du',cfg?.dateDebut||cfg?.dateEffet],['Jour du mois',cfg?.jourDuMois],['Moment',cfg?.moment],['Projet',store.contexteMini?.titre],['Prêteur',cfg?.preteur],['Date d’alerte',cfg?.dateAlerte]].filter(([,v])=>v!==undefined&&v!==null&&v!=='');
+ const parametres=[['Catégorie',cfg?.categorie],['Caisse',cfg?.caisse],['Observation',cfg?.commentaire],['Montant paramétré',cfg&&formatMontant(cfg.montant)],['Fréquence',cfg?.periode],['Après l’échéance',cfg?.suiviEcheance?libelleSuiviEcheance(cfg):undefined],['Type',cfg?.type],['Date prévue',cfg?.dateSpecifique||cfg?.datePrevue||cfg?.datePrevueRemb],['À partir du',cfg?.dateDebut||cfg?.dateEffet],['Jour du mois',cfg?.jourDuMois],['Moment',cfg?.moment],['Projet',store.contexteMini?.titre],['Prêteur',cfg?.preteur],['Date d’alerte',cfg?.dateAlerte]].filter(([,v])=>v!==undefined&&v!==null&&v!=='');
  const historique=!!cible.dateISO&&cible.dateISO<jourISO();
  const courant=poste as any;
  const enAttente=!historique&&courant?.dateEffet&&courant.dateEffet>jourISO()&&JSON.stringify(courant)!==JSON.stringify(cfg);

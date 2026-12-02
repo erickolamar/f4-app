@@ -1,3 +1,4 @@
+import useSuiviEcheances from './src/hooks/useSuiviEcheances';
 import useCloturesBudgets from './src/hooks/useCloturesBudgets';
 import DonneesF4 from './src/components/DonneesF4';
 import {LienFiche} from './src/components/NavigationFiche';
@@ -111,6 +112,7 @@ type AppState = 'splash' | 'parcours' | 'main';
 
 function AppContent() {
   useCloturesBudgets();
+  useSuiviEcheances();
   const store = useAppStore();
   const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [appState, setAppState] = useState<AppState>('splash');

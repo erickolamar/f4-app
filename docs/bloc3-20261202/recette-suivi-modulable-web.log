@@ -1,0 +1,11 @@
+PASS Activation explicite, solde et épargne conservés
+PASS Création OM et répartition interne sans faux revenu
+PASS Saisie k et libellé conservé, compte ponctuel appliqué
+PASS Compte à approvisionner distinct du déficit global
+PASS Rapprochement par compte tracé et comptabilisé une fois
+PASS Lecture mobile 320/375/414 et texte 200%, aucun débordement horizontal
+PASS Correction historique : compte exclu conservé, effet global expliqué, compte modifiable
+PASS Prévision via + sur OM : compte repris dans le Plan, aucun débit immédiat
+PASS Réception corrigée par étapes : source épargne explicite, deux comptes exacts
+PASS Mobilisation simulée : choix discret des comptes puis confirmation sans transfert réel
+PASS Solde ventilé : actualiser dirige vers les comptes avant tout rapprochement

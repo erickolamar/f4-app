@@ -1,0 +1,16 @@
+import React,{useState} from 'react';
+import {Pressable,Text,View} from 'react-native';
+import Svg,{Path,Line,Circle,Defs,LinearGradient,Stop} from 'react-native-svg';
+import {Colors} from '../constants/theme';
+import {ExpenseSurface} from '../shared/ExpenseList';
+import {mc} from './ModaleCorrection';
+import {u} from '../programmes/ui';
+import {formatMontant} from '../utils/finance';
+import {formaterDate} from '../domain/diagnostic';
+/** Graphique tactile avec la valeur exacte en texte : aucune lecture imposée par la couleur. */
+export default function CourbeBilan({points,titre='Solde reconstitué'}:{points:{iso:string;valeur:number}[];titre?:string}){
+ const [choix,setChoix]=useState<number>(),[largeur,setLargeur]=useState(320);if(!points.length)return <Text style={u.meta}>Aucun point connu sur ces dates.</Text>;
+ const ecarts=points.map(p=>new Date(p.iso+'T12:00:00Z').getTime()),duree=Math.max(86400000,ecarts[ecarts.length-1]-ecarts[0]),trous=ecarts.some((d,i)=>i>0&&d-ecarts[i-1]>86400000);
+ const i=Math.min(points.length-1,choix??points.length-1),p=points[i],min=Math.min(0,...points.map(p=>p.valeur)),max=Math.max(1,...points.map(p=>p.valeur)),x=(n:number)=>12+(ecarts[n]-ecarts[0])*296/duree,y=(n:number)=>122-(n-min)*108/(max-min),d=points.map((p,i)=>(i&&ecarts[i]-ecarts[i-1]<=86400000?'L':'M')+x(i)+','+y(p.valeur)).join(' ');
+ return <View style={[mc.carte,{overflow:'hidden'}]}><ExpenseSurface/><Text style={u.meta}>{titre}</Text><Text style={[mc.section,p.valeur<0&&{color:Colors.negative}]}>{formatMontant(p.valeur)}</Text><Text style={u.meta}>{formaterDate(p.iso)}</Text><Pressable testID="f4-courbe-bilan" accessibilityRole="adjustable" accessibilityLabel={titre+' · '+formaterDate(p.iso)+' · '+formatMontant(p.valeur)} accessibilityActions={[{name:'increment',label:'Jour suivant'},{name:'decrement',label:'Jour précédent'}]} onAccessibilityAction={e=>setChoix(Math.max(0,Math.min(points.length-1,i+(e.nativeEvent.actionName==='increment'?1:-1))))} onLayout={e=>setLargeur(e.nativeEvent.layout.width)} onPress={e=>setChoix(Math.max(0,Math.min(points.length-1,ecarts.reduce((a,d,n)=>Math.abs(d-(ecarts[0]+(e.nativeEvent.locationX/largeur*320-12)/296*duree))<Math.abs(ecarts[a]-(ecarts[0]+(e.nativeEvent.locationX/largeur*320-12)/296*duree))?n:a,0))))} style={{minHeight:140}}><Svg width="100%" height={140} viewBox="0 0 320 140" aria-hidden><Defs><LinearGradient id="bilan-gold" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={Colors.accent} stopOpacity={.18}/><Stop offset="1" stopColor={Colors.accent} stopOpacity={0}/></LinearGradient></Defs><Line x1={12} x2={308} y1={y(0)} y2={y(0)} stroke={Colors.hairline} strokeDasharray="3 5"/>{!trous?<Path d={d+' L'+x(points.length-1)+',130 L12,130 Z'} fill="url(#bilan-gold)"/>:null}<Path d={d} fill="none" stroke={Colors.accent} strokeWidth={2.5}/><Line x1={x(i)} x2={x(i)} y1={8} y2={130} stroke={Colors.inkMuted} strokeDasharray="3 4"/><Circle cx={x(i)} cy={y(p.valeur)} r={5} fill={p.valeur<0?Colors.negative:Colors.accent}/></Svg></Pressable><View style={{flexDirection:'row',justifyContent:'space-between',gap:8}}><Text style={u.petit}>{formaterDate(points[0].iso)}</Text><Text style={u.petit}>{formaterDate(points[points.length-1].iso)}</Text></View><Text style={u.petit}>Touchez la courbe pour consulter un jour.</Text></View>;
+}

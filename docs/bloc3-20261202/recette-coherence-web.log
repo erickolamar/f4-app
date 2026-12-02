@@ -1,0 +1,9 @@
+PASS ISF stable après un paiement conforme ; solde et projection réconciliés
+PASS Composition de l’ISF : 21000 de coût du plan, distincts des 18000 encore à payer
+PASS Transfert vers épargne : aperçu sans écriture, effet exact et aucun gain ISF fictif
+PASS Retrait de l’épargne : deux soldes, deux transferts, aucun faux revenu
+PASS Historique et prévision gardent leur présentation et leurs opérations à deux lignes
+PASS Versement programmé : choix explicite, prévision soldée et ISF inchangé
+PASS Fonds réservés Mini F4 : refus clair sans débit
+PASS Accès au transfert depuis +, mêmes protections et ergonomie mobile
+{"complete":true,"checks":8}

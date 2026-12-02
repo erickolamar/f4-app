@@ -1,0 +1,7 @@
+PASS Plan : une seule carte enveloppe, fiche et détails à la demande
+PASS Paiement via Plan : budget, cash et ISF synchronisés sans dette quotidienne
+PASS Saisie + : raccourci solde seul, libellé conservé, dépassement confirmé avant écriture
+PASS Budget optionnel : paramétrage guidé et diagnostic avant application
+PASS Clôture automatique au retour : une trace sans augmentation du solde
+PASS Fiche mobile 320/375/414 et texte doublé : contenu accessible sans débordement
+PASS Ancien rapprochement : une enveloppe ne peut être transformée en règlement quotidien

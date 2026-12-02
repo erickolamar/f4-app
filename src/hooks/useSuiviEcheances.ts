@@ -1,0 +1,6 @@
+import {useEffect} from 'react';
+import {AppState,Platform} from 'react-native';
+import {useAppStore} from '../store/useAppStore';
+import {traitementsAutomatiques} from '../domain/suiviEcheances';
+/** Seules les règles datées explicitement présentes dans les données peuvent écrire une clôture. */
+export default function useSuiviEcheances(){useEffect(()=>{let timer:ReturnType<typeof setTimeout>,arrete=false;const traiter=()=>{if(arrete||!useAppStore.persist.hasHydrated())return;const s=useAppStore.getState();try{const cs=traitementsAutomatiques(s);if(cs.length)s.executerFinanciers(cs);}catch{/* Le reste demeure dû et se vérifie dans le bilan. */}clearTimeout(timer);const d=new Date();d.setHours(24,0,2,0);timer=setTimeout(traiter,Math.max(1000,d.getTime()-Date.now()));};const hyd=useAppStore.persist.onFinishHydration(traiter),app=AppState.addEventListener('change',e=>{if(e==='active')traiter();});if(Platform.OS==='web'){window.addEventListener('focus',traiter);document.addEventListener('visibilitychange',traiter);}traiter();return()=>{arrete=true;clearTimeout(timer);hyd();app.remove();if(Platform.OS==='web'){window.removeEventListener('focus',traiter);document.removeEventListener('visibilitychange',traiter);}};},[]);}
