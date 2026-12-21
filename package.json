@@ -8,6 +8,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "recette:pulse": "tsc -p tsconfig.recette.json && node scripts/recette-bnk-pulse.cjs",
+    "recette:pulse:web": "node scripts/recette-bnk-pulse-web.cjs",
     "recette": "tsc -p tsconfig.recette.json && node scripts/recette.cjs",
     "build:web": "expo export --platform web --output-dir dist --max-workers 2 && node scripts/patch-web-html.cjs",
     "serve:web": "node scripts/serve-web.cjs",

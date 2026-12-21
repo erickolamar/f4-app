@@ -1,0 +1,22 @@
+/** Recette avec données fictives : lecture sans écriture, choix valides une seule
+ * fois et cohérence des commandes utilisées par Pulse et les parcours habituels. */
+const assert=require('node:assert/strict');
+const {candidatsPaiement,empreintePaiement,appliquerChoixPulse}=require('../.recette/domain/pulsePaiement');
+const {appliquerCommandeFinanciere}=require('../.recette/domain/operations');
+const {enumererEcheances}=require('../.recette/domain/echeances');
+const {calculerResultats}=require('../.recette/domain/resultats');
+const {registreVide}=require('../.recette/domain/resultatsTypes');
+const {programmesVides}=require('../.recette/programmes/finance');
+const date='2026-12-21',fin='2026-12-31';
+const base=()=>({onboardingDone:true,soldeActuel:50000,charges:[{id:'repas',libelle:'Repas',montant:500,type:'Variable',periode:'Tous les jours',dateDebut:date,dateEffet:date}],entrees:[],besoins:[],engagements:[],validations:[],reglements:[],imprevus:[],journal:[],investissements:[],epargnesRegulieres:[],ecartsNonJustifies:[],epargne:{solde:0,transferts:[]},suiviFinancier:registreVide(),programmes:programmesVides(),horizonResultats:{mode:'fixe',mois:1,finISO:fin}});
+const commande=montant=>({id:'pulse-test',type:'payer',libelle:'Repas',montant,dateISO:date});
+let tests=0;
+function test(n,f){f();tests++;console.log('PASS',n);}
+test('Résolution partagée sans écriture',()=>{const s=base(),avant=JSON.stringify(s),es=candidatsPaiement(s,commande(300),enumererEcheances(s,date,fin));assert.equal(es.length,11);assert.equal(es[0].reste,500);assert.equal(JSON.stringify(s),avant);});
+test('Partiel : 300 payés, 200 dus ; aucune économie inventée',()=>{const s=base(),c=commande(300),es=candidatsPaiement(s,c,enumererEcheances(s,date,fin)),choix={empreinte:empreintePaiement(c,es),source:es[0].source,nature:'partiel'},cmd=appliquerChoixPulse(c,es,choix),apres={...s,...appliquerCommandeFinanciere(s,cmd)},e=enumererEcheances(apres,date,date)[0];assert.equal(apres.soldeActuel,49700);assert.equal(e.reste,200);assert.equal(e.economie,0);});
+test('Exception explicitement choisie : 200 d’économie',()=>{const s=base(),c=commande(300),es=candidatsPaiement(s,c,enumererEcheances(s,date,fin)),cmd=appliquerChoixPulse(c,es,{empreinte:empreintePaiement(c,es),source:es[0].source,nature:'exception'}),apres={...s,...appliquerCommandeFinanciere(s,cmd)},e=enumererEcheances(apres,date,date)[0];assert.equal(e.reste,0);assert.equal(e.economie,200);assert.equal(apres.soldeActuel,49700);});
+test('Avance : 500 + 500 + 500 + 200, sans double écriture',()=>{const s=base(),c=commande(1700),es=candidatsPaiement(s,c,enumererEcheances(s,date,fin)),cmd=appliquerChoixPulse(c,es,{empreinte:empreintePaiement(c,es),source:es[0].source,nature:'avance'}),apres={...s,...appliquerCommandeFinanciere(s,cmd)};assert.deepEqual(apres.validations[0].affectations.map(a=>a.montant),[500,500,500,200]);assert.equal(apres.soldeActuel,48300);const bis={...apres,...appliquerCommandeFinanciere(apres,cmd)};assert.equal(bis.soldeActuel,48300);assert.equal(bis.validations.length,1);});
+test('Le choix ne vaut plus après changement du montant, date ou compte',()=>{const s=base(),c=commande(300),es=candidatsPaiement(s,c,enumererEcheances(s,date,fin)),choix={empreinte:empreintePaiement(c,es,'personnel','a'),source:es[0].source,nature:'exception'};for(const x of [{...c,montant:400},{...c,dateISO:'2026-12-22'},{...c,compteId:'b'}])assert.equal(appliquerChoixPulse(x,es,choix,'personnel','a').soldeOccurrence,undefined);});
+test('Le choix ne traverse ni le F4, ni un autre brouillon, ni un reste dû changé',()=>{const s=base(),c=commande(300),es=candidatsPaiement(s,c,enumererEcheances(s,date,fin)),choix={empreinte:empreintePaiement(c,es),source:es[0].source,nature:'exception'};assert.equal(appliquerChoixPulse(c,es,choix,'mini').soldeOccurrence,undefined);assert.equal(appliquerChoixPulse({...c,id:'autre'},es,choix).soldeOccurrence,undefined);assert.equal(appliquerChoixPulse(c,es.map((e,i)=>i===0?{...e,reste:400}:e),choix).soldeOccurrence,undefined);});
+test('Un paiement conforme ne modifie pas l’ISF ni le solde final projeté',()=>{const s=base(),avant=calculerResultats(s,fin,date),c={...commande(500),source:{type:'charge',id:'repas',dateISO:date}},apres={...s,...appliquerCommandeFinanciere(s,c)},r=calculerResultats(apres,fin,date);assert.equal(r.diagnostic.isf,avant.diagnostic.isf);assert.equal(r.diagnostic.serie.at(-1).solde,avant.diagnostic.serie.at(-1).solde);});
+console.log(tests+' contrôles financiers BNK Pulse validés.');

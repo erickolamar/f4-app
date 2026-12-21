@@ -8,7 +8,7 @@ import {enumererEcheances} from '../domain/echeances';
  * Deux modes : « À gérer » (la dépense entre dans le plan) et « Déjà géré »
  * (elle est enregistrée comme un paiement normal, donc synchronisée partout).
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
@@ -25,8 +25,8 @@ const isoAujourdhui = () => {
 export default function ComposerPlan() {
   const mobile=useWindowDimensions().width<=480;
   const store = useAppStore();
-  const validation=useValidationFinanciere();
-  const {payer,confirmation:confirmationFinanciere}=usePaiementIntelligent();
+  const validation=useValidationFinanciere(true,undefined,undefined,{pulse:true});
+  const paiementIntelligent=usePaiementIntelligent(undefined,undefined,{pulse:true}),{payer,confirmation:confirmationFinanciere}=paiementIntelligent;
   const [origineImprevue,setOrigineImprevue]=useState(false);
   const [mode, setMode] = useState<Mode>('a_gerer');
   const [texte, setTexte] = useState('');
@@ -35,6 +35,7 @@ export default function ComposerPlan() {
   const [dateOuverte, setDateOuverte] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
+  useEffect(()=>{paiementIntelligent.annuler();validation.annuler();},[texte,dateISO,mode,deplie]);
   const datePossible=dateValide(dateISO)&&(mode==='a_gerer'?dateISO>=isoAujourdhui():dateISO<=isoAujourdhui());
   const ajouter = () => {
     if(!datePossible){setDateOuverte(true);return;}
@@ -109,7 +110,7 @@ export default function ComposerPlan() {
           returnKeyType="done"
           blurOnSubmit={false}
         />
-        <TouchableOpacity accessibilityRole="button" onPress={ajouter} disabled={!datePossible} style={[s.bouton,!datePossible&&{opacity:.4}]} accessibilityLabel="Ajouter">
+        <TouchableOpacity accessibilityRole="button" onPress={ajouter} disabled={!datePossible||paiementIntelligent.enAttente||validation.enAttente} style={[s.bouton,!datePossible&&{opacity:.4}]} accessibilityLabel="Ajouter">
           <Text style={s.boutonTexte}>↵</Text>
         </TouchableOpacity>
       </View>

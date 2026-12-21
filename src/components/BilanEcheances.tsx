@@ -1,3 +1,4 @@
+import {usePulseActif} from './BnkPulse';
 import FicheBudget from './FicheBudget';
 import {compteSourcePourDate} from '../domain/affectationComptes';
 import CompteSelecteur from './CompteSelecteur';
@@ -22,13 +23,15 @@ const uid=()=> 'echeance-'+Date.now().toString(36)+'-'+Math.random().toString(36
 type Intention='lecture'|'payer'|'reporter'|'annuler'|'historique';
 /** Une échéance répond d'abord quoi / quand / reste ; les champs suivent l'intention. */
 export default function BilanEcheances({visible,onClose,echeances,initialCle,periodeLabel,onPoste,mesure='reste'}:{visible:boolean;onClose:()=>void;echeances:EcheanceResultat[];initialCle?:string;periodeLabel?:string;mesure?:'reste'|'paye';onPoste?:(c:CibleAjustement)=>void}){
+ const pulseActif=usePulseActif();
  const [ajusterOuvert,setAjusterOuvert]=useState<CibleAjustement>();
  const [posteOuvert,setPosteOuvert]=useState<CibleAjustement>();
  const [compteGestion,setCompteGestion]=useState<string>();
  const [paiement,setPaiement]=useState<string>(),[intention,setIntention]=useState<Intention>('lecture'),[plus,setPlus]=useState(false);
  const store=useAppStore(),[selection,setSelection]=useState<string>(),[montant,setMontant]=useState(''),[motif,setMotif]=useState(''),[date,setDate]=useState(''),[soldee,setSoldee]=useState(false);
  useEffect(()=>{if(visible){setSelection(initialCle);setIntention('lecture');setPlus(false);setMontant('');setMotif('');setDate('');setSoldee(false);}},[visible,initialCle]);
- const {proposer,confirmation}=useValidationFinanciere(),{payer,confirmation:confirmationPaiement}=usePaiementIntelligent(undefined,compteGestion),e=echeances.find(e=>e.cle===selection);
+ const {proposer,confirmation}=useValidationFinanciere(true,undefined,undefined,{pulse:true}),paiementIntelligent=usePaiementIntelligent(undefined,compteGestion,{pulse:true}),{payer,confirmation:confirmationPaiement}=paiementIntelligent,e=echeances.find(e=>e.cle===selection);
+ useEffect(()=>{paiementIntelligent.annuler();},[montant,compteGestion,selection,visible,intention]);
  const fermer=()=>{setSelection(undefined);onClose();};
  const paiements=e?store.validations.filter(v=>v.affectations?v.affectations.some(a=>a.source.type===e.source.type&&a.source.id===e.source.id&&a.source.dateISO===e.source.dateISO):(v.chargeId===e.source.id||v.chargeId===e.source.type+':'+e.source.id)&&(v.occurrenceISO||v.date)===e.source.dateISO):[];
  const choisir=(v:Intention)=>{setIntention(v);setMontant(String(e?.reste||0));setMotif('');setDate('');setSoldee(false);};
@@ -45,7 +48,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
    <LienFiche label="Plus d’actions sur cette échéance" onPress={()=>setPlus(!plus)}/>{plus?<><LienFiche label="Comprendre cette dépense" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>{!store.contexteMini&&e.reste>0?<LienFiche label="Décaler cette échéance" onPress={()=>choisir('reporter')}/>:null}</>:null}{plus&&e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
   </>:intention==='payer'?<>
    <CompteSelecteur value={compteGestion} onChange={setCompteGestion} defaut={compteSourcePourDate(store,e.source)}/><Champ label="Montant payé maintenant (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
-   <Action label="Enregistrer le paiement" onPress={()=>payer({id:uid(),type:'payer',source:e.source,libelle:e.libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:jourISO()},apres)}/>
+   {!(pulseActif&&paiementIntelligent.enAttente)?<Action label="Enregistrer le paiement" onPress={()=>payer({id:uid(),type:'payer',source:e.source,libelle:e.libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:jourISO()},apres)}/>:null}
   </>:intention==='reporter'?<>
    <Champ label="Nouvelle date (AAAA-MM-JJ)" value={date} onChange={setDate} date/><Champ label="Motif du report ou de l’annulation" value={motif} onChange={setMotif}/>
    <Action label="Reporter cette échéance" onPress={()=>proposer([{id:uid(),type:'reporter_echeance',source:e.source,nouvelleDateISO:date,motif}],apres)}/>

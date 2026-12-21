@@ -60,7 +60,7 @@ export default function PrevuPeriode({
   const store = useAppStore();
   const jourCourant=useJourCourant();
   const [budgetOuvert,setBudgetOuvert]=useState<ReferenceBudget>();
-  const {proposer,confirmation}=useValidationFinanciere();
+  const {proposer,confirmation}=useValidationFinanciere(true,undefined,undefined,{pulse:true});
   const navProgrammes=useProgrammesNavigation();
   const grand = estGrandEcran(useBreakpoint());
   const largeur=useWindowDimensions().width,cartes=compact&&largeur<=480;

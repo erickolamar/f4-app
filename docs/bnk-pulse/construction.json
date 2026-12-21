@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-21T10:29:38.219Z",
+  "branche": "integration/bnk-pulse-saisie-plan-20261221",
+  "bundle": "/_expo/static/js/web/index-02ad3684f8a5c636759f70ec3c6e818b.js",
+  "sha256": "02ad3684f8a5c636759f70ec3c6e818b315f2d6f7152638c893c47f948b4a929",
+  "typecheck": "réussi",
+  "recettesFinancieres": {
+    "ciblees": 7,
+    "nonRegression": 418,
+    "echecs": 0
+  },
+  "recetteNavigateur": {
+    "scenarios": 16,
+    "echecs": 0,
+    "largeurs": [
+      320,
+      375,
+      414
+    ],
+    "clavier": "viewport simulé",
+    "toucher": "émulation mobile avec Pointer Events"
+  },
+  "limite": "iPhone physique et Safari non testés"
+}
