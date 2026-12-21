@@ -11,6 +11,7 @@ import {reevaluerPlan} from './src/domain/revisionNavigation';
 import TabBar,{PHASES,type Phase} from './src/components/NavigationF4';
 import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
+import {useConnectSync} from './src/connect/service';
 import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
 import {programmePourSource} from './src/programmes/finance';
 import JyoFrame from './src/jyo/JyoFrame';
@@ -116,11 +117,12 @@ function AppContent() {
   const store = useAppStore();
   const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [appState, setAppState] = useState<AppState>('splash');
+  useConnectSync(appState==='main'&&!!store.programmes.connect?.uid);
   useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
   const [phase, setPhase] = useState<Phase>('home');
   const [instanceSuivi,setInstanceSuivi]=useState(0);
   const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
-  const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'}|null>(null);
+  const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'|'connect'}|null>(null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
   const navigationProgrammes={ouvrir:(id?:string,intention?:'operation'|'fonds')=>{if(id&&!intention)setApercuProgramme(id);else setEspaceProgrammes({id,intention});},creer:(brouillon?:BrouillonProgramme)=>{
     const lie=brouillon?.source?programmePourSource(store.programmes,brouillon.source.type,brouillon.source.id,brouillon.source.dateISO):undefined;
@@ -197,6 +199,7 @@ function AppContent() {
         return (
           <AccueilGeneralScreen
             onProgrammes={()=>setEspaceProgrammes({})}
+            onConnect={()=>setEspaceProgrammes({intention:'connect'})}
             onParcours={() => reevaluerPlan('personnel','complet')}
             onFocus={()=>setPhase('home')}
             onBesoins={() => ouvrirDossier('BESOINS')}

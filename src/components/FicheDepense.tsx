@@ -66,7 +66,7 @@ function FicheDepenseClassique({simulation=false,cible,visible,onClose,onAjuster
    ...(exceptions.length?[{label:'Exceptions ('+exceptions.length+')',valeur:formaterDate(exceptions[0].dateDebut)+' → '+formaterDate(exceptions[0].dateFin),action:()=>choisir('exceptions')}]:[]),
    ...(exclusions.length?[{label:'Suspensions ('+exclusions.length+')',valeur:formaterDate(exclusions[0].dateDebut)+' → '+formaterDate(exclusions[0].dateFin),action:()=>choisir('exclusions')}]:[])
   ];
-  return <ModaleCorrection compact hauteurMax={730} visible={visible} titre="Fiche de dépense" icone="depense" embleme={<IconeCategorie categorie={cfg?.categorie||cfg?.libelle||''} taille={28}/>} onClose={onClose} etape="fiche-depense" pied={<ActionCorrection label="Ajuster et voir l’impact" accessibilityLabel="Ajuster cette dépense" icone="simulation" onPress={()=>onAjuster(cibleAction,f?{debutISO:f.du,finISO:f.au}:undefined)}/>}>
+  return <ModaleCorrection compact hauteurMax={730} visible={visible} titre="Fiche de dépense" sousTitre="" icone="depense" embleme={<IconeCategorie categorie={cfg?.categorie||cfg?.libelle||''} taille={28}/>} onClose={onClose} etape="fiche-depense" pied={<ActionCorrection label="Ajuster et voir l’impact" accessibilityLabel="Ajuster cette dépense" icone="simulation" onPress={()=>onAjuster(cibleAction,f?{debutISO:f.du,finISO:f.au}:undefined)}/>}>
    <View testID="f4-depense-identite" style={[mc.carte,{flexDirection:'row',alignItems:'center',gap:12}]}>
     <IconeCategorie categorie={cfg?.categorie||cfg?.libelle||''} taille={30}/>
     <View style={{flex:1,minWidth:0}}><Text style={mc.section}>{cfg.libelle}</Text>{frequence?<Text style={u.meta}>Dépense récurrente</Text>:null}</View>

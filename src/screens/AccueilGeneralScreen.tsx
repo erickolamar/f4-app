@@ -25,6 +25,7 @@ type Entree = {
 export default function AccueilGeneralScreen({
   onFocus, onParcours,
   onProgrammes,
+  onConnect,
   onBesoins,
   onEngagements,
   onFinancement,
@@ -32,6 +33,7 @@ export default function AccueilGeneralScreen({
 }: {
   onFocus:()=>void; onParcours: () => void;
   onProgrammes: () => void;
+  onConnect: () => void;
   onBesoins: () => void;
   onEngagements: () => void;
   onFinancement: () => void;
@@ -71,6 +73,7 @@ export default function AccueilGeneralScreen({
       icone: 'prevoir',
       onPress: onProgrammes,
     },
+    {cle:'connect',titre:'F4 Connect',sous:'Foyer · Projets partagés · Dons',icone:'programme',onPress:onConnect},
     {
       cle: 'financement',
       titre: 'Épargne & investissements',
