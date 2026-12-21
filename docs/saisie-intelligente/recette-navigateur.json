@@ -1,0 +1,77 @@
+{
+  "url": "http://127.0.0.1:18093/",
+  "date": "2026-12-21T13:08:23.098Z",
+  "checks": [
+    {
+      "name": "SIW-01 Filigrane seul, texte et finances inchangés, aucun nouveau bandeau",
+      "pass": true
+    },
+    {
+      "name": "SIW-02 Espace facultatif désactivé par défaut",
+      "pass": true
+    },
+    {
+      "name": "SIW-03 Acceptation activée puis annulation immédiate exacte",
+      "pass": true
+    },
+    {
+      "name": "SIW-04 Double espace × 1000, un seul paiement exact et apprentissage après validation",
+      "pass": true
+    },
+    {
+      "name": "SIW-05 Décimales et geste répété",
+      "pass": true
+    },
+    {
+      "name": "SIW-06 Dates, téléphones, quantités et calculs restent natifs",
+      "pass": true
+    },
+    {
+      "name": "SIW-07 Point volontaire et collage non interprétés comme geste",
+      "pass": true
+    },
+    {
+      "name": "SIW-08 Point automatique : transformation uniquement avec preuve de deux espaces",
+      "pass": true
+    },
+    {
+      "name": "SIW-09 Composition : aucun filigrane ni enregistrement par Entrée",
+      "pass": true
+    },
+    {
+      "name": "SIW-10 Curseur déplacé et sélection annulent le geste",
+      "pass": true
+    },
+    {
+      "name": "SIW-11 Mémoire séparée entre saisie et planification",
+      "pass": true
+    },
+    {
+      "name": "SIW-12 Effacer la mémoire conserve les finances et les associations",
+      "pass": true
+    },
+    {
+      "name": "SIW-13 Champ montant guidé : format visible, valeur financière exacte",
+      "pass": true
+    },
+    {
+      "name": "SIW-14 Acceptation tactile non vérifiée inactive malgré la préférence",
+      "pass": true
+    },
+    {
+      "name": "SIW-15 Désactivation des aides, sans perte du clavier ni des cartes rapides",
+      "pass": true
+    },
+    {
+      "name": "SIW-16 Ergonomie 320/375/414, défilement du champ et taille conservée",
+      "pass": true
+    },
+    {
+      "name": "SIW-17 Filigrane après défilement horizontal et texte agrandi",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "limite": "Claviers physiques Apple/Gboard/constructeur non testés ; acceptation par espace inactive sur les plateformes tactiles non vérifiées.",
+  "complete": true
+}

@@ -1,3 +1,4 @@
+import TextInputIntelligent from './TextInputIntelligent';
 import Modal from '../jyo/FinancialModal';
 /**
  * Composer de saisie rapide, ancré en bas de l'écran de consultation.
@@ -82,6 +83,7 @@ export default function ComposerRapide({
       });
     }
 
+    useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|consultation.composition',texte);
     setTexte('');
     onAjout?.();
   };
@@ -116,7 +118,7 @@ export default function ComposerRapide({
       </View>
 
       <View style={s.ligne}>
-        <TextInput
+        <TextInputIntelligent zoneId="consultation.composition"
           value={texte}
           onChangeText={setTexte}
           onSubmitEditing={ajouter}

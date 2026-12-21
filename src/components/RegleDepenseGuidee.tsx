@@ -67,7 +67,7 @@ export default function RegleDepenseGuidee({nature,contexte='configuration',libe
    <DateProgramme label="Fin de la mesure" value={d.dateFin} onChange={v=>setD({...d,dateFin:v})} minISO={minISO} maxISO={maxISO}/>{ajustement&&maxISO?<DateFinIntelligente debutISO={d.dateDebut} finISO={maxISO} onChoisir={dateFin=>setD({...d,dateFin})}/>:null}
 
   </>:etape==='montant'?<>
-   <Champ label="Nouveau montant envisagé (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
+   <Champ zoneId="ajustement.montant" label="Nouveau montant envisagé (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    <Text style={u.meta}>{remplacement?'Le rythme temporaire remplacera le planning sur les dates choisies.':ajustement?'Ce montant s’appliquera à chaque échéance existante dans la période. La fréquence est conservée.':'Montant par jour sélectionné. Pendant une exception, ces groupes remplacent le planning habituel.'}</Text>
    {!remplacement&&joursDisponibles?<LienFiche label={'Jours : '+groupe} onPress={()=>{setPageJours(0);aller('jours');}}/>:null}
 

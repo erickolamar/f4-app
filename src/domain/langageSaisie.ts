@@ -2,6 +2,7 @@ import {dateLocale,dateValide,jourISO,arrondi} from '../programmes/finance';
 const mois=['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
 const norm=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function dateNaturelle(texte:string,reference:string){
+ const fin=norm(texte).match(/\bfin du mois\b/);if(fin){const date=jourISO(new Date(Number(reference.slice(0,4)),Number(reference.slice(5,7)),0));return{texte:texte.slice(0,fin.index)+texte.slice(fin.index!+fin[0].length),dateISO:date};}
  const m=norm(texte).match(/\b(\d{1,2})\s*(janv?(?:ier)?|fevr?(?:ier)?|mars|avr(?:il)?|mai|juin|juil(?:let)?|aout|sept?(?:embre)?|oct(?:obre)?|nov(?:embre)?|dec(?:embre)?)\.?(?:\s+(\d{4}))?\b/);
  if(m){const index=mois.findIndex(v=>v.startsWith(m[2])),an=Number(reference.slice(0,4)),candidats=(m[3]?[Number(m[3])]:Array.from({length:9},(_,i)=>an+i-4)).map(y=>y+'-'+String(index+1).padStart(2,'0')+'-'+m[1].padStart(2,'0')).filter(dateValide);
   const distance=(d:string)=>Math.abs(Date.parse(d)-Date.parse(reference));candidats.sort((a,b)=>distance(a)-distance(b)||(a>=reference?-1:1));

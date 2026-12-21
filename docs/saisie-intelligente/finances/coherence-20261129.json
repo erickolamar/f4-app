@@ -1,0 +1,1312 @@
+{
+  "date": "2026-12-21T13:01:24.112Z",
+  "scope": "Données fictives contrôlées, moteurs réels, aucune donnée utilisateur.",
+  "checks": [
+    {
+      "name": "Paiement prévu : solde -3000, ISF inchangé, même risque et même solde final",
+      "pass": true
+    },
+    {
+      "name": "Réception prévue partielle et complète : ISF inchangé",
+      "pass": true
+    },
+    {
+      "name": "Imprévu hors plan : ISF dégradé, cash et historique cohérents",
+      "pass": true
+    },
+    {
+      "name": "Exception définitive 300 sur 500 : économie 200 améliore ISF",
+      "pass": true
+    },
+    {
+      "name": "Partiel 300 sur 500 : 200 restent dus sans économie ni gain ISF",
+      "pass": true
+    },
+    {
+      "name": "Avance 1700 à 500 par jour : 3 échéances +200, ISF stable",
+      "pass": true
+    },
+    {
+      "name": "Dépassement 1700 sur 500 : les 1200 ne sont comptés qu’une fois",
+      "pass": true
+    },
+    {
+      "name": "Correction de paiement : seul le montant actif affecte l’ISF et le cash",
+      "pass": true
+    },
+    {
+      "name": "Impayé mensuel confirmé du 28 octobre conservé au 28 novembre",
+      "pass": true
+    },
+    {
+      "name": "Dépense quotidienne ancienne explicitement due conservée",
+      "pass": true
+    },
+    {
+      "name": "Horizon inclusif : 1 jours demandés",
+      "pass": true
+    },
+    {
+      "name": "Horizon inclusif : 2 jours demandés",
+      "pass": true
+    },
+    {
+      "name": "Horizon inclusif : 730 jours demandés",
+      "pass": true
+    },
+    {
+      "name": "Horizon inclusif : 731 jours demandés",
+      "pass": true
+    },
+    {
+      "name": "Horizon inclusif : 732 jours demandés",
+      "pass": true
+    },
+    {
+      "name": "Horizon inclusif : 901 jours demandés",
+      "pass": true
+    },
+    {
+      "name": "Épargne prévue réalisée : une seule déduction, ISF stable",
+      "pass": true
+    },
+    {
+      "name": "Épargne partielle 7000 : reste 13000, pas de gain artificiel",
+      "pass": true
+    },
+    {
+      "name": "Versement supplémentaire : pas de règlement implicite du plan ni gain ISF",
+      "pass": true
+    },
+    {
+      "name": "Aller-retour solde / épargne : patrimoine conservé, deux traces",
+      "pass": true
+    },
+    {
+      "name": "Réserve Mini F4 protégée contre le versement vers l’épargne",
+      "pass": true
+    },
+    {
+      "name": "Épargne déjà mobilisée protégée contre un retrait général",
+      "pass": true
+    },
+    {
+      "name": "Montant invalide refusé : NaN",
+      "pass": true
+    },
+    {
+      "name": "Montant invalide refusé : Infinity",
+      "pass": true
+    },
+    {
+      "name": "Montant invalide refusé : -Infinity",
+      "pass": true
+    },
+    {
+      "name": "Montant invalide refusé : 0",
+      "pass": true
+    },
+    {
+      "name": "Montant invalide refusé : -1",
+      "pass": true
+    },
+    {
+      "name": "Montant invalide refusé : 10000000000000",
+      "pass": true
+    },
+    {
+      "name": "Montant invalide refusé : 0.001",
+      "pass": true
+    },
+    {
+      "name": "Transfert rejoué : aucun second débit ni seconde trace",
+      "pass": true
+    },
+    {
+      "name": "Affectation trop grande ou non prévue refusée",
+      "pass": true
+    },
+    {
+      "name": "Date locale : transfert de 00h30 classé au bon jour sans nouveau mouvement",
+      "pass": true
+    },
+    {
+      "name": "Date fixe : les jours déjà exécutés restent dans le plan et dans son ISF",
+      "pass": true
+    },
+    {
+      "name": "Réception d’une prévision incertaine : seule la somme réellement reçue devient une ressource",
+      "pass": true
+    },
+    {
+      "name": "Ancien brouillon : actualisation obligatoire et référence précédente conservée",
+      "pass": true
+    },
+    {
+      "name": "Mini F4 : paiement prévu ne modifie pas l’ISF, sans double débit personnel",
+      "pass": true
+    },
+    {
+      "name": "Mini liée : financer le projet est neutre ; son dépassement n’est compté qu’une fois",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 1",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 30",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 59",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 88",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 117",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 146",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 175",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 204",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 233",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 262",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 291",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 320",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 349",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 378",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 407",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 436",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 465",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 494",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 523",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 552",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 581",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 610",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 639",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 668",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 697",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 726",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 755",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 784",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 813",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 842",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 871",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 900",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 929",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 958",
+      "pass": true
+    },
+    {
+      "name": "Mini : exécution partielle neutre 987",
+      "pass": true
+    },
+    {
+      "name": "Ancienne trace d’épargne : regroupement local corrigé sans changer le montant",
+      "pass": true
+    },
+    {
+      "name": "Plan : une avance se lit aux dates des échéances, historique à la date du débit",
+      "pass": true
+    },
+    {
+      "name": "Placement de type épargne programmée : versement affecté sans seconde prévision",
+      "pass": true
+    },
+    {
+      "name": "Deux programmations de même identifiant : l’affectation ne règle que la bonne nature",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 0",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 1",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 2",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 3",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 4",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 5",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 6",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 7",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 8",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 9",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 10",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 11",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 12",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 13",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 14",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 15",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 16",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 17",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 18",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 19",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 20",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 21",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 22",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 23",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 24",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 25",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 26",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 27",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 28",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 29",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 30",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 31",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 32",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 33",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 34",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 35",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 36",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 37",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 38",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 39",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 40",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 41",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 42",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 43",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 44",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 45",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 46",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 47",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 48",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 49",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 50",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 51",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 52",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 53",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 54",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 55",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 56",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 57",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 58",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 59",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 60",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 61",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 62",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 63",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 64",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 65",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 66",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 67",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 68",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 69",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 70",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 71",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 72",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 73",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 74",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 75",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 76",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 77",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 78",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 79",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 80",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 81",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 82",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 83",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 84",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 85",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 86",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 87",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 88",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 89",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 90",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 91",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 92",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 93",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 94",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 95",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 96",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 97",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 98",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 99",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 100",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 101",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 102",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 103",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 104",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 105",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 106",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 107",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 108",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 109",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 110",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 111",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 112",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 113",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 114",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 115",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 116",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 117",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 118",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 119",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 120",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 121",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 122",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 123",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 124",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 125",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 126",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 127",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 128",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 129",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 130",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 131",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 132",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 133",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 134",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 135",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 136",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 137",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 138",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 139",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 140",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 141",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 142",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 143",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 144",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 145",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 146",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 147",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 148",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 149",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 150",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 151",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 152",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 153",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 154",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 155",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 156",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 157",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 158",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 159",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 160",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 161",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 162",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 163",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 164",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 165",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 166",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 167",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 168",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 169",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 170",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 171",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 172",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 173",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 174",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 175",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 176",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 177",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 178",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 179",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 180",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 181",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 182",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 183",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 184",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 185",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 186",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 187",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 188",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 189",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 190",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 191",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 192",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 193",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 194",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 195",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 196",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 197",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 198",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 199",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 200",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 201",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 202",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 203",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 204",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 205",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 206",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 207",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 208",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 209",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 210",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 211",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 212",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 213",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 214",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 215",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 216",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 217",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 218",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 219",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 220",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 221",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 222",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 223",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 224",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 225",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 226",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 227",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 228",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 229",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 230",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 231",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 232",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 233",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 234",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 235",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 236",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 237",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 238",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 239",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 240",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 241",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 242",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 243",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 244",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 245",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 246",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 247",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 248",
+      "pass": true
+    },
+    {
+      "name": "Oracle cash / projection / risque 249",
+      "pass": true
+    }
+  ],
+  "failed": 0,
+  "total": 326
+}

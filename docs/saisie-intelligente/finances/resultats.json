@@ -1,0 +1,212 @@
+{
+  "date": "2026-12-21T13:01:27.038Z",
+  "total": 41,
+  "failed": 0,
+  "results": [
+    {
+      "id": "R01",
+      "label": "60 000 disponibles, 48 000 avant le revenu : minimum de 12 000",
+      "pass": true
+    },
+    {
+      "id": "R02",
+      "label": "Le revenu certain du jour est bien la prochaine entrée",
+      "pass": true
+    },
+    {
+      "id": "R03",
+      "label": "Sans revenu certain, horizon explicite et aucune date de revenu inventée",
+      "pass": true
+    },
+    {
+      "id": "R04",
+      "label": "Paiement partiel : un débit, un reste de 6 000, aucune économie",
+      "pass": true
+    },
+    {
+      "id": "R05",
+      "label": "Solde explicite de l’échéance : économie confirmée de 6 000",
+      "pass": true
+    },
+    {
+      "id": "R06",
+      "label": "Non payé ne signifie jamais économisé",
+      "pass": true
+    },
+    {
+      "id": "R07",
+      "label": "Un report ne débite rien et ne compte qu’une fois à sa nouvelle date",
+      "pass": true
+    },
+    {
+      "id": "R08",
+      "label": "Annuler un montant non dû confirme une économie sans fausse entrée",
+      "pass": true
+    },
+    {
+      "id": "R09",
+      "label": "Rejouer une commande ne réécrit ni solde ni journal",
+      "pass": true
+    },
+    {
+      "id": "R10",
+      "label": "Corriger un paiement partiel rétablit le solde et son échéance",
+      "pass": true
+    },
+    {
+      "id": "R11",
+      "label": "Corriger un paiement soldé annule aussi sa fausse économie",
+      "pass": true
+    },
+    {
+      "id": "R12",
+      "label": "Une avance de 2 500 couvre 1 000 + 1 000 + 500 aux bonnes dates",
+      "pass": true
+    },
+    {
+      "id": "R13",
+      "label": "Corriger une avance restitue toutes ses affectations futures",
+      "pass": true
+    },
+    {
+      "id": "R14",
+      "label": "Une échéance échelonnée garde son montant initial et son reliquat",
+      "pass": true
+    },
+    {
+      "id": "R15",
+      "label": "Le besoin payé disparaît du reste dû sans double sortie",
+      "pass": true
+    },
+    {
+      "id": "R16",
+      "label": "Réception partielle : le disponible augmente et le prévu baisse du même montant",
+      "pass": true
+    },
+    {
+      "id": "R17",
+      "label": "Un versement terminé à un montant inférieur ferme seulement cette occurrence",
+      "pass": true
+    },
+    {
+      "id": "R18",
+      "label": "Entrée inattendue : un crédit réel, aucune seconde recette projetée",
+      "pass": true
+    },
+    {
+      "id": "R19",
+      "label": "Correction de réception tracée et sans double débit",
+      "pass": true
+    },
+    {
+      "id": "R20",
+      "label": "Une recette incertaine ne finance pas la couverture",
+      "pass": true
+    },
+    {
+      "id": "R21",
+      "label": "Une rupture prime sur un ISF global positif",
+      "pass": true
+    },
+    {
+      "id": "R22",
+      "label": "Ajouter 3 000 au plan de 34 000 actualise 37 000 sans paiement",
+      "pass": true
+    },
+    {
+      "id": "R23",
+      "label": "Une simulation ne modifie ni la source ni le solde ni l’historique",
+      "pass": true
+    },
+    {
+      "id": "R24",
+      "label": "Sans données, aucun diagnostic positif inventé",
+      "pass": true
+    },
+    {
+      "id": "R25",
+      "label": "Historique insuffisant : aucun scénario chiffré fabriqué",
+      "pass": true
+    },
+    {
+      "id": "R26",
+      "label": "Scénarios d’imprévus datés, distincts des flux certains",
+      "pass": true
+    },
+    {
+      "id": "R27",
+      "label": "Un imprévu et sa validation miroir ne sont pas comptés deux fois",
+      "pass": true
+    },
+    {
+      "id": "R28",
+      "label": "L’origine imprévue demeure après conversion en charge planifiée",
+      "pass": true
+    },
+    {
+      "id": "R29",
+      "label": "Les opérations personnelles refusent de débiter une source Mini-F4 liée",
+      "pass": true
+    },
+    {
+      "id": "R30",
+      "label": "La vue Mini-F4 ne récupère pas les décisions ni les économies personnelles",
+      "pass": true
+    },
+    {
+      "id": "R31",
+      "label": "Un paiement à une date sans occurrence est rejeté",
+      "pass": true
+    },
+    {
+      "id": "R32",
+      "label": "Deux lectures du même périmètre et horizon produisent le même résultat",
+      "pass": true
+    },
+    {
+      "id": "R33",
+      "label": "Les anciennes validations déjà débitées réduisent la projection sans réécrire les données",
+      "pass": true
+    },
+    {
+      "id": "R34",
+      "label": "Les contre-écritures restent exclues même en présence d’un programme lié",
+      "pass": true
+    },
+    {
+      "id": "R35",
+      "label": "Une échéance ancienne explicitement payée n’est jamais recréée comme dette",
+      "pass": true
+    },
+    {
+      "id": "R36",
+      "label": "Deux fractions dues le même jour : un seul crédit réparti, puis correction",
+      "pass": true
+    },
+    {
+      "id": "R37",
+      "label": "Reprise partielle ancienne puis nouveau paiement : crédit existant repris une fois",
+      "pass": true
+    },
+    {
+      "id": "R38",
+      "label": "Un report ne devient pas un montant payé dans le bilan",
+      "pass": true
+    },
+    {
+      "id": "R39",
+      "label": "Une obligation ponctuelle ancienne reste due au-delà des 30 derniers jours",
+      "pass": true
+    },
+    {
+      "id": "R40",
+      "label": "Un solde actuel négatif reste en risque même si une recette est attendue aujourd’hui",
+      "pass": true
+    },
+    {
+      "id": "R41",
+      "label": "Une dépense aggravant un manque déjà connu déclenche la simulation",
+      "pass": true
+    }
+  ]
+}

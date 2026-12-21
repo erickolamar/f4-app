@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-21",
+  "branche": "integration/saisie-intelligente-20261221",
+  "passes": [
+    {
+      "numero": 1,
+      "avancement": 100
+    },
+    {
+      "numero": 2,
+      "avancement": 100
+    },
+    {
+      "numero": 3,
+      "avancement": 95,
+      "reste": "Essais réels Apple, Gboard et clavier constructeur ; aucune compatibilité physique revendiquée."
+    }
+  ],
+  "logique": 31,
+  "navigateur": 17,
+  "pulse": 16,
+  "finances": 425,
+  "langage": 6,
+  "typecheck": true,
+  "build": true,
+  "publication": false,
+  "fichiers": [
+    "package.json",
+    "src/components/AjustementSpecifique.tsx",
+    "src/components/ComposerPlan.tsx",
+    "src/components/ComposerRapide.tsx",
+    "src/components/ConsultationScreen.tsx",
+    "src/components/NouvelleRessourceCorrection.tsx",
+    "src/components/ReglagesSaisie.tsx",
+    "src/components/RegleDepenseGuidee.tsx",
+    "src/components/SaisieOperation.tsx",
+    "src/domain/langageSaisie.ts",
+    "src/domain/saisieAvancee.ts",
+    "src/domain/saisieTypes.ts",
+    "src/programmes/ui.tsx",
+    "src/store/useAppStore.ts",
+    "scripts/recette-saisie-intelligente-web.cjs",
+    "scripts/recette-saisie-intelligente.cjs",
+    "src/components/TextInputIntelligent.tsx",
+    "src/components/TextInputIntelligent.web.tsx",
+    "src/domain/reglesSaisie.ts",
+    "src/domain/saisieIntelligente.ts",
+    "src/domain/saisieSessions.ts",
+    "src/domain/suggestionsSaisie.ts"
+  ]
+}

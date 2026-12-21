@@ -1,3 +1,4 @@
+import TextInputIntelligent from './TextInputIntelligent';
 import {dateValide} from '../programmes/finance';
 import DateProgramme from '../programmes/DateProgramme';
 import usePaiementIntelligent from './usePaiementIntelligent';
@@ -45,10 +46,10 @@ export default function ComposerPlan() {
     const date = dateISO;
     if(mode==='deja_gere'&&store.enregistrerOperationMini){store.enregistrerOperationMini(analyse.libelle,analyse.montant,dateISO);setTexte('');return;}
     if (mode === 'a_gerer') {
-      if(store.contexteMini)store.addCharge({libelle:analyse.libelle,montant:analyse.montant,type:'Fixe',imprevuOrigine:origineImprevue,periode:'Ponctuel',dateSpecifique:dateISO,planification:{etat:'a_integrer'}});
-      else validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:analyse.libelle,montant:analyse.montant,dateISO}],()=>setConfirmation(analyse.libelle+' ajoutée aux anticipations · à intégrer au plan'));
+      if(store.contexteMini){store.addCharge({libelle:analyse.libelle,montant:analyse.montant,type:'Fixe',imprevuOrigine:origineImprevue,periode:'Ponctuel',dateSpecifique:dateISO,planification:{etat:'a_integrer'}});useAppStore.getState().memoriserSuggestion(store.contexteMini.id+'|planification.operation',texte);}
+      else validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:analyse.libelle,montant:analyse.montant,dateISO}],()=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setConfirmation(analyse.libelle+' ajoutée aux anticipations · à intégrer au plan');});
     } else {
-      payer({id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO},()=>{setTexte('');setDeplie(false);setConfirmation(analyse.libelle+' enregistrée comme payée');});
+      payer({id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO},()=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setTexte('');setDeplie(false);setConfirmation(analyse.libelle+' enregistrée comme payée');});
 
 
     }
@@ -101,7 +102,7 @@ export default function ComposerPlan() {
 
       {!dateValide(dateISO)?<Text accessibilityRole="alert" style={{fontSize:14,lineHeight:20,color:Colors.negative}}>Choisissez une date pour cette dépense.</Text>:null}
       <View style={s.ligne}>
-        <TextInput          value={texte}
+        <TextInputIntelligent zoneId="planification.operation" value={texte}
           onChangeText={setTexte}
           onSubmitEditing={ajouter}
           placeholder={mode === 'a_gerer' ? 'Dépense prévue 20000' : 'Transport 4000'}

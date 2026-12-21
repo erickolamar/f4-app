@@ -1,3 +1,4 @@
+import TextInputIntelligent from './TextInputIntelligent';
 import RegleSuiviEcheance from './RegleSuiviEcheance';
 import RecevoirRetourCotisation from './RecevoirRetourCotisation';
 import BudgetParametres from './BudgetParametres';
@@ -111,6 +112,7 @@ function QuickAddBar({
   accentColor?: string;
 }) {
   const [text, setText] = useState('');
+  const contexteSaisie = useAppStore();
   const inputRef = useRef<TextInput>(null);
 
   const submit = () => {
@@ -122,7 +124,7 @@ function QuickAddBar({
       );
       return;
     }
-    onAdd(parsed.libelle, parsed.montant);
+    onAdd(parsed.libelle, parsed.montant);useAppStore.getState().memoriserSuggestion((contexteSaisie.contexteMini?.id||'personnel')+'|consultation.rapide',text);
     setText('');
     // On garde le focus pour permettre une saisie en rafale, comme dans Rappels
     inputRef.current?.focus();
@@ -131,7 +133,7 @@ function QuickAddBar({
   return (
     <View testID="f4-quick-add" style={qa.wrap}>
       <View style={[qa.bullet, { borderColor: accentColor }]} />
-      <TextInput
+      <TextInputIntelligent zoneId="consultation.rapide"
         ref={inputRef}
         value={text}
         onChangeText={setText}
@@ -499,7 +501,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
       periodesException: periodique ? periodesException : undefined,
       periodesExclusion: periodique ? periodesExclusion : undefined,
     };
-    try{verifierParametrageBudget(contextePlan,{...prochaine,id:initial?.id||'budget-en-preparation'} as Charge);onSave(prochaine);onClose();}catch(e){setErreurBudget((e as Error).message);}
+    try{verifierParametrageBudget(contextePlan,{...prochaine,id:initial?.id||'budget-en-preparation'} as Charge);onSave(prochaine);useAppStore.getState().memoriserSuggestion((contextePlan.contexteMini?.id||'personnel')+'|consultation.charges.libelle',libelle);onClose();}catch(e){setErreurBudget((e as Error).message);}
   };
 
   const currentLabel = steps[stepIndex];
@@ -515,8 +517,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
 
 
               <Text style={sf.fieldLabel}>Nom de la dépense *</Text>
-              <TextInput
-                value={libelle}
+              <TextInputIntelligent zoneId="consultation.charges.libelle" zeroAutorise={false} value={libelle}
                 onChangeText={setLibelle}
                 placeholder="Ex: Loyer, Carburant, Internet…"
                 accessibilityLabel="Nom de la dépense"
@@ -526,8 +527,7 @@ export function ChargeForm({ initial, onSave, onClose }: {
               />
 
               <Text style={sf.fieldLabel}>Montant {budget?'de la période ':''}{periode === 'Ponctuel' ? 'total ' : ''}(FCFA) *</Text>
-              <TextInput
-                value={montant}
+              <TextInputIntelligent zoneId="consultation.charges.montant" modeMontant value={montant}
                 onChangeText={setMontant}
                 placeholder="0"
                 accessibilityLabel={budget?'Montant de la période (FCFA)':'Montant de la dépense (FCFA)'}
@@ -706,7 +706,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
       echelonne,
       echeances: echelonne ? echeances : undefined,
     });
-    onClose();
+    useAppStore.getState().memoriserSuggestion((contextePlan.contexteMini?.id||'personnel')+'|consultation.engagements.libelle',libelle);onClose();
   };
 
   return (
@@ -720,8 +720,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
               <FormHeader icone="plan" title="Engagement / Dette" subtitle="Montant que vous devez rembourser" />
 
               <Text style={sf.fieldLabel}>Libellé *</Text>
-              <TextInput
-                value={libelle}
+              <TextInputIntelligent zoneId="consultation.engagements.libelle" zeroAutorise={false} value={libelle}
                 onChangeText={setLibelle}
                 placeholder="Ex: Remboursement Jean, Crédit banque…"
                 placeholderTextColor={Colors.gray400}
@@ -730,8 +729,7 @@ export function EngagementForm({ initial, onSave, onClose }: {
               />
 
               <Text style={sf.fieldLabel}>Montant (FCFA) *</Text>
-              <TextInput
-                value={montant}
+              <TextInputIntelligent zoneId="consultation.engagements.montant" modeMontant value={montant}
                 onChangeText={setMontant}
                 placeholder="0"
                 placeholderTextColor={Colors.gray400}
@@ -803,6 +801,7 @@ export function BesoinForm({ initial, onSave, onClose }: {
   onSave: (b: Omit<Besoin, 'id'>) => void;
   onClose: () => void;
 }) {
+  const contextePlan=useAppStore();
   const [compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
   const [libelle, setLibelle] = useState(initial?.libelle || '');
   const [montant, setMontant] = useState(initial?.montant?.toString() || '');
@@ -811,7 +810,7 @@ export function BesoinForm({ initial, onSave, onClose }: {
   const save = () => {
     if (!libelle.trim() || !montant.trim()) return Alert.alert('Champs requis', 'Libellé et montant sont obligatoires.');
     onSave({ libelle: libelle.trim(), montant: parseFloat(montant), datePrevue: date || undefined,compteDefaut,suiviEcheanceDepuis:initial?.suiviEcheanceDepuis||jourISO() });
-    onClose();
+    useAppStore.getState().memoriserSuggestion((contextePlan.contexteMini?.id||'personnel')+'|consultation.besoins.libelle',libelle);onClose();
   };
 
   return (
@@ -821,8 +820,7 @@ export function BesoinForm({ initial, onSave, onClose }: {
           <FormHeader icone="economie" title="Besoin / Achat planifié" subtitle="Ce que vous souhaitez acquérir" />
 
           <Text style={sf.fieldLabel}>Libellé *</Text>
-          <TextInput
-            value={libelle}
+          <TextInputIntelligent zoneId="consultation.besoins.libelle" zeroAutorise={false} value={libelle}
             onChangeText={setLibelle}
             placeholder="Ex: Nouveau frigo, Téléphone…"
             placeholderTextColor={Colors.gray400}
@@ -831,8 +829,7 @@ export function BesoinForm({ initial, onSave, onClose }: {
           />
 
           <Text style={sf.fieldLabel}>Montant estimé (FCFA) *</Text>
-          <TextInput
-            value={montant}
+          <TextInputIntelligent zoneId="consultation.besoins.montant" modeMontant value={montant}
             onChangeText={setMontant}
             placeholder="0"
             placeholderTextColor={Colors.gray400}
@@ -859,8 +856,8 @@ export function BesoinForm({ initial, onSave, onClose }: {
 export function EntreeForm({initial,onSave,onClose}:{initial?:Partial<EntreeFinanciere>;onSave:(e:Omit<EntreeFinanciere,'id'>)=>void;onClose:()=>void}){
  const [compteDefaut,setCompteDefaut]=useState(initial?.compteDefaut);
  const contextePlan=useAppStore(),[etape,setEtape]=useState(0),[libelle,setLibelle]=useState(initial?.libelle||''),[montant,setMontant]=useState(String(initial?.montant||'')),[periode,setPeriode]=useState(initial?.periode||'Mensuel'),[jour,setJour]=useState(String(initial?.jourDuMois||'')),[date,setDate]=useState(initial?.dateSpecifique||''),[certain,setCertain]=useState<boolean|undefined>(initial?.id?initial.certain!==false:initial?.certain),[erreur,setErreur]=useState('');
- const suivant=()=>{const n=Number(montant.replace(',','.'));if(etape===0&&(!libelle.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez un libellé et un montant positif.');return;}if(etape===1&&(periode==='Mensuel'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)||periode==='Ponctuel'&&!/^\d{4}-\d{2}-\d{2}$/.test(date)||certain===undefined)){setErreur('Précisez la date ou le jour, et la certitude de cette entrée.');return;}setErreur('');if(etape<2)setEtape(e=>e+1);else{onSave({compteDefaut,libelle:libelle.trim(),montant:n,amount:n,periode,jourDuMois:periode==='Mensuel'?Number(jour):undefined,dateSpecifique:periode==='Ponctuel'?date:undefined,certain});onClose();}};
- return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={['Entrée','Planning','Vérifier']} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{etape===0?<><Text style={u.section}>Quelle entrée prévoir ?</Text><Champ label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/><Champ label="Montant de l’entrée (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:etape===1?<><Text style={u.section}>Quand et avec quelle certitude ?</Text><SelectPill options={PERIODES_ENTREE} value={periode} onChange={setPeriode}/>{periode==='Mensuel'?<Champ label="Jour mensuel de l’entrée" value={jour} onChange={setJour} clavier="number-pad"/>:periode==='Ponctuel'?<DateProgramme label="Date prévue de l’entrée" value={date} onChange={setDate}/>:null}<View style={u.wrap}><Choix label="Entrée certaine" actif={certain===true} onPress={()=>setCertain(true)}/><Choix label="Entrée incertaine" actif={certain===false} onPress={()=>setCertain(false)}/></View></>:<><Text style={u.section}>{libelle}</Text><Text style={u.texte}>{formatMontant(Number(montant.replace(',','.')))}</Text><Text style={u.meta}>{periode}{periode==='Mensuel'?' · jour '+jour:periode==='Ponctuel'?' · '+formatDateDisplay(date):''} · {certain?'Certaine':'Incertaine'}</Text><CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/></>}<WizardNav isFirst={etape===0} onBack={()=>setEtape(e=>Math.max(0,e-1))} onNext={suivant} nextLabel={etape<2?'Suivant':contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':initial?.id?'Modifier':"Ajouter l’entrée"}/></ScrollView>;
+ const suivant=()=>{const n=Number(montant.replace(',','.'));if(etape===0&&(!libelle.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez un libellé et un montant positif.');return;}if(etape===1&&(periode==='Mensuel'&&(!Number.isInteger(Number(jour))||Number(jour)<1||Number(jour)>31)||periode==='Ponctuel'&&!/^\d{4}-\d{2}-\d{2}$/.test(date)||certain===undefined)){setErreur('Précisez la date ou le jour, et la certitude de cette entrée.');return;}setErreur('');if(etape<2)setEtape(e=>e+1);else{onSave({compteDefaut,libelle:libelle.trim(),montant:n,amount:n,periode,jourDuMois:periode==='Mensuel'?Number(jour):undefined,dateSpecifique:periode==='Ponctuel'?date:undefined,certain});useAppStore.getState().memoriserSuggestion((contextePlan.contexteMini?.id||'personnel')+'|consultation.entrees.libelle',libelle);onClose();}};
+ return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={['Entrée','Planning','Vérifier']} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{etape===0?<><Text style={u.section}>Quelle entrée prévoir ?</Text><Champ zoneId="consultation.entrees.libelle" label="Libellé de l’entrée" value={libelle} onChange={setLibelle}/><Champ zoneId="consultation.entrees.montant" label="Montant de l’entrée (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:etape===1?<><Text style={u.section}>Quand et avec quelle certitude ?</Text><SelectPill options={PERIODES_ENTREE} value={periode} onChange={setPeriode}/>{periode==='Mensuel'?<Champ label="Jour mensuel de l’entrée" value={jour} onChange={setJour} clavier="number-pad"/>:periode==='Ponctuel'?<DateProgramme label="Date prévue de l’entrée" value={date} onChange={setDate}/>:null}<View style={u.wrap}><Choix label="Entrée certaine" actif={certain===true} onPress={()=>setCertain(true)}/><Choix label="Entrée incertaine" actif={certain===false} onPress={()=>setCertain(false)}/></View></>:<><Text style={u.section}>{libelle}</Text><Text style={u.texte}>{formatMontant(Number(montant.replace(',','.')))}</Text><Text style={u.meta}>{periode}{periode==='Mensuel'?' · jour '+jour:periode==='Ponctuel'?' · '+formatDateDisplay(date):''} · {certain?'Certaine':'Incertaine'}</Text><CompteSelecteur usage="defaut" value={compteDefaut} onChange={setCompteDefaut}/></>}<WizardNav isFirst={etape===0} onBack={()=>setEtape(e=>Math.max(0,e-1))} onNext={suivant} nextLabel={etape<2?'Suivant':contextePlan.contexteRevision?'Garder dans ma préparation':contextePlan.onboardingDone?'Examiner l’impact':initial?.id?'Modifier':"Ajouter l’entrée"}/></ScrollView>;
 }
 
 // ---- Épargne : formulaire de transfert (court — reste en une seule étape) ----
@@ -886,9 +883,9 @@ const INVEST_STEPS = ['Infos', 'Planning', 'Résumé'];
 export function InvestissementForm({initial,onSave,onClose}:{initial?:Partial<Investissement>;onSave:(v:Omit<Investissement,'id'>)=>void;onClose:()=>void}){
  const contexte=useAppStore(),[etape,setEtape]=useState(0),[nom,setNom]=useState(initial?.libelle||''),[type,setType]=useState<TypeInvestissement>(initial?.type||'cotisation'),[montant,setMontant]=useState(String(initial?.montantPeriodique||'')),[frequence,setFrequence]=useState(initial?.frequence||'Mensuel'),[debut,setDebut]=useState(initial?.dateDebut||''),[fin,setFin]=useState(initial?.dateFin||''),[retour,setRetour]=useState(String(initial?.retourMontant||'')),[dateRetour,setDateRetour]=useState(initial?.retourDate||''),[sur,setSur]=useState(initial?.retourSur!==false),[commentaire,setCommentaire]=useState(initial?.commentaire||''),[annexe,setAnnexe]=useState<'frequence'|'note'|'resume'>(),[page,setPage]=useState(0),[erreur,setErreur]=useState('');
  const steps=type==='cotisation'?['Infos','Planning','Retour','Vérifier']:['Infos','Planning','Vérifier'],courant=steps[etape],n=Number(montant.replace(/\s/g,'').replace(',','.')),r=Number(retour.replace(/\s/g,'').replace(',','.'));
- const suivant=()=>{if(courant==='Infos'&&(!nom.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez le nom et un montant positif.');return;}if(courant==='Planning'&&(!/^\d{4}-\d{2}-\d{2}$/.test(debut)||fin&&fin<debut)){setErreur('Choisissez des dates de planning valides.');return;}if(courant==='Retour'&&retour&&(!Number.isFinite(r)||r<0||!dateRetour)){setErreur('Précisez un retour positif et sa date, ou laissez le retour vide.');return;}setErreur('');if(etape<steps.length-1){setEtape(e=>e+1);return;}onSave({libelle:nom.trim(),type,montantPeriodique:n,frequence,dateDebut:debut,dateFin:fin||undefined,retourMontant:type==='cotisation'&&retour?r:undefined,retourDate:type==='cotisation'?dateRetour||undefined:undefined,retourSur:sur,statut:initial?.statut||'actif',commentaire:commentaire||undefined});onClose();};
+ const suivant=()=>{if(courant==='Infos'&&(!nom.trim()||!Number.isFinite(n)||n<=0)){setErreur('Précisez le nom et un montant positif.');return;}if(courant==='Planning'&&(!/^\d{4}-\d{2}-\d{2}$/.test(debut)||fin&&fin<debut)){setErreur('Choisissez des dates de planning valides.');return;}if(courant==='Retour'&&retour&&(!Number.isFinite(r)||r<0||!dateRetour)){setErreur('Précisez un retour positif et sa date, ou laissez le retour vide.');return;}setErreur('');if(etape<steps.length-1){setEtape(e=>e+1);return;}onSave({libelle:nom.trim(),type,montantPeriodique:n,frequence,dateDebut:debut,dateFin:fin||undefined,retourMontant:type==='cotisation'&&retour?r:undefined,retourDate:type==='cotisation'?dateRetour||undefined:undefined,retourSur:sur,statut:initial?.statut||'actif',commentaire:commentaire||undefined});useAppStore.getState().memoriserSuggestion((contexte.contexteMini?.id||'personnel')+'|consultation.investissements.libelle',nom);onClose();};
  const details=[{label:'Type',valeur:type==='cotisation'?'Cotisation':'Épargne programmée'},{label:'Fréquence',valeur:frequence},{label:'Début',valeur:formatDateDisplay(debut)||'À préciser'},{label:'Fin',valeur:formatDateDisplay(fin)||'Non précisée'},{label:'Retour attendu',valeur:retour?formatMontant(r):'Non défini'},{label:'Date du retour',valeur:formatDateDisplay(dateRetour)||'Non définie'},{label:'Retour garanti',valeur:sur?'Oui':'Non'},{label:'Note',valeur:commentaire||'Aucune'}];
- return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={steps} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{courant==='Infos'?<><Text style={u.section}>Quel investissement suivre ?</Text><Champ label="Nom de l’investissement" value={nom} onChange={setNom}/><View style={u.wrap}><Choix label="Cotisation avec retour" actif={type==='cotisation'} onPress={()=>setType('cotisation')}/><Choix label="Épargne programmée" actif={type==='epargne_programmee'} onPress={()=>setType('epargne_programmee')}/></View><Champ label="Montant périodique (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:courant==='Planning'?<><LienFiche label={'Fréquence : '+frequence} onPress={()=>{setAnnexe('frequence');setPage(0);}}/><DateProgramme label="Début de l’investissement" value={debut} onChange={setDebut}/><DateProgramme label="Fin de l’investissement (facultatif)" value={fin} onChange={setFin}/></>:courant==='Retour'?<><Champ label="Retour attendu (FCFA, facultatif)" value={retour} onChange={setRetour} clavier="decimal-pad"/><DateProgramme label="Date du retour attendu" value={dateRetour} onChange={setDateRetour}/><Choix label="Ce retour est garanti" actif={sur} onPress={()=>setSur(!sur)}/></>:<><Text style={u.section}>{nom}</Text><Text style={u.texte}>{formatMontant(n)} · {frequence}</Text><Text style={u.meta}>À partir du {formatDateDisplay(debut)}</Text><LienFiche label="Vérifier les autres détails" onPress={()=>{setPage(0);setAnnexe('resume');}}/><LienFiche label={commentaire?'Modifier ma note':'Ajouter une note'} onPress={()=>setAnnexe('note')}/></>}
+ return <ScrollView contentContainerStyle={u.contenu} keyboardShouldPersistTaps="handled"><StepHeader steps={steps} current={etape}/>{erreur?<Message erreur texte={erreur}/>:null}{courant==='Infos'?<><Text style={u.section}>Quel investissement suivre ?</Text><Champ zoneId="consultation.investissements.libelle" label="Nom de l’investissement" value={nom} onChange={setNom}/><View style={u.wrap}><Choix label="Cotisation avec retour" actif={type==='cotisation'} onPress={()=>setType('cotisation')}/><Choix label="Épargne programmée" actif={type==='epargne_programmee'} onPress={()=>setType('epargne_programmee')}/></View><Champ zoneId="consultation.investissements.montant" label="Montant périodique (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/></>:courant==='Planning'?<><LienFiche label={'Fréquence : '+frequence} onPress={()=>{setAnnexe('frequence');setPage(0);}}/><DateProgramme label="Début de l’investissement" value={debut} onChange={setDebut}/><DateProgramme label="Fin de l’investissement (facultatif)" value={fin} onChange={setFin}/></>:courant==='Retour'?<><Champ label="Retour attendu (FCFA, facultatif)" value={retour} onChange={setRetour} clavier="decimal-pad"/><DateProgramme label="Date du retour attendu" value={dateRetour} onChange={setDateRetour}/><Choix label="Ce retour est garanti" actif={sur} onPress={()=>setSur(!sur)}/></>:<><Text style={u.section}>{nom}</Text><Text style={u.texte}>{formatMontant(n)} · {frequence}</Text><Text style={u.meta}>À partir du {formatDateDisplay(debut)}</Text><LienFiche label="Vérifier les autres détails" onPress={()=>{setPage(0);setAnnexe('resume');}}/><LienFiche label={commentaire?'Modifier ma note':'Ajouter une note'} onPress={()=>setAnnexe('note')}/></>}
  <WizardNav isFirst={etape===0} onBack={()=>setEtape(e=>Math.max(0,e-1))} onNext={suivant} nextLabel={etape<steps.length-1?'Suivant':contexte.contexteRevision?'Garder dans ma préparation':contexte.onboardingDone?'Examiner l’impact':'Confirmer l’investissement'}/>
  <FicheInfo visible={!!annexe} onClose={()=>setAnnexe(undefined)} cleContenu={'invest|'+annexe+'|'+page} titre={annexe==='frequence'?'Quel rythme ?':annexe==='note'?'Votre note':'Détails de l’investissement'} valeur="" unite="" explication="" details={annexe==='resume'?details.slice(page*3,page*3+3):undefined} contenuApres={<View style={{gap:12}}>{annexe==='frequence'?<>{FREQ_INVEST.slice(page*3,page*3+3).map(f=><Choix key={f} label={f} actif={f===frequence} onPress={()=>{setFrequence(f);setAnnexe(undefined);}}/>)}{page>0?<LienFiche label="Rythmes précédents" onPress={()=>setPage(p=>p-1)}/>:null}{FREQ_INVEST.length>(page+1)*3?<LienFiche label="Autres rythmes" onPress={()=>setPage(p=>p+1)}/>:null}</>:annexe==='note'?<><Champ label="Note de l’investissement" value={commentaire} onChange={setCommentaire}/><Action label="Garder ma note" onPress={()=>setAnnexe(undefined)}/></>:annexe==='resume'?<>{page>0?<LienFiche label="Détails précédents" onPress={()=>setPage(p=>p-1)}/>:null}{details.length>(page+1)*3?<LienFiche label="Voir les autres détails" onPress={()=>setPage(p=>p+1)}/>:null}</>:null}</View>}/></ScrollView>;
 }

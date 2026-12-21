@@ -1,3 +1,5 @@
+import {apprendreSuggestion,memoireSuggestionsVide,type MemoireSuggestions} from '../domain/suggestionsSaisie';
+import {consommerChoixSuggestions} from '../domain/saisieSessions';
 import {appliquerConstatPlacement,type ConstatPlacement,type CommandeConstatPlacement} from '../domain/patrimoine';
 import {appliquerRevue,type RevuePeriode,type CommandeRevue} from '../domain/revuesPeriodiques';
 import {encaisserRetour} from '../domain/retourCotisation';
@@ -291,6 +293,9 @@ export interface AppStore {
   creerMiniDepuisOperation:(id:string,finISO:string)=>void;
   lotsSaisie?:string[];
   enregistrerLotSaisie:(contexte:string,id:string,lignes:LigneSaisie[],origine?:DetailsOperation['origine'])=>void;
+  suggestionsSaisie?:MemoireSuggestions;
+  memoriserSuggestion:(zone:string,texte:string)=>void;
+  effacerSuggestions:()=>void;
   preferencesSaisie?:PreferencesSaisie;
   brouillonsSaisie?:Record<string,BrouillonSaisie>;
   detailsOperations?:Record<string,DetailsOperation>;
@@ -508,6 +513,9 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       comptabilite:undefined,executerCompte:c=>set(s=>appliquerCommandeCompte(s,c)),
       creerMiniDepuisOperation:(id,finISO)=>set(s=>miniDepuisOperation(s,id,finISO)),
       lotsSaisie:[],enregistrerLotSaisie:(contexte,id,lignes,origine)=>set(s=>preparerLotSaisie(s,contexte,id,lignes,origine)),
+      suggestionsSaisie:memoireSuggestionsVide(),
+      memoriserSuggestion:(zone,texte)=>{const votes=consommerChoixSuggestions(zone);if(get().preferencesSaisie?.apprentissage===false||get().suggestionsSaisie&&get().suggestionsSaisie?.version!==1)return;set(s=>({suggestionsSaisie:apprendreSuggestion(s.suggestionsSaisie,zone,texte,votes)}));},
+      effacerSuggestions:()=>set({suggestionsSaisie:memoireSuggestionsVide()}),
       preferencesSaisie:preferencesSaisieDefaut,brouillonsSaisie:{},detailsOperations:{},
       setPreferencesSaisie:v=>set(s=>({preferencesSaisie:{...preferencesSaisieDefaut,...s.preferencesSaisie,...v},journal:[...s.journal,tracer('validation','Préférences de saisie',s.preferencesSaisie,v)]})),
       sauverBrouillonSaisie:(contexte,v)=>set(s=>{const b={...s.brouillonsSaisie};if(v)b[contexte]=v;else delete b[contexte];return{brouillonsSaisie:b};}),

@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "Jours nommés, prochain strict et répétition distincte",
+    "Mois abrégés, collés, accents et année la plus proche",
+    "Année explicite et dates impossibles",
+    "Quantités et calculs vérifiables",
+    "Dates extraites avant quantités et catégorie distincte du libellé",
+    "Opérations invalides et incomplètes refusées"
+  ],
+  "pass": true
+}
