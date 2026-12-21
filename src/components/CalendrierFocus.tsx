@@ -26,8 +26,8 @@ const pct=(n:number|null)=>n===null?'Non applicable':n.toLocaleString('fr-FR',{m
 export default function CalendrierFocus({r}:{r:ResultatsFinanciers}){
  const store=useAppStore(),h=usePlanAjustement(),{width}=useWindowDimensions();
  const [futur,setFutur]=useState(false),[vue,setVue]=useState<PeriodeVue>('jour'),[ancre,setAncre]=useState(r.referenceISO.slice(0,7)+'-01');
- const [menu,setMenu]=useState(false),[selection,setSelection]=useState<CaseCalendrier>(),[plus,setPlus]=useState(false),[simulation,setSimulation]=useState(false);
- const [destination,setDestination]=useState<'historique'|'projection'|'solution'>();
+ const [selection,setSelection]=useState<CaseCalendrier>(),[plus,setPlus]=useState(false),[simulation,setSimulation]=useState(false);
+ const [destination,setDestination]=useState<'historique'|'projection'|'solution'|'imprevus'|'prevu'>();
  const sim=simulation&&!!h.plan?.modifications.length&&h.simulation?.resultats;
  const resultats=sim||r;
  const cases=useMemo(()=>calendrierPeriodes(ancre,vue),[ancre,vue]);
@@ -47,16 +47,17 @@ export default function CalendrierFocus({r}:{r:ResultatsFinanciers}){
  const ouvrir=(c:CaseCalendrier)=>{setSelection(c);setPlus(false);};
  const dateTitre=selection?(selection.debutISO===selection.finISO?formaterDate(selection.debutISO):formaterDate(selection.debutISO)+' → '+formaterDate(selection.finISO)):'';
  const details=statut==='inconnu'?[]:historique?[
-  {label:'Prévu de référence',valeur:formatMontant(historique.prevu)},
-  {label:'Imprévus payés',valeur:formatMontant(historique.imprevu)},
-  {label:'Taux d’imprévu',valeur:pct(historique.taux)}
- ]:critique?[{label:'Disponible à cette date',valeur:formatMontant(critique.disponible)},{label:'À couvrir ce jour',valeur:formatMontant(critique.sorties)},{label:critique.manque?'Manque ce jour':'Solde restant',valeur:formatMontant(critique.manque||critique.solde),couleur:critique.manque?Colors.negative:undefined}]:[];
+  {label:'Prévu de référence',valeur:formatMontant(historique.prevu),onPress:()=>setDestination('prevu')},
+  {label:'Dépenses réalisées',valeur:formatMontant(historique.reel),onPress:()=>setDestination('historique')},
+  {label:'Imprévus payés',valeur:formatMontant(historique.imprevu),onPress:()=>setDestination('imprevus')},
+  {label:'Taux d’imprévu',valeur:pct(historique.taux),onPress:()=>setDestination('imprevus')}
+ ]:critique?[{label:'Disponible à cette date',valeur:formatMontant(critique.disponible),onPress:()=>setDestination('projection')},{label:'À couvrir ce jour',valeur:formatMontant(critique.sorties),onPress:()=>setDestination('projection')},{label:critique.manque?'Manque ce jour':'Solde restant',valeur:formatMontant(critique.manque||critique.solde),couleur:critique.manque?Colors.negative:undefined,onPress:()=>setDestination('projection')}]:[];
  return <View testID="f4-calendrier-focus" style={[s.carte,width<=360&&{marginHorizontal:-12,paddingHorizontal:4}]}>
   <View style={s.commandes}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Lecture du calendrier" accessibilityState={{expanded:menu}} onPress={()=>setMenu(!menu)} style={s.mode}><Text style={s.modeTexte}>{futur?'Futur':'Historique'} ⌄</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Basculer entre historique et futur" onPress={()=>{setFutur(v=>!v);fermer();}} style={s.mode}><Text style={s.modeTexte}>{futur?'Futur':'Historique'} ⇄</Text></TouchableOpacity>
    <View style={s.filtres}>{vues.map(v=><TouchableOpacity key={v} accessibilityRole="button" accessibilityLabel={'Calendrier '+noms[v]} accessibilityState={{selected:vue===v}} onPress={()=>setVue(v)} style={[s.filtre,vue===v&&s.actif]}><Text style={[s.petit,vue===v&&{color:Colors.accent}]}>{noms[v]}</Text></TouchableOpacity>)}</View>
   </View>
-  {menu?<View style={s.commandes}>{[false,true].map(v=><TouchableOpacity key={String(v)} accessibilityRole="button" onPress={()=>{setFutur(v);setMenu(false);}} style={s.mode}><Text style={[s.petit,futur===v&&{color:Colors.accent}]}>{v?'Couverture future':'Respect du plan'}</Text></TouchableOpacity>)}</View>:null}
+
   <View style={s.commandes}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Calendrier période précédente" onPress={()=>naviguer(-1)} style={s.fleche}><Text style={s.flecheTexte}>‹</Text></TouchableOpacity><Text style={s.mois}>{vue==='mois'?ancre.slice(0,4):dateLocale(ancre).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Calendrier période suivante" onPress={()=>naviguer(1)} style={s.fleche}><Text style={s.flecheTexte}>›</Text></TouchableOpacity></View>
   {futur&&h.plan?.modifications.length&&h.simulation?<TouchableOpacity accessibilityRole="button" onPress={()=>setSimulation(!simulation)} style={s.mode}><Text style={s.modeTexte}>{sim?'Simulation · revenir au plan réel':'Voir le calendrier simulé'}</Text></TouchableOpacity>:null}
   {vue==='jour'?<View style={s.entetes}>{['L','M','M','J','V','S','D'].map((j,i)=><Text key={i} style={s.entete}>{j}</Text>)}</View>:null}
@@ -70,7 +71,7 @@ export default function CalendrierFocus({r}:{r:ResultatsFinanciers}){
   <View style={s.legende}>{(['bon','partiel','danger'] as const).map(x=><Text key={x} style={[s.petit,{color:couleurs[x]}]}>{symbole(x,futur)} {nom(x,futur)}</Text>)}</View>
   <Text style={s.note}>{futur?'Projection jusqu’au '+formaterDate(resultats.finISO):'Aujourd’hui provisoire · cases grises non évaluées'}</Text>
   {selection&&!destination?<FicheInfo visible onClose={fermer} titre={dateTitre} valeur={nom(statut,futur)} natureValeur="texte" unite="" explication={statut==='inconnu'?'Données insuffisantes ou date hors période.':historique?(historique.provisoire?'Journée en cours. ':'')+(historique.partiel?'Portion historique uniquement.':''):critique?'Jour de référence : '+formaterDate(critique.dateISO)+(projection?.partiel?' · période partielle':''):''} details={details} contenuApres={statut!=='inconnu'?<View><LienFiche label={plus?'Réduire les explications':'Comprendre le calcul'} onPress={()=>setPlus(!plus)}/>{plus?<Text style={s.explication}>{historique?'Réalisé : '+formatMontant(historique.reel)+' · '+historique.impayes+' échéance(s) non tenue(s). Imprévus ÷ prévu de référence × 100.':critique?'Marge : '+pct(critique.marge)+' · la période conserve le jour le plus défavorable.':''}</Text>:null}{vue!=='jour'?<LienFiche label="Voir les jours" onPress={()=>{setAncre((critique?.dateISO||historique?.debutISO||selection.debutISO).slice(0,7)+'-01');setVue('jour');fermer();}}/>:null}</View>:undefined} pied={statut==='inconnu'?undefined:<View style={{gap:8}}><Action label={historique?'Consulter les opérations':'Voir les mouvements'} secondaire={!historique&&statut==='danger'} onPress={()=>setDestination(historique?'historique':'projection')}/>{!historique&&statut==='danger'?<Action label="Trouver une solution" onPress={()=>setDestination('solution')}/>:null}</View>}/>:null}
-  {destination==='historique'&&historique?<EspaceExplication initial="depenses-reelles" periodeEcarts={{debutISO:historique.debutISO,finISO:historique.finISO}} onClose={()=>setDestination(undefined)}/>:null}
+  {(destination==='historique'||destination==='imprevus'||destination==='prevu')&&historique?<EspaceExplication initial={destination==='imprevus'?'imprevus':destination==='prevu'?'prevu-reel':'depenses-reelles'} periodeEcarts={{debutISO:historique.debutISO,finISO:historique.finISO}} onClose={()=>setDestination(undefined)}/>:null}
   {destination==='projection'&&critique?<EspaceExplication initial="projection" simulationInitiale={!!sim} dateInitiale={critique.dateISO} onClose={()=>setDestination(undefined)}/>:null}
   {destination==='solution'?<EspaceExplication mode="plan" dateInitiale={critique?.dateISO} onClose={()=>setDestination(undefined)}/>:null}
  </View>;

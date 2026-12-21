@@ -29,9 +29,10 @@ export default function PlanHeader({vue='jour',periodeLibre,onOptions}:{vue?:'jo
  const echeances=store.echeancesMini?.filter(e=>e.dateInitialeISO>=debut&&e.dateInitialeISO<=fin)??enumererEcheances(store,debut,fin);
  const reel=store.validations.filter(v=>v.date>=debut&&v.date<=fin).reduce((n,v)=>n+v.montantReel,0);
  const imprevu=calculerEcartsPeriode(store,debut,fin).imprevusGlobaux;
- const montantRestant=echeances.reduce((n,e)=>n+e.reste,0);
+ const echeancesFutures=echeances.filter(e=>!e.dateInactive&&e.dateISO>=jourISO()&&e.dateISO<=fin);
+ const montantRestant=echeancesFutures.reduce((n,e)=>n+e.reste,0);
  const prevu=echeances.reduce((n,e)=>n+e.prevu,0);
- const budgetProgramme=periodeLibre?Math.max(0,periodeLibre.total-montantRestant):depensesPrevues(store.charges,store.engagements,store.besoins,vue,new Date(),store.programmes).items.filter(i=>i.type==='programme').reduce((n,i)=>n+i.montant,0);
+ const budgetProgramme=periodeLibre?Math.max(0,periodeLibre.total-montantRestant):depensesPrevues(store.charges,store.engagements,store.besoins,vue,new Date(),store.programmes).items.filter(i=>i.type==='programme'&&i.dateISO>=jourISO()).reduce((n,i)=>n+i.montant,0);
  const restant=montantRestant+budgetProgramme,total=prevu+budgetProgramme,payePlan=montantPlanRegle(echeances);
  const avancement=total>0?Math.min(1,payePlan/total):0,d=resultat.diagnostic,final=d.serie[d.serie.length-1]?.solde??store.soldeActuel;
  const alerteSuite=resultat.sante.etat!=='risque'&&suite.sante.etat==='risque';
@@ -42,7 +43,7 @@ export default function PlanHeader({vue='jour',periodeLibre,onOptions}:{vue?:'jo
   {total>0&&<View style={s.barre}><View style={[s.barreRemplissage,{width:(avancement*100)+'%' as any}]}/></View>}
   <TouchableOpacity testID="f4-plan-coverage" accessibilityRole="button" accessibilityLabel="Comprendre la couverture du plan" onPress={()=>{setPlusCouverture(false);setCouverture(true);}} style={{minHeight:48,justifyContent:'center'}}><Text style={[s.synthese,{color:resultat.sante.etat==='risque'?Colors.negative:resultat.sante.etat==='incomplet'?Colors.caution:Colors.inkSoft}]}>{imprevu>0?'Imprévus payés '+formatMontant(imprevu)+' · ':''}{resultat.sante.etat==='risque'?'Période non couverte':resultat.sante.etat==='incomplet'?'Couverture à vérifier':'Période couverte'} ›</Text></TouchableOpacity>
   {imprevusOuverts?<EspaceExplication initial="imprevus" periodeEcarts={{debutISO:debut,finISO:fin}} onClose={()=>setImprevusOuverts(false)}/>:null}
-  <BilanEcheances visible={composition} onClose={()=>setComposition(false)} echeances={resteSeul?echeances.filter(e=>e.reste>0):echeances}/>
+  <BilanEcheances visible={composition} onClose={()=>setComposition(false)} echeances={resteSeul?echeancesFutures.filter(e=>e.reste>0):echeances}/>
   {solde?<SoldeDisponibleFenetre onClose={()=>setSolde(false)} onActualiser={()=>{setSolde(false);if(store.contexteMini)store.ouvrirOperationMini?.();else setRapprocher(true);}}/>:null}
   {rapprocher?<RapprochementSolde visible onClose={()=>setRapprocher(false)}/>:null}
   <BilanEcheances visible={payeOuvert} mesure="paye" echeances={echeances.filter(e=>e.paye>0)} periodeLabel="Part réglée des échéances sélectionnées" onClose={()=>setPayeOuvert(false)}/>

@@ -9,6 +9,19 @@ test('FD-01 Planification sans paiement ni historique fabriqué',()=>{const a=f(
 test('FD-02 Partiel 8000 sur 10000 : 2000 dus, aucune économie',()=>{const a=f(pay(seed(),8000,{soldeOccurrence:false}));assert.equal(a.reste,2000);assert.equal(a.economies,0);assert.equal(a.realise,8000);assert.equal(a.comparables,0);});
 test('FD-03 Solde définitif : vraie économie et occurrence comparable',()=>{const a=f(pay(seed(),8000,{soldeOccurrence:true}));assert.equal(a.reste,0);assert.equal(a.economies,2000);assert.equal(a.moyenne,8000);assert.equal(a.maximum,8000);});
 test('FD-04 Dépassement et débit unique',()=>{const s=seed();s.charges[0].montant=5000;const ns=pay(s,8000,{avancerSurplus:false}),a=f(ns);assert.equal(a.depassement,3000);assert.equal(ns.soldeActuel,42000);});
+test('FD-ECO-01 Taux d’économie et de dépassement sur le prévu réellement traité',()=>{
+ const economise=f(pay(seed(),9000,{soldeOccurrence:true})).bilan;
+ assert.equal(economise.economieConfirmee,1000);assert.equal(economise.tauxNet,10);
+ const depasse=f(pay(seed(),11500)).bilan;
+ assert.equal(depasse.depassements,1500);assert.equal(depasse.tauxNet,-15);
+ assert.equal(depasse.tauxImprevus,15);assert.equal(f(seed()).bilan.tauxNet,null);
+});
+test('FD-ECO-02 Dépense hors plan distincte du dépassement sans double débit',()=>{
+ let s=pay(seed(),12000);s=apply(s,{id:'extra',type:'payer',libelle:'Transport',montant:1000,dateISO:t});
+ const a=f(s).bilan;assert.equal(a.depassements,2000);assert.equal(a.horsPlan,1000);
+ assert.equal(a.imprevus,3000);assert.equal(a.depenseDate,13000);assert.equal(a.tauxNet,-30);
+ assert.equal(s.soldeActuel,37000);
+});
 test('FD-05 Avance : montant affecté distinct du déboursé, sans faux dépassement',()=>{const s=seed();s.charges[0]={...s.charges[0],montant:500,periode:'Tous les jours',dateEffet:t};const ns=pay(s,1700,{avancerSurplus:true}),a=f(ns);assert.equal(a.realise,500);assert.equal(a.decaisse,1700);assert.equal(a.depassement,0);const demain=fiche(ns,c,day(1),day(1),day(4));assert.equal(demain.realise,500);assert.equal(demain.decaisse,0);});
 test('FD-06 Filtre local : horizon et données inchangés',()=>{const s=pay(seed(),8000,{soldeOccurrence:false});s.horizonResultats={mode:'fixe',finISO:day(90)};const avant=JSON.stringify(s);fiche(s,c,day(-10),day(20));assert.equal(JSON.stringify(s),avant);});
 test('FD-07 Exception et exclusion : paiement passé et référence conservés',()=>{const s=pay(seed(),8000,{soldeOccurrence:true});s.charges[0].periodesException=[{id:'ex',dateDebut:day(1),dateFin:day(3),tranches:[{jours:'Tous les jours',montant:300}]}];s.charges[0].periodesExclusion=[{id:'excl',dateDebut:day(2),dateFin:day(2)}];const a=f(s);assert.equal(a.prevu,10000);assert.equal(a.realise,8000);assert.equal(s.validations.length,1);});

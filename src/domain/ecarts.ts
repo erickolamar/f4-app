@@ -12,7 +12,7 @@ export interface QualificationPaiement {
 export interface ObservationEcart {
  id:string;validationId?:string;programmeId?:string;dateISO:string;libelle:string;categorie:string;
  montant:number;horsPlan:number;depassement:number;statut:'prevu'|'hors_plan'|'depassement'|'a_qualifier';
- reference?:QualificationPaiement;source?:ReferenceEcheance;imprevuId?:string;
+ reference?:QualificationPaiement;source?:ReferenceEcheance;imprevuId?:string;budget?:ValidationSuivi['affectationBudget'];
 }
 export interface EcartsPeriode {
  debutISO:string;finISO:string;horsPlan:number;depassements:number;imprevusGlobaux:number;
@@ -62,7 +62,8 @@ export function calculerEcartsPeriode(root:AppStore,debutISO:string,finISO:strin
   if(statut==='a_qualifier')alertes.add('Certains paiements anciens ne possèdent pas de plafond de référence vérifiable : leurs écarts restent à qualifier.');
   const s=q?.affectations[0]?.source;
   const charge=s?.type==='charge'?root.charges.find(c=>c.id===s.id):undefined;
-  observations.push({id:v.id,validationId:v.id,programmeId:v.programmeId,dateISO:v.date,libelle:v.libelle,categorie:charge?.categorie||'Sans catégorie déclarée',montant:arrondi(v.montantReel),horsPlan:arrondi(horsPlan),depassement:arrondi(depassement),statut,reference:q,source:s});
+  const categorieImprevu=root.imprevus.find(i=>i.id===v.id)?.categorie;
+  observations.push({id:v.id,validationId:v.id,programmeId:v.programmeId,dateISO:v.date,libelle:v.libelle,categorie:charge?.categorie||categorieImprevu||'Sans catégorie déclarée',montant:arrondi(v.montantReel),horsPlan:arrondi(horsPlan),depassement:arrondi(depassement),statut,reference:q,source:s,budget:v.affectationBudget});
  }
  for(const i of autonomes){if(i.date<debutISO||i.date>finISO||i.montant<=0)continue;
   observations.push({id:i.id,imprevuId:i.id,dateISO:i.date,libelle:i.libelle,categorie:i.categorie||'Sans catégorie déclarée',montant:arrondi(i.montant),horsPlan:arrondi(i.montant),depassement:0,statut:'hors_plan'});
@@ -86,17 +87,32 @@ export function calculerEcartsPeriode(root:AppStore,debutISO:string,finISO:strin
 }
 
 export interface NoeudEcart {id:string;titre:string;montant:number;enfants:NoeudEcart[];observation?:ObservationEcart;economie?:EcartsPeriode['economies'][number]}
-export type NatureEcart='imprevus'|'hors_plan'|'depassements'|'depenses'|'economies';
+export type NatureEcart='imprevus'|'hors_plan'|'depassements'|'depenses'|'economies'|'prevu';
 /** Une composition s'appuie sur les faits consolidés, pas sur un calcul propre à la fenêtre. */
 export function arbreEcarts(ecarts:EcartsPeriode,nature:NatureEcart='imprevus'):NoeudEcart {
- const titres={imprevus:'Imprévus constatés',hors_plan:'Hors plan',depassements:'Dépassements',depenses:'Dépenses réelles',economies:'Économies confirmées'};
+ const titres={imprevus:'Imprévus constatés',hors_plan:'Hors plan',depassements:'Dépassements',depenses:'Dépenses réelles',prevu:'Prévu de référence',economies:'Économies confirmées'};
  const noeud=(id:string,titre:string,enfants:NoeudEcart[]):NoeudEcart=>({id,titre,montant:arrondi(enfants.reduce((n,e)=>n+e.montant,0)),enfants});
  if(nature==='imprevus')return noeud(nature,titres[nature],(['hors_plan','depassements'] as const).map(n=>arbreEcarts(ecarts,n)).filter(n=>n.montant>0));
  if(nature==='economies')return noeud(nature,titres[nature],ecarts.economies.map(e=>({id:e.id,titre:e.motif,montant:e.montant,enfants:[],economie:e})));
+ if(nature==='prevu'){
+  const groupes=new Map<string,NoeudEcart[]>(),vus=new Set<string>();
+  for(const o of ecarts.observations){
+   if(o.reference?.origine!=='prevu')continue;
+   for(const a of o.reference.affectations){
+    if(a.montant<=0)continue;
+    const groupe=[o.programmeId||'',a.source.type,a.source.id].join('|'),id=groupe+'|'+(o.budget?o.budget.debutISO+'|'+o.budget.finISO:a.source.dateISO);
+    if(vus.has(id))continue;vus.add(id);
+    const enfants=groupes.get(groupe)||[];
+    enfants.push({id,titre:a.source.dateISO,montant:a.plafond,enfants:[],observation:{...o,source:a.source}});
+    groupes.set(groupe,enfants);
+   }
+  }
+  return noeud(nature,titres[nature],[...groupes].map(([id,enfants])=>noeud(id,enfants[0].observation!.libelle,enfants)));
+ }
  const prop=nature==='hors_plan'?'horsPlan':nature==='depassements'?'depassement':'montant';
  const groupes=new Map<string,ObservationEcart[]>();
- for(const o of ecarts.observations){if(o[prop]<=0)continue;const id=o.programmeId+'|'+(o.source?o.source.type+'|'+o.source.id:o.libelle);groupes.set(id,[...(groupes.get(id)||[]),o]);}
- const enfants=[...groupes].map(([id,os])=>noeud(id,os[0].libelle,os.map(o=>({id:o.id,titre:o.dateISO,montant:o[prop],enfants:[],observation:o}))));
+ for(const o of ecarts.observations){if(o[prop]<=0)continue;const id=o.programmeId+'|'+(o.source?o.source.type+'|'+o.source.id:o.categorie!=='Sans catégorie déclarée'?'categorie|'+o.categorie:o.libelle);groupes.set(id,[...(groupes.get(id)||[]),o]);}
+ const enfants=[...groupes].map(([id,os])=>noeud(id,id.includes('|categorie|')?os[0].categorie:os[0].libelle,os.map(o=>({id:o.id,titre:o.dateISO,montant:o[prop],enfants:[],observation:o}))));
  // Un seul paiement est déjà élémentaire ; aucun regroupement vide ou redondant n'est imposé.
  return noeud(nature,titres[nature],enfants.flatMap(n=>n.enfants.length===1?[{...n.enfants[0],titre:n.titre}]:[n]).sort((a,b)=>b.montant-a.montant));
 }

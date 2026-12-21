@@ -136,8 +136,8 @@ export default function PrevuPeriode({
   useEffect(() => {
     const debut = new Date(du), fin = new Date(au);
     const valide = liberte && du && au && !Number.isNaN(debut.getTime()) && !Number.isNaN(fin.getTime()) && fin >= debut;
-    onPeriodeChange?.(valide ? { debut, fin, total: prevu.total } : null);
-  }, [liberte, du, au, prevu.total, onPeriodeChange]);
+    onPeriodeChange?.(valide ? { debut, fin, total: prevu.items.filter(i=>i.dateISO>=jourCourant).reduce((n,i)=>n+i.montant,0) } : null);
+  }, [liberte, du, au, prevu, jourCourant, onPeriodeChange]);
 
   const groupes = useMemo(() => {
     const table = new Map<
@@ -153,7 +153,12 @@ export default function PrevuPeriode({
         items: { dateISO: string; montant: number }[];
       }
     >();
-    for (const item of prevu.items) {
+    const bornes=bornesPeriode(vue,new Date());
+    const debut=liberte&&du?du:jourISO(bornes.debut),fin=liberte&&au?au:jourISO(bornes.fin);
+    const es=store.echeancesMini||enumererEcheances(store,debut,fin,jourCourant);
+    const items:PrevuItem[]=store.contexteMini?prevu.items:[...prevu.items.filter(i=>i.type==='programme'),...es.filter(e=>!e.budget&&!e.dateInactive&&e.reste>0&&['charge','engagement','besoin'].includes(e.source.type)).map(e=>({dateISO:e.dateISO,libelle:e.libelle,montant:e.reste,type:e.source.type as 'charge'|'engagement'|'besoin',...(e.source.type==='charge'?{chargeId:e.source.id}:{sourceId:e.source.id})}))];
+    for (const item of items) {
+      if(item.dateISO<jourCourant||item.dateISO<debut||item.dateISO>fin||item.montant<=0)continue;
       if(!store.contexteMini&&item.chargeId&&configurationChargePourDate(store,item.chargeId,item.dateISO)?.budget)continue;
       // Identité du groupe : la charge, jamais le libellé. Deux dépenses de même
       // nom restent deux lignes distinctes.
@@ -173,7 +178,7 @@ export default function PrevuPeriode({
       if (!groupe.chargeId) groupe.chargeId = item.chargeId;
       table.set(cle, groupe);
     }
-    if(!store.contexteMini){const bornes=bornesPeriode(vue,new Date()),debut=liberte&&du&&au?du:jourISO(bornes.debut),fin=liberte&&du&&au?au:jourISO(bornes.fin);for(const {configuration:c,etat:e,cloture} of periodesBudgets(store,debut,fin,jourISO())){if(e.termine&&cloture&&!e.clotureARevoir)continue;const budget:ReferenceBudget={chargeId:c.id,debutISO:e.debutISO,finISO:e.finISO,reserve:false};table.set('budget|'+c.id+'|'+e.debutISO,{budget,libelle:c.libelle,total:e.termine?e.depense:e.solde,chargeId:c.id,source:{type:'charge',id:c.id,dateISO:e.debutISO},occurrences:1,dateISO:e.finISO,items:e.occurrences.map(o=>({dateISO:o.dateISO,montant:o.montant}))});}}
+    if(!store.contexteMini){const bornes=bornesPeriode(vue,new Date()),debut=liberte&&du&&au?du:jourISO(bornes.debut),fin=liberte&&du&&au?au:jourISO(bornes.fin);for(const {configuration:c,etat:e,cloture} of periodesBudgets(store,debut,fin,jourISO())){if(e.finISO<jourCourant||e.termine&&cloture&&!e.clotureARevoir)continue;const budget:ReferenceBudget={chargeId:c.id,debutISO:e.debutISO,finISO:e.finISO,reserve:false};table.set('budget|'+c.id+'|'+e.debutISO,{budget,libelle:c.libelle,total:e.termine?e.depense:e.solde,chargeId:c.id,source:{type:'charge',id:c.id,dateISO:e.debutISO},occurrences:1,dateISO:e.finISO,items:e.occurrences.map(o=>({dateISO:o.dateISO,montant:o.montant}))});}}
     return [...table.values()].sort((a, b) => b.total - a.total);
   }, [prevu,store,vue,liberte,du,au,jourCourant]);
 

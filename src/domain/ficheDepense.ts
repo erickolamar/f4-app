@@ -1,7 +1,7 @@
 import type {AppStore} from '../store/useAppStore';
 import type {CibleAjustement} from './exploration';
 import {enumererEcheances,configurationChargePourDate} from './echeances';
-import {qualificationPaiement} from './ecarts';
+import {calculerEcartsPeriode,qualificationPaiement} from './ecarts';
 import {arrondi, dateValide, jourISO, validationsConsommation} from '../programmes/finance';
 
 export function posteDepense(store:AppStore,cible:CibleAjustement){
@@ -27,9 +27,31 @@ export function ficheDepense(store:AppStore,cible:CibleAjustement,du:string,au:s
  const realiseOccurrence=(e:typeof echeances[number])=>regles.get(e.source.dateISO)??e.paye;
  const somme=(cle:'prevu'|'paye'|'reste'|'economie')=>arrondi(echeances.reduce((n,e)=>n+e[cle],0));
  const prevu=somme('prevu'),realise=arrondi(echeances.reduce((n,e)=>n+realiseOccurrence(e),0)),reste=somme('reste'),economies=somme('economie');
+ const finObservation=au<reference?au:reference;
+ const ecarts=du<=finObservation?calculerEcartsPeriode(store,du,finObservation):undefined;
+ const observations=(ecarts?.observations||[]).filter(o=>{
+  if(o.programmeId&&!store.contexteMini)return false;
+  if(o.source)return concerne(o.source);
+  const v=actifs.find(v=>v.id===o.validationId);
+  if(v&&(v.chargeId===cible.id||v.chargeId===cible.type+':'+cible.id))return true;
+  if(!o.horsPlan||!poste)return false;
+  const candidats=[...store.charges,...store.engagements,...store.besoins].filter(p=>p.libelle.toLowerCase()===o.libelle.toLowerCase()||('categorie' in p&&p.categorie&&p.categorie===o.categorie));
+  return candidats.length===1&&candidats[0].id===cible.id;
+ });
+ const economiesDetail=(ecarts?.economies||[]).filter(e=>concerne(e.source)&&(!e.programmeId||!!store.contexteMini));
+ const plafonds=new Map<string,number>();
+ for(const o of observations)for(const a of o.reference?.affectations||[])if(concerne(a.source)&&a.montant>0)plafonds.set(a.source.dateISO,a.plafond);
+ for(const e of economiesDetail){const echeance=echeances.find(x=>x.source.dateISO===e.source.dateISO);if(echeance&&!plafonds.has(e.source.dateISO))plafonds.set(e.source.dateISO,echeance.prevu);}
+ const prevuDate=arrondi([...plafonds.values()].reduce((n,m)=>n+m,0));
+ const depassements=arrondi(observations.reduce((n,o)=>n+o.depassement,0));
+ const horsPlan=arrondi(observations.reduce((n,o)=>n+o.horsPlan,0));
+ const economieConfirmee=arrondi(economiesDetail.reduce((n,e)=>n+e.montant,0));
+ const imprevus=arrondi(depassements+horsPlan),net=arrondi(economieConfirmee-imprevus);
+ const taux=(n:number)=>prevuDate>0?100*n/prevuDate:null;
+ const bilan={prevuDate,depassements,horsPlan,imprevus,economieConfirmee,net,tauxNet:taux(net),tauxImprevus:taux(imprevus),tauxEconomies:taux(economieConfirmee),observations,economiesDetail,depenseDate:arrondi(observations.reduce((n,o)=>n+o.montant,0))};
  const comparables=echeances.filter(e=>(cible.type!=='charge'||configurationChargePourDate(store,cible.id,e.source.dateISO)?.periode===(poste as any)?.periode)&&e.source.dateISO<reference&&e.reste===0&&e.paye>0&&!['annulee','reportee'].includes(e.statut)&&paiements.some(v=>qualificationPaiement(v)?.affectations.some(a=>concerne(a.source)&&a.source.dateISO===e.source.dateISO)));
  const incomplets=echeances.filter(e=>e.source.dateISO<reference&&e.reste>0).length;
- return {poste,du,au,prevu,realise,decaisse,reste,economies,ecart:arrondi(realise-prevu),depassement:arrondi(echeances.reduce((n,e)=>n+Math.max(0,realiseOccurrence(e)-e.prevu),0)),echeances,paiements,
+ return {poste,du,au,bilan,prevu,realise,decaisse,reste,economies,ecart:arrondi(realise-prevu),depassement:arrondi(echeances.reduce((n,e)=>n+Math.max(0,realiseOccurrence(e)-e.prevu),0)),echeances,paiements,
   historique:paiements.length>0,complet:paiements.every(v=>qualificationPaiement(v)?.origine==='prevu'),comparables:comparables.length,incomplets,
   moyenne:comparables.length?arrondi(comparables.reduce((n,e)=>n+realiseOccurrence(e),0)/comparables.length):null,
   maximum:comparables.length?Math.max(...comparables.map(e=>realiseOccurrence(e))):null,

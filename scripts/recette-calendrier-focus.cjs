@@ -10,7 +10,7 @@ let id=0;const cmd=(s,c)=>({...s,...appliquerCommandeFinanciere(s,{...c,id:'cale
 const pay=(s,n)=>cmd(s,{type:'payer',libelle:'Repas',montant:n,dateISO:jour,source:{type:'charge',id:'c',dateISO:jour}});
 let s=pay(seed(),12000),a=historiqueCalendrier(s,caseDu(jour),jour);
 assert.equal(a.prevu,10000);assert.equal(a.imprevu,2000);assert.equal(a.taux,20);assert.equal(a.statut,'partiel');assert.equal(a.provisoire,true);
-s=pay(pay(seed(),3000),9000);a=historiqueCalendrier(s,caseDu(jour),jour);assert.equal(a.prevu,10000);assert.equal(a.imprevu,2000);assert.equal(a.reel,12000);
+s=pay(pay(seed(),3000),9000);a=historiqueCalendrier(s,caseDu(jour),jour);assert.equal(a.prevu,10000);assert.equal(a.imprevu,2000);assert.equal(a.reel,12000); const {arbreEcarts,calculerEcartsPeriode}=require('../.recette/domain/ecarts'); const ecarts=calculerEcartsPeriode(s,jour,jour); assert.equal(arbreEcarts(ecarts,'prevu').montant,a.prevu); assert.equal(arbreEcarts(ecarts,'depenses').enfants[0].enfants.length,2);
 assert.equal(historiqueCalendrier(seed(),caseDu(jour),jour).statut,'inconnu');
 for(const [n,statut] of [[500,'bon'],[501,'partiel'],[1000,'partiel'],[2000,'partiel'],[2001,'danger']])assert.equal(tauxHistorique(10000,n),statut);
 assert.equal(tauxHistorique(0,10),'danger');assert.equal(tauxHistorique(0,0),'neutre');
