@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');
+const {historiqueCalendrier,futurCalendrier,calendrierPeriodes,tauxHistorique}=require('../.recette/domain/calendrierFocus');
+const {calculerResultats}=require('../.recette/domain/resultats');
+const {appliquerCommandeFinanciere}=require('../.recette/domain/operations');
+const {registreVide}=require('../.recette/domain/resultatsTypes');
+const {programmesVides}=require('../.recette/programmes/finance');
+const jour='2026-12-21',fin='2027-01-04',caseDu=(debutISO,finISO=debutISO)=>({debutISO,finISO,label:''});
+const seed=()=>({soldeActuel:60000,charges:[{id:'c',libelle:'Repas',montant:10000,type:'Variable',periode:'Ponctuel',dateSpecifique:jour}],engagements:[],besoins:[],entrees:[],investissements:[],epargnesRegulieres:[],validations:[],reglements:[],imprevus:[],journal:[],programmes:programmesVides(),suiviFinancier:registreVide(),ecartsNonJustifies:[],epargne:{solde:0,transferts:[]}});
+let id=0;const cmd=(s,c)=>({...s,...appliquerCommandeFinanciere(s,{...c,id:'calendar-'+(++id),now:jour+'T12:00:00Z'})});
+const pay=(s,n)=>cmd(s,{type:'payer',libelle:'Repas',montant:n,dateISO:jour,source:{type:'charge',id:'c',dateISO:jour}});
+let s=pay(seed(),12000),a=historiqueCalendrier(s,caseDu(jour),jour);
+assert.equal(a.prevu,10000);assert.equal(a.imprevu,2000);assert.equal(a.taux,20);assert.equal(a.statut,'partiel');assert.equal(a.provisoire,true);
+s=pay(pay(seed(),3000),9000);a=historiqueCalendrier(s,caseDu(jour),jour);assert.equal(a.prevu,10000);assert.equal(a.imprevu,2000);assert.equal(a.reel,12000);
+assert.equal(historiqueCalendrier(seed(),caseDu(jour),jour).statut,'inconnu');
+for(const [n,statut] of [[500,'bon'],[501,'partiel'],[1000,'partiel'],[2000,'partiel'],[2001,'danger']])assert.equal(tauxHistorique(10000,n),statut);
+assert.equal(tauxHistorique(0,10),'danger');assert.equal(tauxHistorique(0,0),'neutre');
+s=seed();s.soldeActuel=8000;s.entrees=[{id:'e',libelle:'Salaire',montant:20000,periode:'Ponctuel',dateSpecifique:'2026-12-23',certain:true}];let r=calculerResultats(s,fin,jour),f=futurCalendrier(r,caseDu(jour,fin));
+assert.equal(f.statut,'danger');assert.equal(f.critique.manque,2000);assert.equal(f.critique.disponible,8000);assert(r.diagnostic.soldeFinal>0);
+const avant=JSON.stringify(s);const simulation=cmd(s,{type:'reporter_echeance',source:{type:'charge',id:'c',dateISO:jour},nouvelleDateISO:'2026-12-23',motif:'Test'});assert.equal(futurCalendrier(calculerResultats(simulation,fin,jour),caseDu(jour,fin)).statut,'bon');assert.equal(JSON.stringify(s),avant);
+for(const [solde,statut] of [[12001,'bon'],[12000,'partiel'],[10000,'partiel'],[9999,'danger']]){const x=seed();x.soldeActuel=solde;assert.equal(futurCalendrier(calculerResultats(x,fin,jour),caseDu(jour)).statut,statut);}
+assert(calendrierPeriodes(jour,'semaine').some(c=>c.label==='S53'&&c.finISO==='2027-01-03'));assert.equal(calendrierPeriodes(jour,'mois').length,12);
+console.log('PASS calendrier : plafonds, paiement fractionné, seuils exacts, déficit intermédiaire, simulation, semaine ISO');

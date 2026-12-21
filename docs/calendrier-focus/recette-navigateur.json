@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "width": 320,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "pass": true
+    },
+    {
+      "width": 414,
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "url": "http://127.0.0.1:18094/",
+  "complete": true
+}

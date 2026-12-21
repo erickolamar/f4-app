@@ -25,7 +25,7 @@ import FicheInfo from './FicheInfo';
 const noms:Record<EtapeProgramme,string>={tenir:'Tenir avec mon argent',avenir:'Mes prochaines difficultés',isf:'Améliorer ma sécurité',habitudes:'Améliorer mes habitudes'};
 type Vue='depenses'|'solutions'|'resultat'|'confirmation'|'probleme'|'groupes'|'groupe'|'calcul'|'entrees'|'nouvelle-ressource'|'defi'|'postes'|'ressources'|'essais'|'etapes'|'details'|'acceptation'|'plus'|'abandon';
 /** Un défi et une action au premier niveau. Les essais n'écrivent aucun mouvement réel. */
-export default function ProgrammeAjustement({visible,onClose,onPoste,onRapport,onExplorer,onAjuster,onModifier,vueInitiale='probleme'}:{visible:boolean;vueInitiale?:VueCorrection;onModifier:(m:ModificationPlan)=>void;onAjuster:(c:CibleAjustement)=>void;onClose:()=>void;onPoste:(c:CibleAjustement,simulation?:boolean)=>void;onRapport:(id:string)=>void;onExplorer:(type:RacineExplication,simulation?:boolean)=>void}){
+export default function ProgrammeAjustement({visible,onClose,onPoste,onRapport,onExplorer,onAjuster,onModifier,dateCible,vueInitiale='probleme'}:{dateCible?:string;visible:boolean;vueInitiale?:VueCorrection;onModifier:(m:ModificationPlan)=>void;onAjuster:(c:CibleAjustement)=>void;onClose:()=>void;onPoste:(c:CibleAjustement,simulation?:boolean)=>void;onRapport:(id:string)=>void;onExplorer:(type:RacineExplication,simulation?:boolean)=>void}){
  const [menuDepense,setMenuDepense]=useState<CibleAjustement>();
  const api=useRacineF4();
  const h=usePlanAjustement(),root=api.getState(),p=h.plan;
@@ -37,7 +37,10 @@ export default function ProgrammeAjustement({visible,onClose,onPoste,onRapport,o
  const [retourDetails,setRetourDetails]=useState<VueCorrection>('probleme'),[detailsSimules,setDetailsSimules]=useState(false),[natureRessource,setNatureRessource]=useState<RessourceCorrection['nature']>(),[retourRessource,setRetourRessource]=useState<VueCorrection>('solutions'),[accepteRisque,setAccepteRisque]=useState(false);
  const mesuresDepart=useRef<ModificationPlan[]|undefined>(undefined),vueDepart=useRef<Vue>('probleme');
  useEffect(()=>{if(!visible){mesuresDepart.current=p?.modifications;vueDepart.current=vue;return;}if(mesuresDepart.current&&p?.modifications!==mesuresDepart.current&&['depenses','groupe','resultat','solutions'].includes(vueDepart.current)){setVue('resultat');setPage(0);}},[visible]);
- const depart=useMemo(()=>{if(!calc.v||!p)return undefined;const r=calculerResultats(h.vueReelle,p.finISO,p.debutISO);return {r,s:syntheseCorrection(h.vueReelle,r,root)};},[p?.empreinte,p?.debutISO,p?.finISO,!!calc.v]);
+ const depart=useMemo(()=>{if(!calc.v||!p)return undefined;const r=calculerResultats(h.vueReelle,p.finISO,p.debutISO);const episode=dateCible?r.diagnostic.joursDifficiles.find(j=>j.debutISO<=dateCible&&j.finISO>=dateCible):undefined;
+ const synthese=syntheseCorrection(h.vueReelle,r,root,episode?{debutISO:episode.debutISO,finISO:episode.finISO}:undefined);
+ if(episode){synthese.manqueEpisode=episode.montantNecessaire;synthese.manque=episode.montantNecessaire;synthese.dateRisque=episode.debutISO;}
+ return {r,s:synthese};},[p?.empreinte,p?.debutISO,p?.finISO,!!calc.v,dateCible]);
  const resultat=depart&&calc.v?resultatCorrection(depart.s,calc.v.vue,calc.v.r):undefined;
  const bornesDetails=depart&&p?{debutISO:detailsSimules&&retourDetails==='resultat'?p.debutISO:depart.s.debutISO,finISO:depart.s.finISO}:undefined;
  const correction=calc.v&&depart?syntheseCorrection(detailsSimules?calc.v.vue:h.vueReelle,detailsSimules?calc.v.r:depart.r,detailsSimules?calc.v.simulation.propose:root,bornesDetails):undefined;
