@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-21T17:06:49.211Z",
+  "date": "2026-12-21T21:53:19.080Z",
   "url": "https://f4-jyo-premium.vercel.app/",
-  "deploymentId": "dpl_9aR5fDYjkZ1TwBN7w3GK5NDSbpdE",
-  "sourceCommit": "96037379e3ad23715f5e9fb98e2a3a8eeb89f93d",
-  "bundle": "/_expo/static/js/web/index-7c1298221e6c52866047f4d76a89e88a.js",
-  "sha256": "7c1298221e6c52866047f4d76a89e88a1cfbec7aefb6e6e3569368b44254ea69",
+  "deploymentId": "dpl_8fBqgGqA69zMwM26ofDhA1argKHN",
+  "sourceCommit": "b05fd22f61511fb37a0fc5bf6d1e6171805c8019",
+  "bundle": "/_expo/static/js/web/index-51e9bd47358da520a4ed0b36cf977dc6.js",
+  "sha256": "51e9bd47358da520a4ed0b36cf977dc62b3fae6e5cdd5916b081a0760e94e76b",
   "checks": [
     {
       "name": "Lien habituel F4 accessible sans connexion Vercel",
