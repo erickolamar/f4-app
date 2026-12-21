@@ -5,6 +5,7 @@ import {appliquerRevue,type RevuePeriode,type CommandeRevue} from '../domain/rev
 import {encaisserRetour} from '../domain/retourCotisation';
 import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
+import {trial} from '../connect/trial';
 import {synchroniserComptes,appliquerCommandeCompte,type CommandeCompte,type ComptabiliteF4} from '../domain/comptes';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
@@ -537,14 +538,14 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       programmes: programmesVides(),
       executerProgramme: (commande) => { set((etat) => appliquerCommandeProgramme(etat, commande)); },
       profile: { nom: '', telephone: '' },
-      onboardingDone: false,
+      onboardingDone: trial,
       onboardingData: defaultOnboardingData,
 
       charges: [],
       engagements: [],
       besoins: [],
       entrees: [],
-      soldeActuel: 0,
+      soldeActuel: trial?320000:0,
 
       epargne: { solde: 0, transferts: [] },
       epargnesRegulieres: [],
@@ -992,7 +993,7 @@ for(const methode of methodesPlan){const origine=originaux[methode] as (...args:
 const usePersonalStore = create<AppStore>()(
   persist<AppStore>(initialiserPersonnel,
     {
-      name: 'miniF4-storage-v2',
+      name: trial?'f4-connect-essai-v1':'miniF4-storage-v2',
       storage:createJSONStorage(()=>stockageSur),
       onRehydrateStorage:debutOuverture,
       merge: (persisted, current) => {

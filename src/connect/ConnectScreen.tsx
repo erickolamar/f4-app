@@ -7,6 +7,7 @@ import {Colors as C} from '../constants/theme';
 import {useAppStore} from '../store/useAppStore';
 import {formatMontant as money} from '../utils/finance';
 import {actions,roles,types,rights,situation,type Kind,type Entry,type Role,type Space,type Snapshot} from './model';
+import {trial} from './trial';
 import {available,send,useConnect} from './service';
 import {Glyph,LineButton,Money,Detail,NightHouse,v} from './Visuals';
 
@@ -26,11 +27,11 @@ function Login({onClose}:{onClose:()=>void}){
  const [register,setRegister]=useState(!bound),[login,setLogin]=useState(''),[name,setName]=useState(''),[password,setPassword]=useState('');
  return <View style={u.racine}><View style={v.header}><TouchableOpacity accessibilityLabel="Retour à F4" accessibilityRole="button" onPress={onClose} style={v.icon}><Glyph name="chevron-back"/></TouchableOpacity><Text style={u.titre}>F4 <Text style={{color:C.accent}}>Connect</Text></Text></View>
  <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[u.contenu,u.large,{maxWidth:500}]}>
-  <Carte><View style={u.ligne}><Glyph name="people-outline" size={30}/><View style={{flex:1}}><Text style={u.section}>{register?'Créer mon compte':'Me connecter'}</Text><Text style={u.meta}>Partagez un projet en gardant vos comptes privés.</Text></View></View></Carte>
+  <Carte><View style={u.ligne}><Glyph name="people-outline" size={30}/><View style={{flex:1}}><Text style={u.section}>{register?'Créer mon compte':'Me connecter'}</Text><Text style={u.meta}>{trial?'Essai privé · 320 000 FCFA fictifs au départ. Créez un identifiant différent sur chaque téléphone.':'Partagez un projet en gardant vos comptes privés.'}</Text></View></View></Carte>
   {register&&<Champ label="Prénom visible" value={name} onChange={setName}/>}
   <TextInput accessibilityLabel="Identifiant Connect" style={u.champ} placeholder="Identifiant Connect" placeholderTextColor={C.inkMuted} autoCapitalize="none" autoCorrect={false} value={login} onChangeText={setLogin}/>
   <TextInput accessibilityLabel="Mot de passe" secureTextEntry autoComplete={register?'new-password':'current-password'} style={u.champ} placeholder="Mot de passe · 12 caractères minimum" placeholderTextColor={C.inkMuted} value={password} onChangeText={setPassword}/>
-  {!bound&&<Text style={u.meta}>Ce F4 sera associé à ce compte. Le solde actuel est conservé. Seules les nouvelles confirmations modifieront votre solde.</Text>}
+  {!bound&&!trial&&<Text style={u.meta}>Ce F4 sera associé à ce compte. Le solde actuel est conservé. Seules les nouvelles confirmations modifieront votre solde.</Text>}
   {!!error&&<Message erreur texte={error}/>}
   <Action label={register?'Créer mon compte':'Me connecter'} disabled={busy||!login||!password||register&&!name} onPress={()=>void send({type:register?'register':'login',name,login,password})}/>
   {!bound&&<Action secondaire label={register?'J’ai déjà un compte':'Créer mon compte'} onPress={()=>setRegister(!register)}/>}
@@ -208,6 +209,7 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
    {!!notice&&<Message texte={notice}/>}{!!error&&<Message erreur texte={error}/>}
    {screen()}
   </ScrollView>
+  {trial&&<Text style={[u.petit,{textAlign:'center',paddingVertical:3}]}>Essai privé · Données fictives</Text>}
   {root&&<View style={v.nav}>{tabs.map(([key,icon,text])=><TouchableOpacity key={key} accessibilityRole="tab" accessibilityState={{selected:page===key}} accessibilityLabel={text} style={v.tab} onPress={()=>go(key,{},true)}><Glyph name={icon} color={page===key?C.accent:C.inkMuted}/><Text style={[u.meta,{color:page===key?C.accent:C.inkMuted}]}>{text}{key==='activity'&&waiting?' · '+waiting:''}</Text></TouchableOpacity>)}</View>}
  </View>;
 }
