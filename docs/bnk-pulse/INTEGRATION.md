@@ -1,6 +1,6 @@
 # BNK Pulse — saisie « + » et paiements du Plan
 
-Intégration locale du 21 décembre 2026, branche `integration/bnk-pulse-saisie-plan-20261221`. La publication demandée sera documentée dans `publication.json` après vérification du site.
+Intégration du 21 décembre 2026, branche `integration/bnk-pulse-saisie-plan-20261221`. Publié et vérifié sur [F4](https://f4-jyo-premium.vercel.app/). La preuve de publication est dans `publication.json`.
 
 ## Utilisation
 

@@ -1,0 +1,28 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "fixture": "Données fictives et profils isolés",
+  "checks": [
+    {
+      "name": "BPW-01 Choix en temps réel, partiel mémorisé, Entrée sans seconde question",
+      "pass": true
+    },
+    {
+      "name": "BPW-05 Masquer, rappeler puis passer au formulaire habituel sans perdre la saisie",
+      "pass": true
+    },
+    {
+      "name": "BPW-09 Plan : paiement complet dans la fiche existante",
+      "pass": true
+    },
+    {
+      "name": "BPW-13 Toucher et balayage simulés, masquage conservé pendant la frappe",
+      "pass": true
+    },
+    {
+      "name": "BPW-16 Budget : solde global d’enveloppe et aucun faux partiel ni économie",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "complete": true
+}

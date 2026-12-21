@@ -3,7 +3,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),assert=require('n
 const pw=require(process.env.F4_PLAYWRIGHT||path.resolve(path.dirname(process.execPath),'../node_modules/playwright'));
 const {programmesVides}=require('../.recette/programmes/finance'),{registreVide}=require('../.recette/domain/resultatsTypes');
 const {enumererEcheances}=require('../.recette/domain/echeances');
-const url=process.argv[2]||'http://127.0.0.1:18092/',out=path.resolve(__dirname,'../docs/bnk-pulse');
+const url=process.argv[2]||'http://127.0.0.1:18092/',out=path.resolve(__dirname,process.env.F4_QA_OUTPUT||'../docs/bnk-pulse');
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Douala',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),plus=n=>{const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const seed=()=>({onboardingDone:true,soldeActuel:50000,charges:[{id:'repas',libelle:'Repas',montant:500,type:'Variable',periode:'Tous les jours',dateDebut:today,dateEffet:today}],entrees:[],engagements:[],besoins:[],validations:[],reglements:[],imprevus:[],journal:[],investissements:[],epargnesRegulieres:[],ecartsNonJustifies:[],epargne:{solde:0,transferts:[]},programmes:programmesVides(),suiviFinancier:registreVide(),horizonResultats:{mode:'fixe',mois:1,finISO:plus(10)},preferencesSaisie:{mode:'rapide',clavierAuto:false,cartes:true,epingles:[],masquees:[],associations:[],gestes:false,apprentissage:true,bnkPulse:true}});
 const report={url,fixture:'Données fictives et profils isolés',checks:[],errors:[]};let browser,context,page,server;
