@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-21T13:30:33.729Z",
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "deploymentId": "dpl_BVw7XAUeRDfWZ5T38wWA9shMDx1s",
+  "sourceCommit": "2806e19249e798f9052fc0307bbb9e25139791c0",
+  "bundle": "/_expo/static/js/web/index-a230d41eb477cce251b7fc8f8fb9bc97.js",
+  "sha256": "a230d41eb477cce251b7fc8f8fb9bc97126dd8fbe7d3671d80d30fcac7bfefba",
+  "checks": [
+    {
+      "name": "Lien habituel F4 accessible sans connexion Vercel",
+      "pass": true
+    },
+    {
+      "name": "Bundle publié identique au build vérifié",
+      "pass": true
+    },
+    {
+      "name": "Ressources publiques accessibles",
+      "pass": true,
+      "files": 52
+    }
+  ],
+  "complete": true
+}

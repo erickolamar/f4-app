@@ -23,7 +23,7 @@
   "langage": 6,
   "typecheck": true,
   "build": true,
-  "publication": false,
+  "publication": true,
   "fichiers": [
     "package.json",
     "src/components/AjustementSpecifique.tsx",
@@ -47,5 +47,10 @@
     "src/domain/saisieIntelligente.ts",
     "src/domain/saisieSessions.ts",
     "src/domain/suggestionsSaisie.ts"
-  ]
+  ],
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "deploymentId": "dpl_BVw7XAUeRDfWZ5T38wWA9shMDx1s",
+  "sourceCommit": "2806e19249e798f9052fc0307bbb9e25139791c0",
+  "parcoursPublics": 5,
+  "demarragePublic": 6
 }

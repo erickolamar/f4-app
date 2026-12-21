@@ -10,7 +10,7 @@
 | 2 — suggestions et apprentissage | Filigrane unique, classement local, mémoire par F4 et champ, réglages | 100 % |
 | 3 — intégration et recette | Champs raccordés, construction et recette automatisée terminées ; claviers physiques à vérifier | 95 % |
 
-La version est construite localement. Cette passe n’a pas été publiée ; le site reste sur sa publication précédente.
+La version est publiée et vérifiée sur https://f4-jyo-premium.vercel.app/ depuis le 21 décembre 2026. Le code servi correspond exactement à la construction testée.
 
 ## Comportement livré
 
@@ -94,3 +94,13 @@ Pour terminer la recette physique : essayer 25 + deux espaces avec et sans point
 - src/domain/suggestionsSaisie.ts
 
 Les scripts de recette sont disponibles dans package.json : recette:saisie-intelligente et recette:saisie-intelligente:web. Les résultats JSON et captures de cette passe se trouvent dans ce dossier et pulse-regression/. Les anciens rapports ont été conservés ; les nouveaux résultats financiers sont copiés dans finances/.
+
+## Publication vérifiée — 21 décembre 2026
+
+Site : https://f4-jyo-premium.vercel.app/
+
+Source publiée : 2806e19249e798f9052fc0307bbb9e25139791c0. Déploiement : dpl_BVw7XAUeRDfWZ5T38wWA9shMDx1s.
+
+Les 52 ressources publiques contrôlées sont accessibles. Les 5 scénarios de saisie exécutés sur le site publié passent : filigrane, acceptation désactivée par défaut, activation/annulation facultative sur ordinateur, Smart Zero et paiement exact, montant guidé exact. Les 6 scénarios de démarrage passent également, y compris stockage inaccessible, sauvegarde saturée, JSON invalide et versions de données inconnues. Aucun profil utilisateur réel n’a été modifié.
+
+Preuves : [publication](publication.json), [parcours publics](publication-parcours/recette-navigateur.json), [démarrage public](publication-demarrage/recette.json). Les essais sur claviers physiques restent à réaliser ; les protections décrites plus haut restent actives.

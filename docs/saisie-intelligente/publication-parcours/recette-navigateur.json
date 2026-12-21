@@ -1,0 +1,29 @@
+{
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "date": "2026-12-21T13:30:51.664Z",
+  "checks": [
+    {
+      "name": "SIW-01 Filigrane seul, texte et finances inchangés, aucun nouveau bandeau",
+      "pass": true
+    },
+    {
+      "name": "SIW-02 Espace facultatif désactivé par défaut",
+      "pass": true
+    },
+    {
+      "name": "SIW-03 Acceptation activée puis annulation immédiate exacte",
+      "pass": true
+    },
+    {
+      "name": "SIW-04 Double espace × 1000, un seul paiement exact et apprentissage après validation",
+      "pass": true
+    },
+    {
+      "name": "SIW-13 Champ montant guidé : format visible, valeur financière exacte",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "limite": "Claviers physiques Apple/Gboard/constructeur non testés ; acceptation par espace inactive sur les plateformes tactiles non vérifiées.",
+  "complete": true
+}
