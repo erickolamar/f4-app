@@ -1,0 +1,19 @@
+{
+  "checks": [
+    {
+      "width": 320,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "pass": true
+    },
+    {
+      "width": 414,
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "url": "https://f4-jyo-premium.vercel.app/",
+  "complete": true
+}
