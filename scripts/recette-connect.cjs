@@ -1,0 +1,116 @@
+const assert=require('node:assert/strict'),http=require('node:http'),{randomUUID}=require('node:crypto');
+const {connect}=require('../server/connect.cjs');
+const {reconcile,situation}=require('../.recette/connect/model');
+const {programmesVides,jourISO}=require('../.recette/programmes/finance');
+const {registreVide}=require('../.recette/domain/resultatsTypes');
+const {calculerResultats}=require('../.recette/domain/resultats');
+const {appliquerCommandeCompte}=require('../.recette/domain/comptes');
+const {historiqueSolde}=require('../.recette/domain/historiqueSolde');
+const service=connect(':memory:'),server=http.createServer(service.api);
+const today=jourISO(),later=jourISO(new Date(Date.now()+86400000*5));
+function client(name){
+ const local={soldeActuel:320000,charges:[],besoins:[],engagements:[],entrees:[],validations:[],reglements:[],programmes:programmesVides(),journal:[],mouvementsSolde:[],ajustementsSolde:[],suiviFinancier:registreVide(),imprevus:[],epargne:{solde:0,transferts:[]},investissements:[],epargnesRegulieres:[],ecartsNonJustifies:[]};
+ Object.assign(local,appliquerCommandeCompte(local,{type:'initialiser',id:'init'}));
+ const a={name,local};let cookie='';
+ a.send=async(type='sync',args={},fail=false)=>{
+  const origin='http://127.0.0.1:'+server.address().port;
+  const body=JSON.stringify({type,bound:a.id,key:randomUUID(),...args});
+  const res=await fetch(origin+'/api/connect',{method:'POST',headers:{origin,cookie,'Content-Type':'application/json','X-F4':'connect'},body});
+  const data=await res.json();
+  if(fail){assert(res.status>=400&&res.status<500,type+' doit être interdit');return}
+  assert(res.ok,type+': '+data.error);
+  if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
+  if(type==='logout')return;
+  a.id=data.uid;a.data=data;
+  Object.assign(local,reconcile(local,data,type==='register'||type==='login'));
+  assert.equal(local.comptabilite.comptes.find(c=>c.id===local.comptabilite.gestionDefaut).solde,local.soldeActuel);
+  return data;
+ };
+ a.start=()=>a.send('register',{login:name,name,password:randomUUID()});
+ a.projection=()=>calculerResultats(local,later,today).diagnostic.serie.at(-1).solde;
+ return a;
+}
+async function test(){
+ const a=client('Arnaud'),b=client('Diane'),c=client('Joel');
+ await a.send('sync',{},true);
+ await Promise.all([a.start(),b.start(),c.start()]);
+ await a.send('gift',{peer:b.id,n:1},true);
+ await a.send('invite',{login:b.name});await b.send();
+ const link=b.data.contacts[0].id;
+ await a.send('link',{id:link,accept:true},true);
+ await b.send('link',{id:link,accept:true});
+ const key=randomUUID();
+ await a.send('gift',{peer:b.id,n:10000,key});await a.send('gift',{peer:b.id,n:10000,key});
+ assert.equal(a.local.soldeActuel,320000);assert.equal(a.data.events.length,1);assert.equal(a.projection(),310000);
+ const gift=a.data.events[0].id;
+ await c.send('decide',{id:gift,accept:true},true);
+ await a.send('decide',{id:gift,accept:true},true);
+ await b.send('decide',{id:gift,accept:true});await b.send('decide',{id:gift,accept:true},true);
+ await a.send();await a.send();assert.equal(a.local.soldeActuel,310000);assert.equal(b.local.soldeActuel,330000);assert.equal(a.projection(),310000);
+ assert.equal(historiqueSolde(a.local).length,1);assert.equal(a.local.imprevus.length,0);
+ assert.throws(()=>reconcile(a.local,b.data));
+ for(const who of [a,b]){
+  await a.send('gift',{peer:b.id,n:900});await who.send('decide',{id:a.data.events.at(-1).id,accept:false});await a.send();
+  assert.equal(a.projection(),310000);
+ }
+ console.log('PASS bloc 1 · comptes, invitations, don, refus, annulation, journal et projection');
+ const create=async(kind,role='manage')=>{
+  await a.send('create',{peer:b.id,kind,role,name:'Projet '+kind,bill:'Loyer',n:100000,due:later});
+  const p=a.data.spaces.at(-1);await b.send();assert.equal(b.data.spaces.at(-1).lines.length,0);
+  await b.send('join',{space:p.id,accept:true});await a.send();
+  return p;
+ };
+ const fund=async(space,n)=>{
+  await a.send('fund',{space,n});
+  await b.send('decide',{id:a.data.events.at(-1).id,accept:true});
+  await a.send();
+ };
+ const house=await create('house'),space=house.id;
+ await fund(space,85000);const h=situation(house,a.data);
+ assert.equal(h.balance,85000);assert.equal(h.diagnostic.manque,15000);assert.equal(h.diagnostic.dateRisque,later);
+ await fund(space,15000);
+ const payment={space,line:house.lines[0].id,n:100000};
+ const results=await Promise.allSettled([a.send('pay',payment),b.send('pay',payment)]);
+ assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+ await a.send();await b.send();assert.equal(a.local.soldeActuel,210000);assert.equal(b.local.soldeActuel,330000);
+ assert.equal(situation(a.data.spaces[0],a.data).balance,0);
+ await a.send('line',{space,kind:'income',n:5000,label:'Vente',due:today});
+ await b.send('pay',{space,line:a.data.spaces[0].lines.at(-1).id,n:3000,due:later});
+ const partial=situation(b.data.spaces[0],b.data);
+ assert.equal(partial.expected,2000);assert.equal(partial.balance,3000);assert.equal(partial.projected,5000);
+ const shared=await create('shared','read');
+ await fund(shared.id,30000);
+ await b.send('pay',{space:shared.id,line:shared.lines[0].id,n:1},true);
+ await b.send('line',{space:shared.id,kind:'income',label:'Entrée',n:1,due:today},true);
+ await a.send('role',{space:shared.id,role:'pay'});
+ await b.send('pay',{space:shared.id,line:shared.lines[0].id,n:25000,due:later});
+ await b.send('pay',{space:shared.id,line:shared.lines[0].id,n:6000,due:later},true);
+ await b.send('role',{space:shared.id,role:'manage'},true);
+ await a.send('line',{space:shared.id,kind:'expense',label:'Transport',n:2000,due:today});
+ await a.send('defer',{space:shared.id,line:a.data.spaces.at(-1).lines.at(-1).id,due:later});
+ assert.equal(a.data.spaces.at(-1).lines.at(-1).due,later);
+ await a.send('role',{space:shared.id,role:'none'});await b.send();
+ assert(!b.data.spaces.some(p=>p.id===shared.id));await b.send('fund',{space:shared.id,n:1},true);
+ console.log('PASS bloc 2 · foyer, risque, paiement concurrent, réception partielle, droits et retrait');
+ const m=await create('mandate');
+ await fund(m.id,100000);
+ const args={space:m.id,line:m.lines[0].id,n:70000,due:later};
+ await a.send('pay',args,true);await b.send('pay',args);
+ await b.send('close',{space:m.id});await b.send('pay',{...args,n:30000},true);
+ const refund=b.data.events.at(-1);assert.equal(refund.n,30000);
+ await a.send('decide',{id:refund.id,accept:true});await b.send();
+ assert.equal(a.local.soldeActuel,110000);assert.equal(b.local.soldeActuel,330000);
+ assert.equal(a.local.comptabilite.ecritures.filter(e=>e.operationId.startsWith('connect-')).length,6);
+ const reloaded=JSON.parse(JSON.stringify(a.local));
+ assert.deepEqual(reconcile(reloaded,a.data),{});
+ const initial=client('Initial').local;
+ Object.assign(initial,reconcile(initial,a.data,true));
+ assert.deepEqual(reconcile(initial,a.data),{});assert.equal(initial.soldeActuel,320000);
+ const final=situation(a.data.spaces.at(-1),a.data);
+ assert.deepEqual([final.fund,final.spent,final.returned,final.rest,final.balance],[100000,70000,30000,0,0]);
+ await c.send();assert.deepEqual(c.data.events,[]);assert.deepEqual(c.data.spaces,[]);
+ assert(!JSON.stringify(b.data).includes('soldeActuel'));
+ await a.send('logout');await a.send('sync',{},true);
+ console.log('PASS bloc 3 · mandat, restitution, clôture sans double débit, tiers exclu et fin de session');
+}
+server.listen(0,'127.0.0.1',()=>test().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{server.close();service.close()}));

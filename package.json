@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "main": "index.ts",
   "scripts": {
+    "build:connect": "expo export --platform web --output-dir dist-connect --max-workers 1 && node scripts/patch-web-html.cjs dist-connect",
+    "serve:connect": "node scripts/serve-connect.cjs",
+    "recette:connect": "tsc -p tsconfig.recette.json && node scripts/recette-connect.cjs",
+    "recette:connect:web": "node scripts/recette-connect-web.cjs",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
