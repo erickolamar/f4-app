@@ -14,6 +14,13 @@ export function baseISFPersonnel(root:AppStore,diagnostic:Diagnostic,echeances:E
  const flux=fluxExplication(root,{referenceISO,diagnostic,plan:{echeances}}).filter(f=>!f.budget&&!(root.contexteMini&&f.rubrique==='programme'&&f.compartiment==='placements')); // La ressource Mini est déjà nette des restitutions prévues.
  flux.push(...fluxBaseBudgets(root,debutISO,finISO,referenceBudgetISO));
  const ajouter=(f:Omit<FluxExplication,'cle'>,id:string)=>{if(f.montant>0)flux.push({...f,cle:'isf-'+id});};
+ if(!root.contexteMini)for(const j of root.journal){
+  if(j.nouvelleValeur?.type!=='connect'||!j.differenceEstimee)continue;
+  const dateISO=j.nouvelleValeur.dateISO;
+  if(dateISO<debutISO||dateISO>finISO)continue;
+  const sortie=j.differenceEstimee<0;
+  ajouter({dateISO,libelle:j.libelle,montant:Math.abs(j.differenceEstimee),sens:sortie?'sortie':'entree',compartiment:sortie?'placements':'entrees',rubrique:'programme',categorie:'F4 Connect',explication:'Transfert confirmé. Les dépenses internes à l’espace restent séparées.'},j.id);
+ }
  for(const e of echeances){if(e.budget)continue;if(e.dateInitialeISO<debutISO||e.dateInitialeISO>finISO)continue;const montant=Math.min(e.prevu,e.paye),poste=(e.source.type==='charge'?root.charges:e.source.type==='engagement'?root.engagements:root.besoins).find(p=>p.id===e.source.id) as {categorie?:string}|undefined;ajouter({dateISO:e.dateInitialeISO,libelle:e.libelle,montant,sens:'sortie',compartiment:'depenses',rubrique:e.source.type,categorie:poste?.categorie||(e.source.type==='charge'?'Charges':e.source.type==='besoin'?'Besoins':'Engagements'),source:e.source,cleEcheance:e.cle,explication:'Part déjà réglée de cette échéance : elle reste dans le coût du plan.'},e.cle);}
  const ecarts=calculerEcartsPeriode(root,debutISO,finISO);
  // Le personnel compte le financement d'un projet, pas une seconde fois son utilisation interne.

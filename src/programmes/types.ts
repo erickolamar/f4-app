@@ -47,6 +47,7 @@ export interface RapportProgramme {
  debutISO: string; finISO: string; snapshot: Record<string, any>; cloture: boolean;
 }
 export interface ProgrammesState {
+ connect?:{uid:string;anterieures?:string[];attentes:{id:string;dateISO:string;montant:number;libelle:string}[]};
  schemaVersion: 1; items: Programme[]; lignes: LigneProgramme[]; mouvements: MouvementProgramme[];
  operations: OperationProgramme[]; evenements: EvenementProgramme[]; rapports: RapportProgramme[]; commandes: string[];
 }

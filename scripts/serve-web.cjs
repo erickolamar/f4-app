@@ -8,7 +8,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const root = path.resolve(__dirname, "..", "dist");
+const root = path.resolve(__dirname, "..", process.env.F4_DIST==="dist-connect"?"dist-connect":"dist");
 const port = Number(process.argv[2] || process.env.PORT || 8080);
 const host = process.env.HOST || "127.0.0.1";
 
@@ -34,11 +34,26 @@ if (!fs.existsSync(path.join(root, "index.html"))) {
   process.exit(1);
 }
 
+// La base privée est toujours hors du dossier statique.
+const dbPath=path.resolve(process.env.F4_DB||path.join(__dirname,'..','.connect','f4.sqlite'));
+if(!path.relative(root,dbPath).startsWith('..'+path.sep) && path.parse(dbPath).root===path.parse(root).root) throw Error('Base interdite dans dist.');
+let service;
 const server = http.createServer((req, res) => {
+  if(req.url==='/api/connect'){
+    try{
+      if(!service){
+        fs.mkdirSync(path.dirname(dbPath),{recursive:true,mode:0o700});
+        service=require('../server/connect.cjs').connect(dbPath);
+      }
+      return service.api(req,res);
+    }catch{return res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:'Connect requiert Node 24 et une base accessible.'}))}
+  }
+  if(/%(?![a-f0-9]{2})/i.test(req.url||''))return res.writeHead(400).end();
+  try {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
   let filePath = path.join(root, path.normalize(urlPath).replace(/^(\.\.[/\\])+/, ""));
 
-  if (!filePath.startsWith(root)) {
+  if (filePath!==root&&!filePath.startsWith(root+path.sep)) {
     res.writeHead(403).end("Forbidden");
     return;
   }
@@ -64,14 +79,16 @@ const server = http.createServer((req, res) => {
     res.destroy();
   });
   flux.pipe(res);
+  }catch{res.writeHead(400).end()}
 });
+server.on('close',()=>service?.close());
 
 server.on("clientError", (erreur, socket) => {
   socket.destroy();
 });
 
 server.listen(port, host, () => {
-  console.log(`Mini-f4 (web) disponible sur http://${host}:${port}`);
+  console.log(`Mini-f4 (web) disponible sur http://${host}:${server.address().port}`);
 });
 
 module.exports = server;

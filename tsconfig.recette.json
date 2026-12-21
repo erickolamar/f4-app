@@ -13,6 +13,7 @@
   },
   "include": [
     "src/domain/**/*.ts",
+    "src/connect/model.ts",
     "src/programmes/**/*.ts",
     "src/export/rapportAjustementPdf.ts"
   ]

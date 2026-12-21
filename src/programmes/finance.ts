@@ -92,7 +92,7 @@ export interface FluxProgramme {compteGestionId?:string;sourceCompte?:import('./
 export interface DonneesPersonnelles { charges: any[]; engagements: any[]; besoins: any[]; entrees: any[]; soldeInitial: number; [key: string]: any }
 /** Source conservée dans le store ; seule l'occurrence pilotée quitte la projection brute. */
 export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inputs:T, namespace?:ProgrammesState):T & {fluxProgrammes?:FluxProgramme[]} {
- if(!namespace?.items.length)return inputs;
+ if(!namespace?.items.length&&!namespace?.connect?.attentes.length)return inputs;
  const state=normaliserProgrammes(namespace);
  const sources=state.items.map(p=>p.source).filter(Boolean) as NonNullable<Programme['source']>[];
  const charges=inputs.charges.map(c=>{
@@ -108,6 +108,8 @@ export function preparerProjectionProgrammes<T extends DonneesPersonnelles>(inpu
  });
  const besoins=inputs.besoins.filter(b=>!sources.some(s=>s.type==='besoin'&&s.id===b.id));
  const flux:FluxProgramme[]=[];
+ // Un envoi en attente engage le disponible. À réception, seul le débit réel subsiste.
+ for(const a of state.connect?.attentes||[])flux.push({dateISO:a.dateISO,montant:a.montant,sens:'sortie',nature:'financement',libelle:a.libelle,programmeId:'connect-'+a.id});
  const add=(p:Programme,dateISO:string,montant:number,libelle:string,nature:'depense'|'financement'='financement',compteGestionId?:string,sourceCompte?:import('./types').SourceProgramme)=>{if(montant>0)flux.push({dateISO,montant:arrondi(montant),sens:'sortie',nature,libelle,programmeId:p.id,...(compteGestionId?{compteGestionId}:{}),...(sourceCompte?{sourceCompte}:{})});};
  for(const p of state.items){
   if(p.statut==='termine')continue;
