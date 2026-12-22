@@ -11,7 +11,7 @@ import {reevaluerPlan} from './src/domain/revisionNavigation';
 import TabBar,{PHASES,type Phase} from './src/components/NavigationF4';
 import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
-import {trial} from './src/connect/trial';
+import {trial,invitedTrial} from './src/connect/trial';
 import {useConnectSync} from './src/connect/service';
 import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
 import {programmePourSource} from './src/programmes/finance';
@@ -125,6 +125,12 @@ function AppContent() {
   const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
   const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'|'connect'}|null>(trial?{intention:'connect'}:null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
+  useEffect(()=>{
+    if(!invitedTrial)return;
+    const receive=()=>{if(window.location.hash.startsWith('#programme='))setEspaceProgrammes({intention:'connect'})};
+    window.addEventListener('hashchange',receive);
+    return ()=>window.removeEventListener('hashchange',receive);
+  },[]);
   const navigationProgrammes={ouvrir:(id?:string,intention?:'operation'|'fonds')=>{if(id&&!intention)setApercuProgramme(id);else setEspaceProgrammes({id,intention});},creer:(brouillon?:BrouillonProgramme)=>{
     const lie=brouillon?.source?programmePourSource(store.programmes,brouillon.source.type,brouillon.source.id,brouillon.source.dateISO):undefined;
     setEspaceProgrammes(lie?{id:lie.id}:{brouillon:brouillon||{titre:'',budget:0}});

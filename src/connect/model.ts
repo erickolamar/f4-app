@@ -7,7 +7,8 @@ import type {Programme} from '../programmes/types';
 export type Role='read'|'pay'|'manage'|'none';
 export type Kind='house'|'shared'|'mandate';
 export interface Line{id:string;label:string;n:number;paid:number;due:string;kind:'expense'|'income'}
-export interface Space{id:string;owner:string;peer:string;name:string;state:'invited'|'active'|'refused';closed:boolean;lines:Line[];created:string;role:Role;kind:Kind}
+export interface Space{id:string;owner:string;peer:string;name:string;state:'invited'|'active'|'refused';closed:boolean;lines:Line[];created:string;role:Role;kind:Kind;guests?:Record<string,Role>;guest?:boolean}
+export interface ShareLink{id:string;space:string;token?:string;until:number;role:Role;message:string;target?:string;claimant?:string;status:'pending'|'accepted'|'expired'|'revoked'|'refused'}
 export interface Entry{
  id:string;space:string|null;actor:string;reviewer:string|null;title:string;n:number;created:string;
  confirmed?:string;state:'pending'|'confirmed'|'refused'|'cancelled';
@@ -15,6 +16,7 @@ export interface Entry{
  before?:string;due?:string;after?:string;left?:number;planned?:number;
 }
 export interface Snapshot{
+ shares?:ShareLink[];
  uid:string;login:string;users:{id:string;name:string;login:string}[];spaces:Space[];events:Entry[];
  contacts:{sender:string;recipient:string;id:string;state:'accepted'|'pending'}[];
 }

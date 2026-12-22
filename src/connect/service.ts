@@ -18,7 +18,7 @@ export function available(){
 let running:Promise<boolean>|undefined;
 let retry:{body:string;key:string}|undefined;
 async function perform(request:Request){
- const {type}=request,auth=type==='login'||type==='register',sync=type==='sync';
+ const {type}=request,auth=type==='login'||type==='register'||type==='registerLink',sync=type==='sync';
  const bound=useAppStore.getState().programmes.connect?.uid;
  if(!bound&&!auth&&type!=='logout')return false;
  if(!sync)set({...session,busy:true,error:undefined});

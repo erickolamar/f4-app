@@ -6,8 +6,8 @@ import {Glyph,NightHouse,v} from './Visuals';
 import {send,useConnect} from './service';
 
 type Step='welcome'|'invite'|'register'|'login';
-export default function InvitationLogin({bound}:{bound:boolean}){
- const [step,setStep]=useState<Step>(bound?'login':'welcome');
+export default function InvitationLogin({bound,link,onBack}:{bound:boolean;link?:{token:string;register:boolean};onBack?:()=>void}){
+ const [step,setStep]=useState<Step>(link?(link.register?'register':'login'):bound?'login':'welcome');
  const [invitation,setCode]=useState(''),[name,setName]=useState(''),[login,setLogin]=useState(''),[password,setPassword]=useState('');
  const [pending,setPending]=useState(false),[warning,setWarning]=useState('');
  const {error,busy}=useConnect();
@@ -32,7 +32,7 @@ export default function InvitationLogin({bound}:{bound:boolean}){
   if(!/^[a-z0-9._-]{3,40}$/i.test(login.trim())){setWarning('Identifiant de 3 à 40 caractères, sans espace ni accent.');return}
   if(password.length<12){setWarning('Choisissez au moins 12 caractères.');return}
   setWarning('');
-  void send({type:register?'register':'login',login:login.trim(),password,...(register?{name:name.trim(),invitation:code}:{})});
+  void send({type:register?(link?'registerLink':'register'):'login',login:login.trim(),password,...(register?{name:name.trim(),...(link?{token:link.token}:{invitation:code})}:{})});
  };
  const field=(title:string,placeholder:string,value:string,change:(s:string)=>void,props:React.ComponentProps<typeof TextInput>={})=>
   <View style={{gap:6}}><Text style={u.meta}>{title}</Text>
@@ -43,7 +43,7 @@ export default function InvitationLogin({bound}:{bound:boolean}){
  return <View style={u.racine}>
   <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[u.contenu,u.large,{maxWidth:470,flexGrow:1,justifyContent:'center',gap:20}]}>
    <View style={{flexDirection:'row',gap:10,alignItems:'center'}}>
-    {!welcome&&!bound&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" disabled={pending||busy} style={v.icon} onPress={()=>move(register?'invite':'welcome')}><Glyph name="chevron-back"/></TouchableOpacity>}
+    {!welcome&&(!bound||link)&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" disabled={pending||busy} style={v.icon} onPress={()=>onBack?onBack():move(register?'invite':'welcome')}><Glyph name="chevron-back"/></TouchableOpacity>}
     <Text style={[u.titre,{fontSize:26}]}>F4 <Text style={{color:C.accent}}>Connect</Text></Text>
    </View>
    <Carte>
@@ -59,7 +59,8 @@ export default function InvitationLogin({bound}:{bound:boolean}){
      {field('Mot de passe','12 caractères minimum',password,setPassword,{autoComplete:register?'new-password':'current-password',secureTextEntry:true,maxLength:128,onSubmitEditing:submit,returnKeyType:'done'})}</>}
     {!!problem&&<Message erreur texte={problem}/>}
     {welcome?<><Action label="Rejoindre avec un code" onPress={()=>move('invite')}/><Action secondaire label="Me connecter" onPress={()=>move('login')}/></>:
-     <Action label={pending||busy?'Vérification…':step==='invite'?'Continuer':title} disabled={pending||busy} onPress={step==='invite'?verify:submit}/>}
+     <Action label={pending||busy?'Vérification…':step==='invite'?'Continuer':link&&register?'Créer et rejoindre le programme':title} disabled={pending||busy} onPress={step==='invite'?verify:submit}/>}
+    {link&&register&&<Action secondaire label="J’ai déjà un compte" onPress={()=>move('login')}/>}
    </Carte>
    <View style={{flexDirection:'row',gap:9,alignItems:'center',justifyContent:'center'}}>
     <Glyph name="shield-checkmark-outline" size={19}/><Text style={[u.meta,{flexShrink:1}]}>Essai séparé · 320 000 FCFA fictifs au départ</Text>

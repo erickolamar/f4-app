@@ -9,6 +9,8 @@ import {formatMontant as money} from '../utils/finance';
 import {actions,roles,types,rights,situation,type Kind,type Entry,type Role,type Space,type Snapshot} from './model';
 import {trial,invitedTrial} from './trial';
 import InvitationLogin from './InvitationLogin';
+import {currentLink,ShareCard,WelcomeLink} from './ProgramLink';
+import {reevaluerPlan} from '../domain/revisionNavigation';
 import {available,send,useConnect} from './service';
 import {Glyph,LineButton,Money,Detail,NightHouse,v} from './Visuals';
 
@@ -16,6 +18,7 @@ const fmt=(d:string)=>dateLocale(d).toLocaleDateString('fr-FR',{day:'numeric',mo
 const statuses={confirmed:'Confirmé',pending:'À confirmer',refused:'Refusé',cancelled:'Annulé'};
 const tabs=[['home','grid-outline','Espaces'],['contacts','people-outline','Connexions'],['activity','time-outline','Activité']] as const;
 const pageTitles={
+ share:'Partager le programme',personal:'Mon F4 personnel',
  home:'Espaces',contacts:'Mes connexions',activity:'Activité',profile:'Mon F4',invite:'Inviter un proche',gift:'Faire un don',amount:'Montant',
  create:'Créer un espace',budget:'Première échéance',participant:'Choisir le participant',space:'Mon espace',report:'Bilan et opérations',rights:'Accès et partage',
  line:'Échéance',add:'Planifier',pay:'Règlement',defer:'Décaler l’échéance',close:'Terminer la mission',event:'Détail de l’opération',received:'Invitation',contact:'Connexion',decision:'Confirmation',
@@ -40,13 +43,24 @@ function Login({onClose}:{onClose:()=>void}){
 }
 export default function ConnectScreen({onClose}:{onClose:()=>void}){
  const session=useConnect(),bound=useAppStore(s=>s.programmes.connect?.uid);
+ const [token,setToken]=useState(currentLink),[initial,setInitial]=useState<string>();
+ useEffect(()=>{
+  if(!invitedTrial)return;
+  const receive=()=>{setToken(currentLink());setInitial(undefined)};
+  window.addEventListener('hashchange',receive);
+  return ()=>window.removeEventListener('hashchange',receive);
+ },[]);
  useEffect(()=>{if(bound&&!session.expired)void send({type:'sync'})},[bound]);
+ if(token)return <WelcomeLink key={token} token={token} bound={!!bound} finish={id=>{
+  window.history.replaceState(null,'',window.location.pathname);setInitial(id);setToken('');
+ }}/>;
  if(!session.data||session.data.uid!==bound)return invitedTrial?<InvitationLogin bound={!!bound}/>:<Login onClose={onClose}/>;
- return <Dashboard key={bound} data={session.data} onClose={onClose}/>;
+ return <Dashboard key={bound} data={session.data} onClose={onClose} initial={initial}/>;
 }
-function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
+function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;initial?:string}){
  const {busy,error}=useConnect(),balance=useAppStore(s=>s.soldeActuel);
- const [history,setHistory]=useState<Route[]>([{page:'home'}]);
+ const [history,setHistory]=useState<Route[]>(initial?[{page:'home'},{page:'space',space:initial}]:[{page:'home'}]);
+ const [message,setMessage]=useState(''),[createdLink,setCreatedLink]=useState(false);
  const route=history[history.length-1],{page}=route,root=tabs.some(t=>t[0]===page);
  const [kind,setKind]=useState<Kind>('house'),[role,setRole]=useState<Role>('read'),[name,setName]=useState(''),[label,setLabel]=useState(''),[value,setValue]=useState(''),[date,setDate]=useState(jourISO()),[income,setIncome]=useState(false);
  const [expanded,setExpanded]=useState(false),[notice,setNotice]=useState('');
@@ -58,7 +72,7 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
  const back=()=>{setNotice('');if(history.length>1)setHistory(h=>h.slice(0,-1));else if(!root)go('home',{},true);else onClose()};
  const handle=(id?:string|null)=>'@'+(d.users.find(u=>u.id===id)?.login||'');
  const user=(id?:string|null)=>d.users.find(u=>u.id===id)?.name||'Membre';
- const other=(p:Space)=>user(p.owner===d.uid?p.peer:p.owner);
+ const other=(p:Space)=>p.peer?user(p.owner===d.uid?p.peer:p.owner):'Destinataire à confirmer';
  const contacts=d.contacts.filter(c=>c.state==='accepted').map(c=>c.sender===d.uid?c.recipient:c.sender);
  const invites=d.contacts.filter(c=>c.state==='pending');
  const p=d.spaces.find(p=>p.id===route.space);
@@ -95,6 +109,29 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
  };
  const roleChoice=(current:Role,choose:(r:Role)=>void)=><View style={v.stack}>{(['read','pay','manage'] as const).map((r,i)=><LineButton key={r} active={current===r} icon={current===r?'checkmark-circle-outline':'shield-outline'} title={roles[r]} sub={['Voir le plan et le bilan','Consulter, payer et encaisser','Planifier, décaler et régler'][i]} onPress={()=>choose(r)}/>)}</View>;
  function screen():React.ReactNode{
+  if(page==='personal')return <Carte><Glyph name="person-circle-outline" size={40}/>
+   <Text style={u.section}>Votre situation personnelle</Text>
+   <Text style={u.meta}>Déclarez vos dépenses et vos ressources pour établir votre diagnostic. Seul votre programme reste partagé.</Text>
+   <Text style={u.meta}>Dans cet essai, utilisez des données fictives. Votre consultation reste sur cet appareil.</Text>
+   {button('Commencer mon diagnostic',()=>{onClose();reevaluerPlan('personnel','complet')})}
+   {button('Plus tard',back,true)}</Carte>;
+  if(page==='share'){
+   const latest=d.shares?.slice().reverse().find(s=>!route.space||s.space===route.space);
+   const project=d.spaces.find(x=>x.id===latest?.space);
+   if(createdLink&&latest&&project)return <ShareCard key={latest.id} name={project.name} share={latest}
+    revoke={()=>void send({type:'revokeLink',space:project.id,id:latest.id})}
+    renew={()=>{setRole(latest.role);setMessage(latest.message);setCreatedLink(false);go('share',{space:project.id})}}/>;
+   const purpose=p?.kind||kind;
+   const generate=async()=>{
+    const ok=await send(p?{type:'issueLink',space:p.id,role,message:message.trim()}:{type:'createLink',kind,name,bill:label,n,due:date,role,peer:route.peer,message:message.trim()});
+    if(ok)setCreatedLink(true);
+   };
+   return <><Carte><Text style={u.section}>{p?.name||name}</Text>
+    {purpose==='mandate'?<Text style={u.meta}>Le gestionnaire règle les dépenses et restitue le reliquat.</Text>:roleChoice(role,setRole)}</Carte>
+    <TextInput accessibilityLabel="Message facultatif" placeholder="Message facultatif" maxLength={160} placeholderTextColor={C.inkMuted} style={u.champ} value={message} onChangeText={setMessage}/>
+    <Text style={u.meta}>{route.peer?'Pour '+user(route.peer):'Un destinataire'} · 7 jours. Le nom du programme et votre message sont visibles avant acceptation.</Text>
+    {button('Créer le lien',()=>void generate())}</>;
+  }
   if(page==='home'){
    const visible=d.spaces.filter(s=>s.state==='active'||s.state==='invited'&&s.owner===d.uid);
    const family=visible.find(s=>s.kind==='house'&&s.state==='active'&&s.role!=='none');
@@ -109,6 +146,7 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
     </TouchableOpacity>{pending?button('Voir la confirmation',()=>go('event',{event:pending.id})):risk?button('Contribuer au foyer',()=>selectMoney(family)):button('Ouvrir le foyer',()=>open(family))}</Carte>:null}
     <View style={v.stack}><View style={u.ligne}><Text style={u.section}>{family?'Mes programmes':'Mes espaces'}</Text>{link('＋ Créer',()=>go('create'))}</View>
     {programs.length?list(programs.map(project)):!family?<Carte><Glyph name="people-outline" size={30}/><Text style={u.section}>Votre premier espace</Text><Text style={u.meta}>Une caisse commune, un projet à deux ou un budget à confier.</Text>{button(contacts.length?'Créer un espace':'Inviter un proche',()=>{setLabel('');go(contacts.length?'create':'invite')})}</Carte>:null}</View>
+    {invitedTrial&&<LineButton icon="person-circle-outline" title="Découvrir mon F4 personnel" sub="Consultation et diagnostic privés" onPress={()=>go('personal')}/>}
     <LineButton icon="gift-outline" title="Faire un don personnel" sub="Directement dans le F4 du bénéficiaire" onPress={()=>go('gift')}/>
     <View style={{flexDirection:'row',gap:7,alignItems:'center'}}><Glyph name="lock-closed-outline" size={15} color={C.inkMuted}/><Text style={u.meta}>Vos soldes personnels restent privés.</Text></View>
    </>;
@@ -119,7 +157,8 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
    {page==='contacts'&&invites.map(c=><Carte key={c.id}><Text style={u.section}>{c.sender===d.uid?'Invitation envoyée à '+user(c.recipient):user(c.sender)+' ('+handle(c.sender)+') souhaite vous ajouter'}</Text>
    {c.recipient===d.uid&&button('Accepter la connexion',()=>void request({type:'link',id:c.id,accept:true},'contacts'))}
    {button(c.sender===d.uid?'Annuler la demande':'Refuser',()=>void request({type:'link',id:c.id,accept:false},'contacts'),true)}</Carte>)}
-   {contacts.length?list(contacts.map(contact)): <Text style={u.meta}>Vous pourrez choisir un proche dès qu’il aura accepté votre invitation.</Text>}
+   {invitedTrial&&page==='participant'&&<LineButton title="Partager par lien" icon="link-outline" sub="Avec ou sans compte F4 Connect" onPress={()=>{setMessage('');setCreatedLink(false);go('share')}}/>}
+   {contacts.length?list(contacts.map(contact)):page!=='participant'||!invitedTrial?<Text style={u.meta}>Vous pourrez choisir un proche dès qu’il aura accepté votre invitation.</Text>:null}
    <Text style={u.meta}>Une connexion seule ne donne aucun accès à vos finances.</Text>
   </>;
   if(page==='invite')return <Carte><Champ label="Identifiant Connect du proche" value={label} onChange={setLabel}/><Text style={u.meta}>Votre prénom sera visible. Seul ce proche pourra accepter.</Text>{button('Envoyer l’invitation',()=>void request({type:'invite',login:label.trim().replace(/^@/,'')},'contacts'),false,!label.trim())}</Carte>;
@@ -133,7 +172,7 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
   }
   if(page==='create')return <><Text style={u.section}>Que voulez-vous gérer ?</Text>{(['house','shared','mandate'] as const).map((k,i)=><LineButton key={k} icon={k==='house'?'home-outline':k==='shared'?'people-outline':'briefcase-outline'} title={types[k]} sub={['Une caisse commune au quotidien','Financer et suivre un projet ensemble','Je finance, un proche réalise'][i]} onPress={()=>{setKind(k);setValue('');setLabel('');setName('');setRole('read');setDate(jourISO());go('budget')}}/>)}</>;
   if(page==='budget')return <><Champ label="Nom de l’espace" value={name} onChange={setName}/><Carte><Champ label="Première dépense" value={label} onChange={setLabel}/>{moneyField}{when('Échéance')}</Carte>{button('Choisir le participant',()=>go('participant'),false,!name.trim()||!label.trim()||!valid)}</>;
-  if(page==='decision')return <><Carte><Money label={name+' · '+label} n={n}/><Detail label={kind==='mandate'?'Gestionnaire':'Participant'} value={user(route.peer)+' · '+handle(route.peer)}/></Carte>{kind==='mandate'?<Text style={u.meta}>Vous financez la mission. Le gestionnaire règle les dépenses et vous restitue le reliquat.</Text>:roleChoice(role,setRole)}{button('Envoyer l’invitation',()=>void request({type:'create',peer:route.peer,kind,name,bill:label,n,due:date,role},'home',{},'Invitation envoyée.'))}</>;
+  if(page==='decision')return <><Carte><Money label={name+' · '+label} n={n}/><Detail label={kind==='mandate'?'Gestionnaire':'Participant'} value={user(route.peer)+' · '+handle(route.peer)}/></Carte>{kind==='mandate'?<Text style={u.meta}>Vous financez la mission. Le gestionnaire règle les dépenses et vous restitue le reliquat.</Text>:roleChoice(role,setRole)}{button('Envoyer l’invitation',()=>void request({type:'create',peer:route.peer,kind,name,bill:label,n,due:date,role},'home',{},'Invitation envoyée.'))}{invitedTrial&&button('Créer un lien pour '+user(route.peer),()=>{setCreatedLink(false);setMessage('');go('share',{peer:route.peer})},true)}</>;
   if(page==='amount'&&(!route.space||p)){
    const dest=p?.name||(user(route.peer)+' · '+handle(route.peer));
    return <><Carte><Text style={u.section}>{p?'Contribuer à ':'Don à '}{dest}</Text>{moneyField}<Detail label="Disponible personnel" value={money(canSpend)}/>{valid&&<Detail label="Après réservation" value={money(canSpend-n)} color={n>canSpend?C.negative:C.accent}/>}</Carte>
@@ -159,7 +198,13 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
   const perm=rights(p,d.uid),f=situation(p,d),pending=f.log.find(e=>e.state==='pending'),locked=pending?.kind==='return';
   const goto=(page:Page)=>go(page,{space:p.id});
   const write=(type:string,params:Record<string,unknown>={},msg='')=>void request({type,space:p.id,...params},'space',{space:p.id},msg);
-  if(p.state==='invited')return <Carte><Text style={u.section}>{p.name}</Text><Detail label={types[p.kind]} value={other(p)+' · '+handle(perm.owner?p.peer:p.owner)}/><Detail label="Accès proposé" value={roles[p.role]}/><Text style={u.meta}>Seules les opérations de cet espace seront partagées.</Text>
+  const latest=d.shares?.slice().reverse().find(s=>s.space===p.id);
+  const sharing=invitedTrial&&perm.owner&&!p.closed&&(p.kind!=='mandate'||p.state==='invited')&&
+   <LineButton icon="share-outline" title={latest?.token?'Voir le lien':'Partager par lien'} sub={latest?.token?'En attente · partager ou révoquer':latest?.status==='expired'?'Lien expiré · renouveler':'Inviter un proche'} onPress={()=>{
+    setRole(p.state==='invited'?p.role:'read');setMessage('');setCreatedLink(!!latest?.token);goto('share');
+   }}/>;
+  if(p.state==='invited')return <Carte><Text style={u.section}>{p.name}</Text><Detail label={types[p.kind]} value={p.peer?other(p)+' · '+handle(perm.owner?p.peer:p.owner):'En attente'}/><Detail label="Accès proposé" value={roles[p.role]}/><Text style={u.meta}>Seules les opérations de cet espace seront partagées.</Text>
+   {sharing}
    {!perm.owner&&button('Accepter l’invitation',()=>write('join',{accept:true}))}
    {button(perm.owner?'Annuler l’invitation':'Refuser',()=>void request({type:'join',space:p.id,accept:false},'home'),true)}</Carte>;
   if(p.state!=='active')return <Message texte="Invitation refusée ou annulée."/>;
@@ -174,6 +219,7 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
     {f.due.length?list(f.due.map(l=><LineButton key={l.id} title={l.label} icon={l.kind==='income'?'arrow-down-circle-outline':'wallet-outline'} sub={(l.kind==='income'?'À recevoir':'À payer')+' · '+fmt(l.due)} end={money(l.n-l.paid)} onPress={()=>go('line',{space:p.id,line:l.id})}/>)):<Text style={u.meta}>Tout est réglé.</Text>}</View>}
    <LineButton title="Bilan et opérations" icon="stats-chart-outline" sub={'Dépensé · '+money(f.spent)} onPress={()=>goto('report')}/>
    <LineButton title="Accès et partage" icon="shield-checkmark-outline" sub={other(p)+' · '+(perm.owner?roles[p.role]:'Responsable')} onPress={()=>goto('rights')}/>
+   {invitedTrial&&<LineButton icon="person-circle-outline" title="Découvrir mon F4 personnel" onPress={()=>go('personal')}/>}
    {p.kind==='mandate'&&!perm.owner&&!p.closed&&!pending&&f.fund>0&&button('Terminer et restituer',()=>goto('close'),true)}
   </>;
   if(page==='report')return <>
@@ -182,6 +228,8 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
    <Text style={u.section}>Opérations</Text>{list([...f.log].reverse().map(entry),5)}
   </>;
   if(page==='rights')return <>
+   {sharing}
+   {perm.owner&&Object.entries(p.guests||{}).map(([id,r])=><Carte key={id}><Detail label={user(id)} value={roles[r]}/>{!pending&&button('Retirer l’accès de '+user(id),()=>write('role',{guest:id,role:'none'}),true)}</Carte>)}
    <Carte><Detail label="Responsable" value={user(p.owner)}/><Detail label={user(p.peer)} value={p.kind==='mandate'?'Gestionnaire':roles[p.role]}/><Text style={u.meta}>Les soldes privés ne sont jamais partagés.</Text></Carte>
    {perm.owner&&p.kind!=='mandate'&&!p.closed&&(pending?<Message texte="Traitez les confirmations avant de modifier les accès."/>:<>{roleChoice(p.role,role=>write('role',{role}))}{p.role!=='none'&&button('Retirer l’accès',()=>write('role',{role:'none'}),true)}</>)}
   </>;
