@@ -1,3 +1,5 @@
+import {connectEnabled} from '../connect/trial';
+import {Glyph} from '../connect/Visuals';
 import {AffectationGuide} from './GuidesFondsProgramme';
 import {OptionCorrection,ActionCorrection} from '../components/ModaleCorrection';
 import ModaleCorrection from '../components/ModaleCorrection';
@@ -29,7 +31,7 @@ import {FinancementForm,OperationForm,ParametresForm,ClotureForm,RapportVue,Hist
 import type {Programme,CommandeProgramme,OccurrenceProgramme} from './types';
 const uid=()=> 'espace-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
 type Fenetre='operation'|'fonds'|'options'|'cloture'|'historique'|'source'|'gestion'|'parametres'|null;
-export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheque,intention}:{p:Programme;configuration?:boolean;onClose:()=>void;onBibliotheque:()=>void;intention?:'operation'|'fonds'}) {
+export default function EspaceMiniF4({p,onShare,configuration=false,onClose,onBibliotheque,intention}:{p:Programme;onShare?:()=>void;configuration?:boolean;onClose:()=>void;onBibliotheque:()=>void;intention?:'operation'|'fonds'}) {
  const root=useAppStore();
  const [diagnosticPlan,setDiagnosticPlan]=useState(false);
  const [historiqueFonds,setHistoriqueFonds]=useState(intention==='fonds');
@@ -51,6 +53,7 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
   <JyoHeader onLogo={onBibliotheque} onSettings={()=>setFenetre('options')} contexte={{titre:p.titre,onRetour:onClose,onChoisir:onBibliotheque}}/>
   <View nativeID="f4-mini-context-desktop" style={[u.ligne,{paddingHorizontal:16,borderBottomWidth:1,borderColor:Colors.hairline}]}>
    <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Revenir à mon F4 personnel" style={u.retour}><Text style={u.meta}>‹ Mon F4</Text></TouchableOpacity>
+   {actif&&onShare&&connectEnabled&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Partager ce programme" onPress={onShare} style={{minWidth:44,minHeight:48,justifyContent:'center',alignItems:'center'}}><Glyph name="share-social-outline" size={21}/></TouchableOpacity>}
    <TouchableOpacity onPress={onBibliotheque} accessibilityRole="button" accessibilityLabel="Changer de contexte F4" style={{flex:1,minHeight:48,justifyContent:'center'}}><Text numberOfLines={1} style={[u.texte,{textAlign:'right',fontWeight:'600'}]}>{p.titre} ⌄</Text><Text style={[u.petit,{textAlign:'right'}]}>{p.source?'Lié à mon F4':'Indépendant'}{!actif?' · Terminé':''}</Text></TouchableOpacity>
   </View>
   {erreur?<Message texte={erreur} erreur/>:null}
@@ -70,7 +73,7 @@ export default function EspaceMiniF4({p,configuration=false,onClose,onBibliotheq
      {erreur?<Message texte={erreur} erreur/>:null}
      {fenetre==='fonds'&&<>{!ajoutFonds&&!historiqueFonds&&p.source&&montantAffecteSource(root.programmes,p)<p.budget&&<Action label="Régler l’affectation prévue dans F4" onPress={()=>setFenetre('source')}/>}{ajoutFonds?<FinancementForm p={p} executer={executer} onDone={fermer}/>:<>{!historiqueFonds?<Mesure label="Disponible dans le projet" valeur={formatMontant(fondsProgramme(root.programmes,p.id))}/>:null}{!historiqueFonds?<><LienFiche label="Ajouter un financement" onPress={()=>setAjoutFonds(true)}/><LienFiche label="Financements et entrées à venir" onPress={()=>setHistoriqueFonds(true)}/></>:<LienFiche label="Revenir aux fonds du projet" onPress={()=>setHistoriqueFonds(false)}/>}{historiqueFonds?<FinancementForm p={p} executer={executer} onDone={fermer} lectureSeule/>:null}</>}</>}
      {fenetre==='historique'&&<HistoriqueVue p={p} executer={executer}/>}
-     {fenetre==='options'&&<><OptionCorrection label="Consulter les entrées et les fonds" icone="revenu" onPress={()=>setFenetre('fonds')}/><OptionCorrection label="Revoir la consultation" icone="plan" onPress={()=>{fermer();reevaluerPlan(p.id,'complet');}}/><OptionCorrection label="Gérer le projet" detail="Paramètres, affectation et clôture" icone="reglage" onPress={()=>setFenetre('gestion')}/></>}
+     {fenetre==='options'&&<>{actif&&onShare&&connectEnabled&&<OptionCorrection label="Partager ce programme" detail="Connect · Lien et autorisations" icone="programme" onPress={()=>{fermer();onShare()}}/>}<OptionCorrection label="Consulter les entrées et les fonds" icone="revenu" onPress={()=>setFenetre('fonds')}/><OptionCorrection label="Revoir la consultation" icone="plan" onPress={()=>{fermer();reevaluerPlan(p.id,'complet');}}/><OptionCorrection label="Gérer le projet" detail="Paramètres, affectation et clôture" icone="reglage" onPress={()=>setFenetre('gestion')}/></>}
      {fenetre==='gestion'&&<>{p.source?<OptionCorrection label="Régler l’affectation depuis mon F4" icone="revenu" onPress={()=>setFenetre('source')}/>:null}<OptionCorrection label="Modifier les paramètres du projet" icone="reglage" onPress={()=>setFenetre('parametres')}/>{actif?<OptionCorrection label="Clôturer le projet" icone="valider" onPress={()=>setFenetre('cloture')}/>:<OptionCorrection label="Réouvrir pour corriger" icone="modifier" onPress={()=>{if(executer({id:uid(),programmeId:p.id,type:'reouvrir'}))fermer();}}/>}<LienFiche label="Revenir aux options du projet" onPress={()=>setFenetre('options')}/></>}
      {fenetre==='parametres'&&<><LienFiche label="Revenir à la gestion du projet" onPress={()=>setFenetre('gestion')}/><ParametresForm p={p} executer={executer} onDone={fermer}/></>}
      {fenetre==='source'&&<AffectationGuide p={p} executer={executer} onDone={fermer}/>}

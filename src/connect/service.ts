@@ -3,6 +3,30 @@ import {Platform} from 'react-native';
 import {useAppStore} from '../store/useAppStore';
 import {reconcile,type Snapshot} from './model';
 import {reserveTotale} from '../programmes/finance';
+import {nativeSnapshot} from './native';
+import type {Programme} from '../programmes/types';
+
+export async function packProgram(p:Programme){
+ const snapshot=nativeSnapshot(useAppStore.getState(),p);
+ const bytes=new TextEncoder().encode(JSON.stringify(snapshot));
+ const stamp=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ return {snapshot,stamp};
+}
+export async function shareProgram(p:Programme,role:string,message:string,version?:number){
+ return send({type:'linkNative',...await packProgram(p),role,message,version});
+}
+// Les modifications du propriétaire repartent après rapprochement des règlements reçus.
+async function publishChanges(data:Snapshot){
+ for(const space of data.spaces){
+  const native=space.native;
+  if(!native||space.owner!==data.uid||space.closed)continue;
+  const p=useAppStore.getState().programmes.items.find(item=>item.id===native.key);
+  if(!p)continue;
+  const pack=await packProgram(p);
+  if((pack.stamp!==native.stamp||!native.fresh)&&!session.busy&&session.data?.uid===data.uid)
+   await send({type:'refreshNative',...pack,space:space.id,version:space.version});
+ }
+}
 
 type Request={type:string;[key:string]:unknown};
 type Session={data?:Snapshot;error?:string;busy?:boolean;expired?:boolean};
@@ -30,7 +54,7 @@ async function perform(request:Request){
   const write=!auth&&!sync&&type!=='logout';
   const key=write?(retry?.body===body?retry.key:globalThis.crypto.randomUUID()):undefined;
   if(key)retry={key,body};
-  const res=await fetch('/api/connect',{method:'POST',headers:{'Content-Type':'application/json','X-F4':'connect'},credentials:'same-origin',signal:abort.signal,body:JSON.stringify({...request,bound,key})});
+  const res=await fetch('/api/connect',{method:'POST',headers:{'Content-Type':'application/json','X-F4':'connect',...(request.snapshot?{'X-F4-Programme':'1'}:{})},credentials:'same-origin',signal:abort.signal,body:JSON.stringify({...request,bound,key})});
   if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Le service Connect est indisponible sur ce site.');
   const data=await res.json();
   if(!res.ok){
@@ -43,7 +67,9 @@ async function perform(request:Request){
   const patch=reconcile(root,data,auth);
   if(Object.keys(patch).length)useAppStore.setState(patch);
   if(write)retry=undefined;
-  set({data});return true;
+  set({data});
+  if(sync||auth||['pay','line','defer','decide'].includes(type))setTimeout(()=>{void publishChanges(data).catch(()=>set({...session,error:'Actualisez le partage du programme.'}))},0);
+  return true;
  }catch(e){
   const message=e instanceof TypeError||abort.signal.aborted?'Connexion interrompue. Vérifiez l’activité avant de réessayer.':(e as Error).message;
   set({...session,busy:false,error:message});return false;

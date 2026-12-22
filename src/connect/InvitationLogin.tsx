@@ -6,7 +6,7 @@ import {Glyph,NightHouse,v} from './Visuals';
 import {send,useConnect} from './service';
 
 type Step='welcome'|'invite'|'register'|'login';
-export default function InvitationLogin({bound,link,onBack}:{bound:boolean;link?:{token:string;register:boolean};onBack?:()=>void}){
+export default function InvitationLogin({bound,link,onBack,program}:{program?:string;bound:boolean;link?:{token:string;register:boolean};onBack?:()=>void}){
  const [step,setStep]=useState<Step>(link?(link.register?'register':'login'):bound?'login':'welcome');
  const [invitation,setCode]=useState(''),[name,setName]=useState(''),[login,setLogin]=useState(''),[password,setPassword]=useState('');
  const [pending,setPending]=useState(false),[warning,setWarning]=useState('');
@@ -43,27 +43,27 @@ export default function InvitationLogin({bound,link,onBack}:{bound:boolean;link?
  return <View style={u.racine}>
   <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[u.contenu,u.large,{maxWidth:470,flexGrow:1,justifyContent:'center',gap:20}]}>
    <View style={{flexDirection:'row',gap:10,alignItems:'center'}}>
-    {!welcome&&(!bound||link)&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" disabled={pending||busy} style={v.icon} onPress={()=>onBack?onBack():move(register?'invite':'welcome')}><Glyph name="chevron-back"/></TouchableOpacity>}
+    {(!!onBack||(!welcome&&(!bound||link))||!!program)&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" disabled={pending||busy} style={v.icon} onPress={()=>onBack&&(link||welcome||bound)?onBack():move(register?'invite':'welcome')}><Glyph name="chevron-back"/></TouchableOpacity>}
     <Text style={[u.titre,{fontSize:26}]}>F4 <Text style={{color:C.accent}}>Connect</Text></Text>
    </View>
    <Carte>
     {welcome&&<View style={{height:109,overflow:'hidden',borderRadius:14,backgroundColor:C.darkSoft}}>
      <NightHouse/><View style={{padding:16,gap:7}}><Glyph name="people-outline" size={30}/><Text style={v.gold}>Sur invitation</Text></View>
     </View>}
-    <Text style={[u.section,{fontSize:23}]}>{title}</Text>
-    {welcome?<Text style={u.meta}>Gérez un foyer ou un projet avec un proche. Seuls les espaces que vous partagez sont visibles à deux.</Text>:step==='invite'?
+    <Text style={[u.section,{fontSize:23}]}>{welcome&&program?'Partager « '+program+' »':title}</Text>
+    {welcome?<Text style={u.meta}>{program?'Associez votre accès Connect une seule fois. Vous retrouverez ici votre programme sans le ressaisir.':'Gérez un foyer ou un projet avec un proche. Seuls les espaces que vous partagez sont visibles à deux.'}</Text>:step==='invite'?
      <>{field('Code d’invitation','XXXX-XXXX-XXXX-XXXX',invitation,setCode,{autoCapitalize:'characters',maxLength:30,onSubmitEditing:verify,returnKeyType:'done'})}
      <Text style={u.meta}>Votre code reste valable jusqu’à la création du compte ou sa date d’expiration.</Text></>:
      <>{register&&field('Prénom visible','Votre prénom',name,setName,{autoCapitalize:'words',maxLength:32})}
      {field('Identifiant Connect','Sans espace ni accent',login,setLogin,{autoComplete:'username',maxLength:40})}
      {field('Mot de passe','12 caractères minimum',password,setPassword,{autoComplete:register?'new-password':'current-password',secureTextEntry:true,maxLength:128,onSubmitEditing:submit,returnKeyType:'done'})}</>}
     {!!problem&&<Message erreur texte={problem}/>}
-    {welcome?<><Action label="Rejoindre avec un code" onPress={()=>move('invite')}/><Action secondaire label="Me connecter" onPress={()=>move('login')}/></>:
+    {welcome?<><Action label={program?'Activer Connect avec mon code':'Rejoindre avec un code'} onPress={()=>move('invite')}/><Action secondaire label="Me connecter" onPress={()=>move('login')}/></>:
      <Action label={pending||busy?'Vérification…':step==='invite'?'Continuer':link&&register?'Créer et rejoindre le programme':title} disabled={pending||busy} onPress={step==='invite'?verify:submit}/>}
     {link&&register&&<Action secondaire label="J’ai déjà un compte" onPress={()=>move('login')}/>}
    </Carte>
    <View style={{flexDirection:'row',gap:9,alignItems:'center',justifyContent:'center'}}>
-    <Glyph name="shield-checkmark-outline" size={19}/><Text style={[u.meta,{flexShrink:1}]}>Essai séparé · 320 000 FCFA fictifs au départ</Text>
+    <Glyph name="shield-checkmark-outline" size={19}/><Text style={[u.meta,{flexShrink:1}]}>{program?'Votre solde et votre plan sont conservés.':'Accès personnel · Données de test'}</Text>
    </View>
   </ScrollView>
  </View>;

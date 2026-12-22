@@ -4,6 +4,7 @@ export type SourceProgramme = { type: 'charge' | 'besoin' | 'engagement'; id: st
 export type StatutProgramme = 'brouillon' | 'planifie' | 'en_cours' | 'suspendu' | 'termine';
 export type ModeProgramme = 'reserve' | 'transfert' | 'plus_tard';
 export interface Programme {
+ reportsConnect?:Record<string,string>;
  origineOperationId?:string;operationSourceCouranteId?:string;
  observation?:{debutISO:string;finISO:string};
  id: string; titre: string; budget: number; debutISO: string; finISO: string;
@@ -51,7 +52,7 @@ export interface ProgrammesState {
  schemaVersion: 1; items: Programme[]; lignes: LigneProgramme[]; mouvements: MouvementProgramme[];
  operations: OperationProgramme[]; evenements: EvenementProgramme[]; rapports: RapportProgramme[]; commandes: string[];
 }
-export interface OccurrenceProgramme { ligne: LigneProgramme; dateISO: string; prevu: number; paye: number; reste: number; soldee: boolean }
+export interface OccurrenceProgramme { ligne: LigneProgramme; dateISO: string; originalDate?:string; prevu: number; paye: number; reste: number; soldee: boolean }
 export type CommandeProgramme = { id: string; programmeId: string; now?: string;compteGestionId?:string } & (
  | {type:'financer';mode?:ModeProgramme;action:{type:'reserver'|'liberer';montant:number}|{type:'mouvement';mouvement:Omit<MouvementProgramme,'id'|'programmeId'>}}
  | { type: 'creer'; titre: string; budget: number; debutISO: string; finISO: string; mode: ModeProgramme; source?: SourceProgramme; interfaceF4?: boolean }

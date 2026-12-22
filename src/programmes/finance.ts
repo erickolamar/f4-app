@@ -31,6 +31,13 @@ export function ligneProgrammePourDate(ligne:LigneProgramme,iso:string):LignePro
  let cfg=ligne;const versions=ligne.versionsPlanning||[];for(let i=versions.length-1;i>=0;i--){if(iso>=versions[i].dateEffet)break;cfg=versions[i].avant as LigneProgramme;}return cfg;
 }
 export function occurrencesProgramme(state: ProgrammesState, p: Programme, debut = p.debutISO, fin = p.finISO): OccurrenceProgramme[] {
+ if(p.reportsConnect&&Object.keys(p.reportsConnect).length){
+  const reports=p.reportsConnect;
+  return occurrencesProgramme(state,{...p,reportsConnect:undefined},p.debutISO,p.finISO).map(o=>{
+   const date=reports[o.ligne.id+'@'+o.dateISO];
+   return date?{...o,originalDate:o.dateISO,dateISO:date}:o;
+  }).filter(o=>o.dateISO>=debut&&o.dateISO<=fin).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
+ }
  const items: OccurrenceProgramme[]=[];
  if(!dateValide(debut)||!dateValide(fin))return items;
  const max=dateLocale(fin),start=dateLocale(debut); let count=0;

@@ -11,7 +11,7 @@ import {reevaluerPlan} from './src/domain/revisionNavigation';
 import TabBar,{PHASES,type Phase} from './src/components/NavigationF4';
 import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
-import {trial,invitedTrial} from './src/connect/trial';
+import {trial,connectEnabled,startConnect} from './src/connect/trial';
 import {useConnectSync} from './src/connect/service';
 import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
 import {programmePourSource} from './src/programmes/finance';
@@ -118,15 +118,15 @@ function AppContent() {
   const store = useAppStore();
   const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [appState, setAppState] = useState<AppState>('splash');
-  useConnectSync(appState==='main'&&!!store.programmes.connect?.uid);
+  useConnectSync(appState!=='splash'&&!!store.programmes.connect?.uid);
   useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
   const [phase, setPhase] = useState<Phase>('home');
   const [instanceSuivi,setInstanceSuivi]=useState(0);
   const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
-  const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'|'connect'}|null>(trial?{intention:'connect'}:null);
+  const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'|'connect'}|null>(startConnect()||trial&&!connectEnabled?{intention:'connect'}:null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
   useEffect(()=>{
-    if(!invitedTrial)return;
+    if(!connectEnabled)return;
     const receive=()=>{if(window.location.hash.startsWith('#programme='))setEspaceProgrammes({intention:'connect'})};
     window.addEventListener('hashchange',receive);
     return ()=>window.removeEventListener('hashchange',receive);
@@ -222,10 +222,17 @@ function AppContent() {
   if (appState === 'splash') return <EcranOuverture/>;
 
   // ── Parcours guidé (remplace l'ancien onboarding) ──
+  // Le destinataire peut gérer uniquement le programme, sans déclarer ses finances.
+  if (appState === 'parcours' && espaceProgrammes?.intention==='connect') {
+    return <View style={{flex:1,backgroundColor:Colors.canvas}}>
+      <ProgrammesScreen intention="connect" onClose={()=>setEspaceProgrammes(null)}/>
+    </View>;
+  }
   if (appState === 'parcours') {
     return (
       <View style={{ flex: 1, backgroundColor: Colors.canvas, paddingTop: insets.top }}>
         <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
+        {connectEnabled&&store.programmes.connect?.uid&&<LienFiche label="Mes programmes partagés" onPress={()=>setEspaceProgrammes({intention:'connect'})}/>}
         <ParcoursScreen onTermine={handleParcoursDone} />
         <View style={{paddingHorizontal:16,paddingBottom:Math.max(8,insets.bottom)}}><LienFiche label="Restaurer une sauvegarde F4" onPress={()=>setDonneesInitiales(true)}/></View>
         {donneesInitiales?<DonneesF4 onClose={()=>setDonneesInitiales(false)}/>:null}

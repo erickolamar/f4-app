@@ -5,7 +5,7 @@ import {roles,types,type Role,type Kind,type ShareLink} from './model';
 import {send,useConnect} from './service';
 import InvitationLogin from './InvitationLogin';
 import {Glyph,NightHouse,v} from './Visuals';
-import {invitedTrial} from './trial';
+import {connectEnabled as invitedTrial} from './trial';
 
 export const currentLink=()=>invitedTrial&&window.location.hash.startsWith('#programme=')?window.location.hash.slice(11):'';
 type Preview={open?:string;status:string;targeted?:boolean;from:string;role:Role;name:string;kind:Kind;message?:string};

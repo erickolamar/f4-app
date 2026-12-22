@@ -7,11 +7,12 @@ import {Colors as C} from '../constants/theme';
 import {useAppStore} from '../store/useAppStore';
 import {formatMontant as money} from '../utils/finance';
 import {actions,roles,types,rights,situation,type Kind,type Entry,type Role,type Space,type Snapshot} from './model';
-import {trial,invitedTrial} from './trial';
+import type {Programme} from '../programmes/types';
+import {trial,connectEnabled as invitedTrial} from './trial';
 import InvitationLogin from './InvitationLogin';
 import {currentLink,ShareCard,WelcomeLink} from './ProgramLink';
 import {reevaluerPlan} from '../domain/revisionNavigation';
-import {available,send,useConnect} from './service';
+import {available,send,useConnect,shareProgram} from './service';
 import {Glyph,LineButton,Money,Detail,NightHouse,v} from './Visuals';
 
 const fmt=(d:string)=>dateLocale(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
@@ -41,7 +42,7 @@ function Login({onClose}:{onClose:()=>void}){
   {!bound&&<Action secondaire label={register?'J’ai déjà un compte':'Créer mon compte'} onPress={()=>setRegister(!register)}/>}
  </ScrollView></View>;
 }
-export default function ConnectScreen({onClose}:{onClose:()=>void}){
+export default function ConnectScreen({onClose,program}:{onClose:()=>void;program?:Programme}){
  const session=useConnect(),bound=useAppStore(s=>s.programmes.connect?.uid);
  const [token,setToken]=useState(currentLink),[initial,setInitial]=useState<string>();
  useEffect(()=>{
@@ -54,13 +55,14 @@ export default function ConnectScreen({onClose}:{onClose:()=>void}){
  if(token)return <WelcomeLink key={token} token={token} bound={!!bound} finish={id=>{
   window.history.replaceState(null,'',window.location.pathname);setInitial(id);setToken('');
  }}/>;
- if(!session.data||session.data.uid!==bound)return invitedTrial?<InvitationLogin bound={!!bound}/>:<Login onClose={onClose}/>;
- return <Dashboard key={bound} data={session.data} onClose={onClose} initial={initial}/>;
+ if(!session.data||session.data.uid!==bound)return invitedTrial?<InvitationLogin bound={!!bound} onBack={onClose} program={program?.titre}/>:<Login onClose={onClose}/>;
+ return <Dashboard program={program} key={bound} data={session.data} onClose={onClose} initial={initial}/>;
 }
-function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;initial?:string}){
+function Dashboard({data:d,onClose,initial,program}:{program?:Programme;data:Snapshot;onClose:()=>void;initial?:string}){
  const {busy,error}=useConnect(),balance=useAppStore(s=>s.soldeActuel);
- const [history,setHistory]=useState<Route[]>(initial?[{page:'home'},{page:'space',space:initial}]:[{page:'home'}]);
- const [message,setMessage]=useState(''),[createdLink,setCreatedLink]=useState(false);
+ const linked=program?d.spaces.find(s=>s.owner===d.uid&&s.native?.key===program.id):undefined;
+ const [history,setHistory]=useState<Route[]>(initial?[{page:'home'},{page:'space',space:initial}]:program?[{page:linked?.state==='active'?'rights':'share',space:linked?.id}]:[{page:'home'}]);
+ const [message,setMessage]=useState(''),[createdLink,setCreatedLink]=useState(!!linked&&!!d.shares?.some(s=>s.space===linked.id&&s.token));
  const route=history[history.length-1],{page}=route,root=tabs.some(t=>t[0]===page);
  const [kind,setKind]=useState<Kind>('house'),[role,setRole]=useState<Role>('read'),[name,setName]=useState(''),[label,setLabel]=useState(''),[value,setValue]=useState(''),[date,setDate]=useState(jourISO()),[income,setIncome]=useState(false);
  const [expanded,setExpanded]=useState(false),[notice,setNotice]=useState('');
@@ -69,7 +71,7 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
  const go=(page:Page,extra:Partial<Route>={},reset=false)=>{
   setNotice('');setHistory(h=>[...(reset?[]:h),{page,...extra}]);
  };
- const back=()=>{setNotice('');if(history.length>1)setHistory(h=>h.slice(0,-1));else if(!root)go('home',{},true);else onClose()};
+ const back=()=>{setNotice('');if(history.length>1)setHistory(h=>h.slice(0,-1));else if(program)onClose();else if(!root)go('home',{},true);else onClose()};
  const handle=(id?:string|null)=>'@'+(d.users.find(u=>u.id===id)?.login||'');
  const user=(id?:string|null)=>d.users.find(u=>u.id===id)?.name||'Membre';
  const other=(p:Space)=>p.peer?user(p.owner===d.uid?p.peer:p.owner):'Destinataire à confirmer';
@@ -116,17 +118,19 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
    {button('Commencer mon diagnostic',()=>{onClose();reevaluerPlan('personnel','complet')})}
    {button('Plus tard',back,true)}</Carte>;
   if(page==='share'){
-   const latest=d.shares?.slice().reverse().find(s=>!route.space||s.space===route.space);
+   const target=route.space||linked?.id;
+   const latest=d.shares?.slice().reverse().find(s=>!target||s.space===target);
    const project=d.spaces.find(x=>x.id===latest?.space);
    if(createdLink&&latest&&project)return <ShareCard key={latest.id} name={project.name} share={latest}
     revoke={()=>void send({type:'revokeLink',space:project.id,id:latest.id})}
     renew={()=>{setRole(latest.role);setMessage(latest.message);setCreatedLink(false);go('share',{space:project.id})}}/>;
    const purpose=p?.kind||kind;
    const generate=async()=>{
-    const ok=await send(p?{type:'issueLink',space:p.id,role,message:message.trim()}:{type:'createLink',kind,name,bill:label,n,due:date,role,peer:route.peer,message:message.trim()});
+    const ok=program&&(!p||p.native?.key===program.id)?await shareProgram(program,role,message.trim(),linked?.version):await send(p?{type:'issueLink',space:p.id,role,message:message.trim()}:{type:'createLink',kind,name,bill:label,n,due:date,role,peer:route.peer,message:message.trim()});
     if(ok)setCreatedLink(true);
    };
-   return <><Carte><Text style={u.section}>{p?.name||name}</Text>
+   return <><Carte><Text style={u.section}>{p?.name||program?.titre||name}</Text>
+    {program&&<Text style={u.meta}>Budget de {money(program.budget)} · Vous partagez les fonds, les échéances et l’historique de ce projet. Votre solde personnel reste privé.</Text>}
     {purpose==='mandate'?<Text style={u.meta}>Le gestionnaire règle les dépenses et restitue le reliquat.</Text>:roleChoice(role,setRole)}</Carte>
     <TextInput accessibilityLabel="Message facultatif" placeholder="Message facultatif" maxLength={160} placeholderTextColor={C.inkMuted} style={u.champ} value={message} onChangeText={setMessage}/>
     <Text style={u.meta}>{route.peer?'Pour '+user(route.peer):'Un destinataire'} · 7 jours. Le nom du programme et votre message sont visibles avant acceptation.</Text>
@@ -136,7 +140,8 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
    const visible=d.spaces.filter(s=>s.state==='active'||s.state==='invited'&&s.owner===d.uid);
    const family=visible.find(s=>s.kind==='house'&&s.state==='active'&&s.role!=='none');
    const f=family&&situation(family,d),risk=f?.diagnostic.dateRisque;
-   const programs=visible.filter(x=>x!==family);
+   const programs=visible.filter(x=>x!==family&&x.owner===d.uid);
+   const received=visible.filter(x=>x!==family&&x.owner!==d.uid);
    const pending=f?.log.find(e=>e.state==='pending');
    return <>
     {waiting>0&&<LineButton icon="notifications-outline" title={waiting===1?'Une demande à traiter':waiting+' demandes à traiter'} onPress={()=>go('activity',{},true)}/>}
@@ -145,7 +150,8 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
      <Text style={[v.bold,{fontSize:14,color:risk?C.negative:C.positive}]}>{risk?money(f.diagnostic.manque)+' à couvrir · '+(risk===jourISO()?'aujourd’hui':fmt(risk)):f.diagnostic.horizonTronque?'Projection partielle':f.rest?'Échéances couvertes':'Aucune dépense en attente'}</Text>
     </TouchableOpacity>{pending?button('Voir la confirmation',()=>go('event',{event:pending.id})):risk?button('Contribuer au foyer',()=>selectMoney(family)):button('Ouvrir le foyer',()=>open(family))}</Carte>:null}
     <View style={v.stack}><View style={u.ligne}><Text style={u.section}>{family?'Mes programmes':'Mes espaces'}</Text>{link('＋ Créer',()=>go('create'))}</View>
-    {programs.length?list(programs.map(project)):!family?<Carte><Glyph name="people-outline" size={30}/><Text style={u.section}>Votre premier espace</Text><Text style={u.meta}>Une caisse commune, un projet à deux ou un budget à confier.</Text>{button(contacts.length?'Créer un espace':'Inviter un proche',()=>{setLabel('');go(contacts.length?'create':'invite')})}</Carte>:null}</View>
+    {programs.length?list(programs.map(project)):!family&&!received.length?<Carte><Glyph name="people-outline" size={30}/><Text style={u.section}>Votre premier espace</Text><Text style={u.meta}>Une caisse commune, un projet à deux ou un budget à confier.</Text>{button(contacts.length?'Créer un espace':'Inviter un proche',()=>{setLabel('');go(contacts.length?'create':'invite')})}</Carte>:null}</View>
+    {received.length>0&&<View style={v.stack}><Text style={u.section}>Programmes reçus</Text>{list(received.map(project))}</View>}
     {invitedTrial&&<LineButton icon="person-circle-outline" title="Découvrir mon F4 personnel" sub="Consultation et diagnostic privés" onPress={()=>go('personal')}/>}
     <LineButton icon="gift-outline" title="Faire un don personnel" sub="Directement dans le F4 du bénéficiaire" onPress={()=>go('gift')}/>
     <View style={{flexDirection:'row',gap:7,alignItems:'center'}}><Glyph name="lock-closed-outline" size={15} color={C.inkMuted}/><Text style={u.meta}>Vos soldes personnels restent privés.</Text></View>
@@ -210,6 +216,7 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
   if(p.state!=='active')return <Message texte="Invitation refusée ou annulée."/>;
   if(page==='space')return <>
    <Carte><Money label={p.closed?'Programme clôturé':p.kind==='house'?'Solde commun':p.kind==='mandate'?'Fonds confiés disponibles':'Solde du programme'} n={f.balance}/>
+    {p.native&&<Detail label="Budget" value={money(p.native.budget)}/>}
     <Detail label={p.closed?'Dépensé':'Reste à payer'} value={money(p.closed?f.spent:f.rest)}/>
     <Detail label={p.closed?'Restitué':'Solde projeté'} value={money(p.closed?f.returned:f.projected)} color={f.projected<0?C.negative:C.positive}/>
     {!p.closed&&!!f.diagnostic.dateRisque&&<Text style={{color:C.negative}}>Risque le {fmt(f.diagnostic.dateRisque)} · {money(f.diagnostic.manque)} à couvrir au total</Text>}
@@ -224,8 +231,9 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
   </>;
   if(page==='report')return <>
    <Carte><Money label="Solde de l’espace" n={f.balance}/><Detail label="Fonds confirmés" value={money(f.fund)}/><Detail label="Autres entrées reçues" value={money(f.received)}/><Detail label="Dépenses réelles" value={money(f.spent)}/><Detail label="Restitué" value={money(f.returned)}/></Carte>
-   {!p.closed&&<Carte><Detail label="Entrées attendues" value={money(f.expected)}/><Detail label="Reste à payer" value={money(f.rest)}/><Detail label="Solde projeté" value={money(f.projected)}/><Detail label="ISF" value={f.diagnostic.horizonTronque?'Horizon partiel':f.diagnostic.isf==null?'À financer':f.diagnostic.isf.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'}/><Detail label="Jours difficiles" value={String(f.diagnostic.serie.filter(j=>j.solde<0).length)}/></Carte>}
+   {!p.closed&&<Carte><Detail label="Entrées attendues" value={money(f.expected)}/><Detail label="Reste à payer" value={money(f.rest)}/><Detail label="Solde projeté" value={money(f.projected)}/><Detail label="ISF" value={f.diagnostic.horizonTronque?'Horizon partiel':f.diagnostic.isf==null?'À financer':f.diagnostic.isf.toLocaleString('fr-FR',{maximumFractionDigits:1})+' %'}/><Detail label="Jours difficiles" value={String(p.native?.fresh?p.native.days:f.diagnostic.serie.filter(j=>j.solde<0).length)}/></Carte>}
    <Text style={u.section}>Opérations</Text>{list([...f.log].reverse().map(entry),5)}
+   {!!p.native?.history.length&&<><Text style={u.section}>Historique F4</Text>{list(p.native.history.map((h,i)=><Carte key={i}><Detail label={h.label} value={money(h.n)}/><Text style={u.meta}>{h.kind} · {fmt(h.date)}</Text></Carte>))}</>}
   </>;
   if(page==='rights')return <>
    {sharing}
@@ -239,9 +247,10 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
   if(!line||p.closed||locked||line.paid>=line.n)return <Message texte="Cette échéance n’est plus disponible."/>;
   const left=line.n-line.paid,receive=line.kind==='income',min=line.due>jourISO()?line.due:jourISO();
   if(page==='line')return <><Carte><Money label={line.label+' · '+(receive?'À recevoir':'À payer')} n={left}/><Detail label="Échéance" value={fmt(line.due)}/><Detail label="Prévu" value={money(line.n)}/><Detail label={receive?'Reçu':'Payé'} value={money(line.paid)}/></Carte>
-   {perm.pay&&(receive||f.balance>0)&&button(receive?'Enregistrer la réception':'Payer',()=>{setDate(min);setValue(String(receive?left:Math.min(left,f.balance)));go('pay',routeForLine())})}
+   {line.personal&&<Text style={u.meta}>Règlement réservé au F4 personnel du responsable.</Text>}
+   {!line.personal&&perm.pay&&(receive||f.balance>0)&&button(receive?'Enregistrer la réception':'Payer',()=>{setDate(min);setValue(String(receive?left:Math.min(left,f.balance)));go('pay',routeForLine())})}
    {perm.fund&&!receive&&left>f.balance&&button('Ajouter des fonds',()=>selectMoney(p),true)}
-   {perm.manage&&button('Décaler l’échéance',()=>{setDate(min);go('defer',routeForLine())},true)}
+   {!line.personal&&perm.manage&&button('Décaler l’échéance',()=>{setDate(min);go('defer',routeForLine())},true)}
    {!perm.pay&&<Text style={u.meta}>Le gestionnaire enregistre les règlements.</Text>}</>;
   function routeForLine(){return {space:route.space,line:route.line}}
   if(page==='defer')return <><Carte><Money label={line.label} n={left}/>{when('Nouvelle échéance',min)}</Carte>{button('Confirmer la date',()=>write('defer',{line:line.id,due:date}),false,date<=line.due)}</>;
@@ -252,7 +261,7 @@ function Dashboard({data:d,onClose,initial}:{data:Snapshot;onClose:()=>void;init
   <View style={v.header}>
    <TouchableOpacity style={v.icon} accessibilityRole="button" accessibilityLabel="Retour" onPress={back}><Glyph name="chevron-back" color={C.ink}/></TouchableOpacity>
    <View style={{flex:1}}>{root?<Text style={u.titre}>F4 <Text style={{color:C.accent}}>Connect</Text></Text>:<Text style={u.section}>{page==='space'&&p?p.name:pageTitles[page]}</Text>}</View>
-   {root?<TouchableOpacity style={v.link} accessibilityRole="button" accessibilityLabel="Mon profil Connect" onPress={()=>go('profile')}><Text numberOfLines={1} style={[v.gold,{maxWidth:100}]}>{user(d.uid)} ⌄</Text></TouchableOpacity>:<TouchableOpacity style={v.icon} accessibilityRole="button" accessibilityLabel="Mes espaces Connect" onPress={()=>go('home',{},true)}><Glyph name="close" color={C.ink}/></TouchableOpacity>}
+   {root?<TouchableOpacity style={v.link} accessibilityRole="button" accessibilityLabel="Mon profil Connect" onPress={()=>go('profile')}><Text numberOfLines={1} style={[v.gold,{maxWidth:100}]}>{user(d.uid)} ⌄</Text></TouchableOpacity>:<TouchableOpacity style={v.icon} accessibilityRole="button" accessibilityLabel="Mes espaces Connect" onPress={()=>program?onClose():go('home',{},true)}><Glyph name="close" color={C.ink}/></TouchableOpacity>}
   </View>
   <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[u.contenu,u.large,{maxWidth:600}]}>
    {!!notice&&<Message texte={notice}/>}{!!error&&<Message erreur texte={error}/>}
