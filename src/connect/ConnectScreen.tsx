@@ -267,7 +267,7 @@ function Dashboard({data:d,onClose,initial,program}:{program?:Programme;data:Sna
    {!!notice&&<Message texte={notice}/>}{!!error&&<Message erreur texte={error}/>}
    {screen()}
   </ScrollView>
-  {trial&&<Text style={[u.petit,{textAlign:'center',paddingVertical:3}]}>{invitedTrial?'Sur invitation':'Essai privé'} · Données fictives</Text>}
+  {trial&&<Text style={[u.petit,{textAlign:'center',paddingVertical:3}]}>Essai · Données fictives</Text>}
   {root&&<View style={v.nav}>{tabs.map(([key,icon,text])=><TouchableOpacity key={key} accessibilityRole="tab" accessibilityState={{selected:page===key}} accessibilityLabel={text} style={v.tab} onPress={()=>go(key,{},true)}><Glyph name={icon} color={page===key?C.accent:C.inkMuted}/><Text style={[u.meta,{color:page===key?C.accent:C.inkMuted}]}>{text}{key==='activity'&&waiting?' · '+waiting:''}</Text></TouchableOpacity>)}</View>}
  </View>;
 }
