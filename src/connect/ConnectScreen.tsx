@@ -7,7 +7,8 @@ import {Colors as C} from '../constants/theme';
 import {useAppStore} from '../store/useAppStore';
 import {formatMontant as money} from '../utils/finance';
 import {actions,roles,types,rights,situation,type Kind,type Entry,type Role,type Space,type Snapshot} from './model';
-import {trial} from './trial';
+import {trial,invitedTrial} from './trial';
+import InvitationLogin from './InvitationLogin';
 import {available,send,useConnect} from './service';
 import {Glyph,LineButton,Money,Detail,NightHouse,v} from './Visuals';
 
@@ -40,7 +41,7 @@ function Login({onClose}:{onClose:()=>void}){
 export default function ConnectScreen({onClose}:{onClose:()=>void}){
  const session=useConnect(),bound=useAppStore(s=>s.programmes.connect?.uid);
  useEffect(()=>{if(bound&&!session.expired)void send({type:'sync'})},[bound]);
- if(!session.data||session.data.uid!==bound)return <Login onClose={onClose}/>;
+ if(!session.data||session.data.uid!==bound)return invitedTrial?<InvitationLogin bound={!!bound}/>:<Login onClose={onClose}/>;
  return <Dashboard key={bound} data={session.data} onClose={onClose}/>;
 }
 function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
@@ -209,7 +210,7 @@ function Dashboard({data:d,onClose}:{data:Snapshot;onClose:()=>void}){
    {!!notice&&<Message texte={notice}/>}{!!error&&<Message erreur texte={error}/>}
    {screen()}
   </ScrollView>
-  {trial&&<Text style={[u.petit,{textAlign:'center',paddingVertical:3}]}>Essai privé · Données fictives</Text>}
+  {trial&&<Text style={[u.petit,{textAlign:'center',paddingVertical:3}]}>{invitedTrial?'Sur invitation':'Essai privé'} · Données fictives</Text>}
   {root&&<View style={v.nav}>{tabs.map(([key,icon,text])=><TouchableOpacity key={key} accessibilityRole="tab" accessibilityState={{selected:page===key}} accessibilityLabel={text} style={v.tab} onPress={()=>go(key,{},true)}><Glyph name={icon} color={page===key?C.accent:C.inkMuted}/><Text style={[u.meta,{color:page===key?C.accent:C.inkMuted}]}>{text}{key==='activity'&&waiting?' · '+waiting:''}</Text></TouchableOpacity>)}</View>}
  </View>;
 }

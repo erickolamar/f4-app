@@ -5,7 +5,7 @@ import {appliquerRevue,type RevuePeriode,type CommandeRevue} from '../domain/rev
 import {encaisserRetour} from '../domain/retourCotisation';
 import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
-import {trial} from '../connect/trial';
+import {trial,invitedTrial} from '../connect/trial';
 import {synchroniserComptes,appliquerCommandeCompte,type CommandeCompte,type ComptabiliteF4} from '../domain/comptes';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
@@ -993,7 +993,7 @@ for(const methode of methodesPlan){const origine=originaux[methode] as (...args:
 const usePersonalStore = create<AppStore>()(
   persist<AppStore>(initialiserPersonnel,
     {
-      name: trial?'f4-connect-essai-v1':'miniF4-storage-v2',
+      name: invitedTrial?'f4-connect-invitation-v1':trial?'f4-connect-essai-v1':'miniF4-storage-v2',
       storage:createJSONStorage(()=>stockageSur),
       onRehydrateStorage:debutOuverture,
       merge: (persisted, current) => {
