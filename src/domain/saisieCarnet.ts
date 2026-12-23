@@ -92,17 +92,19 @@ export function epinglesActives(postes:PosteEpinglable[],pref:Pick<PreferencesSa
 }
 export type ResultatEpingle=PosteEpinglable&{nouveau?:boolean};
 /** Résultats au fil de l’écriture ; sans poste connu, la phrase elle-même peut être épinglée. */
-export function chercherEpingles(phrase:string,lecture:{libelle:string;montant?:number;categorie?:string},postes:PosteEpinglable[],recentes:SaisieRecente[],actives:PosteEpinglable[],contexte:string,nature:NatureSaisie):{resultats:ResultatEpingle[];deja?:string}{
+export function chercherEpingles(phrase:string,lecture:{libelle:string;montant?:number;categorie?:string},postes:PosteEpinglable[],recentes:SaisieRecente[],actives:PosteEpinglable[],contexte:string,nature:NatureSaisie):{resultats:ResultatEpingle[];deja?:string;libre?:ResultatEpingle}{
  const prises=new Set(actives.map(a=>a.cle)),noms=new Set([...postes,...actives].map(p=>normaliserSaisie(p.libelle))),connus:ResultatEpingle[]=postes.filter(p=>!prises.has(p.cle));
  for(const r of recentes){const n=normaliserSaisie(r.libelle);if(r.prevision||r.sens!==nature||noms.has(n))continue;noms.add(n);connus.push({cle:cleLibre({contexte,nature,libelle:r.libelle,montant:r.montant}),libelle:r.libelle,montant:r.montant,nature,categorie:r.categorie,nouveau:true});}
  if(!phrase.trim())return{resultats:connus};
  const libelle=(lecture.montant?lecture.libelle:phrase).trim(),q=normaliserSaisie(libelle);if(!q)return{resultats:[]};
  const correspond=(nom:string)=>{const n=normaliserSaisie(nom);return n.startsWith(q)||n.split(' ').some(m=>m.startsWith(q));};
- const resultats=connus.filter(p=>correspond(p.libelle));if(resultats.length)return{resultats};
+ const propre=libelle.charAt(0).toUpperCase()+libelle.slice(1),libre:ResultatEpingle={cle:cleLibre({contexte,nature,libelle:propre,montant:0}),libelle:propre,montant:lecture.montant||0,nature,categorie:lecture.categorie,nouveau:true},pris=[...connus,...actives].some(p=>normaliserSaisie(p.libelle)===q);
+ const resultats=connus.filter(p=>correspond(p.libelle));if(resultats.length)return{resultats,...(pris?{}:{libre})};
  const deja=actives.find(p=>correspond(p.libelle));if(deja)return{resultats:[],deja:deja.libelle};
- const propre=libelle.charAt(0).toUpperCase()+libelle.slice(1);
- return{resultats:[{cle:cleLibre({contexte,nature,libelle:propre,montant:0}),libelle:propre,montant:lecture.montant||0,nature,categorie:lecture.categorie,nouveau:true}]};
+ return{resultats:[libre]};
 }
+/** Recherche discrète : trois lignes au plus, la phrase elle-même en dernier si elle n’est pas déjà connue. */
+export const lignesEpingles=(r:{resultats:ResultatEpingle[];libre?:ResultatEpingle})=>r.libre?[...r.resultats.slice(0,2),r.libre]:r.resultats.slice(0,3);
 /** Changement de préférence seulement : le plan n’est pas modifié. */
 export function basculerEpingle(pref:Pick<PreferencesSaisie,'epingles'|'epinglesLibres'>,p:PosteEpinglable,contexte:string):Pick<PreferencesSaisie,'epingles'|'epinglesLibres'>{
  const active=pref.epingles.includes(p.cle),epingles=active?pref.epingles.filter(c=>c!==p.cle):[...pref.epingles,p.cle];

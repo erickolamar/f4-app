@@ -26,3 +26,11 @@ export function chercherCategories(phrase:string,connues:string[]):RechercheCate
  const nouvelle=exacte||q==='non classe'?undefined:nettoyerCategorie(phrase);
  return{resultats,nouvelle,entree:exacte||(resultats.length===1?resultats[0]:resultats.length?undefined:nouvelle)};
 }
+/** Recherche discrète : trois lignes au plus. Sans texte, les premières connues ; avec texte, la première ligne est celle qu’Entrée retient. */
+export type LigneCategorie={nom:string;nouvelle?:boolean}|{automatique:true};
+export function lignesCategorie(phrase:string,connues:string[],actuelle?:string,choisie=false):LigneCategorie[]{
+ const cle=actuelle?cleCategorie(actuelle):'';
+ if(!cleCategorie(phrase))return[...(choisie?[{automatique:true as const}]:[]),...connues.filter(c=>cleCategorie(c)!==cle).map(nom=>({nom}))].slice(0,3);
+ const r=chercherCategories(phrase,connues),q=cleCategorie(phrase),tri=[...r.resultats].sort((a,b)=>Number(cleCategorie(b)===q)-Number(cleCategorie(a)===q));
+ return r.nouvelle?[...tri.slice(0,2).map(nom=>({nom})),{nom:r.nouvelle,nouvelle:true}]:tri.slice(0,3).map(nom=>({nom}));
+}

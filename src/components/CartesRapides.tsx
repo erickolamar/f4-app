@@ -1,9 +1,9 @@
-import React,{useRef,useState} from 'react';
-import {ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
+import React from 'react';
+import {ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {Colors} from '../constants/theme';
 import type {OperationRapide} from '../domain/operationsRapides';
-import {montantCourt,type DetailOccurrence,type PosteEpinglable,type ResultatEpingle} from '../domain/saisieCarnet';
+import {montantCourt,type DetailOccurrence,type PosteEpinglable} from '../domain/saisieCarnet';
 import type {NatureSaisie} from '../domain/saisieRapide';
 import {dateLocale,jourISO} from '../programmes/finance';
 import {formaterDate} from '../domain/diagnostic';
@@ -26,27 +26,19 @@ export function Carte({r,detail,selection,onPress,onLongPress}:{r:OperationRapid
  </TouchableOpacity>;
 }
 export interface PropsCartes {cartes:OperationRapide[];nature:NatureSaisie;dateISO:string;selection:Choix;detail:(r:OperationRapide)=>DetailOccurrence;repliees:boolean;onReplier:()=>void;onCarte:(r:OperationRapide)=>void;onLong:(r:OperationRapide)=>void;onTout:()=>void;
- epingles:PosteEpinglable[];onEpingle:(p:PosteEpinglable)=>void;onLongEpingle:(p:PosteEpinglable)=>void;chercher:(phrase:string)=>{resultats:ResultatEpingle[];deja?:string};onEpingler:(p:ResultatEpingle)=>void;onListe:()=>void;etroit:boolean;onRecherche:(ouverte:boolean)=>void}
+ epingles:PosteEpinglable[];onEpingle:(p:PosteEpinglable)=>void;onLongEpingle:(p:PosteEpinglable)=>void;/** Remplace le bouton Épingler pendant la recherche ; les épingles restent à côté. */champEpingle?:React.ReactNode;onChercher:()=>void;onListe:()=>void;etroit:boolean}
 /** Les opérations du jour en deux lignes, puis les épingles, plus petites. */
-export default function CartesRapides({cartes,nature,dateISO,selection,detail,repliees,onReplier,onCarte,onLong,onTout,epingles,onEpingle,onLongEpingle,chercher,onEpingler,onListe,etroit,onRecherche}:PropsCartes){
- const [recherche,setRecherche]=useState<string>(),[aide,setAide]=useState(''),champ=useRef<TextInput>(null);
- const ouvrir=(v:boolean)=>{setRecherche(v?'':undefined);setAide('');onRecherche(v);};
+export default function CartesRapides({cartes,nature,dateISO,selection,detail,repliees,onReplier,onCarte,onLong,onTout,epingles,onEpingle,onLongEpingle,champEpingle,onChercher,onListe,etroit}:PropsCartes){
  const position=cartes.findIndex(c=>c.id===selection?.id),six=position>5?[...cartes.slice(0,5),cartes[position]]:cartes.slice(0,6),jour=dateISO===jourISO()?'aujourd’hui':'le '+dateCourte(dateISO);
- const {resultats,deja}=recherche===undefined?{resultats:[],deja:undefined}:chercher(recherche),unique=!!recherche?.trim()&&resultats.length===1;
- const poser=(p:ResultatEpingle)=>{onEpingler(p);ouvrir(false);};
  return <View testID="f4-saisie-cartes">
   <View style={s.tete}><TouchableOpacity accessibilityRole="button" accessibilityLabel={repliees?'Dérouler les opérations rapides':'Masquer les opérations rapides'} accessibilityState={{expanded:!repliees}} onPress={onReplier} style={{flexShrink:1,minHeight:44,justifyContent:'center'}}><View><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Text numberOfLines={1} style={[s.titre,etroit&&{fontSize:14.5}]}>Mes opérations rapides</Text><Ionicons name={repliees?'chevron-forward':'chevron-down'} size={15} color={Colors.ink}/></View><Text style={s.sous}>{nature==='entree'?'À recevoir ':'Prévues '}{jour}{repliees&&cartes.length?' · '+cartes.length+' · '+montantCourt(cartes.reduce((n,c)=>n+c.montant,0)):''}</Text></View></TouchableOpacity>
    {!repliees&&cartes.length>6?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Voir toutes les cartes rapides" onPress={onTout} style={{minHeight:44,justifyContent:'center'}}><Text style={s.tout}>Voir tout ({cartes.length}) ›</Text></TouchableOpacity>:null}</View>
   {repliees?null:<>
    {cartes.length?<View style={s.grille}>{six.map(r=><View key={r.id} style={s.case}><Carte r={r} detail={detail(r)} selection={selection} onPress={()=>onCarte(r)} onLongPress={()=>onLong(r)}/></View>)}</View>:<Text testID="f4-operations-rapides-vides" style={s.vide}>{nature==='entree'?'Aucune entrée prévue à recevoir à cette date.':'Aucune dépense prévue à régler à cette date.'}</Text>}
-   {recherche===undefined?<ScrollView testID="f4-saisie-epingles" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.epingles}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Épingler" accessibilityHint="Appui long pour voir toute la liste" onPress={()=>ouvrir(true)} onLongPress={onListe} delayLongPress={450} style={[s.epingle,{borderStyle:'dashed',borderColor:Colors.gray300}]}><Ionicons name="pin-outline" size={13} color={Colors.accent}/><Text style={[s.epingleTexte,{color:Colors.accent}]}>Épingler</Text></TouchableOpacity>
+   <ScrollView testID="f4-saisie-epingles" horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.epingles}>
+    {champEpingle||<TouchableOpacity accessibilityRole="button" accessibilityLabel="Épingler" accessibilityHint="Appui long pour voir toute la liste" onPress={onChercher} onLongPress={onListe} delayLongPress={450} style={[s.epingle,{borderStyle:'dashed',borderColor:Colors.gray300}]}><Ionicons name="pin-outline" size={13} color={Colors.accent}/><Text style={[s.epingleTexte,{color:Colors.accent}]}>Épingler</Text></TouchableOpacity>}
     {epingles.map(p=>{const carte=cartes.find(c=>c.posteId===p.posteId),montant=carte?.budgetSoldeSeul?0:carte?.montant??p.montant,actif=selection?.id==='epingle|'+p.cle||!!carte&&selection?.id===carte.id;return <TouchableOpacity key={p.cle} testID="f4-saisie-epingle" accessibilityRole="button" accessibilityLabel={'Épingle '+p.libelle} aria-pressed={actif} accessibilityState={{selected:actif}} onPress={()=>onEpingle(p)} onLongPress={()=>onLongEpingle(p)} delayLongPress={450} style={[s.epingle,actif&&{borderColor:Colors.accent}]}><Text style={s.epingleTexte}>{p.libelle}</Text><Text style={s.epingleMontant}>{montant?nombre(montant):'libre'}{actif&&selection?.id.startsWith('epingle|')&&(selection.facteur||0)>1?' ×'+selection.facteur:''}</Text></TouchableOpacity>;})}
-   </ScrollView>:<View testID="f4-saisie-recherche-epingle">
-    <View style={s.champ}><Ionicons name="pin-outline" size={16} color={Colors.accent}/><TextInput ref={champ} autoFocus accessibilityLabel="Chercher une opération à épingler" value={recherche} onChangeText={v=>{setRecherche(v);setAide('');}} returnKeyType="done" blurOnSubmit={false} onSubmitEditing={()=>{if(unique)poser(resultats[0]);else if(recherche.trim()&&resultats.length>1)setAide('Plusieurs opérations : touchez la bonne.');}} placeholder="Écrivez pour épingler" placeholderTextColor={Colors.gray400} style={s.saisie}/><TouchableOpacity accessibilityRole="button" accessibilityLabel="Fermer la recherche" onPress={()=>ouvrir(false)} style={s.croix}><Ionicons name="close" size={18} color={Colors.inkMuted}/></TouchableOpacity></View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.epingles}>{resultats.slice(0,12).map(p=><TouchableOpacity key={p.cle} testID="f4-saisie-resultat-epingle" accessibilityRole="button" accessibilityLabel={'Épingler '+p.libelle} onPress={()=>poser(p)} style={[s.epingle,unique&&{borderColor:Colors.accent,backgroundColor:Colors.accentSoft}]}><Text style={s.epingleTexte}>{p.libelle}</Text><Text style={s.epingleMontant}>{p.montant?nombre(p.montant):'libre'}</Text>{unique?<Ionicons name="return-down-back" size={13} color={Colors.accent}/>:null}</TouchableOpacity>)}{!resultats.length?<Text accessibilityLiveRegion="polite" style={[s.vide,{lineHeight:36}]}>{deja?deja+' est déjà épinglée.':recherche.trim()?'Écrivez un nom.':'Rien à épingler pour l’instant.'}</Text>:null}</ScrollView>
-    {aide?<Text accessibilityLiveRegion="polite" style={s.vide}>{aide}</Text>:null}
-   </View>}
+   </ScrollView>
   </>}
  </View>;
 }
@@ -79,7 +71,6 @@ const s=StyleSheet.create({
  fois:{position:'absolute',top:0,right:0,paddingHorizontal:7,borderBottomLeftRadius:10,backgroundColor:Colors.accent},foisTexte:{fontSize:12,lineHeight:17,fontWeight:'700',color:Colors.canvas},
  jauge:{position:'absolute',left:10,right:10,bottom:4,height:2.5,borderRadius:2,backgroundColor:Colors.gray300,overflow:'hidden'},jaugeFond:{height:'100%',backgroundColor:Colors.accent},grandeJauge:{height:5,borderRadius:3,backgroundColor:Colors.gray300,overflow:'hidden',marginTop:10,marginBottom:6},
  epingles:{gap:7,paddingVertical:8,alignItems:'center'},epingle:{height:36,flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:11,borderRadius:18,borderWidth:1,borderColor:Colors.hairline},epingleTexte:{fontSize:12.5,lineHeight:18,color:Colors.inkSoft},epingleMontant:{fontSize:12,lineHeight:18,color:Colors.inkMuted},
- champ:{height:46,marginTop:8,flexDirection:'row',alignItems:'center',gap:8,paddingLeft:13,borderRadius:15,borderWidth:1.5,borderColor:Colors.accent,backgroundColor:Colors.darkSoft},saisie:{flex:1,minWidth:0,height:42,padding:0,fontSize:16,color:Colors.ink,borderWidth:0,...({outlineStyle:'none'} as object)},croix:{width:44,height:44,alignItems:'center',justifyContent:'center'},
  ligne:{minHeight:52,flexDirection:'row',alignItems:'center',gap:12,borderTopWidth:1,borderColor:Colors.hairline},ligneTexte:{flex:1,fontSize:15,lineHeight:21,fontWeight:'500',color:Colors.ink},
  mesures:{flexDirection:'row',gap:10,borderTopWidth:1,borderColor:Colors.hairline,paddingTop:10,marginTop:4},valeur:{fontSize:18,lineHeight:26,fontWeight:'600',color:Colors.ink},versement:{flexDirection:'row',justifyContent:'space-between'},
 });

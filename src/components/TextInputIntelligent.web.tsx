@@ -9,9 +9,9 @@ import {Colors} from '../constants/theme';
 
 /** Le même vrai TextInput et les mêmes styles. Les deux seules couches DOM
  * supplémentaires sont absolues, non interactives et ne changent pas la mise en page. */
-export default forwardRef<TextInput,PropsInputIntelligent>(function TextInputIntelligent({zoneId,modeMontant=false,zeroAutorise=true,memoriserAuSubmit=false,...props},ref){
+export default forwardRef<TextInput,PropsInputIntelligent>(function TextInputIntelligent({zoneId,modeMontant=false,zeroAutorise=true,memoriserAuSubmit=false,sansFiligrane=false,...props},ref){
  const store=useAppStore(),ctx=store.contexteMini?.id||'personnel',zone=ctx+'|'+zoneId;
- const options={...optionsSaisieIntelligenteDefaut,...store.preferencesSaisie?.intelligente};options.zero=options.zero&&zeroAutorise;
+ const options={...optionsSaisieIntelligenteDefaut,...store.preferencesSaisie?.intelligente};options.zero=options.zero&&zeroAutorise;options.filigrane=options.filigrane&&!sansFiligrane;
  // Les points automatiques des claviers tactiles n'ont pas de preuve universelle
  // d'annulation : l'acceptation par espace y reste inactive avant recette réelle.
  if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)options.accepterEspace=false;

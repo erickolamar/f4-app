@@ -141,15 +141,16 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 #f4-saisie [data-testid=f4-saisie-natural]{background:linear-gradient(125deg,#1b3545,#0c202e);box-shadow:0 0 0 3px #f4cc7c0a,0 8px 24px #0002;transition:box-shadow .2s,border-color .2s}
 #f4-saisie [data-testid=f4-saisie-natural]:focus-within{box-shadow:0 0 0 3px #f4cc7c18,0 0 22px #f4cc7c15}
 #f4-saisie [data-testid=f4-saisie-natural] input{outline:none!important;background:transparent!important;box-shadow:none!important}
-#f4-saisie [data-testid=f4-saisie-preview],#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-solde]{background:linear-gradient(135deg,#1c394b,#0b202f 85%);box-shadow:inset 0 1px 0 #ffffff0b,0 5px 14px #0002}
+#f4-saisie [data-testid=f4-saisie-preview],#f4-saisie [data-testid=f4-saisie-proposition],#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-solde]{background:linear-gradient(135deg,#1c394b,#0b202f 85%);box-shadow:inset 0 1px 0 #ffffff0b,0 5px 14px #0002}
 #f4-saisie [data-testid=f4-saisie-carte]{transition:transform .16s,box-shadow .16s}
 #f4-saisie [data-testid=f4-saisie-carte][aria-pressed=true]{box-shadow:inset 0 0 14px #f4cc7c0b,0 0 14px #f4cc7c15}
 #f4-saisie [data-testid=f4-saisie-carte]:active{transform:scale(.96)}
 #f4-saisie [data-testid=f4-saisie-validation]>[role=button]{border-radius:20px;background:linear-gradient(110deg,#f6d995,#f4cc7c 55%,#efb561);box-shadow:inset 0 1px 0 #fff5,0 5px 18px #0003;min-height:52px}
 #f4-saisie [data-testid=f4-saisie-pastilles]>[role=button]{border-radius:24px}
+#f4-saisie:has(#f4-fine-courte) [data-testid=f4-saisie-date],#f4-saisie:has(#f4-fine-courte) [data-testid=f4-saisie-pastilles]>[role=button]{min-height:40px}#f4-saisie:has(#f4-fine-courte) [data-testid=f4-saisie-validation]>[role=button]{min-height:46px}
 #f4-saisie [data-testid=f4-saisie-natural] input{font-size:19px;min-height:58px}@media(max-height:759px){#f4-saisie [data-testid=f4-saisie-natural] input{min-height:48px}}@media(max-width:359px){#f4-saisie [data-testid=f4-saisie-natural] input{font-size:17px}}
 /* Carnet : lignes compactes et cibles élargies, sans espace perdu sous le pouce. */
-#f4-saisie [data-testid=f4-saisie-recentes] [role=button],#f4-saisie [data-testid=f4-saisie-jour],#f4-saisie [data-testid=f4-resultats-categorie] [role=button],#f4-saisie [data-testid=f4-saisie-epingles] [role=button],#f4-saisie [data-testid=f4-saisie-recherche-epingle] [role=button]{min-height:0;position:relative}
+#f4-saisie [data-testid=f4-saisie-recentes] [role=button],#f4-saisie [data-testid=f4-saisie-jour],#f4-saisie [data-testid=f4-liste-flottante] [role=button],#f4-saisie [data-testid=f4-recherche-categorie] [role=button],#f4-saisie [data-testid=f4-recherche-epingle] [role=button],#f4-saisie [data-testid=f4-saisie-entete-fine] [role=button],#f4-saisie [data-testid=f4-saisie-complements] [role=button],#f4-saisie [data-testid=f4-saisie-epingles] [role=button]{min-height:0;position:relative}
 #f4-saisie [data-testid=f4-saisie-epingles] [role=button]:after{content:"";position:absolute;inset:-5px 0}#f4-saisie [data-testid=f4-saisie-jour]:after{content:"";position:absolute;inset:-4px 0 -10px}
 #f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-epingles] [role=button],[data-testid=f4-saisie-cartes],[data-testid=f4-toutes-cartes]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [data-testid^=f4-recentes-cadre-plein]{min-height:100%}.f4-modal-host:has([data-testid=f4-recentes-cadre-plein]) .book-share-dialog{border-radius:0!important}

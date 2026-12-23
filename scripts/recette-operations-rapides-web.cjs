@@ -33,7 +33,7 @@ const enregistrer=()=>btn('Enregistrer la dépense');
 const montantKey=async()=>page.locator('#f4-saisie').innerText();
 (async()=>{try{await fs.mkdir(out,{recursive:true});
 const preview=()=>page.getByTestId('f4-saisie-preview');
-const ajouterNote=async text=>{await btn('Ajouter une observation').click();await page.getByLabel('Observation de l’opération',{exact:true}).fill(text);await btn('Garder l’observation').click();};
+const ajouterNote=async text=>{await btn('Ajouter un commentaire').click();await page.getByLabel('Commentaire de l’opération',{exact:true}).fill(text);await btn('Garder le commentaire').click();};
 const jour=async iso=>{await btn('Choisir la date de saisie').click();await page.getByLabel('Date de l’opération',{exact:true}).fill(iso);await btn('Garder cette date').click();};
 const type=async v=>{const autre=btn(v==='entree'?'Sortie':'Entrée');if(await autre.count())await autre.click();await btn(v==='entree'?'Entrée':'Sortie').waitFor();};
 const sourceCharge=(id,libelle,montant,dateISO=today)=>({id,libelle,montant,type:'Variable',periode:'Ponctuel',dateSpecifique:dateISO});
