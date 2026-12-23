@@ -84,7 +84,7 @@ async function dates(du,au){await page.getByLabel('Début de la mesure',{exact:t
 
  await test('FAW-10 Depuis un paiement, ajuster les occurrences futures',async()=>{
   let s=normal();s={...s,...appliquerCommandeFinanciere(s,{id:'paye',type:'payer',libelle:'Repas',montant:1000,dateISO:today,source:{type:'charge',id:'repas',dateISO:today}})};
-  await ouvrir(s);await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Historique et journal').click();await btn('Historique des opérations').click();
+  await ouvrir(s);await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Explorer tout l’historique').click();
   await long(page.getByTestId('f4-chronologie-operation').filter({hasText:'Repas'}).first());await btn('Voir la fiche de dépense').click();await btn('Ajuster cette dépense').click();await btn('Réduire le montant').click();
   await page.getByLabel('Nouveau montant envisagé (FCFA)',{exact:true}).waitFor();assert.equal((await state()).soldeActuel,s.soldeActuel);assert.deepEqual((await state()).validations,s.validations);
  });

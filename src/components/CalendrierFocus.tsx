@@ -23,9 +23,11 @@ const symbole=(statut:StatutCalendrier,futur:boolean)=>({bon:'✓',partiel:'◐'
 const nom=(statut:StatutCalendrier,futur:boolean)=>({bon:futur?'Couvert':'Validé',partiel:futur?'Risque':'Partiel',danger:futur?'Danger':'Raté',neutre:futur?'Sans engagement':'Sans mouvement',inconnu:'Non évalué'}[statut]);
 const pct=(n:number|null)=>n===null?'Non applicable':n.toLocaleString('fr-FR',{maximumFractionDigits:2})+' %';
 
-export default function CalendrierFocus({r}:{r:ResultatsFinanciers}){
+/** Le même calendrier sert l’accueil et le Suivi. Avec `onChoisir`, toucher une case
+ * filtre la liste appelante au lieu d’ouvrir la fiche du jour. */
+export default function CalendrierFocus({r,futurInitial=false,onChoisir}:{r:ResultatsFinanciers;futurInitial?:boolean;onChoisir?:(c:CaseCalendrier,futur:boolean)=>void}){
  const store=useAppStore(),h=usePlanAjustement(),{width}=useWindowDimensions();
- const [futur,setFutur]=useState(false),[vue,setVue]=useState<PeriodeVue>('jour'),[ancre,setAncre]=useState(r.referenceISO.slice(0,7)+'-01');
+ const [futur,setFutur]=useState(futurInitial),[vue,setVue]=useState<PeriodeVue>('jour'),[ancre,setAncre]=useState(r.referenceISO.slice(0,7)+'-01');
  const [selection,setSelection]=useState<CaseCalendrier>(),[plus,setPlus]=useState(false),[simulation,setSimulation]=useState(false);
  const [destination,setDestination]=useState<'historique'|'projection'|'solution'|'imprevus'|'prevu'>();
  const sim=simulation&&!!h.plan?.modifications.length&&h.simulation?.resultats;
@@ -44,7 +46,7 @@ export default function CalendrierFocus({r}:{r:ResultatsFinanciers}){
  const decalage=vue==='jour'?(dateLocale(cases[0].debutISO).getDay()+6)%7:0;
  const naviguer=(sens:number)=>{const date=dateLocale(ancre);if(vue==='mois')date.setFullYear(date.getFullYear()+sens);else date.setMonth(date.getMonth()+sens,1);setAncre(jourISO(date));};
  const fermer=()=>{setSelection(undefined);setPlus(false);setDestination(undefined);};
- const ouvrir=(c:CaseCalendrier)=>{setSelection(c);setPlus(false);};
+ const ouvrir=(c:CaseCalendrier)=>{if(onChoisir){onChoisir(c,futur);return;}setSelection(c);setPlus(false);};
  const dateTitre=selection?(selection.debutISO===selection.finISO?formaterDate(selection.debutISO):formaterDate(selection.debutISO)+' → '+formaterDate(selection.finISO)):'';
  const details=statut==='inconnu'?[]:historique?[
   {label:'Prévu de référence',valeur:formatMontant(historique.prevu),onPress:()=>setDestination('prevu')},
@@ -52,14 +54,14 @@ export default function CalendrierFocus({r}:{r:ResultatsFinanciers}){
   {label:'Imprévus payés',valeur:formatMontant(historique.imprevu),onPress:()=>setDestination('imprevus')},
   {label:'Taux d’imprévu',valeur:pct(historique.taux),onPress:()=>setDestination('imprevus')}
  ]:critique?[{label:'Disponible à cette date',valeur:formatMontant(critique.disponible),onPress:()=>setDestination('projection')},{label:'À couvrir ce jour',valeur:formatMontant(critique.sorties),onPress:()=>setDestination('projection')},{label:critique.manque?'Manque ce jour':'Solde restant',valeur:formatMontant(critique.manque||critique.solde),couleur:critique.manque?Colors.negative:undefined,onPress:()=>setDestination('projection')}]:[];
- return <View testID="f4-calendrier-focus" style={[s.carte,width<=360&&{marginHorizontal:-12,paddingHorizontal:4}]}>
+ return <View testID="f4-calendrier-focus" style={[s.carte,onChoisir&&s.nu,!onChoisir&&width<=360&&{marginHorizontal:-12,paddingHorizontal:4}]}>
   <View style={s.commandes}>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Basculer entre historique et futur" onPress={()=>{setFutur(v=>!v);fermer();}} style={s.mode}><Text style={s.modeTexte}>{futur?'Futur':'Historique'} ⇄</Text></TouchableOpacity>
    <View style={s.filtres}>{vues.map(v=><TouchableOpacity key={v} accessibilityRole="button" accessibilityLabel={'Calendrier '+noms[v]} accessibilityState={{selected:vue===v}} onPress={()=>setVue(v)} style={[s.filtre,vue===v&&s.actif]}><Text style={[s.petit,vue===v&&{color:Colors.accent}]}>{noms[v]}</Text></TouchableOpacity>)}</View>
   </View>
 
   <View style={s.commandes}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Calendrier période précédente" onPress={()=>naviguer(-1)} style={s.fleche}><Text style={s.flecheTexte}>‹</Text></TouchableOpacity><Text style={s.mois}>{vue==='mois'?ancre.slice(0,4):dateLocale(ancre).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Calendrier période suivante" onPress={()=>naviguer(1)} style={s.fleche}><Text style={s.flecheTexte}>›</Text></TouchableOpacity></View>
-  {futur&&h.plan?.modifications.length&&h.simulation?<TouchableOpacity accessibilityRole="button" onPress={()=>setSimulation(!simulation)} style={s.mode}><Text style={s.modeTexte}>{sim?'Simulation · revenir au plan réel':'Voir le calendrier simulé'}</Text></TouchableOpacity>:null}
+  {futur&&!onChoisir&&h.plan?.modifications.length&&h.simulation?<TouchableOpacity accessibilityRole="button" onPress={()=>setSimulation(!simulation)} style={s.mode}><Text style={s.modeTexte}>{sim?'Simulation · revenir au plan réel':'Voir le calendrier simulé'}</Text></TouchableOpacity>:null}
   {vue==='jour'?<View style={s.entetes}>{['L','M','M','J','V','S','D'].map((j,i)=><Text key={i} style={s.entete}>{j}</Text>)}</View>:null}
   <View style={s.grille}>
    {Array.from({length:decalage},(_,i)=><View key={'vide'+i} style={{width:(100/colonnes)+'%' as any}}/>)}
@@ -78,6 +80,7 @@ export default function CalendrierFocus({r}:{r:ResultatsFinanciers}){
 }
 const s=StyleSheet.create({
  carte:{backgroundColor:Colors.card,borderWidth:1,borderColor:Colors.hairline,borderRadius:20,padding:12,gap:6,marginTop:12},
+ nu:{borderWidth:0,padding:0,marginTop:0,borderRadius:0,backgroundColor:'transparent'},
  commandes:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:4},
  mode:{minHeight:44,justifyContent:'center',paddingHorizontal:4},modeTexte:{color:Colors.accent,fontSize:13,fontWeight:'500'},
  filtres:{flexDirection:'row',flexShrink:1},filtre:{minHeight:44,justifyContent:'center',paddingHorizontal:6,borderBottomWidth:2,borderBottomColor:'transparent'},actif:{borderBottomColor:Colors.accent},

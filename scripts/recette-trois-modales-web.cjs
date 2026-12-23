@@ -24,7 +24,7 @@ const identite=async(source,montant,date=today,label='Provenance / libellé')=>{
 const certifier=async epargne=>{await btn('Ressource confirmée à cette date').click();if(epargne)await btn('Cette épargne est distincte de mon solde disponible').click();await btn('Ajouter à ma solution').click();await btn('Simuler et voir le résultat').waitFor();};
 const resultat=async()=>{await btn('Simuler et voir le résultat').click();await page.getByTestId('f4-correction-resultat').last().waitFor();};
 const confirmer=async()=>{if(await btn('Simuler et voir le résultat').count())await resultat();await btn('Valider et appliquer').click();const risque=btn('J’ai compris les risques qui restent dans ce scénario');if(await risque.count())await risque.click();await btn('Confirmer les corrections').click();await btn('Terminer le plan').click();await btn('Consulter le solde disponible').waitFor();};
-const historique=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Historique et journal').click();await btn('Historique des opérations').click();};
+const historique=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Explorer tout l’historique').click();};
 
 const icones=async()=>{await btn('Réglages').click();await btn('Apparence et réglages').click();await btn('Apparence').click();await btn('Icônes').click();};
 const verifierFinances=(a,b)=>{for(const k of ['soldeActuel','charges','entrees','engagements','besoins','validations','reglements','epargne','suiviFinancier','programmes'])assert.deepEqual(b[k],a[k],k);};

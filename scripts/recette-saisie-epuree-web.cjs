@@ -21,14 +21,14 @@ async function planPoste(libelle='Transport recette'){await page.getByRole('tab'
 
 
 const normal=()=>{const s=seed(false);s.charges[0]={id:'transport',libelle:'Transport recette',montant:500,type:'Variable',periode:'Tous les jours',dateDebut:today,dateEffet:today};s.entrees=[{id:'r',libelle:'Salaire prévu',montant:100000,periode:'Ponctuel',dateSpecifique:plus(5),certain:true}];return s;};
-const changerCharge=async(m='300')=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Mes informations à jour').click();await btn('Mes dépenses habituelles').click();await btn('Consulter Transport recette').click();await btn('Modifier ce poste').click();await page.getByPlaceholder('0',{exact:true}).fill(m);for(let i=0;i<3;i++)await btn('Suivant').click();await btn('Examiner l’impact').click();await page.getByTestId('f4-revision-plan').waitFor();};
+const changerCharge=async(m='300')=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Analyser mon plan').click();await btn('Mes informations à jour').click();await btn('Mes dépenses habituelles').click();await btn('Consulter Transport recette').click();await btn('Modifier ce poste').click();await page.getByPlaceholder('0',{exact:true}).fill(m);for(let i=0;i<3;i++)await btn('Suivant').click();await btn('Examiner l’impact').click();await page.getByTestId('f4-revision-plan').waitFor();};
 const finir=async()=>{await btn('Confirmer la révision du plan').click();if(await btn('Confirmer la révision avec ce risque signalé').count())await btn('Confirmer la révision avec ce risque signalé').click();await btn('Terminer la mise à jour').click();};
-const consulter=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Mes informations à jour').click();};
-const historique=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Historique et journal').click();await btn('Historique des mouvements du solde').click();};
+const consulter=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Analyser mon plan').click();await btn('Mes informations à jour').click();};
+const historique=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Explorer tout l’historique').click();await btn('Filtrer et explorer l’historique').click();await btn('Autres explorations').click();await btn('Voir les mouvements réels du solde').click();};
 
 const saisie=async()=>page.getByRole('tab',{name:'Saisir une opération',exact:true}).click();
 const natural=()=>page.getByRole('textbox',{name:'Saisie naturelle',exact:true});
-const hist=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Historique et journal').click();await btn('Historique des opérations').click();};
+const hist=async()=>{await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Explorer tout l’historique').click();};
 const enregistrer=()=>btn('Enregistrer la dépense');
 const montantKey=async()=>page.locator('#f4-saisie').innerText();
 (async()=>{try{await fs.mkdir(out,{recursive:true});

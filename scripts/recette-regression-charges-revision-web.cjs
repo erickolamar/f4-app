@@ -15,7 +15,7 @@ async function sourceTelephone(){await ecarts();await btn('Voir la composition d
 
 
 const {appliquerCommandeProgramme}=require('../.recette/programmes/commands');
-async function dossier(){await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Mes informations à jour').click();}
+async function dossier(){await page.getByRole('tab',{name:'Suivi',exact:true}).click();await btn('Analyser mon plan').click();await btn('Mes informations à jour').click();}
 
 
 async function planPoste(libelle='Transport recette'){await page.getByRole('tab',{name:'Plan',exact:true}).click();await page.locator('#f4-plan-list').getByText(libelle,{exact:true}).click();await btn('Plus d’actions sur cette dépense').click();await btn('Comprendre cette dépense').click();await btn('Ajuster cette dépense').waitFor();}
