@@ -1,3 +1,4 @@
+import {AccesListe} from './ListeDepenses';
 import {libelleSuiviEcheance} from '../domain/suiviEcheances';
 import FicheBudget from './FicheBudget';
 import {bornesBudget,type ChargeBudget} from '../domain/budgets';
@@ -85,6 +86,7 @@ function FicheDepenseClassique({simulation=false,cible,visible,onClose,onAjuster
    {onglet==='parametres'?<LienFiche label="Voir les paramètres complets" onPress={()=>choisir('parametres')}/>:null}
    {onglet==='parametres'&&lignes.length?<View testID="f4-depense-parametres" style={mc.carte}>{lignes.slice(0,3).map(l=>l.action?<LienFiche key={l.label} label={l.label} detail={l.valeur} onPress={l.action}/>:<View key={l.label} style={{gap:3}}><Text style={u.meta}>{l.label}</Text><Text style={u.texte}>{l.valeur}</Text></View>)}{lignes.length>3?<LienFiche label="Voir les autres paramètres" onPress={()=>choisir('parametres')}/>:null}</View>:null}
    {onglet==='situation'&&impact?<View testID="f4-depense-impact" style={mc.carte}><LienFiche label="Impact actuel" detail={'Économie estimée · '+formatMontant(impact.avant-impact.apres)} onPress={()=>choisir('impact')}/><Text style={u.meta}>{formaterDate(impact.debutISO)} → {formaterDate(impact.finISO)}</Text></View>:null}
+   {onglet==='situation'?<AccesListe lien cible={{posteId:cible.id}}/>:null}
    {onglet==='situation'?<LienFiche label="Voir les échéances restantes" onPress={()=>choisir('restes')}/>:null}
    <LienFiche label="Plus de détails sur cette dépense" onPress={()=>choisir('options')}/>
    <LienFiche label="Actions sur cette dépense" onPress={()=>choisir('actionsRapides')}/>

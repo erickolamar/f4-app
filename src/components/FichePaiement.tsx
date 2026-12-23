@@ -1,3 +1,4 @@
+import {AccesListe} from './ListeDepenses';
 import ObservationOperation from './ObservationOperation';
 import CompteSelecteur from './CompteSelecteur';
 import {effetCorrectionGestion} from '../domain/affectationComptes';
@@ -71,7 +72,7 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
     {corrigeable?<Action label="Modifier le paiement" onPress={()=>{setEditionEtape('montant');setMode('edition');}}/>:<Text style={u.meta}>{store.contexteRevision?'Préparation du plan · les paiements réels se modifient depuis leur historique.':'Cette ancienne écriture n’a pas de preuve de débit suffisante pour une correction automatique du solde.'}</Text>}
     <Action secondaire label="Ajuster cette dépense" onPress={ajuster}/>
     <Action secondaire label={plus?"Réduire les actions":"Plus d’actions sur ce paiement"} onPress={()=>setPlus(!plus)}/>{plus?<>
-    <ObservationOperation id={id} libelle={v.libelle}/>{origine?.source?<Action secondaire label="Comprendre cette dépense" onPress={()=>{const c={type:origine.source!.type,id:origine.source!.id};onPoste?onPoste(c):setPosteOuvert(c);}}/>:null}
+    <AccesListe lien cible={{operationId:id}}/><ObservationOperation id={id} libelle={v.libelle}/>{origine?.source?<Action secondaire label="Comprendre cette dépense" onPress={()=>{const c={type:origine.source!.type,id:origine.source!.id};onPoste?onPoste(c):setPosteOuvert(c);}}/>:null}
     {affectations.length?<Action secondaire label="Voir les échéances réglées" onPress={()=>{setLimiteRepartition(5);setMode('repartition');}}/>:null}
 
     <Action secondaire label="Voir la provenance et les corrections" onPress={()=>setPreuves(!preuves)}/>{preuves?<View style={{gap:8}}><Text style={u.texte}>Qualification initiale : {v.qualificationInitiale?.origine==='hors_plan'?'Hors plan':v.qualificationInitiale?.origine==='prevu'?'Prévu':'Référence initiale à qualifier'}</Text>{v.qualificationCourante?<Text style={u.texte}>Qualification actuelle décidée le {new Date(v.qualificationCourante.dateDecision).toLocaleString('fr-FR')}</Text>:null}{v.correctionDe?<Text style={u.texte}>Paiement précédent : {precedent===undefined?'Montant non disponible':formatMontant(precedent)} · la version précédente est conservée.</Text>:null}<Text style={u.meta}>Les références et décisions enregistrées constituent la trace disponible. Cette fiche n’ajoute aucun justificatif absent du projet.</Text></View>:null}

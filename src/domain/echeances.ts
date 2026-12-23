@@ -75,3 +75,8 @@ export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:s
  for(const t of root.suiviFinancier.traitementsEcheances||[])if(t.action==='attente'&&t.source.dateISO>=debutISO&&t.source.dateISO<=finISO)push(t.source.type,t.source.id,t.source.dateISO,t.libelle,t.montantInitial);
  result.push(...echeancesBudgets(root,debutISO,finISO,reference));return result.sort((a,b)=>a.dateISO.localeCompare(b.dateISO)||a.libelle.localeCompare(b.libelle));
 }
+/** Reste dû d’une échéance. Une enveloppe n’est pas une dette : elle reste toujours utilisable. */
+export function resteSource(root:DonneesEcheances,s:ReferenceEcheance,reference=jourISO()):number{
+ if(s.type==='charge'&&configurationChargePourDate(root,s.id,s.dateISO)?.budget)return Infinity;
+ return etatEcheance(root,s,'',montantInitialSource(root,s),reference).reste;
+}

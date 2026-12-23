@@ -1,3 +1,4 @@
+import {AccesListe} from './ListeDepenses';
 import React from 'react';
 import {ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -44,13 +45,14 @@ export default function CartesRapides({cartes,nature,dateISO,selection,detail,re
 }
 const Ligne=({icone,label,onPress}:{icone:React.ComponentProps<typeof Ionicons>['name'];label:string;onPress:()=>void})=><TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.ligne}><Ionicons name={icone} size={20} color={Colors.accent}/><Text style={s.ligneTexte}>{label}</Text></TouchableOpacity>;
 /** Appui long : l’occurrence choisie, ce qu’il en reste, et toujours l’accès à la fiche. */
-export function FenetreOccurrence({libelle,categorie,nature,dateISO,detail,montant,onSaisir,onFiche,epinglee,onEpingler,onMasquer,onActions,onClose}:{libelle:string;categorie?:string;nature:NatureSaisie;dateISO?:string;detail?:DetailOccurrence;montant:number;onSaisir:()=>void;onFiche?:()=>void;epinglee:boolean;onEpingler:()=>void;onMasquer?:()=>void;onActions?:()=>void;onClose:()=>void}){
+export function FenetreOccurrence({libelle,categorie,nature,dateISO,detail,montant,onSaisir,onFiche,epinglee,onEpingler,onMasquer,onActions,liste,onClose}:{liste?:React.ReactNode;libelle:string;categorie?:string;nature:NatureSaisie;dateISO?:string;detail?:DetailOccurrence;montant:number;onSaisir:()=>void;onFiche?:()=>void;epinglee:boolean;onEpingler:()=>void;onMasquer?:()=>void;onActions?:()=>void;onClose:()=>void}){
  const entree=nature==='entree',paye=detail?.paye||0,quand=dateISO?dateLocale(dateISO).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'';
  const mesure=(nom:string,n:number,or=false)=><View style={{flex:1}}><Text style={s.sous}>{nom}</Text><Text numberOfLines={1} adjustsFontSizeToFit style={[s.valeur,or&&{color:Colors.accent}]}>{nombre(n)}</Text></View>;
  return <FeuilleSuivi titre={libelle} testID="f4-occurrence" detail={(quand?(detail?.budget?'Budget au ':'Occurrence du ')+quand:'Aucune occurrence prévue à cette date')+(categorie?' · '+categorie:'')} onClose={onClose}>
   {detail&&detail.prevu>0?<><View testID="f4-occurrence-mesures" style={s.mesures}>{mesure(entree?'Attendu':detail.budget?'Enveloppe':'Prévu',detail.prevu)}{mesure(entree?'Déjà reçu':'Déjà payé',paye)}{mesure('Reste',detail.reste,true)}</View><View style={s.grandeJauge}><View style={[s.jaugeFond,{width:Math.round(Math.min(1,paye/detail.prevu)*100)+'%' as `${number}%`}]}/></View>
    {detail.versements.map(v=><View key={v.id} style={s.versement}><Text style={s.sous}>{entree?'Reçu':'Payé'} {v.dateISO===jourISO()?'':'le '+dateCourte(v.dateISO)+' '}{v.instant&&jourISO(new Date(v.instant))===v.dateISO?'à '+new Date(v.instant).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''}</Text><Text style={s.sous}>{nombre(v.montant)}</Text></View>)}</>:null}
   <View style={{marginVertical:12}}><Action label={!montant?'Écrire le montant':paye>0&&!detail?.budget?(entree?'Recevoir':'Payer')+' le reste · '+nombre(montant):'Saisir · '+nombre(montant)} onPress={onSaisir}/></View>
+  {liste}
   {onFiche?<Ligne icone="document-text-outline" label={entree?'Voir la fiche de l’entrée':'Voir la fiche de la dépense'} onPress={onFiche}/>:null}
   {onActions?<Ligne icone="options-outline" label="Modifier ou décaler" onPress={onActions}/>:null}
   <Ligne icone="pin-outline" label={epinglee?'Désépingler':'Épingler'} onPress={onEpingler}/>

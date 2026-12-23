@@ -1,6 +1,7 @@
 import {economiesBudgets} from './budgetsFinanciers';
 import type {AppStore,ValidationSuivi} from '../store/useAppStore';
 import type {ReferenceEcheance} from './resultatsTypes';
+import {montantLie} from './resultatsTypes';
 import {arrondi,dateValide,validationsConsommation} from '../programmes/finance';
 
 /** Référence figée lors de l'écriture. Une modification du futur ne réécrit pas ce plafond. */
@@ -45,7 +46,7 @@ export function calculerEcartsPeriode(root:AppStore,debutISO:string,finISO:strin
   const programme=root.programmes?.operations.find(o=>o.id===v.operationProgrammeId);
   const q=qualificationPaiement(v)||programme?.qualificationCourante||programme?.qualificationInitiale;
   let horsPlan=0,depassement=0,statut:ObservationEcart['statut']='prevu';
-  if(q?.origine==='hors_plan'||!q&&v.imprévu){horsPlan=Math.max(0,v.montantReel-(v.liaisons||[]).reduce((n,l)=>n+l.montant,0));statut='hors_plan';}
+  if(q?.origine==='hors_plan'||!q&&v.imprévu){horsPlan=Math.max(0,arrondi(v.montantReel-montantLie(v.liaisons)));statut='hors_plan';}
   else if(q?.origine==='prevu'&&q.affectations.length){
    let total=0;
    for(const a of q.affectations){

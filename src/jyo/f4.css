@@ -156,6 +156,18 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 [data-testid^=f4-recentes-cadre-plein]{min-height:100%}.f4-modal-host:has([data-testid=f4-recentes-cadre-plein]) .book-share-dialog{border-radius:0!important}
 @media(prefers-reduced-motion:reduce){#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-natural]{transition:none}#f4-saisie [data-testid=f4-saisie-carte]:active{transform:none}}
 
+/* Liste de dépenses : pleine page, lignes compactes, cibles d’au moins 44 px. */
+[data-testid=f4-liste] [role=button],[data-testid=f4-liste] [role=checkbox],[data-testid=f4-liste-ligne-feuille] [role=button],[data-testid=f4-acces-liste],#f4-saisie [data-testid=f4-saisie-etoiles]{min-height:0!important}
+[data-testid=f4-acces-liste]{position:relative}[data-testid=f4-acces-liste]:after{content:"";position:absolute;inset:-8px -6px}
+[data-testid=f4-liste] input,[data-testid=f4-liste-ligne-feuille] input,[data-testid=f4-liste-ligne-feuille] textarea{outline:none!important}[data-testid=f4-liste-entete] input,[data-testid=f4-liste-champ] input{background:transparent!important;box-shadow:none!important;min-height:0!important}
+[data-testid=f4-liste-pied]>[role=button],[data-testid=f4-liste-pied] [role=button]{min-height:52px!important;border-radius:14px}[data-testid=f4-liste-champ]{background:linear-gradient(125deg,#1b3545,#0c202e)}
+@media(max-height:560px){[data-testid=f4-liste-pied] [role=button]{min-height:46px!important}[data-testid=f4-liste-champ]{height:48px!important}[data-testid=f4-liste-entete]{height:44px!important}}
+.f4-modal-host:has(>.book-share-overlay [data-testid=f4-liste-cadre]) .book-share-overlay{padding:0}.f4-modal-host:has([data-testid=f4-liste-cadre]) .book-share-dialog{border-radius:0!important;height:100%;max-height:100%;max-width:100%;width:100%;padding:0;overflow:hidden}.f4-modal-host:has([data-testid=f4-liste-cadre]) .book-share-dialog>h2{display:none}.f4-modal-host:has([data-testid=f4-liste-cadre]) .f4-dialog-body{overflow:hidden;padding:0}
+/* La liste occupe toute la fenêtre ouverte depuis une fiche : son en-tête suffit pour revenir. */
+.f4-modal-host:has([data-testid=f4-liste-cadre]) .dialog-close,.f4-modal-host:has([data-testid=f4-liste-cadre]) .dialog-handle{display:none!important}
+@layer jyo{.f4-modal-host:has([data-testid=f4-liste-cadre]) .book-share-dialog{padding:0!important}}
+@media(prefers-reduced-motion:no-preference){[data-testid=f4-liste-cercle]>div{transition:background-color .18s,border-color .18s}}
+
 /* Chronologies : fenêtres immersives JYO, surfaces et dégradés issus de la palette F4. */
 .f4-modal-host:has([data-testid=f4-chronologie-scroll]) .f4-dialog-body{overflow:hidden}
 .f4-modal-host:has([data-testid=f4-chronologie-scroll]) .book-share-dialog>h2{display:none}

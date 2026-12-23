@@ -1,6 +1,7 @@
 import type {AppStore} from '../store/useAppStore';
 import type {ReferenceEcheance} from './resultatsTypes';
 import {historiqueSolde} from './historiqueSolde';
+import {MOTIF_RETRAIT_LISTE} from './operations';
 import {vueAjustement} from './ajustements';
 import {enumererEcheances} from './echeances';
 import {configurationEntreePourDate,entreeApplicable} from './versionsFinancieres';
@@ -11,7 +12,7 @@ export function historiqueOperations(root:AppStore,contexte:string,debut:string,
  if(!dateValide(debut)||!dateValide(fin)||debut>fin)return [];
  const vue=vueAjustement(root,contexte),result:ActiviteF4[]=[],flux=historiqueSolde(root,contexte),echeances=vue.echeancesMini||(()=>{const es=[] as ReturnType<typeof enumererEcheances>;for(let d=dateLocale(debut);d<=dateLocale(fin);){const au=new Date(d);au.setDate(au.getDate()+730);const stop=jourISO(au)>fin?fin:jourISO(au);es.push(...enumererEcheances(vue,jourISO(d),stop,jourISO()));d=dateLocale(stop);d.setDate(d.getDate()+1);}return es;})();
  for(const m of flux){const operationProjet=contexte==='personnel'&&m.source?.id?root.programmes.operations.find(o=>o.id===m.source!.id&&o.compte==='principal'):undefined;const meta=root.detailsOperations?.[contexte+'|'+(m.source?.id||m.id)],paiement=m.source?.type==='paiement'?vue.validations.find(v=>v.id===m.source!.id):undefined,entree=m.source?.type==='entree'?root.suiviFinancier.encaissements.find(e=>e.id===m.source!.id):undefined;result.push({id:'flux|'+m.id,contexte,dateISO:m.dateISO,libelle:operationProjet?(operationProjet.annulationDe?'Annulation · ':'')+operationProjet.libelle:m.libelle,montant:Math.abs(m.montant),sens:m.montant>0?'entree':'sortie',statut:'effectuee',effetSolde:m.montant,soldeApres:m.soldeApres,enregistreLe:m.dateHeure,operationId:operationProjet?.id||(m.source?.type==='paiement'||m.source?.type==='entree'?m.source.id:undefined),programmeId:operationProjet?.programmeId,fluxId:m.id,journalId:m.source?.type==='journal'?m.source.id:undefined,source:paiement?.qualificationInitiale?.affectations[0]?.source,entreeId:entree?.entreeId,preuve:m.preuve,categorie:meta?.categorie,type:m.nature,rapprochementId:paiement?.rapprochementId||entree?.rapprochementId||(m.source?.type==='journal'?root.journal.find(j=>j.id===m.source!.id)?.nouvelleValeur?.rapprochementId:undefined)});}
- regrouperSuites(result,root.mouvementsSolde||[]);
+ regrouperSuites(result,root);
  for(const e of echeances){if(e.verification==='non_consomme'){result.push({id:'non-consomme|'+e.cle,contexte,dateISO:e.dateISO,libelle:e.libelle,montant:e.prevu,sens:'sortie',statut:'non_realisee',effetSolde:0,source:e.source,type:e.source.type,preuve:'Non consommée, sans obligation restante · aucune économie comptabilisée'});continue;}if(e.reste<=0||e.statut==='reportee')continue;const cfg=e.source.type==='charge'?vue.charges.find(c=>c.id===e.source.id):undefined;const confirme=e.verification==='du'||e.paye>0||vue.suiviFinancier.decisions.some(d=>d.source.id===e.source.id&&d.source.dateISO===e.source.dateISO&&!d.annulePar);result.push({id:'prevu|'+e.cle,contexte,dateISO:e.dateISO,libelle:e.libelle,montant:e.reste,reste:e.reste,sens:'sortie',statut:e.dateISO<jourISO()&&!confirme?'a_verifier':'a_prevoir',effetSolde:0,source:e.source,categorie:root.detailsOperations?.[contexte+'|'+e.source.id]?.categorie||cfg?.categorie,type:e.source.type});}
  const ds=new Date(dateLocale(debut)),limite=dateLocale(fin);for(let n=0;ds<=limite;n++,ds.setDate(ds.getDate()+1)){const iso=jourISO(ds);for(const e of vue.entrees){if(e.dejaRecue)continue;const cfg=configurationEntreePourDate(vue,e,iso);if(!entreeApplicable(cfg,iso))continue;const recus=(e.receptions||[]).filter(x=>x.occurrenceISO===iso);if(recus.some(x=>x.soldee))continue;const reste=arrondi(cfg.montant-recus.reduce((n,x)=>n+x.montant,0));if(reste>0)result.push({id:'attendu|'+e.id+'|'+iso,contexte,dateISO:iso,libelle:e.libelle,montant:reste,reste,sens:'entree',statut:iso<jourISO()?'a_verifier':'a_prevoir',effetSolde:0,entreeId:e.id,categorie:root.detailsOperations?.[contexte+'|'+e.id]?.categorie,type:'entree'});}}
  // Les déclarations anciennes sont visibles, sans fabriquer une preuve de débit/crédit.
@@ -35,12 +36,21 @@ for(const v of root.validations)if(!v.programmeId&&!v.annulePar&&!v.annulationDe
  return result.filter(a=>!a.dateISO||a.dateISO>=debut&&a.dateISO<=fin).sort((a,b)=>b.dateISO.localeCompare(a.dateISO)||(b.enregistreLe||'').localeCompare(a.enregistreLe||'')||a.id.localeCompare(b.id));
 }
 
-/** Une liste payée peu à peu écrit plusieurs différences pour la même opération du jour : une seule ligne, au total payé. */
-function regrouperSuites(l:ActiviteF4[],flux:{id:string}[]){
- const rang=new Map(flux.map((m,i)=>[m.id,i])),apres=(a:ActiviteF4,p:ActiviteF4)=>(a.enregistreLe||'').localeCompare(p.enregistreLe||'')||(rang.get(a.fluxId||'')??-1)-(rang.get(p.fluxId||'')??-1);
- const premiers=new Map<string,ActiviteF4>();
- for(let i=0;i<l.length;i++){const a=l[i];if(!a.operationId||a.type==='mini'&&!a.programmeId)continue;const cle=a.operationId+'|'+a.dateISO,p=premiers.get(cle);if(!p){premiers.set(cle,a);continue;}
-  p.effetSolde=arrondi(p.effetSolde+a.effetSolde);p.montant=Math.abs(p.effetSolde);p.sens=p.effetSolde>0?'entree':'sortie';if(apres(a,p)>0){p.soldeApres=a.soldeApres;p.enregistreLe=a.enregistreLe;p.fluxId=a.fluxId;}l.splice(i--,1);}
+/** Une liste payée peu à peu écrit plusieurs différences pour la même opération du jour : une seule ligne, au total payé, à l’heure du dernier geste.
+ * Un paiement coché puis retiré ne laisse pas de ligne ; le journal garde chaque geste.
+ * Le solde des lignes placées entre deux gestes suit l’ordre affiché : chaque ligne s’ajoute à la précédente. */
+function regrouperSuites(l:ActiviteF4[],root:AppStore){
+ const rang=new Map((root.mouvementsSolde||[]).map((m,i)=>[m.id,i])),retraits=new Map<string,string>(),retirees=new Set<ActiviteF4>(),groupes=new Map<string,ActiviteF4[]>();
+ for(const j of root.journal){const c=j.nouvelleValeur?.commande||j.nouvelleValeur;if(c?.motif===MOTIF_RETRAIT_LISTE)retraits.set(j.id,c.validationId||c.operationId);}
+ const place=(a:ActiviteF4)=>rang.get(a.fluxId||''),ordre=l.filter(a=>a.fluxId).sort((a,b)=>{const x=place(a),y=place(b);return x!==undefined&&y!==undefined?x-y:(a.enregistreLe||'').localeCompare(b.enregistreLe||'')||(x===undefined?0:1)-(y===undefined?0:1);});
+ for(const a of ordre){if(!a.operationId)continue;const cle=(retraits.get(a.operationId)||a.operationId)+'|'+a.dateISO,g=groupes.get(cle);if(g)g.push(a);else groupes.set(cle,[a]);}
+ for(const g of groupes.values()){if(g.length<2)continue;
+  const dernier=g[g.length-1];let deja=0;
+  for(let i=ordre.indexOf(g[0]);ordre[i]!==dernier;i++){const a=ordre[i];if(g.includes(a)){deja=arrondi(deja+a.effetSolde);retirees.add(a);}else if(a.soldeApres!==undefined)a.soldeApres=arrondi(a.soldeApres-deja);}
+  const total=arrondi(deja+dernier.effetSolde);
+  if(total)Object.assign(dernier,{libelle:g[0].libelle,effetSolde:total,montant:Math.abs(total),sens:total>0?'entree':'sortie'});else retirees.add(dernier);
+ }
+ if(retirees.size)l.splice(0,l.length,...l.filter(a=>!retirees.has(a)));
 }
 /** Répartition analytique : chaque parent contribue une fois, ses détails le ventilent seulement. */
 export function repartitionOperations(root:AppStore,lignes:ActiviteF4[]){

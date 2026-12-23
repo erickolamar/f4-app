@@ -3,6 +3,7 @@ import type {ValidationSuivi,Charge} from '../store/useAppStore';
 import type { LigneProgramme, Programme, ProgrammesState, OccurrenceProgramme, OperationProgramme } from './types';
 import {getMontantChargePourDate} from '../domain/charges';
 import { chargeEstApplicableLeJour } from '../domain/charges';
+import {montantLie} from '../domain/resultatsTypes';
 export const PROGRAMME_CALCUL_VERSION = 1;
 export function programmesVides(): ProgrammesState { return {schemaVersion:1,items:[],lignes:[],mouvements:[],operations:[],evenements:[],rapports:[],commandes:[]}; }
 export function normaliserProgrammes(value?: Partial<ProgrammesState> | null): ProgrammesState {
@@ -92,8 +93,8 @@ export function budgetProgramme(state: ProgrammesState,p: Programme) {
  const total=arrondi(prevu+nonDates);
  const effectives=state.operations.filter(o=>o.programmeId===p.id&&!o.annulationDe&&!state.operations.some(a=>a.annulationDe===o.id));
  const depense=arrondi(effectives.filter(o=>o.nature==='depense').reduce((n,o)=>n+o.montant,0));
- const imprevus=arrondi(effectives.filter(o=>o.nature==='depense'&&o.imprevuOrigine).reduce((n,o)=>n+o.montant,0));
- const horsPlan=effectives.filter(o=>o.nature==='depense'&&!o.ligneId).reduce((n,o)=>n+o.montant,0);
+ const imprevus=arrondi(effectives.filter(o=>o.nature==='depense'&&o.imprevuOrigine).reduce((n,o)=>n+o.montant-montantLie(o.liaisons),0));
+ const horsPlan=effectives.filter(o=>o.nature==='depense'&&!o.ligneId).reduce((n,o)=>n+o.montant-montantLie(o.liaisons),0);
  return {occurrences,prevu:total,depense,imprevus,nonDates,nonVentile:Math.max(0,arrondi(p.budget-total-horsPlan)),depassement:Math.max(0,arrondi(total+horsPlan-p.budget))};
 }
 export interface FluxProgramme {compteGestionId?:string;sourceCompte?:import('./types').SourceProgramme; dateISO: string; montant: number; sens: 'entree' | 'sortie'; nature: 'depense' | 'financement'; libelle: string; programmeId: string }

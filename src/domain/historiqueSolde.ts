@@ -1,4 +1,5 @@
 import {dateOperationLocale} from './dateOperation';
+import {MOTIF_RETRAIT_LISTE} from './operations';
 import {configurationChargePourDate} from './echeances';
 import type {AppStore,JournalEntry,ValidationSuivi} from '../store/useAppStore';
 import type {MouvementSolde,NatureMouvement} from './revisionTypes';
@@ -31,8 +32,12 @@ export function tracerVariationsSolde(avant:AppStore,apres:AppStore):MouvementSo
  const ajoutes=apres.journal.filter(j=>!idsJournal.has(j.id));
  const references=[...ajoutes.map(j=>j.id),...nouveaux(avant.validations,apres.validations),...nouveaux(avant.suiviFinancier.encaissements,apres.suiviFinancier.encaissements),...nouveaux(avant.ajustementsSolde,apres.ajustementsSolde),...nouveaux(avant.epargne.transferts,apres.epargne.transferts),...nouveaux(avant.programmes.operations,apres.programmes.operations),...apres.programmes.mouvements.filter(m=>JSON.stringify(avant.programmes.mouvements.find(a=>a.id===m.id))!==JSON.stringify(m)).map(m=>m.id)];
  const now=new Date().toISOString(),flux:MouvementSolde[]=[],delta=net(apres.soldeActuel-avant.soldeActuel);
- if(delta){
-  const j=ajoutes.filter(j=>j.nouvelleValeur?.paiementId||j.nouvelleValeur?.receptionId).slice(-1)[0]||ajoutes.filter(j=>Number.isFinite(j.differenceEstimee)).slice(-1)[0]||ajoutes.slice(-1)[0],transfert=apres.epargne.transferts.find(t=>!avant.epargne.transferts.some(a=>a.id===t.id));
+ // Une même écriture de liste peut rendre un montant à une opération et l’ajouter à une autre : le solde ne bouge pas, les deux gestes restent écrits.
+ const echange=!delta&&ajoutes.some(j=>j.nouvelleValeur?.type==='ajuster_paiement'&&Math.abs(j.differenceEstimee||0)>.005);
+ if(delta||echange){
+  // Une liste qui suit un paiement peut noter des lignes sans effet sur le solde : elles ne nomment jamais ce mouvement.
+  const utiles=ajoutes.filter(j=>j.nouvelleValeur?.type!=='ajuster_paiement'||Math.abs(j.differenceEstimee||0)>.005);
+  const j=utiles.filter(j=>j.nouvelleValeur?.paiementId||j.nouvelleValeur?.receptionId).slice(-1)[0]||utiles.filter(j=>Number.isFinite(j.differenceEstimee)).slice(-1)[0]||utiles.slice(-1)[0],transfert=apres.epargne.transferts.find(t=>!avant.epargne.transferts.some(a=>a.id===t.id));
   const inv=apres.investissements.find(i=>i.retourRecu&&!avant.investissements.find(a=>a.id===i.id)?.retourRecu);
   const info=j?depuisJournal(apres,j):{nature:transfert?'epargne' as const:inv?'investissement' as const:'solde' as const,dateISO:jourISO()};
   const unitaires=ajoutes.filter(j=>Number.isFinite(j.differenceEstimee)&&Math.abs(j.differenceEstimee||0)>.005),correction=String(j?.nouvelleValeur?.type||'').startsWith('corriger_');
@@ -41,7 +46,15 @@ export function tracerVariationsSolde(avant:AppStore,apres:AppStore):MouvementSo
   flux.push({id:uid(),contexte:'personnel',dateHeure:now,libelle:j?.libelle|| (transfert?transfert.sens==='vers_solde'?'Retrait de l’épargne':'Transfert vers l’épargne':inv?'Retour reçu · '+inv.libelle:'Mise à jour du solde'),montant:delta,soldeAvant:avant.soldeActuel,soldeApres:apres.soldeActuel,...info,references,preuve:'ecriture'});
   }
  }
- for(const p of apres.programmes.items){const a=fondsProgramme(avant.programmes,p.id),b=fondsProgramme(apres.programmes,p.id),d=net(b-a);if(!d)continue;
+ for(const p of apres.programmes.items){const a=fondsProgramme(avant.programmes,p.id),b=fondsProgramme(apres.programmes,p.id),d=net(b-a);
+  if(!d){
+   // Même échange dans un projet : un paiement repris d’un côté, ajouté de l’autre, garde ses deux mouvements.
+   const connues=new Set(avant.programmes.operations.map(o=>o.id)),nouvelles=apres.programmes.operations.filter(o=>o.programmeId===p.id&&o.compte!=='principal'&&!connues.has(o.id));
+   if(nouvelles.length<2||!nouvelles.some(o=>o.annulationDe&&ajoutes.some(j=>j.id===o.id&&j.nouvelleValeur?.commande?.motif===MOTIF_RETRAIT_LISTE)))continue;
+   const effets=nouvelles.map(o=>({o,montant:(o.nature==='entree'?1:-1)*o.montant}));if(net(effets.reduce((n,x)=>n+x.montant,0)))continue;
+   let solde=a;for(const {o,montant} of effets){const fin=arrondi(solde+montant);flux.push({id:uid(),contexte:p.id,dateISO:o.dateISO,dateHeure:now,libelle:o.libelle,montant,soldeAvant:solde,soldeApres:fin,nature:o.imprevuOrigine?'imprevu':'charge',references:[o.id],source:{type:'paiement',id:o.id},preuve:'ecriture'});solde=fin;}
+   continue;
+  }
   const ev=apres.programmes.evenements.filter(e=>e.programmeId===p.id&&!avant.programmes.evenements.some(a=>a.id===e.id)).slice(-1)[0];
   const suite=(ev?.apres as {commande?:{operationId?:string;type?:string}}|undefined)?.commande,op=apres.programmes.operations.find(o=>o.id===ev?.id||suite?.type==='ajuster_operation'&&o.id===suite.operationId)||apres.programmes.operations.filter(o=>o.programmeId===p.id&&!avant.programmes.operations.some(a=>a.id===o.id)).slice(-1)[0];
   flux.push({id:uid(),contexte:p.id,dateISO:op?.dateISO||jourISO(),dateHeure:now,libelle:op?.libelle||ev?.commentaire||'Mouvement de fonds · '+p.titre,montant:d,soldeAvant:a,soldeApres:b,nature:op?.nature==='entree'?'entree':op?.imprevuOrigine?'imprevu':op?.nature==='depense'?'charge':'mini',references:[...references,...(op?[op.id]:[]),...(ev?[ev.id]:[])],source:op?{type:op.nature==='entree'?'entree':'paiement',id:op.id}:undefined,preuve:'ecriture'});
@@ -53,7 +66,9 @@ export function historiqueSolde(root:AppStore,contexte='personnel'):MouvementSol
  const connus=(root.mouvementsSolde||[]).filter(m=>m.contexte===contexte).map(m=>{if(contexte!=='personnel'||m.nature!=='epargne')return m;const t=root.epargne.transferts.find(t=>m.references.includes(t.id));return t?{...m,dateISO:dateOperationLocale(t.date,t.dateISO)}:m;}),couverts=new Set(connus.flatMap(m=>m.references));const result=[...connus];
  const ajouter=(m:MouvementSolde)=>{if(!couverts.has(m.id)){result.push(m);couverts.add(m.id);}};
  if(contexte==='personnel'){
-  for(const v of root.validations)if(!v.programmeId&&!couverts.has(v.id)&&root.suiviFinancier.commandes.includes(v.id))ajouter({id:v.id,contexte,dateISO:v.date,dateHeure:root.journal.find(j=>j.id===v.id)?.dateHeure||v.date,libelle:v.annulationDe?'Annulation · '+v.libelle:v.libelle,montant:v.effetSoldeGestion??-v.montantReel,nature:naturePaiement(root,v),references:[v.id],source:{type:'paiement',id:v.id},preuve:'historique'});
+  for(const v of root.validations)if(!v.programmeId&&!couverts.has(v.id)&&root.suiviFinancier.commandes.includes(v.id))ajouter({id:v.id,contexte,dateISO:v.date,dateHeure:root.journal.find(j=>j.id===v.id)?.dateHeure||v.date,libelle:v.annulationDe?'Annulation · '+v.libelle:v.libelle,
+   // Une différence écrite ensuite pour ce paiement a déjà son mouvement : elle n’est pas comptée deux fois.
+   montant:(v.effetSoldeGestion??-v.montantReel)-connus.reduce((n,m)=>n+(m.source?.type==='paiement'&&m.source.id===v.id?m.montant:0),0),nature:naturePaiement(root,v),references:[v.id],source:{type:'paiement',id:v.id},preuve:'historique'});
   for(const e of root.suiviFinancier.encaissements)if(!couverts.has(e.id))ajouter({id:e.id,contexte,dateISO:e.dateISO,dateHeure:root.journal.find(j=>j.id===e.id)?.dateHeure||e.dateISO,libelle:e.annulationDe?'Annulation · '+e.libelle:e.libelle,montant:e.effetSoldeGestion??e.montant,nature:'entree',references:[e.id],source:{type:'entree',id:e.id},preuve:'historique'});
   for(const a of root.ajustementsSolde)if(!couverts.has(a.id))ajouter({id:a.id,contexte,dateISO:dateOperationLocale(a.date),dateHeure:a.date,libelle:'Ajustement du solde',montant:a.nouveauSolde-a.ancienSolde,soldeAvant:a.ancienSolde,soldeApres:a.nouveauSolde,nature:'solde',references:[a.id],preuve:'historique'});
   for(const j of root.journal)if(j.typeObjet==='programme'&&Number.isFinite(j.differenceEstimee)&&j.differenceEstimee&&!couverts.has(j.id))ajouter({id:j.id,contexte,dateISO:j.nouvelleValeur?.commande?.operation?.dateISO||j.nouvelleValeur?.commande?.mouvement?.dateISO||dateOperationLocale(j.dateHeure,j.nouvelleValeur?.dateISO),dateHeure:j.dateHeure,libelle:j.libelle,montant:j.differenceEstimee,nature:'mini',references:[j.id],source:{type:'journal',id:j.id},preuve:'historique'});

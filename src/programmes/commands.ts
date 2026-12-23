@@ -4,7 +4,8 @@ import type { EntreeFinanciere, Besoin, Charge, Engagement, Imprevu, JournalEntr
 import type { CommandeProgramme, ProgrammesState, MouvementProgramme, Programme, OperationProgramme } from './types';
 import { arrondi, cleSource, dateValide, fondsProgramme, jourISO, montantValide, normaliserProgrammes, reserveTotale, occurrencesProgramme } from './finance';
 import { partPropre } from './finance';
-import {limiterLiaisons,regrouperEcritures} from '../domain/operations';
+import {limiterLiaisons,MOTIF_RETRAIT_LISTE,regrouperEcritures} from '../domain/operations';
+import {montantLie} from '../domain/resultatsTypes';
 import { snapshotRapport } from './projection';
 import type {AppStore} from '../store/useAppStore';
 import {comptabiliserProgramme,compteHistoriqueProgramme} from './comptesProgramme';
@@ -124,14 +125,16 @@ function executerCommandeProgramme(root:RacineProgrammes,c:CommandeProgramme,his
     let affectations:import('../domain/ecarts').QualificationPaiement['affectations']=occurrence?[{source:{type:occurrence.ligne.rubrique==='engagement'?'engagement':occurrence.ligne.rubrique==='besoin'?'besoin':'charge',id:occurrence.ligne.id,dateISO:occurrence.dateISO},plafond:occurrence.prevu,montant:partPropre(o)}]:[];
     if(o.avancerSurplus){exige(o.nature==='depense'&&occurrence&&!o.soldeOccurrence,'Une avance concerne une dépense prévue, sans clôture exceptionnelle.');let restant=partPropre(o);affectations=[];for(const x of occurrencesProgramme(state,p).filter(x=>x.ligne.id===o.ligneId&&x.dateISO>=occurrence!.dateISO&&x.reste>0&&!x.soldee)){const part=Math.min(restant,x.reste);if(part>0)affectations.push({source:{type:x.ligne.rubrique==='engagement'?'engagement':x.ligne.rubrique==='besoin'?'besoin':'charge',id:x.ligne.id,dateISO:x.dateISO},plafond:x.prevu,montant:part});restant=arrondi(restant-part);if(restant<=0)break;}exige(restant===0,'Le projet ne comporte pas assez d’échéances pour cette avance.');}
     const enAttente=occurrence?.ligne.planification?.etat==='a_integrer'||occurrence?.ligne.configuration?.planification?.etat==='a_integrer';
-    if(occurrence)for(const l of o.liaisons||[])if(l.apart){const x=occurrencesProgramme(state,p).find(x=>x.ligne.id===l.source.id&&x.dateISO===l.source.dateISO);affectations.push({source:l.source,plafond:x?.prevu||l.montant,montant:l.montant});}
-    const qualificationInitiale:import('../domain/ecarts').QualificationPaiement={version:1,origine:occurrence&&!enAttente?'prevu':'hors_plan',dateDecision:now,affectations};
-    const operation={...o,id:c.id,programmeId:p.id,createdAt:now,reserveConsommee,libelle:o.libelle.trim(),imprevuOrigine:o.nature==='depense'&&(!o.ligneId||enAttente),qualificationInitiale};
+    // Une opération entièrement faite de lignes liées règle des postes prévus : ce n’est pas un imprévu.
+    const lies=o.nature==='depense'?o.liaisons||[]:[],couvert=!occurrence&&lies.length>0&&montantLie(lies)>=o.montant;
+    if(lies.length&&(occurrence||couvert)){const prevues=occurrencesProgramme(state,p);for(const l of lies)if(couvert||l.apart)affectations.push({source:l.source,plafond:prevues.find(x=>x.ligne.id===l.source.id&&x.dateISO===l.source.dateISO)?.prevu||l.montant,montant:l.montant});}
+    const qualificationInitiale:import('../domain/ecarts').QualificationPaiement={version:1,origine:occurrence&&!enAttente||couvert?'prevu':'hors_plan',dateDecision:now,affectations};
+    const operation={...o,id:c.id,programmeId:p.id,createdAt:now,reserveConsommee,libelle:o.libelle.trim(),imprevuOrigine:o.nature==='depense'&&!couvert&&(!o.ligneId||enAttente),qualificationInitiale};
     state.operations.push(operation);p.statut='en_cours';
     if(o.nature==='depense'&&p.liaison!=='independant'){
      const ligne=state.lignes.find(l=>l.id===o.ligneId);
      validations.push({id:c.id,...(o.liaisons?.length?{liaisons:o.liaisons}:{}),qualificationInitiale,date:o.dateISO,chargeId:'programme:'+p.id,libelle:p.titre+' · '+o.libelle,montantPrevu:occurrence?.prevu||ligne?.montant||0,montantReel:o.montant,imprévu:operation.imprevuOrigine,programmeId:p.id,operationProgrammeId:c.id,comptePaiement:o.compte});
-     if(operation.imprevuOrigine)imprevus.push({id:c.id,date:o.dateISO,libelle:p.titre+' · '+o.libelle,montant:o.montant});
+     if(operation.imprevuOrigine)imprevus.push({id:c.id,date:o.dateISO,libelle:p.titre+' · '+o.libelle,montant:arrondi(o.montant-montantLie(lies))});
     }
     break;
    }
@@ -191,7 +194,7 @@ export function ajusterOperationMini(root:RacineProgrammes,c:{id:string;now?:str
  if(root.programmes.commandes.includes(c.id))return {};
  const avant=root.programmes.operations.find(o=>o.id===c.operationId&&o.programmeId===c.programmeId&&!o.annulationDe&&!root.programmes.operations.some(a=>a.annulationDe===o.id));
  exige(avant&&!avant.origineReprise,'Cette opération ne peut plus suivre sa liste. Corrigez-la depuis sa fiche.');
- if(!(c.montant>0))return appliquerCommandeProgramme(root,{id:c.id,now:c.now,programmeId:c.programmeId,type:'annuler_operation',operationId:avant.id,motif:'Paiement retiré depuis la liste'});
+ if(!(c.montant>0))return appliquerCommandeProgramme(root,{id:c.id,now:c.now,programmeId:c.programmeId,type:'annuler_operation',operationId:avant.id,motif:MOTIF_RETRAIT_LISTE});
  const now=c.now||new Date().toISOString(),retrait=c.id+'-retrait',compte=compteHistoriqueProgramme(root,avant.id);
  const a={...root,...appliquerCommandeProgramme(root,{id:retrait,now,programmeId:c.programmeId,type:'annuler_operation',operationId:avant.id,motif:'Suivi de la liste'})};
  const sans={...a,journal:root.journal,programmes:{...a.programmes,commandes:root.programmes.commandes.filter(x=>x!==avant.id),operations:a.programmes.operations.filter(o=>o.id!==avant.id&&o.id!==retrait),evenements:root.programmes.evenements}};

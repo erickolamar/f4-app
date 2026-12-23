@@ -3,10 +3,11 @@ import type {DetailsOperation} from './saisieTypes';
 import type {LiaisonPaiement,ReferenceEcheance} from './resultatsTypes';
 import {ajusterPaiement,appliquerCommandeFinanciere} from './operations';
 import {ajusterOperationMini,appliquerCommandeProgramme} from '../programmes/commands';
-import {cleEcheance} from './echeances';
+import {cleEcheance,configurationChargePourDate,resteSource} from './echeances';
+import {chargeEstApplicableLeJour} from './charges';
 import {operationsRapides} from './operationsRapides';
 import {ligneDepuisF4} from '../programmes/vueF4';
-import {arrondi,jourISO,occurrencesProgramme} from '../programmes/finance';
+import {arrondi,dateLocale,jourISO,occurrencesProgramme} from '../programmes/finance';
 import {normaliserSaisie} from './saisieAvancee';
 
 /** Liste de dépenses : une seule opération par jour, dont le montant est toujours la somme de ce qui est payé sur ses lignes. */
@@ -64,17 +65,17 @@ export function depenseProche<T extends {libelle:string;categorie?:string}>(nom:
 /** Prévision ouverte ce jour-là pour une dépense liée ; sans elle, le lien sert seulement à retrouver la ligne. */
 export function sourceLien(root:AppStore,contexte:string,libelle:string,dateISO:string):ReferenceEcheance|undefined{const k=normaliserSaisie(libelle);return operationsRapides(root,contexte,dateISO,'sortie').find(r=>r.source&&normaliserSaisie(r.libelle)===k)?.source;}
 
-interface OperationListe {id:string;montant:number;dateISO:string;active:boolean;source?:ReferenceEcheance;libelle:string;liaisons?:LiaisonPaiement[];correctionDe?:string;soldee:boolean}
+interface OperationListe {id:string;montant:number;dateISO:string;active:boolean;source?:ReferenceEcheance;libelle:string;liaisons?:LiaisonPaiement[];correctionDe?:string;soldee:boolean;avance:boolean}
 function lireOperation(root:AppStore,contexte:string,id:string):OperationListe|undefined{
- if(contexte==='personnel'){const v=root.validations.find(v=>v.id===id&&!v.programmeId);return v&&{id,montant:v.montantReel,dateISO:v.date,active:!v.annulePar&&!v.annulationDe,libelle:v.libelle,liaisons:v.liaisons,correctionDe:v.correctionDe,source:v.typeSource&&v.occurrenceISO?{type:v.typeSource,id:v.typeSource==='charge'?v.chargeId:v.chargeId.slice(v.typeSource.length+1),dateISO:v.occurrenceISO}:undefined,soldee:root.suiviFinancier.decisions.some(d=>d.id===id&&!d.annulePar&&d.type==='soldee')};}
- const o=root.programmes.operations.find(o=>o.id===id&&o.programmeId===contexte);return o&&{id,montant:o.montant,dateISO:o.dateISO,active:!o.annulationDe&&!root.programmes.operations.some(a=>a.annulationDe===id),libelle:o.libelle,liaisons:o.liaisons,correctionDe:o.correctionDe,soldee:!!o.soldeOccurrence,source:o.ligneId?{type:'charge',id:o.ligneId,dateISO:o.occurrenceISO||o.dateISO}:undefined};
+ if(contexte==='personnel'){const v=root.validations.find(v=>v.id===id&&!v.programmeId);return v&&{id,montant:v.montantReel,dateISO:v.date,active:!v.annulePar&&!v.annulationDe,libelle:v.libelle,liaisons:v.liaisons,correctionDe:v.correctionDe,source:v.typeSource&&v.occurrenceISO?{type:v.typeSource,id:v.typeSource==='charge'?v.chargeId:v.chargeId.slice(v.typeSource.length+1),dateISO:v.occurrenceISO}:undefined,soldee:root.suiviFinancier.decisions.some(d=>d.id===id&&!d.annulePar&&d.type==='soldee'),avance:(v.affectations||[]).filter(a=>!a.lien).length>1};}
+ const o=root.programmes.operations.find(o=>o.id===id&&o.programmeId===contexte);return o&&{id,montant:o.montant,dateISO:o.dateISO,active:!o.annulationDe&&!root.programmes.operations.some(a=>a.annulationDe===id),libelle:o.libelle,liaisons:o.liaisons,correctionDe:o.correctionDe,soldee:!!o.soldeOccurrence,avance:!!o.avancerSurplus,source:o.ligneId?{type:'charge',id:o.ligneId,dateISO:o.occurrenceISO||o.dateISO}:undefined};
 }
 const memeSource=(a?:ReferenceEcheance,b?:ReferenceEcheance)=>a?.id===b?.id&&a?.dateISO===b?.dateISO;
 const cleListe=(l:Pick<ListeDepense,'contexte'|'id'>)=>l.contexte+'|'+l.id;
 /** Liste d’une opération effectuée ou d’une prévision. */
 export function trouverListe(root:AppStore,contexte:string,cible:{operationId?:string;source?:ReferenceEcheance;posteId?:string}):ListeDepense|undefined{
  const l=Object.values(root.listesDepenses||{}).filter(l=>l.contexte===contexte);
- return (cible.operationId?l.find(l=>l.lignes.some(x=>x.versements.some(v=>v.operationId===cible.operationId))):undefined)||(cible.source?l.find(l=>l.source&&memeSource(l.source,cible.source)&&(l.creee||l.pointage)):undefined)||(cible.posteId?l.find(l=>l.creee&&l.source?.id===cible.posteId):undefined);
+ return (cible.operationId?l.find(l=>l.lignes.some(x=>x.versements.some(v=>v.operationId===cible.operationId))):undefined)||(cible.source?l.find(l=>l.source&&(l.creee||l.pointage)&&(memeSource(l.source,cible.source)||memeSource(sourceActuelle(root,contexte,l.source),cible.source))):undefined)||(cible.posteId?l.find(l=>l.creee&&(l.source?.id===cible.posteId||sourceActuelle(root,contexte,l.source)?.id===cible.posteId)):undefined);
 }
 /** Une ancienne opération détaillée se lit comme une liste, sans être réécrite. */
 export function listeDepuisDetails(root:AppStore,contexte:string,operationId:string):ListeDepense|undefined{
@@ -107,6 +108,21 @@ function liaisonsPour(l:ListeDepense,operationId:string):LiaisonPaiement[]{
  for(const x of l.lignes){const s=x.lien?.source,n=arrondi(x.versements.filter(v=>v.operationId===operationId).reduce((n,v)=>n+v.montant,0));if(!s||!n||memeSource(s,l.source))continue;const k=cleEcheance(s),a=m.get(k);m.set(k,{source:s,montant:arrondi((a?.montant||0)+n),...(l.creee?{apart:true}:{})});}
  return [...m.values()];
 }
+const memesLiaisons=(a:LiaisonPaiement[]|undefined,b:LiaisonPaiement[])=>{const f=(l:LiaisonPaiement[])=>JSON.stringify(l.map(x=>[cleEcheance(x.source),x.montant,!!x.apart]));return f(a||[])===f(b);};
+/** Prévision que la liste règle maintenant : elle suit un report ou une nouvelle date ; retirée du plan, elle n’existe plus. */
+export function sourceActuelle(root:AppStore,contexte:string,s?:ReferenceEcheance):ReferenceEcheance|undefined{
+ if(!s)return;
+ if(contexte!=='personnel'){const l=root.programmes.lignes.find(x=>x.id===s.id&&x.programmeId===contexte&&!x.annulee);return l&&(l.frequence==='Ponctuel'&&l.dateISO?{...s,dateISO:l.dateISO.slice(0,10)}:s);}
+ let x=s;
+ for(let n=0;n<40;n++){const d=[...root.suiviFinancier.decisions].reverse().find(d=>!d.annulePar&&d.type==='reportee'&&cleEcheance(d.source)===cleEcheance(x));if(!d)break;
+  const report=root.charges.find(c=>c.id==='report-'+d.id),dette=root.engagements.find(e=>e.id==='engagement-'+d.id);
+  if(report?.dateSpecifique)x={type:'charge',id:report.id,dateISO:report.dateSpecifique.slice(0,10)};else if(dette?.datePrevueRemb)x={type:'engagement',id:dette.id,dateISO:dette.datePrevueRemb.slice(0,10)};else break;}
+ if(x.type==='besoin'){const b=root.besoins.find(b=>b.id===x.id);return b&&(b.datePrevue?{...x,dateISO:b.datePrevue.slice(0,10)}:x);}
+ if(x.type==='engagement'){const e=root.engagements.find(e=>e.id===x.id);return e&&(!e.echelonne&&e.datePrevueRemb?{...x,dateISO:e.datePrevueRemb.slice(0,10)}:x);}
+ const c=root.charges.find(c=>c.id===x.id);if(!c)return;if(c.budget||configurationChargePourDate(root,x.id,x.dateISO)?.budget)return x;
+ if(c.periode==='Ponctuel'&&!c.echelonne&&c.dateSpecifique)return{...x,dateISO:c.dateSpecifique.slice(0,10)};
+ const cfg=configurationChargePourDate(root,x.id,x.dateISO)!;return(cfg.echelonne?cfg.echeances?.some(e=>e.date.slice(0,10)===x.dateISO):chargeEstApplicableLeJour(cfg,dateLocale(x.dateISO)))?x:undefined;
+}
 const details=(l:LigneListe[],montant:(x:LigneListe)=>number):DetailsOperation['details']=>l.filter(x=>!x.nonDetaille&&montant(x)>0).map(x=>({id:x.id,libelle:x.libelle,montant:montant(x),categorie:x.categorie,...(x.lien?{lien:x.lien.libelle}:{})}));
 function ecrireDetails(root:AppStore,l:ListeDepense):AppStore{
  const d={...root.detailsOperations},poser=(operationId:string,ds:DetailsOperation['details'])=>{const k=l.contexte+'|'+operationId;d[k]={categorie:l.categorie,origine:l.origine||'liste',...d[k],contexte:l.contexte,operationId,details:ds};};
@@ -118,45 +134,82 @@ function ecrireDetails(root:AppStore,l:ListeDepense):AppStore{
 const montantPrevision=(l:ListeDepense)=>arrondi(l.lignes.reduce((n,x)=>n+(x.lien?.source&&!memeSource(x.lien.source,l.source)?0:x.montant),0));
 
 /** Écrit la liste et met chaque opération, le solde et le plan en accord avec elle. Tout réussit, ou rien n’est écrit. */
-export function ecrireListe(root:AppStore,liste:ListeDepense,id:string,now=new Date().toISOString()):Partial<AppStore>{
+export function ecrireListe(root:AppStore,liste:ListeDepense,id:string,now=new Date().toISOString(),suite=false):Partial<AppStore>{
  if(!liste.lignes.length||liste.lignes.length>200)throw Error('Une liste contient de 1 à 200 lignes.');
  for(const l of liste.lignes)if(!l.libelle.trim()||!Number.isFinite(l.montant)||l.montant<=0||l.montant>1e12)throw Error('Donnez un nom et un montant positif à chaque ligne.');
- const ctx=liste.contexte,mini=ctx!=='personnel',avant=root.listesDepenses?.[cleListe(liste)],today=jourISO(new Date(now));
- let vue=root,l:ListeDepense={...liste,lignes:liste.lignes.map(x=>x.lien&&!x.lien.source?{...x,lien:{...x.lien,source:sourceLien(root,ctx,x.lien.libelle,liste.dateISO)}}:x)};
- const appliquer=(p:object)=>{vue={...vue,...p};},p=mini?root.programmes.items.find(p=>p.id===ctx):undefined;if(mini&&!p)throw Error('Mini F4 introuvable.');
+ const ctx=liste.contexte,mini=ctx!=='personnel',avant=root.listesDepenses?.[cleListe(liste)],today=jourISO(new Date(now)),p=mini?root.programmes.items.find(p=>p.id===ctx):undefined;if(mini&&!p)throw Error('Mini F4 introuvable.');
+ const actuelle=sourceActuelle(root,ctx,liste.source);
+ let vue=root,l:ListeDepense={...liste,source:actuelle,creee:actuelle?liste.creee:undefined,compteId:!liste.compteId||root.comptabilite?.comptes.some(c=>c.id===liste.compteId&&c.nature==='gestion'&&c.inclus)?liste.compteId:undefined,lignes:liste.lignes.map(x=>x.lien&&!x.lien.source?{...x,lien:{...x.lien,source:sourceLien(root,ctx,x.lien.libelle,liste.dateISO)}}:x)};
+ const appliquer=(p:object)=>{vue={...vue,...p};},projet=()=>vue.programmes.items.find(p=>p.id===ctx)!;
+ const enveloppe=(s?:ReferenceEcheance)=>!mini&&s?.type==='charge'&&!!configurationChargePourDate(root,s.id,s.dateISO)?.budget;
+ const resteDu=(r:AppStore,s:ReferenceEcheance)=>mini?occurrencesProgramme(r.programmes,r.programmes.items.find(p=>p.id===ctx)!).find(x=>x.ligne.id===s.id&&x.dateISO===s.dateISO)?.reste||0:resteSource(r,s,today);
  // Ce qui reste à payer appartient au plan : sans prévision d’origine, la liste crée la sienne.
+ let creation:string|undefined;
  if(l.pointage&&!l.source&&avancementListe(l).reste>0){
-  const prevision=l.id+'-prevue-'+id,dateISO=l.dateISO<today?today:l.dateISO,jour=mini&&dateISO>p!.finISO?p!.finISO:dateISO;l={...l,creee:true,source:{type:'charge',id:prevision,dateISO:jour}};
-  const montant=montantPrevision(l);
-  // Toutes les lignes restantes sont déjà prévues ailleurs : aucune prévision en double.
-  if(montant<=0)l={...l,creee:undefined,source:undefined};
-  else if(mini){const configuration={id:prevision,libelle:l.titre,montant,periode:'Ponctuel',type:'Variable',dateSpecifique:jour,dateEffet:jour,planification:{etat:'a_integrer'}} as never;appliquer(appliquerCommandeProgramme(vue,{id:prevision,programmeId:ctx,now,type:'ligne',ligne:{...ligneDepuisF4(p!,'charge',configuration),planification:{etat:'a_integrer'}}}));}
-  else appliquer(appliquerCommandeFinanciere(vue,{id:prevision,now,type:'planifier',nature:'sortie',libelle:l.titre,montant,dateISO:jour,compteId:l.compteId}));
- }else if(l.creee&&l.source&&!cles(l).length&&!(avant&&cles(avant).length)){
-  // Rien n’est encore payé : la prévision suit le total de la liste.
-  const s=l.source,montant=montantPrevision(l);if(montant<=0)throw Error('Toutes les lignes sont liées à d’autres dépenses déjà prévues. Gardez au moins une ligne propre à cette liste.');
-  if(mini){if(vue.programmes.lignes.find(x=>x.id===s.id)?.montant!==montant)vue={...vue,programmes:{...vue.programmes,lignes:vue.programmes.lignes.map(x=>x.id===s.id?{...x,montant,configuration:x.configuration?{...x.configuration,montant}:x.configuration}:x)}};}
-  else if(vue.charges.find(c=>c.id===s.id)?.montant!==montant)vue={...vue,charges:vue.charges.map(c=>c.id===s.id?{...c,montant}:c)};
+  const dateISO=l.dateISO<today?today:l.dateISO,propre={...l,creee:true,source:{type:'charge' as const,id:l.id+'-prevue-'+id,dateISO:mini&&dateISO>p!.finISO?p!.finISO:dateISO}};
+  // Toutes les lignes sont déjà prévues ailleurs : aucune prévision en double.
+  if(montantPrevision(propre)>0){l=propre;creation=propre.source.id;}
  }
- const complet=avancementListe(l).reste<=0,ids=[...new Set([...(avant?cles(avant):[]),...cles(l)])];
+ const complet=avancementListe(l).reste<=0,ids=[...new Set([...(avant?cles(avant):[]),...cles(l)])],titreSuivi=!mini;
+ const cibles=ids.map((op,i)=>{
+  const o=lireOperation(root,ctx,op),montant=arrondi(l.lignes.reduce((n,x)=>n+x.versements.filter(v=>v.operationId===op).reduce((n,v)=>n+v.montant,0),0)),liaisons=liaisonsPour(l,op),dateISO=l.lignes.flatMap(x=>x.versements).find(v=>v.operationId===op)?.dateISO||today;
+  if(!o)return{op,i,o,montant,liaisons,dateISO,change:montant>0,source:enveloppe(l.source)?{...l.source!,dateISO}:l.source};
+  const valable=!!o.source&&memeSource(sourceActuelle(root,ctx,o.source),o.source),reprise=!o.source&&!!l.source&&(!!creation||resteDu(root,l.source)>0);
+  const change=o.montant!==montant||!memesLiaisons(o.liaisons,liaisons)||reprise||titreSuivi&&o.libelle!==l.titre||l.solder!==undefined&&!complet&&o.soldee;
+  return{op,i,o,montant,liaisons,dateISO,change,source:!change||valable?o.source:l.source};
+ });
+ for(const c of cibles)if(c.o&&!c.o.active&&(c.montant||c.o.montant&&!avant))throw Error('Une opération de cette liste a été annulée. Rouvrez la liste.');
+ if(l.creee&&l.source){
+  // La prévision née de la liste suit son total ; ce que d’autres prévisions portent déjà n’y revient pas.
+  const s=l.source,ailleurs=arrondi(cibles.filter(c=>c.o?.active&&c.source&&!memeSource(c.source,s)).reduce((n,c)=>n+c.montant-c.liaisons.reduce((n,x)=>n+(x.apart?x.montant:0),0),0)),montant=arrondi(montantPrevision(l)-ailleurs);
+  if(montant<=0&&!ailleurs)throw Error('Toutes les lignes sont liées à d’autres dépenses déjà prévues. Gardez au moins une ligne propre à cette liste.');
+  if(montant>0){
+   if(creation){
+    if(mini){const configuration={id:creation,libelle:l.titre,montant,periode:'Ponctuel',type:'Variable',dateSpecifique:s.dateISO,dateEffet:s.dateISO,planification:{etat:'a_integrer'}} as never;appliquer(appliquerCommandeProgramme(vue,{id:creation,programmeId:ctx,now,type:'ligne',ligne:{...ligneDepuisF4(p!,'charge',configuration),planification:{etat:'a_integrer'}}}));}
+    else appliquer(appliquerCommandeFinanciere(vue,{id:creation,now,type:'planifier',nature:'sortie',libelle:l.titre,montant,dateISO:s.dateISO,compteId:l.compteId}));
+   }else vue=reviserPrevision(vue,mini,s,montant);
+  }else if(creation){l={...l,source:undefined,creee:undefined};}
+  else if(!mini&&resteDu(vue,s)>0){
+   // Tout est déjà payé ailleurs (avant un report, par exemple) : le reste retiré de la liste quitte aussi le plan, sans compter comme une économie.
+   const c=s.type==='charge'?vue.charges.find(c=>c.id===s.id):undefined;
+   if(s.type==='engagement')vue=reviserPrevision(vue,mini,s,0);
+   else if(c&&arrondi((c.avances||[]).reduce((n,a)=>n+a.montant,0))<=0){appliquer({charges:vue.charges.filter(x=>x.id!==c.id),journal:[...vue.journal,{id:id+'-retrait-prevision',dateHeure:now,typeObjet:'charge',libelle:c.libelle,ancienneValeur:c,differenceEstimee:0,commentaire:'Lignes retirées de la liste : la prévision correspondante est retirée.'}]});l={...l,source:undefined,creee:undefined};}
+  }
+ }
  // Les retraits d’abord : une prévision libérée peut être réglée par l’opération suivante.
- const cibles=ids.map((op,i)=>({op,i,montant:arrondi(l.lignes.reduce((n,x)=>n+x.versements.filter(v=>v.operationId===op).reduce((n,v)=>n+v.montant,0),0)),liaisons:liaisonsPour(l,op),dateISO:l.lignes.flatMap(x=>x.versements).find(v=>v.operationId===op)?.dateISO||today}));
- const ecart=(c:typeof cibles[number])=>c.montant-(lireOperation(vue,ctx,c.op)?.montant||0);cibles.sort((a,b)=>ecart(a)-ecart(b));
- for(const c of cibles){
-  const o=lireOperation(vue,ctx,c.op),solder=!!l.solder&&complet&&c===cibles[cibles.length-1],commande=id+'-'+c.i,source=l.source&&memeSource(l.source,o?.source)?o!.source:l.source;
-  if(!o){if(!c.montant)continue;
-   if(mini){const x=source&&occurrencesProgramme(vue.programmes,vue.programmes.items.find(p=>p.id===ctx)!).find(x=>x.ligne.id===source.id&&x.dateISO===source.dateISO&&x.reste>0);appliquer(appliquerCommandeProgramme(vue,{id:c.op,programmeId:ctx,now,type:'operation',operation:{nature:'depense',compte:vue.programmes.lignes.find(x=>x.id===source?.id)?.payeur||'programme',libelle:l.titre,montant:c.montant,dateISO:c.dateISO,ligneId:x?.ligne.id,occurrenceISO:x?.dateISO,soldeOccurrence:solder,imprevuOrigine:!x,liaisons:c.liaisons}}));}
-   else appliquer(appliquerCommandeFinanciere(vue,{id:c.op,now,type:'payer',libelle:l.titre,montant:c.montant,dateISO:c.dateISO,source,liaisons:c.liaisons,soldeOccurrence:solder&&!!source,compteId:l.compteId}));
+ const ordre=[...cibles].sort((a,b)=>(a.montant-(a.o?.montant||0))-(b.montant-(b.o?.montant||0)));
+ for(const c of ordre){
+  const solder=!!l.solder&&complet&&c===ordre[ordre.length-1];
+  if(!c.o){if(!c.montant)continue;
+   const du=c.source&&resteDu(vue,c.source)>0?c.source:undefined;
+   if(mini){const x=du&&occurrencesProgramme(vue.programmes,projet()).find(x=>x.ligne.id===du.id&&x.dateISO===du.dateISO);appliquer(appliquerCommandeProgramme(vue,{id:c.op,programmeId:ctx,now,type:'operation',operation:{nature:'depense',compte:vue.programmes.lignes.find(x=>x.id===(du||l.source)?.id)?.payeur||'programme',libelle:l.titre,montant:c.montant,dateISO:c.dateISO,ligneId:x?.ligne.id,occurrenceISO:x?.dateISO,soldeOccurrence:solder&&!!x,imprevuOrigine:!x,liaisons:c.liaisons}}));}
+   else appliquer(appliquerCommandeFinanciere(vue,{id:c.op,now,type:'payer',libelle:l.titre,montant:c.montant,dateISO:c.dateISO,source:du,liaisons:c.liaisons,soldeOccurrence:solder&&!!du,compteId:l.compteId}));
    continue;}
-  if(!o.active)throw Error('Une opération de cette liste a été annulée. Rouvrez la liste.');
-  if(o.montant===c.montant&&memeSource(o.source,source)&&o.soldee===(l.solder===undefined?o.soldee:solder)&&JSON.stringify(o.liaisons||[])===JSON.stringify(c.liaisons)&&(o.libelle===l.titre||mini))continue;
-  const suite={id:commande,now,montant:c.montant,liaisons:c.liaisons,libelle:l.titre,...(l.solder===undefined?{}:{soldeOccurrence:solder})};
-  appliquer(mini?ajusterOperationMini(vue,{...suite,programmeId:ctx,operationId:c.op,ligneId:source?.id,occurrenceISO:source?.dateISO}):ajusterPaiement(vue,{...suite,paiementId:c.op,source}));
+  if(!c.o.active||!c.change&&!(solder&&!c.o.soldee&&c.source))continue;
+  const changement={id:id+'-'+c.i,now,montant:c.montant,liaisons:c.liaisons,libelle:l.titre,...(l.solder===undefined?{}:{soldeOccurrence:solder})};
+  appliquer(mini?ajusterOperationMini(vue,{...changement,programmeId:ctx,operationId:c.op,ligneId:c.source?.id,occurrenceISO:c.source?.dateISO}):ajusterPaiement(vue,{...changement,paiementId:c.op,source:c.source}));
  }
+ // Une prévision relevée après coup reprend la part des paiements qui la dépassaient.
+ if(!mini&&l.creee&&l.source){const s=l.source;cibles.forEach(({op,source},i)=>{
+  const v=vue.validations.find(v=>v.id===op&&!v.annulePar&&!v.annulationDe),o=lireOperation(vue,ctx,op);if(!v||!o||!memeSource(source,s)||resteDu(vue,s)<=0)return;
+  const propre=o.montant-(o.liaisons||[]).reduce((n,x)=>n+(x.apart?x.montant:0),0),affecte=(v.affectations||[]).reduce((n,a)=>n+(!a.lien&&memeSource(a.source,s)?a.montant:0),0);
+  if(arrondi(propre-affecte)>0)appliquer(ajusterPaiement(vue,{id:id+'-r'+i,now,paiementId:op,montant:o.montant,source:s,liaisons:o.liaisons,libelle:o.libelle}));
+ });}
  vue=ecrireDetails({...vue,listesDepenses:{...vue.listesDepenses,[cleListe(l)]:l}},l);
  const patch:Partial<AppStore>={};for(const k of ['soldeActuel','charges','entrees','engagements','besoins','validations','reglements','imprevus','journal','suiviFinancier','programmes','detailsOperations','comptabilite','listesDepenses'] as const)if(vue[k]!==root[k])(patch as Record<string,unknown>)[k]=vue[k];
- if(!patch.journal)patch.journal=[...root.journal,{id,dateHeure:now,typeObjet:'validation',libelle:'Liste · '+l.titre,nouvelleValeur:{contexte:ctx,listeId:l.id,lignes:l.lignes.length,total:totalListe(l)},differenceEstimee:0,commentaire:'Lignes de la liste mises à jour.'}];
+ if(!patch.journal&&!suite)patch.journal=[...root.journal,{id,dateHeure:now,typeObjet:'validation',libelle:'Liste · '+l.titre,nouvelleValeur:{contexte:ctx,listeId:l.id,lignes:l.lignes.length,total:totalListe(l)},differenceEstimee:0,commentaire:'Lignes de la liste mises à jour.'}];
  return patch;
+}
+/** Nouveau montant prévu, y compris pour les paiements partiels qui gardaient l’ancien comme référence. */
+function reviserPrevision(root:AppStore,mini:boolean,s:ReferenceEcheance,montant:number):AppStore{
+ type Q=AppStore['validations'][number]['qualificationInitiale'];
+ const vise=(a:{source:ReferenceEcheance;plafond:number})=>memeSource(a.source,s)&&a.plafond!==montant,q=(x:Q):Q=>x?.affectations.some(vise)?{...x,affectations:x.affectations.map(a=>vise(a)?{...a,plafond:montant}:a)}:x;
+ const suivre=<T extends {qualificationInitiale?:Q;qualificationCourante?:Q}>(l:T[]):T[]=>l.some(v=>v.qualificationInitiale?.affectations.some(vise)||v.qualificationCourante?.affectations.some(vise))?l.map(v=>({...v,...(v.qualificationInitiale?{qualificationInitiale:q(v.qualificationInitiale)}:{}),...(v.qualificationCourante?{qualificationCourante:q(v.qualificationCourante)}:{})})):l;
+ const r={...root,validations:suivre(root.validations)};
+ // Une prévision gardée comme engagement : son reste suit le nouveau total, ce qui est déjà payé ne change pas.
+ if(!mini&&s.type==='engagement')return{...r,engagements:r.engagements.map(e=>{if(e.id!==s.id)return e;const paye=arrondi((e.montantInitial??e.montant)-e.montant);return{...e,montantInitial:montant,montant:arrondi(Math.max(0,montant-paye))};})};
+ if(mini){const lignes=r.programmes.lignes,operations=suivre(r.programmes.operations);return lignes.find(x=>x.id===s.id)?.montant===montant&&operations===r.programmes.operations?r:{...r,programmes:{...r.programmes,operations,lignes:lignes.map(x=>x.id===s.id?{...x,montant,configuration:x.configuration?{...x.configuration,montant}:x.configuration}:x)}};}
+ return r.charges.find(c=>c.id===s.id)?.montant===montant?r:{...r,charges:r.charges.map(c=>c.id===s.id?{...c,montant}:c)};
 }
 /** Une opération que Saisir vient d’enregistrer reçoit le détail de ses lignes. */
 export function attacherListe(root:AppStore,contexte:string,operationId:string,b:BrouillonListe,options:{categorie?:string;compteId?:string;now?:string}={}):Partial<AppStore>{
@@ -169,29 +222,57 @@ export function attacherListe(root:AppStore,contexte:string,operationId:string,b
 }
 /** Suit ce qui change hors de la liste : correction, annulation ou paiement ordinaire de la même dépense. */
 export function suivreListes(avant:AppStore,root:AppStore):Partial<AppStore>{
- let listes=root.listesDepenses,vue=root;if(!listes||!Object.keys(listes).length)return {};
- const mini=root.programmes.operations!==avant.programmes.operations;
- for(const [cle,l] of Object.entries(listes)){
-  const ctx=l.contexte,now=new Date().toISOString();let x=l;
-  const ops=ctx==='personnel'?root.validations.filter(v=>!v.programmeId):root.programmes.operations;
+ if(!root.listesDepenses||!Object.keys(root.listesDepenses).length)return {};
+ let vue=root;const now=new Date().toISOString();
+ for(const [cle,l] of Object.entries(root.listesDepenses)){
+  const ctx=l.contexte,mini=ctx!=='personnel',ops=mini?root.programmes.operations:root.validations,anciennes=mini?avant.programmes.operations:avant.validations;if(ops===anciennes)continue;
+  let x=l;const verse=(id:string)=>arrondi(x.lignes.reduce((n,y)=>n+y.versements.filter(v=>v.operationId===id).reduce((n,v)=>n+v.montant,0),0));
   const poser=(id:string,dateISO:string,montant:number)=>{
-   const actuel=()=>arrondi(x.lignes.reduce((n,y)=>n+y.versements.filter(v=>v.operationId===id).reduce((n,v)=>n+v.montant,0),0));let d=arrondi(montant-actuel());
+   let d=arrondi(montant-verse(id));
    if(d<0)x={...x,lignes:[...x.lignes].reverse().map(y=>{const v=y.versements.find(v=>v.operationId===id),z=v?Math.min(v.montant,-d):0;if(!z)return y;d=arrondi(d+z);return{...y,versements:y.versements.map(w=>w===v?{...w,montant:arrondi(w.montant-z)}:w).filter(w=>w.montant>0),historique:[...(y.historique||[]),{dateHeure:now,montant:-z}]};}).reverse()};
-   else if(d>0){for(const {ligne,part} of repartirMontant(x.lignes,d)){x={...x,lignes:x.lignes.map(y=>y===ligne?payerLigne(y,payeLigne(y)+part,id,dateISO,now):y)};}
-    const manque=arrondi(montant-actuel());if(manque>0){const total=arrondi(totalListe(x)+manque);x={...x,lignes:completerNonDetaille(x.lignes,total)};x={...x,lignes:x.lignes.map(y=>y.nonDetaille?payerLigne(y,payeLigne(y)+manque,id,dateISO,now):y)};}}
+   else if(d>0){
+    // Un paiement ordinaire règle d’abord les lignes propres à cette dépense ; les lignes liées ont leur propre prévision.
+    const propres=x.lignes.filter(y=>!y.lien?.source),liees=x.lignes.filter(y=>y.lien?.source);
+    for(const {ligne,part} of repartirMontant([...propres,...liees],d))x={...x,lignes:x.lignes.map(y=>y===ligne?payerLigne(y,payeLigne(y)+part,id,dateISO,now):y)};
+    const manque=arrondi(montant-verse(id));if(manque>0){x={...x,lignes:completerNonDetaille(x.lignes,arrondi(totalListe(x)+manque))};x={...x,lignes:x.lignes.map(y=>y.nonDetaille?payerLigne(y,payeLigne(y)+manque,id,dateISO,now):y)};}
+   }
   };
   for(const id of cles(l)){const o=lireOperation(root,ctx,id);if(!o)continue;
-   if(o.active){if(o.montant!==arrondi(x.lignes.reduce((n,y)=>n+y.versements.filter(v=>v.operationId===id).reduce((n,v)=>n+v.montant,0),0)))poser(id,o.dateISO,o.montant);continue;}
-   const suite=ops.find(v=>v.correctionDe===id),n=suite&&lireOperation(root,ctx,suite.id);
-   if(n?.active){x={...x,lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)}))};poser(n.id,n.dateISO,n.montant);}
-   else{poser(id,o.dateISO,0);
-    // L’opération annulée était la seule trace de cette dépense : sa liste redevient un simple détail effacé.
-    if(!x.pointage&&!payeListe(x))x={...x,lignes:[]};}
+   if(o.active){if(o.montant!==verse(id))poser(id,o.dateISO,o.montant);continue;}
+   const suite=(ops as {id:string;correctionDe?:string}[]).find(v=>v.correctionDe===id),n=suite&&lireOperation(root,ctx,suite.id);
+   if(n?.active){x={...x,lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)}))};poser(n.id,n.dateISO,n.montant);}else poser(id,o.dateISO,0);
   }
-  if(x.pointage&&x.source&&(ctx==='personnel'?root.validations!==avant.validations:mini)){const connus=new Set([...cles(x),...cles(l)]),anciens=new Set((ctx==='personnel'?avant.validations:avant.programmes.operations).map(o=>o.id));for(const o of ops){if(anciens.has(o.id)||connus.has(o.id)||o.correctionDe&&connus.has(o.correctionDe))continue;const y=lireOperation(root,ctx,o.id);if(y?.active&&y.montant>0&&memeSource(y.source,x.source))poser(y.id,y.dateISO,y.montant);}}
+  const s=x.pointage||x.creee?sourceActuelle(root,ctx,x.source):undefined;
+  if(s&&(mini||resteSource(root,s)!==Infinity)){const connues=new Set([...cles(x),...cles(l)]),deja=new Set((anciennes as {id:string}[]).map(o=>o.id));
+   for(const o of ops as {id:string;correctionDe?:string}[]){if(deja.has(o.id)||connues.has(o.id)||o.correctionDe&&connues.has(o.correctionDe))continue;const y=lireOperation(root,ctx,o.id);if(y?.active&&y.montant>0&&!y.avance&&memeSource(y.source,s))poser(y.id,y.dateISO,y.montant);}}
   if(x===l)continue;
-  if(!x.lignes.length){listes={...listes};delete listes[cle];vue={...vue,listesDepenses:listes};}
-  else{listes={...listes,[cle]:x};vue=ecrireDetails({...vue,listesDepenses:listes},x);}
+  // Plus aucun paiement ni prévision : cette liste ne décrit plus rien.
+  if(!payeListe(x)&&!s){const {[cle]:_retiree,...listes}=vue.listesDepenses!;vue={...vue,listesDepenses:listes};continue;}
+  const suivie=x;
+  if(suivie.pointage||cles(suivie).some(id=>!memesLiaisons(lireOperation(vue,ctx,id)?.liaisons,liaisonsPour(suivie,id))))try{vue={...vue,...ecrireListe(vue,suivie,'liste-suite-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),now,true)};continue;}catch{/* Le détail suit au moins le montant ; le plan sera repris au prochain pointage. */}
+  vue=ecrireDetails({...vue,listesDepenses:{...vue.listesDepenses,[cle]:suivie}},suivie);
  }
- return vue===root?{}:{listesDepenses:vue.listesDepenses,detailsOperations:vue.detailsOperations};
+ const patch:Partial<AppStore>={};if(vue!==root)for(const k of Object.keys(vue) as (keyof AppStore)[])if(vue[k]!==root[k]&&typeof vue[k]!=='function')(patch as Record<string,unknown>)[k]=vue[k];
+ return patch;
+}
+/** Revient à un état précédent de la liste : une opération annulée entre-temps est remplacée par une nouvelle. */
+export function reprendreListe(root:AppStore,l:ListeDepense,id:string):ListeDepense{
+ const suite=(op:string)=>{const o=lireOperation(root,l.contexte,op);return o&&!o.active?op.replace(/~.*$/,'')+'~'+id:op;};
+ const actuelle=root.listesDepenses?.[cleListe(l)];
+ // La prévision née de la liste reste la sienne : son reste continue de se pointer.
+ return{...l,...(actuelle?.creee&&actuelle.source?{creee:true,source:actuelle.source,pointage:true}:{}),lignes:l.lignes.map(x=>({...x,versements:x.versements.map(v=>({...v,operationId:suite(v.operationId)}))}))};
+}
+/** Une liste enregistrée en une fois est corrigée : toutes ses lignes restent payées sur la même opération. */
+export function corrigerListe(l:ListeDepense,lignes:LigneBrouillon[],montant:number,now=new Date().toISOString()):ListeDepense{
+ const v=l.lignes.flatMap(x=>x.versements)[0];if(!v)throw Error('Cette liste n’a pas encore d’opération.');
+ return{...l,lignes:completerNonDetaille(lignes.filter(x=>x.id!=='non-detaille').map(({horsPlan:_,...x})=>({...x,versements:[]})),montant).map(x=>({...x,nonDetaille:x.nonDetaille,versements:[{...v,dateHeure:now,montant:x.montant}]}))};
+}
+export interface LigneAVerifier {ligne:LigneBrouillon;etat:'prevue'|'imprevue'|'partielle'|'depassement';prevu:number;poste?:ReturnType<typeof operationsRapides>[number]}
+/** Sans titre, chaque ligne est comparée à ce qu’il reste sur sa dépense prévue ce jour-là. */
+export function verifierIndependantes(root:AppStore,contexte:string,dateISO:string,lignes:LigneBrouillon[]):LigneAVerifier[]{
+ const postes=operationsRapides(root,contexte,dateISO,'sortie'),restes=new Map<string,number>();
+ return lignes.map(ligne=>{const k=normaliserSaisie(ligne.lien?.libelle||ligne.libelle),poste=ligne.horsPlan?undefined:postes.find(p=>normaliserSaisie(p.libelle)===k);if(!poste)return{ligne,etat:'imprevue' as const,prevu:0};
+  if(poste.id.startsWith('budget|'))return{ligne,etat:'prevue' as const,prevu:poste.montant,poste};
+  const prevu=restes.get(poste.id)??poste.montant;restes.set(poste.id,arrondi(Math.max(0,prevu-ligne.montant)));
+  return prevu<=0?{ligne,etat:'imprevue' as const,prevu:0}:{ligne,poste,prevu,etat:ligne.montant===prevu?'prevue' as const:ligne.montant<prevu?'partielle' as const:'depassement' as const};});
 }

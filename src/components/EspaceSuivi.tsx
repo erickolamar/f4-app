@@ -1,3 +1,4 @@
+import {AccesListe,type CibleListe} from './ListeDepenses';
 import React,{useMemo,useState} from 'react';
 import {ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View,useWindowDimensions} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
@@ -24,7 +25,7 @@ import {signeMontant} from './ChronologieFinanciere';
 const PAS=14;
 const court=(n:number)=>signeMontant(n).replace(/\s*FCFA$/,'');
 const sansPlus=(n:number)=>signeMontant(n).replace(/^\+ /,'');
-type Ligne={cle:string;titre:string;nom:string;detail:string;montant:number;solde?:number|null;cible?:CibleAjustement;onPress:()=>void};
+type Ligne={cle:string;titre:string;nom:string;detail:string;montant:number;solde?:number|null;cible?:CibleAjustement;liste?:CibleListe;mots?:string[];onPress:()=>void};
 type Jour={dateISO:string;net:number;fin?:number;lignes:Ligne[]};
 
 /** Historique et prévision côte à côte. Les fiches, soldes et statuts viennent des moteurs existants. */
@@ -41,11 +42,11 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
   if(bornes===null)return[];
   if(passe)return grouperParJour(activites.filter(a=>dansBornes(a.dateISO,bornes))).map(([dateISO,ops])=>({dateISO,net:ops.reduce((n,a)=>n+a.effetSolde,0),lignes:ops.map(a=>{
    const categorie=root.detailsOperations?.[ctx+'|'+(a.operationId||a.source?.id||a.entreeId||a.id)]?.categorie||a.categorie;
-   return{cle:a.id,titre:categorie||a.libelle,nom:a.libelle,detail:[categorie&&categorie.toLowerCase()!==a.libelle.toLowerCase()?a.libelle:'',a.type==='imprevu'?'Imprévu':typesLabels[a.type||'']||'',a.dejaRapprochee?'Déjà inclus dans le solde':a.destinationEpargne?'Reçu en épargne':''].filter(Boolean).join(' · '),montant:a.sens==='entree'?a.montant:-a.montant,solde:a.soldeApres,cible:a.sens==='sortie'?a.source:undefined,onPress:()=>setActivite(a)};
+   return{cle:a.id,titre:categorie||a.libelle,nom:a.libelle,detail:[categorie&&categorie.toLowerCase()!==a.libelle.toLowerCase()?a.libelle:'',a.type==='imprevu'?'Imprévu':typesLabels[a.type||'']||'',a.dejaRapprochee?'Déjà inclus dans le solde':a.destinationEpargne?'Reçu en épargne':''].filter(Boolean).join(' · '),montant:a.sens==='entree'?a.montant:-a.montant,solde:a.soldeApres,...(a.sens==='sortie'&&a.operationId?{liste:{operationId:a.operationId},mots:root.detailsOperations?.[ctx+'|'+a.operationId]?.details.flatMap(d=>[d.libelle,d.lien||''])}:{}),cible:a.sens==='sortie'?a.source:undefined,onPress:()=>setActivite(a)};
   })}));
-  return projection.filter(j=>dansBornes(j.dateISO,bornes)&&j.lignes.length).map(j=>({dateISO:j.dateISO,net:j.variation,fin:j.soldeFinal,lignes:j.lignes.map(f=>({cle:f.cle,titre:f.libelle,nom:f.libelle,detail:f.categorie!==f.libelle?f.categorie:'',montant:f.sens==='entree'?f.montant:-f.montant,solde:f.soldeApres,cible:f.sens==='sortie'?f.source:undefined,onPress:()=>setFlux(f.cle)}))}));
+  return projection.filter(j=>dansBornes(j.dateISO,bornes)&&j.lignes.length).map(j=>({dateISO:j.dateISO,net:j.variation,fin:j.soldeFinal,lignes:j.lignes.map(f=>({cle:f.cle,titre:f.libelle,nom:f.libelle,detail:f.categorie!==f.libelle?f.categorie:'',montant:f.sens==='entree'?f.montant:-f.montant,solde:f.soldeApres,liste:f.sens==='sortie'&&f.source?{source:f.source as CibleListe['source']}:undefined,cible:f.sens==='sortie'?f.source:undefined,onPress:()=>setFlux(f.cle)}))}));
  },[passe,activites,projection,root,ctx,filtre,bornes?.debutISO,bornes?.finISO,bornes===null]);
- const trouves=recherche.trim()?jours.map(j=>({...j,lignes:j.lignes.filter(l=>correspondRecherche(recherche,[l.titre,l.nom,l.detail],Math.abs(l.montant)))})).filter(j=>j.lignes.length):jours;
+ const trouves=recherche.trim()?jours.map(j=>({...j,lignes:j.lignes.filter(l=>correspondRecherche(recherche,[l.titre,l.nom,l.detail,...(l.mots||[])],Math.abs(l.montant)))})).filter(j=>j.lignes.length):jours;
  const changerOnglet=(o:OngletSuivi)=>{setOnglet(o);setChoix(undefined);setLimite(PAS);};
  const choisirFiltre=(f:FiltreSuivi)=>{setFiltre(f);setChoix(undefined);setLimite(PAS);};
  const marge=etroit?14:20;
@@ -69,9 +70,9 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
     <View style={s.num}>{j.dateISO?<><Text style={s.numero}>{dateLocale(j.dateISO).getDate()}</Text><Text style={s.moisCourt}>{dateLocale(j.dateISO).toLocaleDateString('fr-FR',{month:'short'})}</Text>{j.dateISO.slice(0,4)!==r.referenceISO.slice(0,4)?<Text style={s.moisCourt}>{j.dateISO.slice(0,4)}</Text>:null}</>:<Text style={s.numero}>–</Text>}<View style={s.fil}/></View>
     <View style={{flex:1,minWidth:0}}>
      <View style={s.ligne}><Text numberOfLines={1} style={[s.jourNom,{flexShrink:1}]}>{majuscule(titreJour(j.dateISO,r.referenceISO))}</Text><Text numberOfLines={1} style={s.net}>{recherche.trim()?j.lignes.length+(j.lignes.length>1?' résultats':' résultat'):signeMontant(j.net)}</Text></View>
-     {j.lignes.map(l=><TouchableDepense key={l.cle} cible={l.cible} operation={!l.cible&&l.montant<0?{libelle:l.nom,montant:-l.montant}:undefined} testID="f4-suivi-operation" accessibilityRole="button" accessibilityLabel={l.nom} onPress={l.onPress} style={s.op}>
-      <View style={s.ligne}><Text numberOfLines={1} style={s.opNom}>{l.titre}</Text><Text style={[s.opMontant,l.montant>0&&{color:Colors.positive}]}>{court(l.montant)}</Text></View>
-      <View style={s.ligne}><Text numberOfLines={1} style={[s.opDetail,{flexShrink:1}]}>{l.detail}</Text>{typeof l.solde==='number'?<Text style={[s.opDetail,l.solde<0&&{color:Colors.negative}]}>Solde {court(l.solde).replace(/^\+ /,'')}</Text>:null}</View>
+     {j.lignes.map(l=><TouchableDepense key={l.cle} cible={l.cible} operation={!l.cible&&l.montant<0?{libelle:l.nom,montant:-l.montant}:undefined} testID="f4-suivi-operation" accessibilityRole="button" accessibilityLabel={l.nom} onPress={l.onPress} style={[s.op,{flexDirection:'row',alignItems:'center'}]}>
+      <View style={{flex:1,minWidth:0}}><View style={s.ligne}><Text numberOfLines={1} style={s.opNom}>{l.titre}</Text><Text style={[s.opMontant,l.montant>0&&{color:Colors.positive}]}>{court(l.montant)}</Text></View>
+      <View style={s.ligne}><Text numberOfLines={1} style={[s.opDetail,{flexShrink:1}]}>{l.detail}</Text>{typeof l.solde==='number'?<Text style={[s.opDetail,l.solde<0&&{color:Colors.negative}]}>Solde {court(l.solde).replace(/^\+ /,'')}</Text>:null}</View></View>{l.liste?<AccesListe contexte={ctx} cible={l.liste} style={{width:32,height:44,marginRight:-8}}/>:null}
      </TouchableDepense>)}
      {j.fin!==undefined&&!recherche.trim()?<View style={[s.ligne,s.fin]}><Text style={s.finTexte}>Solde fin de journée</Text><Text style={[s.finMontant,j.fin<0&&{color:Colors.negative}]}>{sansPlus(j.fin)}</Text></View>:null}
     </View>

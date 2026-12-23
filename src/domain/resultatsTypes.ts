@@ -1,7 +1,9 @@
 export type TypeSourceFinanciere='charge'|'engagement'|'besoin';
 export interface ReferenceEcheance {type:TypeSourceFinanciere;id:string;dateISO:string}
-/** Dépense déjà prévue, réglée par une ligne d’une autre opération. `apart` : son montant n’est pas compris dans la prévision de cette opération. */
-export interface LiaisonPaiement {source:ReferenceEcheance;montant:number;apart?:boolean}
+/** Dépense déjà prévue, réglée par une ligne d’une autre opération. `apart` : son montant n’est pas compris dans la prévision de cette opération.
+ * `regle` : part vraiment retirée de ce qui restait dû, écrite par le moteur. */
+export interface LiaisonPaiement {source:ReferenceEcheance;montant:number;apart?:boolean;regle?:number}
+export const montantLie=(l:LiaisonPaiement[]|undefined)=>Math.round((l||[]).reduce((n,x)=>n+(x.regle??x.montant),0)*100)/100;
 export interface DecisionEcheance {id:string;source:ReferenceEcheance;type:'soldee'|'annulee'|'reportee';dateHeure:string;montantAvant:number;montantPaye:number;economieConfirmee:number;nouvelleDateISO?:string;motif:string;annulePar?:string}
 export interface Encaissement {rapprochementId?:string;effetSoldeGestion?:number;compteGestionId?:string;compteEpargneId?:string;mobilisationEpargne?:number;correctionDe?:string;id:string;libelle:string;montant:number;dateISO:string;entreeId?:string;occurrenceISO?:string;soldeOccurrence:boolean;attendu:number;imprevuOrigine:boolean;annulePar?:string;annulationDe?:string}
 export interface TraitementEcheance {annulePar?:string;id:string;source:ReferenceEcheance;action:'engagement'|'economie'|'attente';dateHeure:string;libelle:string;montantInitial:number;engagementId?:string}
