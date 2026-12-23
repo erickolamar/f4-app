@@ -34,8 +34,8 @@ export function useClavierLeve(){
   if(Platform.OS!=='web'){const a=Keyboard.addListener('keyboardDidShow',()=>setLeve(true)),b=Keyboard.addListener('keyboardDidHide',()=>setLeve(false));return()=>{a.remove();b.remove();};}
   const v=window.visualViewport;let largeur=window.innerWidth,pleine=Math.max(window.innerHeight,v?.height||0);
   const mesurer=()=>{if(window.innerWidth!==largeur){largeur=window.innerWidth;pleine=window.innerHeight;}pleine=Math.max(pleine,window.innerHeight,v?.height||0);const actif=document.activeElement;setLeve(window.innerWidth<=700&&!!actif?.matches('input,textarea')&&pleine-(v?.height||window.innerHeight)>100);};
-  v?.addEventListener('resize',mesurer);window.addEventListener('resize',mesurer);document.addEventListener('focusout',mesurer);
-  return()=>{v?.removeEventListener('resize',mesurer);window.removeEventListener('resize',mesurer);document.removeEventListener('focusout',mesurer);};
+  v?.addEventListener('resize',mesurer);window.addEventListener('resize',mesurer);document.addEventListener('focusout',mesurer);document.addEventListener('focusin',mesurer);
+  return()=>{v?.removeEventListener('resize',mesurer);window.removeEventListener('resize',mesurer);document.removeEventListener('focusout',mesurer);document.removeEventListener('focusin',mesurer);};
  },[]);
  return leve;
 }
