@@ -2,9 +2,7 @@ import RevuePeriodeFenetre from '../components/RevuePeriodeFenetre';
 import AnalyseDepensesFenetre from '../components/AnalyseDepensesFenetre';
 import RappelsEmprunts from '../components/RappelsEmprunts';
 import React,{useState} from 'react';
-import {View,Text,StyleSheet,TouchableOpacity,useWindowDimensions} from 'react-native';
-import {Ionicons} from '@expo/vector-icons';
-import {Colors} from '../constants/theme';
+import {View,Text} from 'react-native';
 import {useAppStore,useRacineF4} from '../store/useAppStore';
 import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import {empreinteDiagnostic} from '../domain/revisionPlan';
@@ -19,20 +17,21 @@ import DiagnosticPlanFenetre from '../components/DiagnosticPlanFenetre';
 import {JournalPlanFenetre} from '../components/HistoriqueOperations';
 import EspaceSuivi from '../components/EspaceSuivi';
 import FeuilleSuivi from '../components/FeuilleSuivi';
+import GrilleOptions,{type OptionGrille} from '../components/GrilleOptions';
 import PrevoirScreen from './PrevoirScreen';
 type Vue='suivi'|'route'|'donnees'|'execution';
 type Feuille='options'|'archives'|'execution';
 type Fenetre='diagnostic'|'depenses'|'journal'|'bilan'|'rappels';
 /** Suivi : l’historique et la prévision d’abord, l’analyse du plan derrière un seul signe. */
 export default function SuiviMonPlan(){
- const store=useAppStore(),root=useRacineF4().getState(),r=useResultatsFinanciers(),ctx=store.contexteMini?.id||'personnel',{width}=useWindowDimensions();
+ const store=useAppStore(),root=useRacineF4().getState(),r=useResultatsFinanciers(),ctx=store.contexteMini?.id||'personnel';
  const [vue,setVue]=useState<Vue>('suivi'),[feuille,setFeuille]=useState<Feuille>(),[fenetre,setFenetre]=useState<Fenetre>(),[page,setPage]=useState(0),[archive,setArchive]=useState<DiagnosticPlan>();
  const courant=(root.diagnosticsPlan||[]).filter(d=>d.contexte===ctx).slice(-1)[0],aJour=!!courant&&courant.empreinte===empreinteDiagnostic(root,ctx),revisions=(root.revisionsPlan||[]).filter(p=>p.contexte===ctx).slice().reverse();
  const aller=(v:Vue)=>{setFeuille(undefined);setVue(v);},ouvrir=(f:Fenetre)=>{setFeuille(undefined);setFenetre(f);},fermer=()=>setFenetre(undefined);
  if(vue==='route')return <FeuilleDeRoute onTerminer={()=>setVue('suivi')}/>;
  if(vue==='donnees')return <DossierFinancier onTerminer={()=>setVue('suivi')}/>;
  if(vue==='execution')return <View style={u.racine}><LienFiche label="Revenir au suivi de mon plan" onPress={()=>setVue('suivi')}/><PrevoirScreen/></View>;
- const options:[string,keyof typeof Ionicons.glyphMap,()=>void][]=[
+ const options:OptionGrille[]=[
   ['Ma feuille de route à jour','list-outline',()=>aller('route')],
   ['Mes informations à jour','file-tray-full-outline',()=>aller('donnees')],
   ['Le diagnostic de ce plan','pie-chart-outline',()=>ouvrir('diagnostic')],
@@ -45,7 +44,7 @@ export default function SuiviMonPlan(){
  return <View style={u.racine} nativeID="f4-suivi-plan">
   <EspaceSuivi r={r} onAnalyser={()=>setFeuille('options')}/>
   {feuille==='options'?<FeuilleSuivi titre="Mon plan, où en suis-je ?" detail={'Jusqu’au '+formaterDate(r.finISO)+' · '+(aJour?'Diagnostic à jour':courant?'Diagnostic à actualiser':'Diagnostic à confirmer')} testID="f4-suivi-options" onClose={()=>setFeuille(undefined)}>
-   <View style={s.grille}>{options.map(([label,icone,onPress])=><View key={label} style={s.cellule}><TouchableOpacity accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[s.option,width<360&&{gap:8,paddingHorizontal:9}]}><Ionicons name={icone} size={21} color={Colors.accent}/><Text style={[s.texte,width<360&&{fontSize:12.5}]}>{label}</Text></TouchableOpacity></View>)}</View>
+   <GrilleOptions options={options}/>
    <View style={{paddingTop:8}}><Action label="Réévaluer mon plan" onPress={()=>{setFeuille(undefined);reevaluerPlan(ctx);}}/></View>
   </FeuilleSuivi>:null}
   {feuille==='archives'?<FeuilleSuivi titre="Versions précédentes du plan" detail={revisions.length+' révision(s) conservée(s)'} testID="f4-suivi-archives" onRetour={()=>setFeuille('options')} onClose={()=>setFeuille(undefined)}>
@@ -57,7 +56,3 @@ export default function SuiviMonPlan(){
   {fenetre==='diagnostic'||archive?<DiagnosticPlanFenetre snapshot={archive} onClose={()=>{setArchive(undefined);fermer();}}/>:null}
  </View>;
 }
-const s=StyleSheet.create({
- grille:{flexDirection:'row',flexWrap:'wrap',marginHorizontal:-4},cellule:{width:'50%',padding:4},
- option:{flexGrow:1,minHeight:60,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8,paddingLeft:12,paddingRight:10,borderRadius:14,backgroundColor:Colors.darkSoft},texte:{flex:1,fontSize:13.5,lineHeight:18,fontWeight:'600',color:Colors.ink}
-});
