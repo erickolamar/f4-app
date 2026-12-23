@@ -13,7 +13,8 @@ export interface ReferenceBudget {chargeId:string;debutISO:string;finISO:string;
 function exige(ok:unknown,message:string):asserts ok {if(!ok)throw Error(message);}
 const cle=(id:string,debut:string,fin:string)=>id+'|'+debut+'|'+fin;
 export function paiementsBudgets(root:DonneesEcheances):PaiementBudget[]{
- return validationsConsommation(root.validations,root.programmes).filter(v=>v.affectationBudget&&!v.programmeId&&v.montantReel>0).map(v=>({id:v.id,...v.affectationBudget!,dateISO:v.date,utilisationISO:v.occurrenceISO,montant:v.montantReel}));
+ const vs=validationsConsommation(root.validations,root.programmes).filter(v=>!v.programmeId&&v.montantReel>0);
+ return [...vs.filter(v=>v.affectationBudget).map(v=>({id:v.id,...v.affectationBudget!,dateISO:v.date,utilisationISO:v.occurrenceISO,montant:v.montantReel})),...vs.flatMap(v=>(v.liaisonsBudget||[]).map((l,i)=>({id:v.id+'-lien-'+i,...l,dateISO:v.date})))];
 }
 export function chargePossedeBudget(root:DonneesEcheances,id:string){return !!root.charges.find(c=>c.id===id)?.budget||(root.journal||[]).some(j=>j.typeObjet==='charge'&&j.ancienneValeur?.id===id&&(j.ancienneValeur.budget||j.nouvelleValeur?.budget));}
 

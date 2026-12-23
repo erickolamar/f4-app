@@ -36,7 +36,7 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
  const [limiteRepartition,setLimiteRepartition]=useState(5);
  const [preuves,setPreuves]=useState(false),[plus,setPlus]=useState(false);
  const [annuler,setAnnuler]=useState(false);
- const [choisirSource,setChoisirSource]=useState(false),[source,setSource]=useState<ReferenceEcheance>(),[horsPlan,setHorsPlan]=useState(false),[avance,setAvance]=useState(!!v?.affectations&&v.affectations.length>1);
+ const [choisirSource,setChoisirSource]=useState(false),[source,setSource]=useState<ReferenceEcheance>(),[horsPlan,setHorsPlan]=useState(false),[avance,setAvance]=useState((v?.affectations||[]).filter(a=>!a.lien).length>1);
  const demain=()=>{const d=dateLocale(jourISO());d.setDate(d.getDate()+1);return jourISO(d);};
  const [debut,setDebut]=useState(demain),[frequence,setFrequence]=useState('Ponctuel'),[nouvelleCharge,setNouvelleCharge]=useState<string>(),[selection,setSelection]=useState<string[]>([]);
  const {proposer,confirmation,proposerProgramme,enAttente}=useValidationFinanciere();

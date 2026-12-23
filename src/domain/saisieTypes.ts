@@ -1,4 +1,4 @@
-export interface VentilationOperation {id:string;libelle:string;montant:number;categorie?:string}
+export interface VentilationOperation {id:string;libelle:string;montant:number;categorie?:string;/** Dépense existante liée à cette ligne. */lien?:string}
 export interface DetailsOperation {calcul?:string;contexte:string;operationId:string;categorie?:string;details:VentilationOperation[];origine?:'saisie'|'liste'|'photo'|'collage';lotId?:string;programmeId?:string;commentaire?:string}
 export interface AssociationSaisie {id:string;expression:string;categorie:string;validee:boolean;nature?:'entree'|'sortie'}
 /** Raccourci écrit à la main, sans poste dans le plan. */

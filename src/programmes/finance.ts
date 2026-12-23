@@ -26,7 +26,8 @@ export function programmePourSource(state: ProgrammesState, type: string, id: st
  return state.items.find(p=>p.source?.type===type&&p.source.id===id&&(!date||p.source.dateISO===date));
 }
 /** Part d'un paiement affectée à une occurrence ; le montant global ne se répète jamais. */
-export function partOperationProgramme(o:OperationProgramme,ligneId:string,dateISO:string){return o.avancerSurplus?(o.qualificationInitiale?.affectations||[]).filter(a=>a.source.id===ligneId&&a.source.dateISO===dateISO).reduce((n,a)=>n+a.montant,0):o.ligneId===ligneId&&(o.occurrenceISO||o.dateISO)===dateISO?o.montant:0;}
+export const partPropre=(o:Pick<OperationProgramme,'montant'|'liaisons'|'ligneId'>)=>o.ligneId?arrondi(o.montant-(o.liaisons||[]).reduce((n,l)=>n+(l.apart?l.montant:0),0)):o.montant;
+export function partOperationProgramme(o:OperationProgramme,ligneId:string,dateISO:string){return (o.liaisons||[]).reduce((n,l)=>n+(l.source.id===ligneId&&l.source.dateISO===dateISO?l.montant:0),0)+(o.avancerSurplus?(o.qualificationInitiale?.affectations||[]).filter(a=>a.source.id===ligneId&&a.source.dateISO===dateISO).reduce((n,a)=>n+a.montant,0):o.ligneId===ligneId&&(o.occurrenceISO||o.dateISO)===dateISO?partPropre(o):0);}
 export function ligneProgrammePourDate(ligne:LigneProgramme,iso:string):LigneProgramme{
  let cfg=ligne;const versions=ligne.versionsPlanning||[];for(let i=versions.length-1;i>=0;i--){if(iso>=versions[i].dateEffet)break;cfg=versions[i].avant as LigneProgramme;}return cfg;
 }

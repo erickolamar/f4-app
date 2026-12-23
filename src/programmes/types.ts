@@ -35,6 +35,8 @@ export interface OperationProgramme {
  qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
  correctionDe?:string;
  avancerSurplus?:boolean;
+ /** Lignes d’une liste réglant d’autres postes du projet, sans second mouvement. */
+ liaisons?:import('../domain/resultatsTypes').LiaisonPaiement[];
  id: string; programmeId: string; nature: 'depense' | 'entree'; compte: 'principal' | 'programme';
  libelle: string; montant: number; dateISO: string; ligneId?: string; occurrenceISO?: string;
  soldeOccurrence: boolean; reserveConsommee?: number; imprevuOrigine: boolean; createdAt: string; annulationDe?: string;

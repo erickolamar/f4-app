@@ -1,5 +1,7 @@
 export type TypeSourceFinanciere='charge'|'engagement'|'besoin';
 export interface ReferenceEcheance {type:TypeSourceFinanciere;id:string;dateISO:string}
+/** Dépense déjà prévue, réglée par une ligne d’une autre opération. `apart` : son montant n’est pas compris dans la prévision de cette opération. */
+export interface LiaisonPaiement {source:ReferenceEcheance;montant:number;apart?:boolean}
 export interface DecisionEcheance {id:string;source:ReferenceEcheance;type:'soldee'|'annulee'|'reportee';dateHeure:string;montantAvant:number;montantPaye:number;economieConfirmee:number;nouvelleDateISO?:string;motif:string;annulePar?:string}
 export interface Encaissement {rapprochementId?:string;effetSoldeGestion?:number;compteGestionId?:string;compteEpargneId?:string;mobilisationEpargne?:number;correctionDe?:string;id:string;libelle:string;montant:number;dateISO:string;entreeId?:string;occurrenceISO?:string;soldeOccurrence:boolean;attendu:number;imprevuOrigine:boolean;annulePar?:string;annulationDe?:string}
 export interface TraitementEcheance {annulePar?:string;id:string;source:ReferenceEcheance;action:'engagement'|'economie'|'attente';dateHeure:string;libelle:string;montantInitial:number;engagementId?:string}
@@ -10,7 +12,7 @@ export type CommandeFinanciere={id:string;now?:string;compteId?:string;compteEpa
  |{type:'traiter_echeance';source:ReferenceEcheance;action:'engagement'|'economie'|'attente';motif:string}
  |{type:'cloturer_budget';chargeId:string;debutISO:string;finISO:string;mode:'automatique'|'validation'}
  |{type:'planifier';nature:'sortie'|'entree';libelle:string;montant:number;dateISO:string;certain?:boolean}
- |{type:'payer';libelle:string;montant:number;dateISO:string;source?:ReferenceEcheance;soldeOccurrence?:boolean;imprevuOrigine?:boolean;avancerSurplus?:boolean}
+ |{type:'payer';liaisons?:LiaisonPaiement[];libelle:string;montant:number;dateISO:string;source?:ReferenceEcheance;soldeOccurrence?:boolean;imprevuOrigine?:boolean;avancerSurplus?:boolean}
  |{type:'encaisser';libelle:string;montant:number;dateISO:string;entreeId?:string;occurrenceISO?:string;soldeOccurrence?:boolean}
  |{type:'annuler_paiement';validationId:string;motif:string}
  |{type:'corriger_paiement';validationId:string;montant:number;dateISO:string;libelle:string;motif:string;source?:ReferenceEcheance;horsPlan?:boolean;avancerSurplus?:boolean;soldeOccurrence?:boolean}

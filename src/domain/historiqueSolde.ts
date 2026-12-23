@@ -20,7 +20,7 @@ function depuisJournal(root:AppStore,j:JournalEntry):Pick<MouvementSolde,'nature
  if(e)return{nature:'entree',source:{type:'entree',id:e.id},dateISO:e.dateISO};
  // Une régularisation Mini indépendante n'a pas de validation personnelle miroir.
  // Sa date réelle vient donc de l'opération, jamais de la date de journalisation.
- if(j.typeObjet==='programme'){const op=root.programmes.operations.find(o=>o.id===j.id),commande=c?.commande;return{nature:'mini',source:{type:'journal',id:j.id},dateISO:op?.dateISO||commande?.operation?.dateISO||commande?.mouvement?.dateISO||commande?.dateISO||dateOperationLocale(j.dateHeure)};}
+ if(j.typeObjet==='programme'){const commande=c?.commande,op=root.programmes.operations.find(o=>o.id===j.id||commande?.type==='ajuster_operation'&&o.id===commande.operationId);return{nature:'mini',source:{type:'journal',id:j.id},dateISO:op?.dateISO||commande?.operation?.dateISO||commande?.mouvement?.dateISO||commande?.dateISO||dateOperationLocale(j.dateHeure)};}
  return{nature:j.typeObjet==='epargne'?'epargne':j.typeObjet==='investissement'?'investissement':'solde',source:{type:'journal',id:j.id},dateISO:dateOperationLocale(j.dateHeure,j.nouvelleValeur?.dateISO)};
 }
 /** Écritures de trésorerie observées au même set que le solde. Les prévisions ne sont jamais des flux. */
@@ -43,7 +43,7 @@ export function tracerVariationsSolde(avant:AppStore,apres:AppStore):MouvementSo
  }
  for(const p of apres.programmes.items){const a=fondsProgramme(avant.programmes,p.id),b=fondsProgramme(apres.programmes,p.id),d=net(b-a);if(!d)continue;
   const ev=apres.programmes.evenements.filter(e=>e.programmeId===p.id&&!avant.programmes.evenements.some(a=>a.id===e.id)).slice(-1)[0];
-  const op=apres.programmes.operations.find(o=>o.id===ev?.id)||apres.programmes.operations.filter(o=>o.programmeId===p.id&&!avant.programmes.operations.some(a=>a.id===o.id)).slice(-1)[0];
+  const suite=(ev?.apres as {commande?:{operationId?:string;type?:string}}|undefined)?.commande,op=apres.programmes.operations.find(o=>o.id===ev?.id||suite?.type==='ajuster_operation'&&o.id===suite.operationId)||apres.programmes.operations.filter(o=>o.programmeId===p.id&&!avant.programmes.operations.some(a=>a.id===o.id)).slice(-1)[0];
   flux.push({id:uid(),contexte:p.id,dateISO:op?.dateISO||jourISO(),dateHeure:now,libelle:op?.libelle||ev?.commentaire||'Mouvement de fonds · '+p.titre,montant:d,soldeAvant:a,soldeApres:b,nature:op?.nature==='entree'?'entree':op?.imprevuOrigine?'imprevu':op?.nature==='depense'?'charge':'mini',references:[...references,...(op?[op.id]:[]),...(ev?[ev.id]:[])],source:op?{type:op.nature==='entree'?'entree':'paiement',id:op.id}:undefined,preuve:'ecriture'});
  }
  return flux;

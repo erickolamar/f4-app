@@ -7,6 +7,7 @@ import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
 import {trial,invitedTrial} from '../connect/trial';
 import {synchroniserComptes,appliquerCommandeCompte,type CommandeCompte,type ComptabiliteF4} from '../domain/comptes';
+import {attacherListe,ecrireListe,suivreListes,type BrouillonListe,type ListeDepense} from '../domain/listes';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
 import {completerJournal} from '../domain/journalComplet';
@@ -252,7 +253,10 @@ export interface ValidationSuivi {
   qualificationInitiale?:import('../domain/ecarts').QualificationPaiement;
   qualificationCourante?:import('../domain/ecarts').QualificationPaiement;
   correctionDe?:string;
-  affectations?:{source:import('../domain/resultatsTypes').ReferenceEcheance;montant:number}[];
+  affectations?:{source:import('../domain/resultatsTypes').ReferenceEcheance;montant:number;lien?:boolean}[];
+  /** Lignes d’une liste liées à d’autres dépenses prévues : elles les règlent sans nouveau mouvement. */
+  liaisons?:import('../domain/resultatsTypes').LiaisonPaiement[];
+  liaisonsBudget?:{chargeId:string;debutISO:string;finISO:string;plafond:number;montant:number;utilisationISO:string}[];
   typeSource?:import('../domain/resultatsTypes').TypeSourceFinanciere; occurrenceISO?:string; montantCredite?:number; annulePar?:string; annulationDe?:string;
   programmeId?: string;
   operationProgrammeId?: string;
@@ -293,6 +297,12 @@ export interface AppStore {
   preferencesAlertes?:{emprunts:boolean};
   creerMiniDepuisOperation:(id:string,finISO:string)=>void;
   lotsSaisie?:string[];
+  /** Listes de dépenses. Champ facultatif : un compte sans liste reste inchangé. */
+  listesDepenses?:Record<string,ListeDepense>;
+  brouillonsListes?:Record<string,BrouillonListe>;
+  sauverBrouillonListe:(contexte:string,b?:BrouillonListe)=>void;
+  ecrireListe:(liste:ListeDepense,id:string)=>void;
+  attacherListe:(contexte:string,operationId:string,b:BrouillonListe,options?:{categorie?:string;compteId?:string})=>void;
   enregistrerLotSaisie:(contexte:string,id:string,lignes:LigneSaisie[],origine?:DetailsOperation['origine'])=>void;
   suggestionsSaisie?:MemoireSuggestions;
   memoriserSuggestion:(zone:string,texte:string)=>void;
@@ -506,6 +516,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
   patch=synchroniserComptes(avant,patch);
   if(patch.validations||patch.suiviFinancier){let details=patch.detailsOperations||avant.detailsOperations;for(const v of patch.validations||[]){if(avant.validations.some(a=>a.id===v.id))continue;const contexte=v.programmeId||'personnel',source=v.correctionDe||v.qualificationInitiale?.affectations[0]?.source.id,ancien=source?details?.[contexte+'|'+source]:undefined;if(ancien&&!details?.[contexte+'|'+v.id])details={...details,[contexte+'|'+v.id]:{...ancien,operationId:v.id}};}for(const e of patch.suiviFinancier?.encaissements||[]){const source=e.correctionDe||e.entreeId,ancien=source?details?.['personnel|'+source]:undefined;if(ancien&&!details?.['personnel|'+e.id])details={...details,['personnel|'+e.id]:{...ancien,operationId:e.id}};}if(details!==avant.detailsOperations)patch={...patch,detailsOperations:details};}
   if(patch.validations&&patch.validations!==avant.validations)patch={...patch,...suivreReprises({...avant,...patch})};
+  if(patch.validations&&patch.validations!==avant.validations||patch.programmes&&patch.programmes.operations!==avant.programmes.operations)patch={...patch,...suivreListes(avant,{...avant,...patch})};
   const journal=completerJournal(avant,patch);if(journal!==avant.journal&&journal!==patch.journal)patch={...patch,journal};
   const flux=tracerVariationsSolde(avant,{...avant,...patch});
   return flux.length?{...patch,mouvementsSolde:[...(avant.mouvementsSolde||[]),...flux]}:patch;
@@ -513,6 +524,8 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
  return ({
       comptabilite:undefined,executerCompte:c=>set(s=>appliquerCommandeCompte(s,c)),
       creerMiniDepuisOperation:(id,finISO)=>set(s=>miniDepuisOperation(s,id,finISO)),
+      sauverBrouillonListe:(contexte,b)=>set(s=>{const l={...s.brouillonsListes};if(b&&(b.lignes.length||b.titre))l[contexte]=b;else delete l[contexte];return{brouillonsListes:l};}),
+      ecrireListe:(liste,id)=>set(s=>ecrireListe(s,liste,id)),attacherListe:(contexte,operationId,b,options)=>set(s=>attacherListe(s,contexte,operationId,b,options)),
       lotsSaisie:[],enregistrerLotSaisie:(contexte,id,lignes,origine)=>set(s=>preparerLotSaisie(s,contexte,id,lignes,origine)),
       suggestionsSaisie:memoireSuggestionsVide(),
       memoriserSuggestion:(zone,texte)=>{const votes=consommerChoixSuggestions(zone);if(get().preferencesSaisie?.apprentissage===false||get().suggestionsSaisie&&get().suggestionsSaisie?.version!==1)return;set(s=>({suggestionsSaisie:apprendreSuggestion(s.suggestionsSaisie,zone,texte,votes)}));},
