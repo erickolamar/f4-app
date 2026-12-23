@@ -19,7 +19,7 @@ async function dossier(){await btn('Explorer les jours difficiles et les facteur
 const saisir=async()=>{await page.getByRole('tab',{name:'Saisir une opération',exact:true}).click();await page.locator('#f4-saisie').waitFor();};
 const montant=()=>page.getByLabel('Montant de l’opération (FCFA)',{exact:true}),libelle=()=>page.getByLabel('Libellé ou saisie rapide',{exact:true}),dateOp=()=>page.getByLabel('Date de l’opération',{exact:true});
 async function operation(n,label,entree=false){await saisir();if(entree)await btn('Entrée').click();await montant().fill(String(n));await libelle().fill(label);await btn(entree?'Enregistrer l’entrée reçue':'Enregistrer la dépense').click();}
-async function dernier(label){if(!await btn('Voir les dernières opérations').count())await btn('Plus d’options de saisie').click();if(!await btn(label).count())await btn('Voir les dernières opérations').click();await btn(label).click();}
+async function dernier(label){if(!await btn('Voir les dernières opérations').count())await btn('Options de saisie').click();if(!await btn(label).count())await btn('Voir les dernières opérations').click();await btn(label).click();}
 
 (async()=>{try{await fs.mkdir(out,{recursive:true});
 const plan=async()=>{if(await page.getByRole('tab',{name:'Plan',exact:true}).count())await page.getByRole('tab',{name:'Plan',exact:true}).click();else await page.getByText('Plan',{exact:true}).click();await page.locator('#f4-plan-list').waitFor();};

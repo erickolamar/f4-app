@@ -27,3 +27,15 @@ export default function useClavierSaisie(){
  },[]);
  return ouvert;
 }
+/** Sur le web, seule la place réellement perdue prouve que le clavier est levé : un champ peut avoir le curseur sans clavier. */
+export function useClavierLeve(){
+ const [leve,setLeve]=useState(false);
+ useEffect(()=>{
+  if(Platform.OS!=='web'){const a=Keyboard.addListener('keyboardDidShow',()=>setLeve(true)),b=Keyboard.addListener('keyboardDidHide',()=>setLeve(false));return()=>{a.remove();b.remove();};}
+  const v=window.visualViewport;let largeur=window.innerWidth,pleine=Math.max(window.innerHeight,v?.height||0);
+  const mesurer=()=>{if(window.innerWidth!==largeur){largeur=window.innerWidth;pleine=window.innerHeight;}pleine=Math.max(pleine,window.innerHeight,v?.height||0);const actif=document.activeElement;setLeve(window.innerWidth<=700&&!!actif?.matches('input,textarea')&&pleine-(v?.height||window.innerHeight)>100);};
+  v?.addEventListener('resize',mesurer);window.addEventListener('resize',mesurer);document.addEventListener('focusout',mesurer);
+  return()=>{v?.removeEventListener('resize',mesurer);window.removeEventListener('resize',mesurer);document.removeEventListener('focusout',mesurer);};
+ },[]);
+ return leve;
+}

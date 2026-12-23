@@ -146,7 +146,13 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 #f4-saisie [data-testid=f4-saisie-carte][aria-pressed=true]{box-shadow:inset 0 0 14px #f4cc7c0b,0 0 14px #f4cc7c15}
 #f4-saisie [data-testid=f4-saisie-carte]:active{transform:scale(.96)}
 #f4-saisie [data-testid=f4-saisie-validation]>[role=button]{border-radius:20px;background:linear-gradient(110deg,#f6d995,#f4cc7c 55%,#efb561);box-shadow:inset 0 1px 0 #fff5,0 5px 18px #0003;min-height:52px}
-#f4-saisie [data-testid=f4-saisie-pastilles]>[role=button]{border-radius:24px;min-height:48px}
+#f4-saisie [data-testid=f4-saisie-pastilles]>[role=button]{border-radius:24px}
+#f4-saisie [data-testid=f4-saisie-natural] input{font-size:19px;min-height:58px}@media(max-height:759px){#f4-saisie [data-testid=f4-saisie-natural] input{min-height:48px}}@media(max-width:359px){#f4-saisie [data-testid=f4-saisie-natural] input{font-size:17px}}
+/* Carnet : lignes compactes et cibles élargies, sans espace perdu sous le pouce. */
+#f4-saisie [data-testid=f4-saisie-recentes] [role=button],#f4-saisie [data-testid=f4-saisie-jour],#f4-saisie [data-testid=f4-saisie-epingles] [role=button],#f4-saisie [data-testid=f4-saisie-recherche-epingle] [role=button]{min-height:0;position:relative}
+#f4-saisie [data-testid=f4-saisie-epingles] [role=button]:after{content:"";position:absolute;inset:-5px 0}#f4-saisie [data-testid=f4-saisie-jour]:after{content:"";position:absolute;inset:-4px 0 -10px}
+#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-epingles] [role=button],[data-testid=f4-saisie-cartes],[data-testid=f4-toutes-cartes]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[data-testid^=f4-recentes-cadre-plein]{min-height:100%}.f4-modal-host:has([data-testid=f4-recentes-cadre-plein]) .book-share-dialog{border-radius:0!important}
 @media(prefers-reduced-motion:reduce){#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-natural]{transition:none}#f4-saisie [data-testid=f4-saisie-carte]:active{transform:none}}
 
 /* Chronologies : fenêtres immersives JYO, surfaces et dégradés issus de la palette F4. */

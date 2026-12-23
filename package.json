@@ -13,6 +13,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "recette:richesse": "tsc -p tsconfig.recette.json ; node scripts/recette-richesse.cjs",
+    "recette:carnet": "tsc -p tsconfig.recette.json ; node scripts/recette-saisie-carnet.cjs",
     "recette:suivi": "tsc -p tsconfig.recette.json ; node scripts/recette-fenetre-suivi.cjs",
     "recette:pulse": "tsc -p tsconfig.recette.json && node scripts/recette-bnk-pulse.cjs",
     "recette:pulse:web": "node scripts/recette-bnk-pulse-web.cjs",

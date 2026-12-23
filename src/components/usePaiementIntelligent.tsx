@@ -66,9 +66,9 @@ export default function usePaiementIntelligent(identite?:IdentiteSaisie,compteId
   const postes=[...new Map(es.map(e=>[e.source.type+'|'+e.source.id,e])).values()];
   const id=empreintePaiement(original,es,store.contexteMini?.id,compteId);
   if(!c.source&&postes.length>1)return {id,titre:'Poste à préciser',resume:formatMontant(c.montant)+' · '+c.libelle,details:['Un seul rattachement sera utilisé. Aucun paiement n’est encore enregistré.'],choix:postes.map(e=>({id:e.cle,label:e.libelle,detail:e.source.type+' · '+formaterDate(e.dateISO),onPress:()=>setChoixPulse({empreinte:id,source:e.source})}))};
-  if(!e)return {id,titre:'Saisie comprise',resume:c.libelle+' · '+formatMontant(c.montant),details:['Dépense distincte sans échéance correspondante. Le solde et les indicateurs seront vérifiés avant l’enregistrement.']};
-  const base={id,titre:'Paiement prévu',resume:e.libelle+' · '+formatMontant(c.montant),details:['Échéance du '+formaterDate(e.dateISO)+'. Aucun enregistrement avant votre validation.']};
-  if(e.budget){const budget=periodesBudgets(store,c.dateISO,c.dateISO,c.dateISO).find(b=>b.configuration.id===e.source.id);return {...base,resume:e.libelle+' · enveloppe restante '+formatMontant(budget?.etat.reste??e.reste),details:[...base.details,'Imputation au budget ; aucune économie anticipée n’est confirmée.']};}
+  if(!e)return {id,titre:'Saisie comprise',horsPlan:true,resume:c.libelle+' · '+formatMontant(c.montant),details:['Dépense distincte sans échéance correspondante. Le solde et les indicateurs seront vérifiés avant l’enregistrement.']};
+  const base={id,titre:'Paiement prévu',echeanceISO:e.dateISO,resume:e.libelle+' · '+formatMontant(c.montant),details:['Échéance du '+formaterDate(e.dateISO)+'. Aucun enregistrement avant votre validation.']};
+  if(e.budget){const budget=periodesBudgets(store,c.dateISO,c.dateISO,c.dateISO).find(b=>b.configuration.id===e.source.id);return {...base,echeanceISO:undefined,resume:e.libelle+' · enveloppe restante '+formatMontant(budget?.etat.reste??e.reste),details:[...base.details,'Imputation au budget ; aucune économie anticipée n’est confirmée.']};}
   if(c.montant===e.reste)return base;
   const partiel=c.montant<e.reste;
   let allocation:string[]=[],avance=false;
@@ -76,7 +76,7 @@ export default function usePaiementIntelligent(identite?:IdentiteSaisie,compteId
   const choix=partiel?[
    {id:'partiel',label:'Paiement partiel',detail:formatMontant(e.reste-c.montant)+' restent dus',selectionne:c.soldeOccurrence===false,onPress:()=>choisirNature(original,es,'partiel',e.source)},
    {id:'exception',label:'Exception définitive',detail:formatMontant(e.reste-c.montant)+' d’économie confirmée',selectionne:c.soldeOccurrence===true,onPress:()=>choisirNature(original,es,'exception',e.source)}
-  ]:[{id:'depassement',label:'Dépassement réel',selectionne:c.avancerSurplus===false,onPress:()=>choisirNature(original,es,'depassement',e.source)},...(avance?[{id:'avance',label:'Avance sur les prochaines échéances',selectionne:c.avancerSurplus===true,onPress:()=>choisirNature(original,es,'avance',e.source)}]:[])];
+  ]:[{id:'depassement',label:'Dépassement réel',detail:formatMontant(c.montant-e.reste)+' de plus que prévu',selectionne:c.avancerSurplus===false,onPress:()=>choisirNature(original,es,'depassement',e.source)},...(avance?[{id:'avance',label:'Avance sur les prochaines échéances',detail:'Réglé jusqu’au '+allocation[allocation.length-1].split(' · ')[0].replace(new RegExp(' '+c.dateISO.slice(0,4)+'$'),''),selectionne:c.avancerSurplus===true,onPress:()=>choisirNature(original,es,'avance',e.source)}]:[])];
   return {...base,titre:partiel?'Partiel ou exception ?':'Dépassement ou avance ?',choix,details:partiel?[...base.details,'Partiel : le reste demeure dû. Exception définitive : vous confirmez qu’il ne sera plus dû.']:['Avance : affectation chronologique aux prochaines échéances.',...allocation]};
  };
  const questionPulse:MessagePulse|undefined=attente&&c?{
