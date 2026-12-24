@@ -1,6 +1,7 @@
 import {ListePoste,useListeSaisie} from './ListePoste';
 import {AccesListe} from './ListeDepenses';
 import ValidationBesoins from './ValidationBesoins';
+import BesoinsPayes from './BesoinsPayes';
 import {attendGroupe} from '../domain/validationGroupe';
 import type {TypePoste} from '../domain/listesPostes';
 import TextInputIntelligent from './TextInputIntelligent';
@@ -1439,6 +1440,7 @@ export default function ConsultationScreen({
                   ))
                 )}
                 {ponctuelles.map(c=><ItemRow key={c.id} title={c.libelle} subtitle={c.planification?.etat==='a_integrer'?'Dépense ponctuelle · à intégrer au plan':'Dépense ponctuelle prévue'} amount={resultatPartiels.plan.echeances.filter(e=>e.source.type==='charge'&&e.source.id===c.id&&e.reste>0).reduce((n,e)=>n+e.reste,0)||c.montant} date={c.dateSpecifique?formatDateDisplay(c.dateSpecifique):undefined} cible={{type:'charge',id:c.id}} onEdit={()=>openEdit('charge',c)} onDelete={()=>store.deleteCharge(c.id)}/>)}
+                {activeTab === 'BESOINS' && !mini && !parcours && <BesoinsPayes/>}
               </View>
             )}
 

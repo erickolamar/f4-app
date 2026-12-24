@@ -7,15 +7,16 @@ import {connectEnabled} from '../connect/trial';
 import {send} from '../connect/service';
 import {Action,u} from '../programmes/ui';
 import Modal from '../jyo/FinancialModal';
-import {CadreListe,FeuilleValidation} from './ListeDepenses';
+import {CadreListe,FeuilleMontant,FeuilleValidation} from './ListeDepenses';
 import {PartagerLien,Rapport} from './ValidationListe';
 import FeuilleSuivi from './FeuilleSuivi';
 import {attendGroupe,empechement,groupes,lignesAEnvoyer,listeDuBesoin,prefixeGroupe} from '../domain/validationGroupe';
 import {titreGroupe,totalValidation,type LigneValidation} from '../domain/validationListe';
-import {operationDuJour,payeLigne,payerLigne} from '../domain/listes';
+import {operationDuJour,payeLigne,payerLigne,repartirMontant} from '../domain/listes';
 import {jourISO} from '../programmes/finance';
 
 const nombre=(n:number)=>String(Math.round(n*1000)/1000).replace(/\B(?=(\d{3})+(?!\d))/g,' ').replace('.',',');
+const PARTIEL='#f0a35e';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /** Dans « Mes besoins » : réunir des besoins, les faire valider, puis les payer. */
@@ -55,7 +56,7 @@ function Choisir({onClose,onCree}:{onClose:()=>void;onCree:(cle:string)=>void}){
 }
 function Groupe({cle,onClose}:{cle:string;onClose:()=>void}){
  const api=useRacineF4(),root=api.getState();useAppStore();
- const v=root.validationsListes?.[cle],[feuille,setFeuille]=useState<'lien'|'rapport'|'options'|'journal'>(),[avis,setAvis]=useState('');
+ const v=root.validationsListes?.[cle],[feuille,setFeuille]=useState<'lien'|'rapport'|'options'|'journal'|'partie'>(),[avis,setAvis]=useState('');
  const listeDe=(id:string)=>{const c=v?.cibles?.[id],l=c&&listeDuBesoin(api.getState(),c.besoin),x=l?.lignes.find(x=>x.id===c!.ligne);return l&&x?{l,x}:undefined;};
  const paye=JSON.stringify(Object.keys(v?.cibles||{}).map(id=>{const t=listeDe(id);return{id,n:t?payeLigne(t.x):0};}));
  useEffect(()=>{if(v?.etat==='attente')void send({type:'sync'});if(v?.etat==='recue')setFeuille('rapport');},[v?.etat]);
@@ -64,8 +65,11 @@ function Groupe({cle,onClose}:{cle:string;onClose:()=>void}){
  if(!v)return <View style={s.page}><Barre titre="Liste" onClose={onClose}/><Text style={[s.petit,{padding:18}]}>Cette demande a été annulée.</Text></View>;
  const execution=v.etat==='execution',lignes:LigneValidation[]=execution?v.reponse!:v.envoyees;
  const ok=(id:string)=>!!v.cibles?.[id];
- const payer=(ids:string[],retirer=false)=>{try{for(const id of ids){const t=listeDe(id);if(!t)continue;const now=new Date().toISOString(),today=jourISO(),op=operationDuJour(api.getState(),t.l,today,'saisie-'+uid());api.getState().ecrireListe({...t.l,lignes:t.l.lignes.map(y=>y.id===t.x.id?payerLigne(y,retirer?0:y.montant,op,today,now):y)},'liste-geste-'+uid());}setAvis('');}catch(e){setAvis((e as Error).message);}};
+ const payer=(ids:string[],retirer=false,parts?:Map<string,number>)=>{try{for(const id of ids){const t=listeDe(id);if(!t)continue;const now=new Date().toISOString(),today=jourISO(),op=operationDuJour(api.getState(),t.l,today,'saisie-'+uid());api.getState().ecrireListe({...t.l,lignes:t.l.lignes.map(y=>y.id===t.x.id?payerLigne(y,retirer?0:parts?payeLigne(y)+parts.get(id)!:y.montant,op,today,now):y)},'liste-geste-'+uid());}setAvis('');}catch(e){setAvis((e as Error).message);}};
  const restants=Object.keys(v.cibles||{}).flatMap(id=>{const t=listeDe(id);return t&&payeLigne(t.x)<t.x.montant?[{id,n:t.x.montant-payeLigne(t.x)}]:[];}),reste=restants.reduce((n,x)=>n+x.n,0),total=Object.keys(v.cibles||{}).reduce((n,id)=>n+(listeDe(id)?.x.montant||0),0);
+ // Un montant remplit les lignes validées dans l’ordre ; chaque part reste sur son besoin.
+ const aPayer=Object.keys(v.cibles||{}).flatMap(id=>{const t=listeDe(id);return t?[{...t.x,id}]:[];});
+ const payerPartie=(n:number)=>{setFeuille(undefined);const parts=new Map(repartirMontant(aPayer,n).map(p=>[p.ligne.id,p.part]));payer([...parts.keys()],false,parts);};
  const executer=()=>{try{api.getState().executerValidationGroupe(cle);setFeuille(undefined);setAvis('');}catch(e){setFeuille(undefined);setAvis((e as Error).message);}};
  const annuler=async()=>{if(v.id&&!await send({type:'valcancel',id:v.id})){setAvis('La demande n’a pas pu être annulée. Vérifiez la connexion.');return;}api.getState().suivreValidation(cle);onClose();};
  return <View testID="f4-groupe-ecran" style={s.page}><Barre titre={execution?'Liste validée':'Liste à faire valider'} onClose={onClose} onOptions={execution?()=>setFeuille('options'):undefined}/>
@@ -75,10 +79,11 @@ function Groupe({cle,onClose}:{cle:string;onClose:()=>void}){
    {v.ignores?.length?<Text style={[s.petit,{color:'#f0a35e'}]}>Changé depuis l’envoi, laissé tel quel : {v.ignores.join(', ')}.</Text>:null}
    <Lignes lignes={lignes} envoyees={v.envoyees} rendu={(l,i)=>{if(!execution)return numerotee(l,i);const t=listeDe(l.id),fini=!!t&&payeLigne(t.x)>=t.x.montant,part=t?payeLigne(t.x):0,n=t?.x.montant??l.n;
     return <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={(fini?'Retirer le paiement de ':'Payer ')+l.label} accessibilityState={{checked:fini,disabled:!ok(l.id)}} aria-checked={fini} disabled={!ok(l.id)} onPress={()=>payer([l.id],fini)} style={s.rang}>
-     <View style={[s.cercle,fini&&s.cercleOui,!ok(l.id)&&{opacity:.35}]}>{fini?<Ionicons name="checkmark" size={17} color={Colors.canvas}/>:null}</View><View style={{flex:1}}><Text style={s.nom}>{l.label}</Text><Text style={s.petit}>{!ok(l.id)?'Non validée':<><Text style={{color:Colors.positive}}>Validé</Text> · {fini?'Payé':part?nombre(part)+' payés':'À payer'}</>}</Text></View><Text style={s.nom}>{nombre(n)}</Text></TouchableOpacity>;}}/>
+     <View style={[s.cercle,fini&&s.cercleOui,!fini&&part>0&&{borderColor:PARTIEL},!ok(l.id)&&{opacity:.35}]}>{fini?<Ionicons name="checkmark" size={17} color={Colors.canvas}/>:part>0?<Text style={{color:PARTIEL,fontWeight:'700'}}>!</Text>:null}</View><View style={{flex:1}}><Text style={s.nom}>{l.label}</Text><Text style={[s.petit,!fini&&part>0&&{color:PARTIEL}]}>{!ok(l.id)?'Non validée':!fini&&part>0?nombre(part)+' sur '+nombre(n)+' · reste '+nombre(n-part):<><Text style={{color:Colors.positive}}>Validé</Text> · {fini?'Payé':'À payer'}</>}</Text></View><Text style={s.nom}>{nombre(n)}</Text></TouchableOpacity>;}}/>
   </ScrollView>
   <View style={s.pied}>{avis?<Text style={[s.petit,{color:Colors.negative}]}>{avis}</Text>:null}
-   {v.etat==='attente'?<><Action label="Envoyer le lien" onPress={()=>setFeuille('lien')}/><Action secondaire label="Annuler la demande" onPress={annuler}/></>:v.etat==='recue'?<><Action label="Lire le rapport des écarts" onPress={()=>setFeuille('rapport')}/><Action secondaire label="Abandonner cette liste" onPress={()=>{api.getState().suivreValidation(cle);onClose();}}/></>:reste?<Action label={'Tout payer · '+nombre(reste)} onPress={()=>payer(restants.map(x=>x.id))}/>:<Text style={[s.nom,{color:Colors.positive,textAlign:'center'}]}>Tout est payé</Text>}</View>
+   {v.etat==='attente'?<><Action label="Envoyer le lien" onPress={()=>setFeuille('lien')}/><Action secondaire label="Annuler la demande" onPress={annuler}/></>:v.etat==='recue'?<><Action label="Lire le rapport des écarts" onPress={()=>setFeuille('rapport')}/><Action secondaire label="Abandonner cette liste" onPress={()=>{api.getState().suivreValidation(cle);onClose();}}/></>:reste?<View style={{flexDirection:'row',gap:10}}><View style={{flex:1}}><Action secondaire label="Payer une partie" onPress={()=>setFeuille('partie')}/></View><View style={{flex:1.45}}><Action label={'Tout payer · '+nombre(reste)} onPress={()=>payer(restants.map(x=>x.id))}/></View></View>:<Text style={[s.nom,{color:Colors.positive,textAlign:'center'}]}>Tout est payé</Text>}</View>
+  {feuille==='partie'?<FeuilleMontant titre="Payer une partie" detail={'Reste à payer : '+nombre(reste)+' FCFA'} max={reste} lignes={aPayer} bouton="Payer" onValider={payerPartie} onClose={()=>setFeuille(undefined)}/>:null}
   {feuille==='lien'?<FeuilleSuivi titre="Faire valider" testID="f4-groupe-lien" onClose={()=>setFeuille(undefined)}><PartagerLien token={v.token} titre="Mes besoins"/><View style={{height:8}}/></FeuilleSuivi>:null}
   {feuille==='rapport'&&v.reponse?<FeuilleSuivi titre="Rapport des écarts" testID="f4-groupe-rapport" onClose={()=>setFeuille(undefined)}><Text style={[s.petit,{marginBottom:10}]}>Réponse de {v.par||'votre proche'}</Text><Rapport envoyees={v.envoyees} reponse={v.reponse} mot={v.mot} besoins/>{v.etat==='recue'?<Action label="Exécuter" onPress={executer}/>:<Action label="Retour à la liste" onPress={()=>setFeuille(undefined)}/>}<View style={{height:8}}/></FeuilleSuivi>:null}
   {feuille==='options'?<FeuilleSuivi titre="Options de la liste" testID="f4-groupe-options" onClose={()=>setFeuille(undefined)}><View style={{gap:8,paddingBottom:8}}><Action secondaire label="Rapport des écarts" onPress={()=>setFeuille('rapport')}/><Action secondaire label="Journal" onPress={()=>setFeuille('journal')}/><Action secondaire label="Retirer cette liste du suivi" onPress={()=>{api.getState().suivreValidation(cle);onClose();}}/></View></FeuilleSuivi>:null}

@@ -7,6 +7,7 @@ Test : `node scripts/recette-validation-liste.cjs`.
 
 ## Plusieurs besoins
 Mes besoins → « Faire valider » → cocher → un seul lien. « Exécuter » passe chaque besoin validé en pointage ; non validé : inchangé ; ligne ajoutée : nouveau besoin ; besoin changé depuis l’envoi : laissé tel quel et signalé.
+Liste groupée : « Payer une partie » (dans l’ordre) et « Tout payer ». Besoins réglés : ligne « Payés » repliée (`BesoinsPayes.tsx`).
 Code : `src/domain/validationGroupe.ts`, `src/components/ValidationBesoins.tsx`. Test : `node scripts/recette-validation-besoins.cjs`.
 
 ## Avant toute mise en ligne
