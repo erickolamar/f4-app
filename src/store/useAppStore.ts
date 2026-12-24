@@ -1,3 +1,4 @@
+import type {LigneListe} from '../domain/listes';
 import {apprendreSuggestion,memoireSuggestionsVide,type MemoireSuggestions} from '../domain/suggestionsSaisie';
 import {consommerChoixSuggestions} from '../domain/saisieSessions';
 import {appliquerConstatPlacement,type ConstatPlacement,type CommandeConstatPlacement} from '../domain/patrimoine';
@@ -319,6 +320,8 @@ export interface AppStore {
   /** Listes de dépenses. Champ facultatif : un compte sans liste reste inchangé. */
   listesDepenses?:Record<string,ListeDepense>;
   brouillonsListes?:Record<string,BrouillonListe>;
+  listesModeles?:Record<string,LigneListe[]>;
+  sauverListeModele:(cle:string,lignes?:LigneListe[])=>void;
   sauverBrouillonListe:(contexte:string,b?:BrouillonListe)=>void;
   ecrireListe:(liste:ListeDepense,id:string)=>void;
   attacherListe:(contexte:string,operationId:string,b:BrouillonListe,options?:{categorie?:string;compteId?:string})=>void;
@@ -543,6 +546,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
  return ({
       comptabilite:undefined,executerCompte:c=>set(s=>appliquerCommandeCompte(s,c)),
       creerMiniDepuisOperation:(id,finISO)=>set(s=>miniDepuisOperation(s,id,finISO)),
+      sauverListeModele:(cle,lignes)=>set(s=>{const l={...s.listesModeles};if(lignes?.length)l[cle]=lignes;else delete l[cle];return{listesModeles:l};}),
       sauverBrouillonListe:(contexte,b)=>set(s=>{const l={...s.brouillonsListes};if(b&&(b.lignes.length||b.titre))l[contexte]=b;else delete l[contexte];return{brouillonsListes:l};}),
       ecrireListe:(liste,id)=>set(s=>ecrireListe(s,liste,id)),attacherListe:(contexte,operationId,b,options)=>set(s=>attacherListe(s,contexte,operationId,b,options)),
       lotsSaisie:[],enregistrerLotSaisie:(contexte,id,lignes,origine)=>set(s=>preparerLotSaisie(s,contexte,id,lignes,origine)),

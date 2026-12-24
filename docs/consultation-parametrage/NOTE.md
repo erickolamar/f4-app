@@ -23,3 +23,11 @@ Départ : branche evolution/saisie-carnet, commit 25ef514. Rien n'est publié.
 ## Retour arrière
 Revenir à la branche evolution/saisie-carnet. Les champs ajoutés (joursMois, dateFin, règles) sont
 ignorés par l'ancienne version : une dépense réglée avec eux y serait calculée sans ces réglages.
+
+## Liste détaillée en option (habitudes, engagements, besoins)
+
+- Habitudes et engagements répétés : une liste modèle, copiée à chaque date pointée. Modifier une copie ne change pas le modèle.
+- Besoins et engagements uniques : une liste, transformable en pointage à l'exécution.
+- Un besoin sans date peut désormais être payé ligne par ligne.
+- Non testé : modèle d'un engagement échelonné, mini-projet, iPhone.
+- Validation d'une liste dans un F4 Connect : non faite.

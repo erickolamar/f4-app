@@ -1,3 +1,6 @@
+import {ListePoste,useListeSaisie} from './ListePoste';
+import {AccesListe} from './ListeDepenses';
+import type {TypePoste} from '../domain/listesPostes';
 import TextInputIntelligent from './TextInputIntelligent';
 import DepensesHabituelles from './depenses/DepensesHabituelles';
 import ApercuRangement from './depenses/ApercuRangement';
@@ -125,12 +128,13 @@ function QuickAddBar({
   const lecture = rubrique && !contexteSaisie.contexteMini && text.trim()
     ? classerPhrase(text, jourISO(), { choix: choix || (rubrique === 'charge' ? undefined : rubrique) }) : undefined;
 
-  const submit = () => {
+  const submit = (montant?: number) => {
     if (lecture) {
-      try { enregistrerClassement(lecture, contexteSaisie, { gardeSansDate: rubrique !== 'charge' }); }
-      catch (e) { Alert.alert('À compléter', (e as Error).message); return; }
+      const c = montant ? { ...lecture, montant, charge: lecture.charge && { ...lecture.charge, montant }, echeances: lecture.echeances.map(e => ({ ...e, montant })) } : lecture;
+      try { enregistrerClassement(c, contexteSaisie, { gardeSansDate: rubrique !== 'charge' }); }
+      catch (e) { Alert.alert('À compléter', (e as Error).message); return false; }
       useAppStore.getState().memoriserSuggestion('personnel|consultation.rapide', text);
-      setText(''); setChoix(undefined); inputRef.current?.focus(); return;
+      setText(''); setChoix(undefined); inputRef.current?.focus(); return true;
     }
     const parsed = parseQuickInput(text);
     if (!parsed) {
@@ -138,13 +142,15 @@ function QuickAddBar({
         'Format non reconnu',
         "Tapez le nom suivi du montant, par exemple : « Loyer 100000 ».",
       );
-      return;
+      return false;
     }
     onAdd(parsed.libelle, parsed.montant);useAppStore.getState().memoriserSuggestion((contexteSaisie.contexteMini?.id||'personnel')+'|consultation.rapide',text);
     setText('');
     // On garde le focus pour permettre une saisie en rafale, comme dans Rappels
     inputRef.current?.focus();
+    return true;
   };
+  const liste = useListeSaisie(lecture && lecture.rangement !== 'a_choisir' && !lecture.erreur ? lecture.nom : undefined, lecture?.montant ?? 0, submit);
 
   return (
     <View>
@@ -158,11 +164,12 @@ function QuickAddBar({
         placeholderTextColor={Colors.gray400}
         style={qa.input}
         returnKeyType="done"
-        onSubmitEditing={submit}
+        onSubmitEditing={() => submit()}
         blurOnSubmit={false}
       />
+      {rubrique && !contexteSaisie.contexteMini ? liste.icone : null}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter une ligne"
-        onPress={submit}
+        onPress={() => submit()}
         disabled={!text.trim()}
         style={[qa.addBtn, { backgroundColor: text.trim() ? accentColor : Colors.gray200 }]}
       >
@@ -170,6 +177,7 @@ function QuickAddBar({
       </TouchableOpacity>
     </View>
     {lecture ? <ApercuRangement classement={lecture} sansDate={rubrique !== 'charge' && lecture.sansDate} choix={choix} onChoix={setChoix} /> : null}
+    {liste.fenetre}
     </View>
   );
 }
@@ -926,10 +934,11 @@ function ItemRow({ title, subtitle, date, amount, tag, onEdit, onDelete, onProgr
   const carteDepense=useWindowDimensions().width<=480&&!!cible&&['charge','besoin','engagement'].includes(cible.type);
   return <View style={{paddingVertical:carteDepense?4:8,borderBottomWidth:carteDepense?0:1,borderColor:Colors.hairline}}>
    <TouchableDepense cible={cible&&['charge','besoin','engagement'].includes(cible.type)?cible:undefined} accessibilityRole="button" testID={carteDepense?'f4-expense-card':undefined} accessibilityLabel={'Consulter '+title} onPress={()=>{setPlus(false);setOuvert(true);}} style={[{minHeight:64,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:8},carteDepense&&expenseList.card]}>{carteDepense?<ExpenseSurface/>:null}<View style={{flex:1,minWidth:0}}><Text style={s.itemTitle}>{title}</Text>{subtitle?<Text style={s.itemSub}>{subtitle}</Text>:null}{date?<Text style={s.itemSub}>{date}</Text>:null}</View><Text style={[s.itemAmount,{marginRight:0,flexShrink:1},carteDepense&&expenseList.amount]}>{formatMontant(amount)} ›</Text></TouchableDepense>
+   {cible&&['besoin','engagement'].includes(cible.type)?<AccesListe cible={{posteId:cible.id}} style={{alignSelf:'flex-end'}}/>:null}
    {programmeLie&&onProgramme?<LienFiche label="Détails de la Mini-F4" onPress={onProgramme}/>:null}
    {ajuster&&cible?<EspaceExplication mode="ajuster" cible={cible} onClose={()=>setAjuster(false)}/>:null}
    {poste&&cible?<EspaceExplication mode="poste" cible={cible} onClose={()=>setPoste(false)} onPlanification={()=>{setPoste(false);onEdit();}} onOptionsPoste={()=>{setPoste(false);setPlus(true);setOuvert(true);}}/>:null}
-   <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}><Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/>{cible&&['charge','besoin','engagement'].includes(cible.type)?<LienFiche label="Ajuster cette dépense" onPress={()=>{setOuvert(false);setAjuster(true);}}/>:null}<LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{cible?<LienFiche label="Comprendre et ajuster ce poste" onPress={()=>{setOuvert(false);setPoste(true);}}/>:null}{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
+   <FicheInfo visible={ouvert} titre={title} valeur={formatMontant(amount)} unite="" explication="Montant de référence déclaré." onClose={()=>setOuvert(false)} contenuAvant={subtitle||date?<Text style={{color:Colors.inkSoft,fontSize:14,lineHeight:21}}>{[subtitle,date,tag].filter(Boolean).join(' · ')}</Text>:undefined} contenuApres={<View style={{gap:12}}>{cible&&['charge','besoin','engagement'].includes(cible.type)?<ListePoste type={cible.type as TypePoste} id={cible.id}/>:null}<Button label="Modifier ce poste" onPress={()=>{setOuvert(false);onEdit();}}/>{cible&&['charge','besoin','engagement'].includes(cible.type)?<LienFiche label="Ajuster cette dépense" onPress={()=>{setOuvert(false);setAjuster(true);}}/>:null}<LienFiche label="Plus d’actions sur ce poste" onPress={()=>setPlus(!plus)}/>{plus?<>{cible?<LienFiche label="Comprendre et ajuster ce poste" onPress={()=>{setOuvert(false);setPoste(true);}}/>:null}{onProgramme?<LienFiche label={programmeLie?'Ouvrir la Mini-F4 liée':'Suivre comme Mini-F4'} accessibilityLabel={'Suivre '+title+' comme programme'} onPress={()=>{setOuvert(false);onProgramme();}}/>:null}<LienFiche label="Supprimer ce poste" onPress={()=>{setOuvert(false);onDelete();}}/></>:null}</View>}/>
   </View>;
 }
 
