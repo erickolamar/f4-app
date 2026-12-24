@@ -14,7 +14,7 @@ import {arrondi,dateLocale,jourISO,occurrencesProgramme} from '../programmes/fin
 import {normaliserSaisie} from './saisieAvancee';
 
 /** Lectures de la fenêtre Saisir. Rien n’est écrit, aucun montant n’est supposé. */
-export interface SaisieRecente {id:string;dateISO:string;enregistreLe:string;libelle:string;montant:number;sens:'entree'|'sortie';prevision:boolean;categorie?:string;soldeApres?:number;operationId?:string;activite?:ActiviteF4}
+export interface SaisieRecente {heure?:string;id:string;dateISO:string;enregistreLe:string;libelle:string;montant:number;sens:'entree'|'sortie';prevision:boolean;categorie?:string;soldeApres?:number;operationId?:string;activite?:ActiviteF4}
 /** Les prévisions préparées depuis Saisir portent leur instant de création dans leur identifiant. */
 const instantSaisie=(id:string)=>{const m=/^saisie-([0-9a-z]+)-/.exec(id),t=m?parseInt(m[1],36):NaN;return Number.isFinite(t)&&t>0&&t<8.64e15?new Date(t).toISOString():undefined;};
 export function saisiesRecentes(root:AppStore,contexte:string,reference=jourISO()):SaisieRecente[]{
@@ -25,7 +25,7 @@ export function saisiesRecentes(root:AppStore,contexte:string,reference=jourISO(
  const vue=vueAjustement(root,contexte);
  const prevues=[...vue.charges.map(c=>({c,sens:'sortie' as const,date:c.dateSpecifique||c.dateDebut||c.dateEffet})),...vue.entrees.map(c=>({c,sens:'entree' as const,date:c.dateSpecifique||c.dateDebut}))].flatMap(({c,sens,date},i)=>{const instant=instantSaisie(c.id);return instant&&date?[{id:'prevision|'+c.id,dateISO:date.slice(0,10),enregistreLe:instant,libelle:c.libelle,montant:c.montant,sens,prevision:true,categorie:root.detailsOperations?.[contexte+'|'+c.id]?.categorie||c.categorie,ordre:i}]:[];});
  const vus=new Set<string>();
- return [...faites.filter(a=>!annulees.has(a.operationId!)),...prevues].filter(a=>{const cle=(a as SaisieRecente).operationId||a.id;if(vus.has(cle))return false;vus.add(cle);return true;}).sort((a,b)=>b.enregistreLe.localeCompare(a.enregistreLe)||b.dateISO.localeCompare(a.dateISO)||a.ordre-b.ordre).map(({ordre:_,...a})=>a);
+ return [...faites.filter(a=>!annulees.has(a.operationId!)),...prevues].filter(a=>{const cle=(a as SaisieRecente).operationId||a.id;if(vus.has(cle))return false;vus.add(cle);return true;}).sort((a,b)=>b.enregistreLe.localeCompare(a.enregistreLe)||b.dateISO.localeCompare(a.dateISO)||a.ordre-b.ordre).map(({ordre:_,...a})=>{const h=root.detailsOperations?.[contexte+'|'+((a as SaisieRecente).operationId||a.id.replace(/^prevision\|/,''))]?.heure;return h?{...a,heure:h}:a;});
 }
 export type PeriodeRecentes='jour'|'semaine'|'tout';
 export type TypeRecentes=''|'sortie'|'entree'|'prevue';

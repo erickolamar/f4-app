@@ -42,7 +42,7 @@ export default function SuiviMonPlan(){
   ['Exécution et rappels','notifications-outline',()=>setFeuille('execution')]
  ];
  return <View style={u.racine} nativeID="f4-suivi-plan">
-  <EspaceSuivi r={r} onAnalyser={()=>setFeuille('options')}/>
+  <EspaceSuivi key={ctx} r={r} onAnalyser={()=>setFeuille('options')}/>
   {feuille==='options'?<FeuilleSuivi titre="Mon plan, où en suis-je ?" detail={'Jusqu’au '+formaterDate(r.finISO)+' · '+(aJour?'Diagnostic à jour':courant?'Diagnostic à actualiser':'Diagnostic à confirmer')} testID="f4-suivi-options" onClose={()=>setFeuille(undefined)}>
    <GrilleOptions options={options}/>
    <View style={{paddingTop:8}}><Action label="Réévaluer mon plan" onPress={()=>{setFeuille(undefined);reevaluerPlan(ctx);}}/></View>

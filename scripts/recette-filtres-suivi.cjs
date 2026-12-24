@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const {filtrerSuivi,totalSuivi,criteresVides,unirDates,dansDates,moisDe,memesDates,GROSSES}=require('../.recette/domain/filtresCriteres');
+let n=0;const test=(nom,f)=>{f();n++;console.log('PASS',nom);};
+const l=(cle,nom,montant,plus={})=>({cle,dateISO:'2026-12-2'+cle,nom,titre:nom,montant,valeur:montant,...plus}),k=p=>({...criteresVides(),...p});
+const L=[l('0','Repas',-2500,{categorie:'Alimentation'}),l('1','Salaire',230000),l('2','Restaurant',-23500,{liste:true,liees:[{libelle:'Taxi',categorie:'Transport',montant:1000}]}),l('3','Épargne',-50000,{horsDepense:true}),l('4','Correction',3000,{correction:true})];
+test('CRI-01 Sans filtre : entrées moins sorties ; une correction diminue les sorties',()=>{const t=totalSuivi(L,criteresVides(),'historique');assert.deepEqual([t.nom,t.net,t.en,t.so],['Entrées − sorties',157000,230000,73000]);});
+test('CRI-02 Une ligne liée ressort sous son vrai nom, sans compter la liste entière',()=>{const r=filtrerSuivi(L,k({noms:['Taxi']}));assert.equal(r.length,1);assert.deepEqual([r[0].montant,r[0].dans],[-1000,'Restaurant']);const t=totalSuivi(r,k({noms:['Taxi']}),'historique');assert.deepEqual([t.nom,t.montant],['Dépensé',1000]);assert.equal(filtrerSuivi(L,k({noms:['Restaurant']}))[0].montant,-23500);});
+test('CRI-03 Types, liste, texte sans accent, montant',()=>{assert.equal(filtrerSuivi(L,k({types:['Entrées']})).length,1);assert.equal(filtrerSuivi(L,k({rac:['Avec une liste']})).length,1);assert.equal(filtrerSuivi(L,k({q:'epargne'})).length,1);assert.equal(filtrerSuivi(L,k({q:'2500'})).length,1);});
+test('CRI-04 Plus grosses : dépenses seules, de la plus forte à la plus faible',()=>{assert.deepEqual(filtrerSuivi(L,k({rac:[GROSSES]})).map(x=>x.nom),['Restaurant','Repas']);});
+test('CRI-05 Dates voisines réunies, mois civil, même choix reconnu',()=>{const j=d=>({debutISO:d,finISO:d});assert.deepEqual(unirDates([j('2026-12-15'),j('2026-12-14'),j('2026-12-18')]),[{debutISO:'2026-12-14',finISO:'2026-12-15'},j('2026-12-18')]);assert.deepEqual(moisDe('2028-02-10'),{debutISO:'2028-02-01',finISO:'2028-02-29'});assert(memesDates([j('2026-12-15')],j('2026-12-15')));assert(!dansDates('',[j('2026-12-15')]));});
+console.log(n+' contrôles réussis');

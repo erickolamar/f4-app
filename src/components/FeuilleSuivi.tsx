@@ -7,7 +7,7 @@ import {Colors} from '../constants/theme';
 // Sur le web, le socle JYO fournit déjà la surface, le défilement et les zones sûres.
 /** Feuille basse de la fenêtre Suivi : poignée, titre, contenu, fermeture au toucher extérieur. */
 /** `part` limite la hauteur à une fraction de l’écran : l’en-tête et `fixe` restent en place, seul le contenu défile. */
-export default function FeuilleSuivi({titre,detail,testID,onClose,onRetour,children,fixe,actions,part,plein=false}:{titre:string;detail?:string;testID:string;onClose:()=>void;onRetour?:()=>void;children:React.ReactNode;fixe?:React.ReactNode;actions?:React.ReactNode;part?:number;plein?:boolean}){
+export default function FeuilleSuivi({titre,detail,testID,onClose,onRetour,children,fixe,pied,actions,part,plein=false}:{titre:string;detail?:string;testID:string;onClose:()=>void;onRetour?:()=>void;children:React.ReactNode;pied?:React.ReactNode;fixe?:React.ReactNode;actions?:React.ReactNode;part?:number;plein?:boolean}){
  const [tete,setTete]=useState(0);
  const insets=useSafeAreaInsets(),{height}=useWindowDimensions();
  return <Modal visible transparent animationType="slide" onRequestClose={onRetour||onClose}>
@@ -24,7 +24,8 @@ export default function FeuilleSuivi({titre,detail,testID,onClose,onRetour,child
     </View>
     {fixe}
     </View>
-    <ScrollView testID={part?testID+'-liste':undefined} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={[{flexShrink:1},!!part&&{maxHeight:Math.max(120,Math.round(height*(plein?1:part))-tete-(Platform.OS==='web'?34:30)-insets.top*(plein?1:0)),...(plein?{height:Math.max(120,height-tete-34-insets.top)}:{})}]}>{children}</ScrollView>
+    <ScrollView testID={part?testID+'-liste':undefined} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={[{flexShrink:1},!!part&&{maxHeight:Math.max(120,Math.round(height*(plein?1:part))-tete-(Platform.OS==='web'?34:30)-insets.top*(plein?1:0)-(pied?82:0)),...(plein?{height:Math.max(120,height-tete-34-insets.top)}:{})}]}>{children}</ScrollView>
+    {pied}
    </View>
   </View>
  </Modal>;

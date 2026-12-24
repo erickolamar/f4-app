@@ -19,7 +19,7 @@ const heure=(iso:string)=>new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digi
 const eco=(n:number|null)=>n===null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n)+' %';
 const couleurEco=(n:number|null)=>n===null||n===0?Colors.ink:n>0?Colors.positive:Colors.negative;
 const hier=(ref:string)=>{const d=dateLocale(ref);d.setDate(d.getDate()-1);return jourISO(d);};
-const quand=(a:SaisieRecente,ref:string)=>a.prevision?'prévu le '+dateCourte(a.dateISO):a.dateISO===ref?heure(a.enregistreLe):a.dateISO===hier(ref)?'hier':dateCourte(a.dateISO);
+const quand=(a:SaisieRecente,ref:string)=>a.prevision?'prévu le '+dateCourte(a.dateISO):a.dateISO===ref?a.heure||heure(a.enregistreLe):a.dateISO===hier(ref)?'hier':dateCourte(a.dateISO);
 const titreJour=(iso:string,ref:string)=>{if(iso===ref)return'Aujourd’hui';if(iso===hier(ref))return'Hier';const t=dateLocale(iso).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:iso.slice(0,4)===ref.slice(0,4)?undefined:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1);};
 const accessible=(a:SaisieRecente,ref:string)=>a.libelle+', '+(a.sens==='entree'?'entrée de ':'')+formatMontant(a.montant)+', '+quand(a,ref);
 
