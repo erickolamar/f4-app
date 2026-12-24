@@ -14,7 +14,7 @@
   },
   "include": [
     "src/domain/**/*.ts",
-    "src/domain/phraseDepense.js",
+    "src/domain/phraseDepense.js", "src/domain/rangement.ts",
     "src/connect/model.ts",
     "src/programmes/**/*.ts",
     "src/export/rapportAjustementPdf.ts"

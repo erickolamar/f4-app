@@ -108,6 +108,7 @@ function montantBrutCharge(charge: Charge, date: Date): number {
   }
 
   if (charge.dateFin && toISODate(date) > charge.dateFin) return 0;
+  if (!dansSaison(charge,date)) return 0;
   const regle = regleDuJour(charge, date);
   if (regle?.type === 'exclusion') return 0;
   const exception = regle?.type === 'exception' ? regle.regle : undefined;
@@ -134,6 +135,7 @@ function montantBrutCharge(charge: Charge, date: Date): number {
 export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
   if(charge.dateEffet&&toISODate(date)<charge.dateEffet.slice(0,10))return false;
   if(charge.dateFin&&toISODate(date)>charge.dateFin)return false;
+  if(!dansSaison(charge,date))return false;
   const regle=regleDuJour(charge,date);
   if(regle?.type==='exclusion')return false;
   const exception=regle?.type==='exception'?regle.regle:undefined;
@@ -184,6 +186,7 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
 }
 
 /** Le 31 d'un mois court tombe son dernier jour (règle des jours multiples). */
+function dansSaison(c:Pick<Charge,'saison'>,date:Date){if(!c.saison)return true;const j=toISODate(date).slice(5),{debut,fin}=c.saison;return debut<=fin?j>=debut&&j<=fin:j>=debut||j<=fin;}
 function jourDuMoisAtteint(jour:number,date:Date){return date.getDate()===Math.min(jour,new Date(date.getFullYear(),date.getMonth()+1,0).getDate());}
 
 export function toISODate(date: Date): string {
@@ -196,7 +199,8 @@ export function toISODate(date: Date): string {
 /** Décrit le paramétrage d'une dépense en une ligne lisible (filigrane du planning). */
 export function descriptionParametrage(charge: Charge): string {
   const fin=charge.dateFin?` · jusqu’au ${charge.dateFin.slice(8,10)}/${charge.dateFin.slice(5,7)}/${charge.dateFin.slice(0,4)}`:'';
-  return rythmeDeCharge(charge)+fin;
+  const jm=(x:string)=>x.slice(3)+'/'+x.slice(0,2);
+  return rythmeDeCharge(charge)+fin+(charge.saison?` · chaque année du ${jm(charge.saison.debut)} au ${jm(charge.saison.fin)}`:'');
 }
 function rythmeDeCharge(charge: Charge): string {
   const montant = (valeur: number) => `${montantLisible(valeur)} FCFA`;
@@ -244,7 +248,7 @@ function rythmeDeCharge(charge: Charge): string {
 
 /** Total d'une charge sur un mois donné, tranches/exceptions/exclusions incluses. */
 export function calculerTotalMensuelCharge(charge: Charge, moisRef: Date): number {
-  if (charge.periode === 'Mensuel'&&!charge.regleMensuelle&&!charge.joursMois?.length&&!charge.periodesException?.some(p=>p.priorite!==undefined)) {
+  if (charge.periode === 'Mensuel'&&!charge.regleMensuelle&&!charge.joursMois?.length&&!charge.saison&&!charge.periodesException?.some(p=>p.priorite!==undefined)) {
     if (!charge.jourDuMois) return 0;
     const occ = new Date(moisRef.getFullYear(), moisRef.getMonth(), charge.jourDuMois);
     if (occ.getMonth() !== moisRef.getMonth()) return 0;

@@ -13,7 +13,7 @@ export const normaliserRegistre=(value?:Partial<RegistreResultats>|null):Registr
 export type CommandeFinanciere={id:string;now?:string;compteId?:string;compteEpargneId?:string}&(
  |{type:'traiter_echeance';source:ReferenceEcheance;action:'engagement'|'economie'|'attente';motif:string}
  |{type:'cloturer_budget';chargeId:string;debutISO:string;finISO:string;mode:'automatique'|'validation'}
- |{type:'planifier';nature:'sortie'|'entree';libelle:string;montant:number;dateISO:string;certain?:boolean}
+ |{type:'planifier';nature:'sortie'|'entree';libelle:string;montant:number;dateISO:string;certain?:boolean;rangement?:'engagement'|'besoin';echeances?:{date:string;montant:number}[]}
  |{type:'payer';liaisons?:LiaisonPaiement[];libelle:string;montant:number;dateISO:string;source?:ReferenceEcheance;soldeOccurrence?:boolean;imprevuOrigine?:boolean;avancerSurplus?:boolean}
  |{type:'encaisser';libelle:string;montant:number;dateISO:string;entreeId?:string;occurrenceISO?:string;soldeOccurrence?:boolean}
  |{type:'annuler_paiement';validationId:string;motif:string}

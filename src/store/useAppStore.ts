@@ -99,6 +99,8 @@ export interface Charge {
   joursMois?:{jour:number;montant:number}[];
   /** Dernier jour d'application ; absent : sans fin. */
   dateFin?:string;
+  /** Dépense annuelle : ne revient qu'entre ces deux jours « MM-JJ » (peut passer le 31 décembre). */
+  saison?:{debut:string;fin:string};
   groupe?:string;
   icone?:string;
   dateSpecifique?: string;
@@ -550,7 +552,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       sauverBrouillonSaisie:(contexte,v)=>set(s=>{const b={...s.brouillonsSaisie};if(v)b[contexte]=v;else delete b[contexte];return{brouillonsSaisie:b};}),
       sauverDetailsOperation:v=>set(s=>{const paiement=s.validations.find(x=>x.id===v.operationId),reception=s.suiviFinancier.encaissements.find(x=>x.id===v.operationId),mini=s.programmes.operations.find(x=>x.id===v.operationId&&x.programmeId===v.contexte),prevision=[...s.charges,...s.entrees].find(x=>x.id===v.operationId);validerVentilation(v.details,paiement?.montantReel??reception?.montant??mini?.montant??prevision?.montant,s.detailsOperations?.[v.contexte+'|'+v.operationId]?.details.reduce((n,d)=>n+d.montant,0));const cle=v.contexte+'|'+v.operationId;return{detailsOperations:{...s.detailsOperations,[cle]:v},journal:[...s.journal,{...tracer('validation','Détails de l’opération',s.detailsOperations?.[cle]||null,v),nouvelleValeur:{...v,contexte:v.contexte}}]};}),
       mouvementsSolde:[],revisionsPlan:[],diagnosticsPlan:[],
-      integrerPrevision:id=>{const c=get().charges.find(c=>c.id===id);if(c)get().updateCharge(id,{dateEffet:c.dateEffet,planification:{etat:'confirmee'}});else{const e=get().entrees.find(e=>e.id===id);if(!e)throw Error('Prévision introuvable.');get().updateEntree(id,{planification:{etat:'confirmee'}});}},
+      integrerPrevision:id=>{if(get().engagements.some(e=>e.id===id)){get().updateEngagement(id,{planification:{etat:'confirmee'}});return;}if(get().besoins.some(b=>b.id===id)){get().updateBesoin(id,{planification:{etat:'confirmee'}});return;}const c=get().charges.find(c=>c.id===id);if(c)get().updateCharge(id,{dateEffet:c.dateEffet,planification:{etat:'confirmee'}});else{const e=get().entrees.find(e=>e.id===id);if(!e)throw Error('Prévision introuvable.');get().updateEntree(id,{planification:{etat:'confirmee'}});}},
       plansAjustement:[],
       horizonResultats:{mode:'mobile',mois:1},
       horizonsMini:{},

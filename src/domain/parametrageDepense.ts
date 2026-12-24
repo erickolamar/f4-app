@@ -71,6 +71,7 @@ export function texteLigne(c:Charge,l:LigneFrequence,reference:string){
 export function texteDuree(c:Charge,reference:string){
   if(rythme(c)==='une')return'';
   const debut=c.dateEffet?.slice(0,10);
+  if(c.saison){const j=(x:string)=>Number(x.slice(3))+' '+MOIS[Number(x.slice(0,2))-1];return'chaque année '+(c.saison.debut===c.saison.fin?'le '+j(c.saison.debut):'du '+j(c.saison.debut)+' au '+j(c.saison.fin));}
   if(c.dateFin)return'jusqu’au '+dateCourte(c.dateFin,reference);
   return debut&&debut>reference?'dès le '+dateCourte(debut,reference)+', sans fin':'';
 }

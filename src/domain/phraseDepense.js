@@ -23,6 +23,8 @@ function dateDe(j,m,an,passe){const y=+AUJ.slice(0,4);if(an)return mk(an,m,j);
  const c=[y-1,y,y+1].map(a=>mk(a,m,j)).filter(Boolean);
  return passe?c.sort((a,b)=>Math.abs(D(a)-D(AUJ))-Math.abs(D(b)-D(AUJ)))[0]||null:c.find(s=>s>=AUJ)||null}
 const finMois=s=>iso(new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7),0,12)));
+// Dernier jour du prochain mois « k » (le mois en cours compte tant qu'il n'est pas fini).
+const finDuMois=k=>{const y=+AUJ.slice(0,4),f=finMois(mk(y,k,1));return f<AUJ?finMois(mk(y+1,k,1)):f};
 
 export function lirePhrase(texte,reference){
  AUJ=reference;const zone='habitude';
@@ -51,8 +53,13 @@ export function lirePhrase(texte,reference){
   if(!debut||!fin||debut>fin){r.erreur='Cette période n\u2019existe pas. Vérifiez les dates.';return longueur}
   r[sauf?'hors':'periode']={debut,fin};return longueur});
  // 2. « à partir du », « jusqu'au », « en janvier », « la semaine prochaine »…
+ prendre(/(?:chaque annee|tous les ans|par an|annuel(?:lement)?)(?![a-z])/,()=>{r.annuel=true});
+ prendre(/(?:a partir d(?:e |')|des |depuis )(apres[- ]demain|demain|aujourd'hui|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain)?)(?![a-z])/,m=>{const w=m[1];r.debut=w==='demain'?plus(AUJ,1):w==="aujourd'hui"?AUJ:w.startsWith('apres')?plus(AUJ,2):prochain(JN.indexOf(w.split(' ')[0]),false)});
+ // « fin janvier » : une fin si la phrase a un début, un rythme ou « jusqu'à » ; sinon une date.
+ prendre(/(jusqu'?(?:au| ?en| ?a)? ?(?:la )?|(?<![a-z])(?:en|a|au) )?(?<![a-z])(?:la )?fin (?:du |de |d')?(?:mois de |mois d')?([a-z]+)/,m=>{const k=moisDe(m[2]);if(k<0)return false;mois(m[2]);r.finLue={date:finDuMois(k),jusque:!!m[1]&&m[1].startsWith('jusqu')}});
+ prendre(/(jusqu'?(?:au| ?en| ?a)? ?(?:la )?)?(?<![a-z])(?:la )?fin (?:du |de ce |de )?mois(?![a-z])/,m=>{r.finLue={date:finMois(AUJ),jusque:!!m[1]}});
  prendre(/(?:a partir du |des le |depuis le )(\d{1,2})(?:er)?(?: ([a-z]+))?/,m=>{const k=m[2]?moisDe(m[2]):-1;r.debut=k>=0?dateDe(+m[1],mois(m[2]),0,passe):dateDe(+m[1],+AUJ.slice(5,7)-1,0,passe)||plus(AUJ,0);return k>=0||!m[2]?undefined:m[0].lastIndexOf(' ')});
- prendre(/jusqu'?(?:au|en| a)? ?(?:(\d{1,2})(?:er)? )?([a-z]+)/,m=>{const k=moisDe(m[2]);if(k<0)return false;mois(m[2]);const d=m[1]?dateDe(+m[1],k,0,false):finMois(dateDe(1,k,0,false));r.fin=d});
+ prendre(/jusqu'?(?:au| ?en| ?a)? ?(?:(\d{1,2})(?:er)? )?([a-z]+)/,m=>{const k=moisDe(m[2]);if(k<0)return false;mois(m[2]);const d=m[1]?dateDe(+m[1],k,0,false):finDuMois(k);r.fin=d});
  prendre(/(?:tout le mois de |le mois de |tout le mois d'|en |tout )([a-z]+)/,m=>{const k=moisDe(m[1]);if(k<0)return false;mois(m[1]);const y=k<+AUJ.slice(5,7)-1&&!passe?+AUJ.slice(0,4)+1:+AUJ.slice(0,4),d=mk(y,k,1);r.periode={debut:!passe&&d<AUJ?AUJ:d,fin:finMois(d)}});
  prendre(/(?:le |tout le )?mois prochain/,()=>{const d=D(AUJ),a=iso(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1,12)));r.periode={debut:a,fin:finMois(a)}});
  prendre(/(?:la |toute la )?semaine prochaine/,()=>{const l=plus(AUJ,((8-D(AUJ).getUTCDay())%7)||7);r.periode={debut:l,fin:plus(l,6)}});
@@ -75,7 +82,6 @@ export function lirePhrase(texte,reference){
  prendre(/(?<![a-z])(hier|demain|aujourd'hui|ce soir|ce matin)(?![a-z])/,m=>{r.date=plus(AUJ,m[1]==='hier'?-1:m[1]==='demain'?1:0)});
  prendre(/avant[- ]·+/,m=>{r.date=plus(AUJ,-2)});
  prendre(/dans (\d+) (jours?|semaines?)/,m=>{r.date=plus(AUJ,+m[1]*(m[2][0]==='s'?7:1))});
- prendre(/fin (?:du |de )?mois/,()=>{r.date=finMois(AUJ)});
  prendre(new RegExp("(?:le )?(?<!\\d)(\\d{1,2})(?:er)?(?:\\/(\\d{1,2})| ([a-z]+))"+annee+"(?![\\d\\w])"),m=>{const k=m[2]?m[2]-1:moisDe(m[3]);if(k<0||k>11)return false;if(m[3])mois(m[3]);r.date=dateDe(+m[1],k,m[4]&&+m[4],passe);if(!r.date)r.erreur='Cette date n\u2019existe pas.'});
  const js=[];let plur=false;
  prendre(new RegExp('(?:chaque |tous les )?(?<![a-z])('+R+')(?![a-z])'),m=>{js.push(idx(m[1]));if(/chaque|tous/.test(m[0])||/(dis|ches)$/.test(m[1]))plur=true});
@@ -93,9 +99,10 @@ export function lirePhrase(texte,reference){
  r.categorie=r.nom?analyserSaisie(r.nom,AUJ).categorie:undefined;
  // 8. lecture selon l'endroit
  const hab=zone==='habitude';
- if(r.we){if(hab||r.we==='pluriel')r.freq='weekend';else{const s=plus(AUJ,(6-D(AUJ).getUTCDay()+7)%7);r.dates=[s,plus(s,1)]}}
- if(js.length){if(hab||plur||r.periode){r.freq='jours';r.jours=js}else r.dates=js.map(j=>prochain(j,passe)).sort()}
- if(r.q&&!r.freq&&!r.periode){if(hab)r.freq='mois';else r.date=dateDe(r.q,+AUJ.slice(5,7)-1,0,false)&&(()=>{let y=+AUJ.slice(0,4),m=+AUJ.slice(5,7)-1,s=mk(y,m,r.q);if(passe&&s>AUJ)s=mk(y,m-1,r.q);if(!passe&&s<AUJ)s=mk(y,m+1,r.q);return s})()}
+ if(r.we){if(r.we==='pluriel'||hab&&!/ce week/.test(t))r.freq='weekend';else{const s=plus(AUJ,(6-D(AUJ).getUTCDay()+7)%7);r.dates=[s,plus(s,1)]}}
+ if(js.length){if(plur||js.length>1||r.periode){r.freq='jours';r.jours=js}else r.dates=js.map(j=>prochain(j,passe)).sort()}
+ if(r.q&&!r.freq&&!r.periode){r.date=dateDe(r.q,+AUJ.slice(5,7)-1,0,false)&&(()=>{let y=+AUJ.slice(0,4),m=+AUJ.slice(5,7)-1,s=mk(y,m,r.q);if(passe&&s>AUJ)s=mk(y,m-1,r.q);if(!passe&&s<AUJ)s=mk(y,m+1,r.q);return s})()}
+ if(r.finLue){if(r.finLue.jusque||r.debut||r.freq)r.fin=r.finLue.date;else r.date=r.finLue.date}
  if(r.debut&&r.fin){r.periode={debut:r.debut,fin:r.fin};r.fin=null}
  if(r.periode){ // une période : montant par jour, sauf autre rythme
   if(r.freq==='jour')r.freq=null;

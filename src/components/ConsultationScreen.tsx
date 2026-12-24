@@ -1,5 +1,7 @@
 import TextInputIntelligent from './TextInputIntelligent';
 import DepensesHabituelles from './depenses/DepensesHabituelles';
+import ApercuRangement from './depenses/ApercuRangement';
+import {classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
 import RegleSuiviEcheance from './RegleSuiviEcheance';
 import RecevoirRetourCotisation from './RecevoirRetourCotisation';
 import BudgetParametres from './BudgetParametres';
@@ -107,16 +109,29 @@ function QuickAddBar({
   placeholder,
   onAdd,
   accentColor = Colors.blue,
+  rubrique,
 }: {
   placeholder: string;
   onAdd: (libelle: string, montant: number) => void;
   accentColor?: string;
+  /** Rubrique d’où l’on écrit : elle tient lieu de choix quand la phrase n’en dit rien. */
+  rubrique?: 'charge' | 'engagement' | 'besoin';
 }) {
   const [text, setText] = useState('');
   const contexteSaisie = useAppStore();
   const inputRef = useRef<TextInput>(null);
 
+  const [choix, setChoix] = useState<ChoixRangement>();
+  const lecture = rubrique && !contexteSaisie.contexteMini && text.trim()
+    ? classerPhrase(text, jourISO(), { choix: choix || (rubrique === 'charge' ? undefined : rubrique) }) : undefined;
+
   const submit = () => {
+    if (lecture) {
+      try { enregistrerClassement(lecture, contexteSaisie, { gardeSansDate: rubrique !== 'charge' }); }
+      catch (e) { Alert.alert('À compléter', (e as Error).message); return; }
+      useAppStore.getState().memoriserSuggestion('personnel|consultation.rapide', text);
+      setText(''); setChoix(undefined); inputRef.current?.focus(); return;
+    }
     const parsed = parseQuickInput(text);
     if (!parsed) {
       Alert.alert(
@@ -132,6 +147,7 @@ function QuickAddBar({
   };
 
   return (
+    <View>
     <View testID="f4-quick-add" style={qa.wrap}>
       <View style={[qa.bullet, { borderColor: accentColor }]} />
       <TextInputIntelligent zoneId="consultation.rapide"
@@ -152,6 +168,8 @@ function QuickAddBar({
       >
         <Text testID="f4-quick-add-glyph" style={qa.addBtnText}>＋</Text>
       </TouchableOpacity>
+    </View>
+    {lecture ? <ApercuRangement classement={lecture} sansDate={rubrique !== 'charge' && lecture.sansDate} choix={choix} onChoix={setChoix} /> : null}
     </View>
   );
 }
@@ -1292,6 +1310,7 @@ export default function ConsultationScreen({
                   <QuickAddBar
                     placeholder="Ajoutez une charge (ex: Loyer 100000)"
                     onAdd={quickAddCharge}
+                    rubrique="charge"
                     accentColor={Colors.blue}
                   />
                 )}
@@ -1340,6 +1359,7 @@ export default function ConsultationScreen({
                   <QuickAddBar
                     placeholder="Ajoutez un engagement (ex: Remb. Jean 50000)"
                     onAdd={quickAddEngagement}
+                    rubrique="engagement"
                     accentColor={Colors.blue}
                   />
                 )}
@@ -1379,6 +1399,7 @@ export default function ConsultationScreen({
                   <QuickAddBar
                     placeholder="Ajoutez un besoin (ex: Frigo 150000)"
                     onAdd={quickAddBesoin}
+                    rubrique="besoin"
                     accentColor={Colors.blue}
                   />
                 )}

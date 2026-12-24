@@ -1,4 +1,6 @@
 import TextInputIntelligent from './TextInputIntelligent';
+import {classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
+import ApercuRangement from './depenses/ApercuRangement';
 import Modal from '../jyo/FinancialModal';
 /**
  * Composer de saisie rapide, ancré en bas de l'écran de consultation.
@@ -57,7 +59,18 @@ export default function ComposerRapide({
   const [datePonctuelle, setDatePonctuelle] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [reglage, setReglage] = useState<null | 'categorie' | 'frequence' | 'jour' | 'moment'>(null);
 
+  const [rangement, setRangement] = useState<ChoixRangement>();
+  // La règle commune vaut quand la dépense ne revient pas : pastille « Ponctuel » ou durée limitée écrite.
+  const lue = mode === 'sortie' && !store.contexteMini && texte.trim() ? classerPhrase(texte, format(new Date(), 'yyyy-MM-dd'), { choix: rangement, dateDefaut: datePonctuelle }) : undefined;
+  const lecture = lue && !lue.erreur && !lue.recurrent && (frequence === 'Ponctuel' || lue.limite) ? lue : undefined;
+
   const ajouter = () => {
+    if (lecture) {
+      if (lecture.rangement === 'a_choisir') return;
+      enregistrerClassement(lecture, store);
+      useAppStore.getState().memoriserSuggestion('personnel|consultation.composition', texte);
+      setTexte(''); setRangement(undefined); onAjout?.(); return;
+    }
     const analyse = analyserSaisie(texte);
     if (!analyse) return;
 
@@ -92,6 +105,7 @@ export default function ComposerRapide({
 
   return (
     <View style={s.barre}>
+      {lecture ? <ApercuRangement classement={lecture} choix={rangement} onChoix={setRangement} /> : null}
       <View style={s.pastilles}>
         {mode === 'sortie' ? (
           <TouchableOpacity onPress={() => setReglage('categorie')} style={s.pastille}>

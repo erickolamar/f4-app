@@ -1,4 +1,6 @@
 import TextInputIntelligent from './TextInputIntelligent';
+import {classerPhrase,type ChoixRangement} from '../domain/rangement';
+import ApercuRangement from './depenses/ApercuRangement';
 import {dateValide} from '../programmes/finance';
 import DateProgramme from '../programmes/DateProgramme';
 import usePaiementIntelligent from './usePaiementIntelligent';
@@ -36,10 +38,21 @@ export default function ComposerPlan() {
   const [dateOuverte, setDateOuverte] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
+  const [rangement,setRangement]=useState<ChoixRangement>();
+  /** Une dépense à gérer suit la règle commune. Les mini-projets et l’origine imprévue gardent leur chemin. */
+  const lecture=mode==='a_gerer'&&!store.contexteMini&&!origineImprevue&&texte.trim()?classerPhrase(texte,isoAujourdhui(),{choix:rangement,dateDefaut:dateISO}):undefined;
   useEffect(()=>{paiementIntelligent.annuler();validation.annuler();},[texte,dateISO,mode,deplie]);
   const datePossible=dateValide(dateISO)&&(mode==='a_gerer'?dateISO>=isoAujourdhui():dateISO<=isoAujourdhui());
   const ajouter = () => {
     if(!datePossible){setDateOuverte(true);return;}
+    if(lecture){
+      if(lecture.erreur){setConfirmation(null);return;}
+      const fini=(lieu:string)=>{useAppStore.getState().memoriserSuggestion('personnel|planification.operation',texte);setTexte('');setDeplie(false);setRangement(undefined);setConfirmation(lecture.nom+' ajouté '+lieu+' · à intégrer au plan');};
+      if(lecture.rangement==='a_choisir')return;
+      if(lecture.rangement==='habitude'){try{store.addCharge(lecture.charge!);fini('aux habitudes');}catch(e){setConfirmation((e as Error).message);}return;}
+      const total=lecture.echeances.reduce((n,e)=>n+e.montant,0),lieu=lecture.rangement==='besoin'?'aux besoins':'aux engagements';
+      validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:lecture.nom,montant:total,dateISO:lecture.echeances[0].date,rangement:lecture.rangement as 'engagement'|'besoin',echeances:lecture.echeances}],()=>fini(lieu));return;
+    }
     const analyse = analyserSaisie(texte);
     if (!analyse) return;
 
@@ -92,7 +105,7 @@ export default function ComposerPlan() {
         <TouchableOpacity accessibilityRole="button" onPress={() => setDateOuverte(!dateOuverte)} style={s.dateChip}>
           <Text style={s.dateChipCle}>Date</Text>
           <Text style={s.dateChipVal}>
-            {dateISO === isoAujourdhui() ? "aujourd'hui" : dateISO}
+            {lecture&&!lecture.sansDate&&lecture.pastille ? lecture.pastille : dateISO === isoAujourdhui() ? "aujourd'hui" : dateISO}
           </Text>
         </TouchableOpacity>
 
@@ -101,6 +114,7 @@ export default function ComposerPlan() {
       </View>
 
       {!dateValide(dateISO)?<Text accessibilityRole="alert" style={{fontSize:14,lineHeight:20,color:Colors.negative}}>Choisissez une date pour cette dépense.</Text>:null}
+      {lecture?<ApercuRangement classement={lecture} sansDate choix={rangement} onChoix={setRangement}/>:null}
       <View style={s.ligne}>
         <TextInputIntelligent zoneId="planification.operation" value={texte}
           onChangeText={setTexte}
