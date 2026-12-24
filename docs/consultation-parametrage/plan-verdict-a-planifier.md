@@ -6,3 +6,4 @@
 - Sans date ou sans montant, l'ajout ne demande pas de révision du plan. Avec date et montant, la révision habituelle reste.
 - Non fait : besoin sur une période (le moteur n'a qu'une date), recettes navigateur (elles demandent Microsoft Edge), essai sur iPhone.
 - Retour arrière : annuler ce commit.
+- Saisie du Plan : bouton « + » flottant et zone Catégorie / Sortie / Prévu, à la place de la barre « Ajouter une dépense » ; le choix d'une date se fait dans la phrase. « lundi et mardi » sans « chaque » désigne ces deux jours.

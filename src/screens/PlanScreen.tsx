@@ -35,7 +35,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
     <ScrollView
       nativeID="f4-plan-scroll"
       style={{ flex: 1 }}
-      contentContainerStyle={[s.contenu, grand && s.contenuLarge]}
+      contentContainerStyle={[s.contenu, grand && s.contenuLarge, { paddingBottom: 80 }]}
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={16}
       onScroll={e=>{y.current=e.nativeEvent.contentOffset.y;}}
@@ -57,7 +57,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
        <OptionCorrection label="Écarts non justifiés" detail="Vérifier et rapprocher le solde" icone="calcul" onPress={()=>{setMenuOuvert(false);setRapprocher(true);}}/>
       </ModaleCorrection>
     <RapprochementSolde visible={rapprocher} onClose={()=>setRapprocher(false)}/>
-    <ComposerPlan />
+    <ComposerPlan onAjoute={()=>setReduit(true)} />
     </View>
   );
 }

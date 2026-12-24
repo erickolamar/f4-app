@@ -86,3 +86,19 @@ export function enregistrerClassement(c:Classement,store:Ecritures,options:{gard
   ?{libelle:c.nom,categorie,montant:total,echelonne:true,echeances:c.echeances.map((e,i)=>({id:'ech-'+Date.now().toString(36)+'-'+i,date:e.date,montant:e.montant}))}
   :{libelle:c.nom,categorie,montant:total,echelonne:false,...(nonDate?{}:{datePrevueRemb:premiere.date})});
 }
+
+const JOURS_SEMAINE=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const REVIENT=/(chaque|tous les|toutes les|par (jour|semaine|mois|an)|hebdo|quotidien|mensuel|\b(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)s\b|jusqu|\bdu\b|\bau\b|à partir|dès|sauf)/i;
+/** Saisie du Plan : « lundi et mardi », sans « chaque », désigne les deux prochains jours, pas une habitude. */
+export function classerJoursNommes(texte:string,aujourdhui:string,options:{choix?:ChoixRangement;categorie?:string}={}):Classement|undefined{
+ const trouves=texte.match(/\b(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)\b/gi);
+ if(!trouves||REVIENT.test(texte))return undefined;
+ const reste=texte.replace(/\b(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)\b(\s+prochain)?/gi,' ').replace(/(\s+(et|le|les|,))+\s*$/i,'').replace(/\s+(et|le)\s+(?=(et|le|,|$))/gi,' ').replace(/[\s,]+$/,'').replace(/\s+/g,' ').trim();
+ const base=classerPhrase(reste,aujourdhui,{categorie:options.categorie,choix:options.choix||'besoin'});
+ if(!base.montant||!base.nom||base.recurrent)return base;
+ const depart=new Date(aujourdhui+'T12:00:00').getDay();
+ const dates=[...new Set(trouves.map(j=>P.plusJours(aujourdhui,(JOURS_SEMAINE.indexOf(j.toLowerCase())-depart+7)%7)))].sort();
+ const mots=BESOIN.test(texte)?'besoin':ENGAGEMENT.test(texte)?'engagement':undefined;
+ // Un besoin a une seule date : plusieurs jours font un engagement.
+ return{...base,erreur:undefined,charge:undefined,sansDate:false,limite:false,recurrent:false,rangement:dates.length>1?'engagement':options.choix||mots||'a_choisir',pastille:dates.map(d=>P.dateCourte(d,aujourdhui)).join(', '),echeances:dates.map(date=>({date,montant:base.montant!}))};
+}

@@ -1,222 +1,135 @@
-import TextInputIntelligent from './TextInputIntelligent';
-import {rangementPonctuel,classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
-import ApercuRangement from './depenses/ApercuRangement';
-import {dateValide} from '../programmes/finance';
-import DateProgramme from '../programmes/DateProgramme';
-import usePaiementIntelligent from './usePaiementIntelligent';
-import useValidationFinanciere from './useValidationFinanciere';
-import {enumererEcheances} from '../domain/echeances';
 /**
- * Saisie rapide du plan : une seule zone, en bas, comme la déclaration simplifiée.
- * Deux modes : « À gérer » (la dépense entre dans le plan) et « Déjà géré »
- * (elle est enregistrée comme un paiement normal, donc synchronisée partout).
+ * Saisie rapide du Plan, comme sur la maquette validée : un « + » flottant ouvre une petite zone
+ * (Catégorie, Sortie/Entrée, Prévu/Effectué) qui reste ouverte pour écrire la suivante.
  */
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-
-import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
-import { analyserSaisie } from './ComposerRapide';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Colors } from '../constants/theme';
 import { useAppStore } from '../store/useAppStore';
+import { classerJoursNommes, classerPhrase, enregistrerClassement, rangementPonctuel, type ChoixRangement } from '../domain/rangement';
+import { lirePhrase } from '../domain/phraseDepense';
+import { jourISO } from '../programmes/finance';
+import { formatMontant } from '../utils/finance';
+import TextInputIntelligent from './TextInputIntelligent';
+import { FenetreCategories } from './ChercheCategorie';
+import usePaiementIntelligent from './usePaiementIntelligent';
+import useValidationFinanciere from './useValidationFinanciere';
 
-type Mode = 'a_gerer' | 'deja_gere';
+const ZONE = 'planification.operation';
+const jour = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const identifiant = (debut: string) => debut + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 
-const isoAujourdhui = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
-
-export default function ComposerPlan() {
-  const mobile=useWindowDimensions().width<=480;
+export default function ComposerPlan({ onAjoute }: { onAjoute?: () => void }) {
   const store = useAppStore();
-  const validation=useValidationFinanciere(true,undefined,undefined,{pulse:true});
-  const paiementIntelligent=usePaiementIntelligent(undefined,undefined,{pulse:true}),{payer,confirmation:confirmationFinanciere}=paiementIntelligent;
-  const [origineImprevue,setOrigineImprevue]=useState(false);
-  const [mode, setMode] = useState<Mode>('a_gerer');
+  const validation = useValidationFinanciere(true, undefined, undefined, { pulse: true });
+  const paiement = usePaiementIntelligent(undefined, undefined, { pulse: true });
+  const [ouvert, setOuvert] = useState(false);
   const [texte, setTexte] = useState('');
-  const [deplie, setDeplie] = useState(false);
-  const [dateISO, setDateISO] = useState(isoAujourdhui());
-  const [dateOuverte, setDateOuverte] = useState(false);
-  const [confirmation, setConfirmation] = useState<string | null>(null);
+  const [sens, setSens] = useState<'sortie' | 'entree'>('sortie');
+  const [etat, setEtat] = useState<'prevu' | 'effectue'>('prevu');
+  const [categorie, setCategorie] = useState('');
+  const [menu, setMenu] = useState<'liste' | 'nouvelle'>();
+  const [rangement, setRangement] = useState<ChoixRangement>();
+  const [certain, setCertain] = useState<boolean>();
+  const [imprevu, setImprevu] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => { paiement.annuler(); validation.annuler(); }, [texte, sens, etat, ouvert]);
 
-  const [rangement,setRangement]=useState<ChoixRangement>();
-  /** Toute dépense à gérer suit la règle commune, dans un mini-projet comme avec une origine imprévue. */
-  const lecture=mode==='a_gerer'&&texte.trim()?classerPhrase(texte,isoAujourdhui(),{choix:rangement,dateDefaut:dateISO}):undefined;
-  useEffect(()=>{paiementIntelligent.annuler();validation.annuler();},[texte,dateISO,mode,deplie]);
-  const datePossible=dateValide(dateISO)&&(mode==='a_gerer'?dateISO>=isoAujourdhui():dateISO<=isoAujourdhui());
-  const ajouter = () => {
-    if(!datePossible){setDateOuverte(true);return;}
-    if(lecture){
-      if(lecture.erreur){setConfirmation(null);return;}
-      const fini=(lieu:string)=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setTexte('');setDeplie(false);setRangement(undefined);setConfirmation(lecture.nom+' ajouté '+lieu+' · à intégrer au plan');};
-      if(lecture.rangement==='a_choisir')return;
-      const lieu0=lecture.rangement==='besoin'?'aux besoins':'aux engagements';
-      if(lecture.rangement==='habitude'){try{store.addCharge({...lecture.charge!,imprevuOrigine:origineImprevue});fini('aux habitudes');}catch(e){setConfirmation((e as Error).message);}return;}
-      if(store.contexteMini){try{enregistrerClassement(lecture,store,{unParDate:true});fini(lieu0);}catch(e){setConfirmation((e as Error).message);}return;}
-      const total=lecture.echeances.reduce((n,e)=>n+e.montant,0),lieu=lecture.rangement==='besoin'?'aux besoins':'aux engagements';
-      validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:lecture.nom,montant:total,dateISO:lecture.echeances[0].date,rangement:lecture.rangement as 'engagement'|'besoin',categorie:lecture.categorie,imprevuOrigine:origineImprevue,echeances:lecture.echeances}],()=>fini(lieu));return;
-    }
-    const analyse = analyserSaisie(texte);
-    if (!analyse) return;
+  const aujourdhui = jourISO(), saisi = texte.trim();
+  const phrase = saisi ? lirePhrase(saisi, aujourdhui) : undefined;
+  const montant = phrase?.montant ?? phrase?.lignes[0]?.m;
+  const dates = phrase?.dates || (phrase?.date ? [phrase.date] : []);
+  // Une date à venir est forcément une prévision.
+  const prevu = etat === 'prevu' || dates.some(d => d > aujourdhui);
+  const lecture = saisi && sens === 'sortie' && prevu ? classerJoursNommes(saisi, aujourdhui, { choix: rangement, categorie: categorie || undefined }) || classerPhrase(saisi, aujourdhui, { choix: rangement, categorie: categorie || undefined }) : undefined;
+  const nom = lecture?.nom || phrase?.nom || '';
+  const pret = !!saisi && !!nom && !!montant && !(lecture && (lecture.erreur || lecture.rangement === 'a_choisir')) && !(sens === 'entree' && prevu && certain === undefined);
+  const categories = [...new Set([...store.charges, ...store.besoins, ...store.engagements].map(x => x.categorie).filter(Boolean) as string[])];
 
-    const date = dateISO;
-    if(mode==='deja_gere'&&store.enregistrerOperationMini){store.enregistrerOperationMini(analyse.libelle,analyse.montant,dateISO);setTexte('');return;}
-    if (mode === 'a_gerer') {
-      if(store.contexteMini){{const commun={libelle:analyse.libelle,montant:analyse.montant,imprevuOrigine:origineImprevue,planification:{etat:'a_integrer' as const}};if(rangementPonctuel(analyse.libelle)==='engagement')store.addEngagement({...commun,echelonne:false,datePrevueRemb:dateISO});else store.addBesoin({...commun,datePrevue:dateISO});}useAppStore.getState().memoriserSuggestion(store.contexteMini.id+'|planification.operation',texte);}
-      else validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:analyse.libelle,montant:analyse.montant,dateISO,rangement:rangementPonctuel(analyse.libelle),imprevuOrigine:origineImprevue}],()=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setConfirmation(analyse.libelle+' ajoutée aux anticipations · à intégrer au plan');});
-    } else {
-      payer({id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO},()=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setTexte('');setDeplie(false);setConfirmation(analyse.libelle+' enregistrée comme payée');});
-
-
-    }
-
-    if(mode==='a_gerer'){setTexte('');setDeplie(false);}
+  const fini = (suite: string) => {
+    useAppStore.getState().memoriserSuggestion((store.contexteMini?.id || 'personnel') + '|' + ZONE, texte);
+    setTexte(''); setCategorie(''); setRangement(undefined); setCertain(undefined); setImprevu(false);
+    setMessage('✓ ' + suite + ' Écrivez la suivante.');
+    onAjoute?.();
   };
 
-  if (!deplie) {
-    return (
-      <><TouchableOpacity accessibilityRole="button" testID="f4-add-expense-toggle" style={[s.replie,mobile&&s.replieMobile]} onPress={() => setDeplie(true)} activeOpacity={0.85}>
-        <Text style={[s.repliePlus,mobile&&{color:Colors.canvas,fontSize:26}]}>＋</Text>
-        <Text style={[s.replieTexte,mobile&&{color:Colors.canvas,fontSize:16}]}>Ajouter une dépense</Text>
-      </TouchableOpacity>{confirmationFinanciere}{validation.confirmation}</>
-    );
-  }
+  const ajouter = () => {
+    if (!pret || paiement.enAttente || validation.enAttente) return;
+    setMessage('');
+    try {
+      const date = lecture?.echeances[0]?.date || dates[0] || aujourdhui;
+      if (sens === 'entree') {
+        if (!prevu) {
+          validation.proposer([{ id: identifiant('plan'), type: 'encaisser', libelle: nom, montant: montant!, dateISO: date }], () => fini('Entrée reçue.'));
+          return;
+        }
+        if (date < aujourdhui) throw Error('Une prévision commence aujourd’hui ou plus tard.');
+        validation.proposer([{ id: identifiant('prevision'), type: 'planifier', nature: 'entree', libelle: nom, montant: montant!, dateISO: date, certain: certain!, categorie: categorie || undefined }], () => fini('Entrée attendue ajoutée.'));
+        return;
+      }
+      if (!lecture) {
+        if (dates.length > 1) throw Error('Pour une dépense déjà faite, une date à la fois.');
+        if (store.enregistrerOperationMini) { store.enregistrerOperationMini(nom, montant!, date); fini('Rangé dans Réglé.'); return; }
+        paiement.payer({ id: identifiant('plan'), type: 'payer', libelle: nom, montant: montant!, dateISO: date }, () => fini('Rangé dans Réglé.'));
+        return;
+      }
+      if (lecture.rangement === 'habitude') { store.addCharge({ ...lecture.charge!, imprevuOrigine: imprevu }); fini('Habitude ajoutée.'); return; }
+      const fait = lecture.rangement === 'besoin' ? 'Besoin noté.' : 'Engagement noté.';
+      if (store.contexteMini) { enregistrerClassement(lecture, store, { unParDate: true }); fini(fait); return; }
+      validation.proposer([{ id: identifiant('prevision'), type: 'planifier', nature: 'sortie', libelle: lecture.nom, montant: lecture.echeances.reduce((n, e) => n + e.montant, 0), dateISO: date, rangement: lecture.rangement as ChoixRangement || rangementPonctuel(lecture.nom), categorie: lecture.categorie, imprevuOrigine: imprevu, echeances: lecture.echeances }], () => fini(fait));
+    } catch (e) { setMessage((e as Error).message); }
+  };
 
-  return (
-    <View nativeID="f4-plan-composer" style={s.barre}>
-      {confirmationFinanciere}{validation.confirmation}
-      <View style={s.modes}>
-        <TouchableOpacity
-          onPress={() => {setMode('a_gerer');if(dateISO<isoAujourdhui())setDateISO(isoAujourdhui());}}
-          style={[s.mode, mode === 'a_gerer' && s.modeActif]}
-        >
-          <Text style={[s.modeTexte, mode === 'a_gerer' && s.modeTexteActif]}>À gérer</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => {setMode('deja_gere');if(dateISO>isoAujourdhui())setDateISO(isoAujourdhui());}}
-          style={[s.mode, mode === 'deja_gere' && s.modeActif]}
-        >
-          <Text style={[s.modeTexte, mode === 'deja_gere' && s.modeTexteActif]}>Déjà géré</Text>
-        </TouchableOpacity>
-        {confirmation ? <Text style={s.confirmation}>{confirmation}</Text> : null}
-        <TouchableOpacity accessibilityRole="button" onPress={() => setDeplie(false)} style={s.reduire}>
-          <Text style={s.reduireTexte}>▾</Text>
-        </TouchableOpacity>
-      </View>
+  const total = lecture?.echeances.reduce((n, e) => n + e.montant, 0) || (montant || 0) * Math.max(1, dates.length);
+  const quand = lecture?.pastille || (dates.length ? dates.map(jour).join(', ') : 'aujourd’hui');
+  const apercu = !saisi ? 'Nom, montant, puis le ou les jours.'
+    : lecture?.erreur ? lecture.erreur
+    : !montant ? 'Quel montant ?'
+    : !nom ? 'Il me faut au moins un nom.'
+    : (lecture?.rangement === 'habitude' ? 'Habitude · ' : '') + nom + ' · ' + (lecture && lecture.echeances.length > 1 ? '×' + lecture.echeances.length + ' = ' + formatMontant(total) : formatMontant(montant)) + ' · ' + quand;
 
-      <View style={s.dateRow}>
-        <TouchableOpacity accessibilityRole="button" onPress={() => setDateOuverte(!dateOuverte)} style={s.dateChip}>
-          <Text style={s.dateChipCle}>Date</Text>
-          <Text style={s.dateChipVal}>
-            {lecture&&!lecture.sansDate&&lecture.pastille ? lecture.pastille : dateISO === isoAujourdhui() ? "aujourd'hui" : dateISO}
-          </Text>
-        </TouchableOpacity>
+  const puce = (label: string, actif: boolean, onPress: () => void, nomAccessible?: string) =>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={nomAccessible || label} onPress={onPress} style={[s.puce, actif && s.puceActive]}><Text style={[s.puceTexte, actif && { color: Colors.accent }]}>{label}</Text></TouchableOpacity>;
 
-        {mode==='a_gerer'&&<TouchableOpacity accessibilityRole="button" accessibilityState={{selected:origineImprevue}} onPress={()=>setOrigineImprevue(!origineImprevue)} style={s.mode}><Text style={s.modeTexte}>{origineImprevue?'✓ Origine imprévue':'Origine imprévue ?'}</Text></TouchableOpacity>}
-        {dateOuverte?<View style={{width:'100%'}}><DateProgramme label="Date de la dépense du plan" value={dateISO} onChange={setDateISO} raccourcis={mode==='a_gerer'?'prevision':'reel'}/></View>:null}
-      </View>
+  if (!ouvert) return <>
+    <TouchableOpacity testID="f4-add-expense-toggle" accessibilityRole="button" accessibilityLabel="Ajouter une dépense" onPress={() => { setMessage(''); setOuvert(true); }} style={s.plus} activeOpacity={0.85}><Text style={s.plusTexte}>+</Text></TouchableOpacity>
+    {paiement.confirmation}{validation.confirmation}
+  </>;
 
-      {!dateValide(dateISO)?<Text accessibilityRole="alert" style={{fontSize:14,lineHeight:20,color:Colors.negative}}>Choisissez une date pour cette dépense.</Text>:null}
-      {lecture?<ApercuRangement classement={lecture} sansDate choix={rangement} onChoix={setRangement}/>:null}
-      <View style={s.ligne}>
-        <TextInputIntelligent zoneId="planification.operation" value={texte}
-          onChangeText={setTexte}
-          onSubmitEditing={ajouter}
-          placeholder={mode === 'a_gerer' ? 'Dépense prévue 20000' : 'Transport 4000'}
-          placeholderTextColor={Colors.inkMuted}
-          style={s.champ}
-          returnKeyType="done"
-          blurOnSubmit={false}
-        />
-        <TouchableOpacity accessibilityRole="button" onPress={ajouter} disabled={!datePossible||paiementIntelligent.enAttente||validation.enAttente} style={[s.bouton,!datePossible&&{opacity:.4}]} accessibilityLabel="Ajouter">
-          <Text style={s.boutonTexte}>↵</Text>
-        </TouchableOpacity>
-      </View>
+  return <View nativeID="f4-plan-composer" style={s.zone}>
+    {paiement.confirmation}{validation.confirmation}
+    <View style={s.puces}>
+      {puce((categorie || lecture?.categorie && lecture.categorie !== nom.split(' ')[0] && lecture.categorie || 'Catégorie') + ' ⌄', !!categorie, () => setMenu('liste'), 'Choisir la catégorie')}
+      {store.contexteMini ? null : puce((sens === 'sortie' ? 'Sortie' : 'Entrée') + ' ⇄', true, () => setSens(sens === 'sortie' ? 'entree' : 'sortie'))}
+      {puce((prevu ? 'Prévu' : 'Effectué') + ' ⇄', true, () => setEtat(prevu ? 'effectue' : 'prevu'))}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fermer la saisie" onPress={() => { setOuvert(false); setMenu(undefined); }} style={s.fermer}><Text style={{ color: Colors.inkSoft, fontSize: 18 }}>✕</Text></TouchableOpacity>
     </View>
-  );
+    {menu === 'nouvelle' ? <TextInput autoFocus accessibilityLabel="Nouvelle catégorie" placeholder="Nouvelle catégorie, puis Entrée" placeholderTextColor={Colors.inkMuted} style={s.nouvelle} onSubmitEditing={e => { setCategorie(e.nativeEvent.text.trim()); setMenu(undefined); }} /> : null}
+    <View style={s.champ}>
+      <TextInputIntelligent zoneId={ZONE} value={texte} onChangeText={v => { setTexte(v); setMessage(''); }} onSubmitEditing={ajouter} placeholder="Restau 2000 lundi et mardi" placeholderTextColor={Colors.inkMuted} style={s.saisie} returnKeyType="send" blurOnSubmit={false} autoFocus />
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter" onPress={ajouter} disabled={!pret} style={[s.ok, !pret && { opacity: .4 }]}><Text style={s.okTexte}>↵</Text></TouchableOpacity>
+    </View>
+    <Text accessibilityLiveRegion="polite" style={s.apercu}>{message || apercu}</Text>
+    {lecture?.rangement === 'a_choisir' ? <View style={s.puces}><Text style={s.apercu}>C’est :</Text>{puce('Un besoin', rangement === 'besoin', () => setRangement('besoin'))}{puce('Un engagement', rangement === 'engagement', () => setRangement('engagement'))}</View> : null}
+    {saisi && sens === 'entree' && prevu ? <View style={s.puces}><Text style={s.apercu}>Entrée :</Text>{puce('Certaine', certain === true, () => setCertain(true))}{puce('Pas sûre', certain === false, () => setCertain(false))}</View> : null}
+    {saisi && sens === 'sortie' && prevu ? <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: imprevu }} onPress={() => setImprevu(!imprevu)} style={{ minHeight: 32, justifyContent: 'center' }}><Text style={[s.apercu, imprevu && { color: Colors.accent }]}>{imprevu ? '✓ Vient d’un imprévu' : 'Vient d’un imprévu ?'}</Text></TouchableOpacity> : null}
+    {menu === 'liste' ? <FenetreCategories connues={categories} actuelle={categorie || lecture?.categorie} choisie={!!categorie} onChoisir={c => { setCategorie(c); setMenu(undefined); }} onAutomatique={() => { setCategorie(''); setMenu(undefined); }} onNouvelle={() => setMenu('nouvelle')} onClose={() => setMenu(undefined)} /> : null}
+  </View>;
 }
 
 const s = StyleSheet.create({
-  barre: {
-    backgroundColor: Colors.card,
-    borderTopWidth: 1,
-    borderTopColor: Colors.hairline,
-    paddingHorizontal: Spacing.md,
-    paddingTop: 6,
-    paddingBottom: 8,
-    gap: 6,
-    ...Shadow.card,
-  },
-  modes: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  mode: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.canvas,
-    borderWidth: 1,
-    borderColor: Colors.hairline,
-  },
-  modeActif: { backgroundColor: Colors.darkSoft, borderColor: Colors.ink },
-  modeTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
-  modeTexteActif: { color: Colors.white },
-  confirmation: { flex: 1, fontSize: 12, color: Colors.positive, textAlign: 'right' },
-  reduire: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  reduireTexte: { fontSize: 15, color: Colors.inkMuted },
-  replie: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 52,
-    backgroundColor: Colors.card,
-    borderTopWidth: 1,
-    borderTopColor: Colors.hairline,
-  },
-  repliePlus: { fontSize: 18, fontWeight: '600', color: Colors.accent },
-  replieTexte: { fontSize: Typography.sm, fontWeight: Weight.heavy, color: Colors.accent },
-  replieMobile:{backgroundColor:Colors.accent,borderRadius:14,marginHorizontal:16,marginVertical:8,borderTopWidth:0,minHeight:52},
-  dateRow: { flexWrap:'wrap',flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dateChip: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: Radius.full,
-    backgroundColor: Colors.accentSoft,
-  },
-  dateChipCle: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.inkMuted },
-  dateChipVal: { fontSize: 12, fontWeight: Weight.heavy, color: Colors.accent },
-  dateOptions: { flexDirection: 'row', gap: 5 },
-  dateOption: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: Radius.full,
-    borderWidth: 1,
-    borderColor: Colors.hairline,
-    backgroundColor: Colors.canvas,
-  },
-  dateOptionTexte: { fontSize: 12, fontWeight: Weight.strong, color: Colors.inkSoft },
-
-  ligne: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: Colors.canvas,
-    borderRadius: Radius.lg,
-    borderWidth: 1,
-    borderColor: Colors.hairline,
-    paddingLeft: Spacing.md,
-    paddingRight: 5,
-    paddingVertical: 5,
-  },
-  champ: { flex: 1, paddingVertical: 8, fontSize: Typography.base, color: Colors.ink },
-  bouton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: Colors.darkSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  boutonTexte: { color: Colors.white, fontSize: 16, fontWeight: Weight.heavy },
+  plus: { position: 'absolute', right: 16, bottom: 14, width: 54, height: 54, borderRadius: 27, backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center', zIndex: 3, elevation: 8, shadowColor: '#000', shadowOpacity: .55, shadowRadius: 12, shadowOffset: { width: 0, height: 8 } },
+  plusTexte: { fontSize: 30, lineHeight: 34, color: Colors.canvas },
+  zone: { marginHorizontal: 8, marginBottom: 6, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 10, backgroundColor: Colors.darkSoft, borderWidth: 1, borderColor: '#ffffff26', borderRadius: 20, gap: 8 },
+  puces: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  puce: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 11, borderWidth: 1, borderColor: '#ffffff26', borderRadius: 18 },
+  puceActive: { borderColor: Colors.accent },
+  puceTexte: { fontSize: 13, fontWeight: '600', color: Colors.white },
+  fermer: { marginLeft: 'auto', width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  nouvelle: { minHeight: 42, borderWidth: 1, borderColor: '#ffffff33', borderRadius: 12, paddingHorizontal: 12, color: Colors.white, fontSize: 16 },
+  champ: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: Colors.accent, borderRadius: 14, paddingLeft: 12, paddingRight: 5, paddingVertical: 4 },
+  saisie: { flex: 1, minWidth: 0, minHeight: 38, fontSize: 16, color: Colors.white },
+  ok: { width: 38, height: 38, borderRadius: 11, backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center' },
+  okTexte: { fontSize: 18, fontWeight: '700', color: Colors.canvas },
+  apercu: { fontSize: 12.5, color: Colors.inkSoft },
 });
