@@ -57,7 +57,7 @@ function connect(file){
   return x.map(l=>{
    const id=label(l?.id,80);check(!seen.has(id),'Ligne en double.');seen.add(id);
    check(Number.isFinite(l.q)&&l.q>0&&l.q<=1e6&&Number.isFinite(l.pu)&&l.pu>0&&l.pu<=1e12,'Vérifiez la quantité et le prix.');
-   return {id,label:label(l.label,80),q:l.q,pu:l.pu,n:amount(l.n)};
+   return {id,label:label(l.label,80),q:l.q,pu:l.pu,n:amount(l.n),...(l.g?{g:label(l.g,80)}:{})};
   });
  }
  const stored=r=>({...JSON.parse(r.data),id:r.id,expires:r.expires});

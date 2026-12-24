@@ -1,5 +1,7 @@
 import {ListePoste,useListeSaisie} from './ListePoste';
 import {AccesListe} from './ListeDepenses';
+import ValidationBesoins from './ValidationBesoins';
+import {attendGroupe} from '../domain/validationGroupe';
 import type {TypePoste} from '../domain/listesPostes';
 import TextInputIntelligent from './TextInputIntelligent';
 import DepensesHabituelles from './depenses/DepensesHabituelles';
@@ -1413,6 +1415,7 @@ export default function ConsultationScreen({
                   />
                 )}
 
+                {activeTab === 'BESOINS' && !mini && !parcours && <ValidationBesoins/>}
                 {besoinsCourants.length === 0 && ponctuelles.length===0 && activeTab !== 'TOUTES' ? (
                   <View style={s.emptyWrap}>
                     <Icone nom="depense" taille={30} couleur={Colors.gray300} />
@@ -1423,12 +1426,12 @@ export default function ConsultationScreen({
                     <ItemRow
                       key={b.id}
                       title={b.libelle}
-                      subtitle="Besoin / Achat planifié"
+                      subtitle={attendGroupe(store,b.id)?'En attente de validation':'Besoin / Achat planifié'}
                       date={b.datePrevue ? `Prévu le ${formatDateDisplay(b.datePrevue)}` : undefined}
                       amount={b.montant}
-                      cible={{type:'besoin',id:b.id}} onEdit={() => openEdit('besoin', b)}
+                      cible={{type:'besoin',id:b.id}} onEdit={() => attendGroupe(store,b.id) ? Alert.alert('En attente de validation', 'Ce besoin se modifie après la réponse, ou après avoir annulé la demande.') : openEdit('besoin', b)}
                       programmeLie={sourceLiee('besoin',b.id)} onProgramme={parcours||mini?undefined:()=>ouvrirProgramme('besoin',b)}
-                      onDelete={() => sourceLiee('besoin',b.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', b.libelle, [
+                      onDelete={() => attendGroupe(store,b.id) ? Alert.alert('En attente de validation', 'Annulez d’abord la demande de validation.') : sourceLiee('besoin',b.id) ? Alert.alert('Programme lié','Cette source est conservée pour la traçabilité. Ajustez ou clôturez son programme.') : Alert.alert('Supprimer ?', b.libelle, [
                         { text: 'Annuler' },
                         { text: 'Supprimer', onPress: () => store.deleteBesoin(b.id), style: 'destructive' },
                       ])}

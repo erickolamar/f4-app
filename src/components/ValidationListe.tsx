@@ -7,17 +7,17 @@ import {send,useConnect} from '../connect/service';
 import InvitationLogin from '../connect/InvitationLogin';
 import {Action,Message,u} from '../programmes/ui';
 import FeuilleSuivi from './FeuilleSuivi';
-import {ecartsValidation,totalValidation,type LigneReponse,type LigneValidation} from '../domain/validationListe';
+import {ecartsValidation,titreGroupe,totalValidation,type LigneReponse,type LigneValidation} from '../domain/validationListe';
 
 const nombre=(n:number)=>String(Math.round(n*1000)/1000).replace(/\B(?=(\d{3})+(?!\d))/g,' ').replace('.',',');
 const lire=(t:string)=>Number(t.replace(/\s/g,'').replace(',','.'))||0;
 export const lienValidation=(token:string)=>window.location.origin+'/#validation='+token;
 export const jetonValidation=()=>typeof window!=='undefined'&&window.location?.hash.startsWith('#validation=')?window.location.hash.slice(12):'';
 
-export function Rapport({envoyees,reponse,mot}:{envoyees:LigneValidation[];reponse:LigneReponse[];mot?:string}){
+export function Rapport({envoyees,reponse,mot,besoins}:{envoyees:LigneValidation[];reponse:LigneReponse[];mot?:string;besoins?:boolean}){
  const e=ecartsValidation(envoyees,reponse),avant=totalValidation(envoyees),apres=totalValidation(reponse.filter(l=>l.ok));
  return <View testID="f4-validation-rapport">{mot?<Text style={[s.petit,{marginBottom:8}]}>« {mot} »</Text>:null}
-  {e.length?e.map(x=><View key={x.id} style={s.rang}><View style={{flex:1}}><Text style={s.nom}>{x.label}</Text><Text style={[s.petit,{color:x.sorte==='Ajoutée'?Colors.positive:'#f0a35e'}]}>{x.sorte}</Text><Text style={s.petit}>{x.detail}</Text></View></View>):<Text style={s.nom}>Aucun écart.</Text>}
+  {e.length?e.map(x=><View key={x.id} style={s.rang}><View style={{flex:1}}><Text style={s.nom}>{x.label}</Text><Text style={[s.petit,{color:x.sorte==='Ajoutée'?Colors.positive:'#f0a35e'}]}>{x.sorte}</Text><Text style={s.petit}>{x.detail}{besoins&&x.sorte==='Non validée'?' · le besoin reste inchangé':besoins&&x.sorte==='Ajoutée'?' · deviendra un nouveau besoin':''}</Text></View></View>):<Text style={s.nom}>Aucun écart.</Text>}
   <View style={{marginVertical:12}}>{([['Liste envoyée',avant],['Liste validée',apres],['Écart',apres-avant]] as const).map(([l,n])=><View key={l} style={s.bilan}><Text style={s.nom}>{l}</Text><Text style={s.montant}>{n>0&&l==='Écart'?'+':''}{nombre(n)}</Text></View>)}</View></View>;
 }
 export function PartagerLien({token,titre}:{token:string;titre:string}){
@@ -82,12 +82,12 @@ export default function ValidationRecue({token}:{token:string}){
   <View style={s.tete}><View><Text style={s.petit}>Validé</Text><Text style={s.gros}>{nombre(valide)} <Text style={{fontSize:14}}>/ {nombre(tout)}</Text></Text></View><View style={{alignItems:'flex-end'}}><Text style={s.petit}>{coches.length} / {lignes.length} validée{coches.length>1?'s':''}</Text><Text style={s.nom}>Écart {valide>totalValidation(info!.lines)?'+':''}{nombre(valide-totalValidation(info!.lines))}</Text></View></View>
   <View style={s.jauge}><View style={[s.plein,{width:`${tout?Math.round(100*valide/tout):0}%`}]}/></View>
   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter une ligne" onPress={()=>setEdite('')} style={s.ajout}><Text style={s.petit}>Ajouter une ligne</Text><Ionicons name="add" size={22} color={Colors.accent}/></TouchableOpacity>
-  {lignes.map(l=><View key={l.id} style={s.rang}>
+  {lignes.map((l,i)=>{const g=titreGroupe(lignes,i,info!.lines);return <React.Fragment key={l.id}>{g?<Text style={s.groupe}>{g}</Text>:null}<View style={s.rang}>
    <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:l.ok}} aria-checked={l.ok} accessibilityLabel={'Valider '+l.label} onPress={()=>setLignes(lignes.map(x=>x.id===l.id?{...x,ok:!x.ok}:x))} style={[s.cercle,l.ok&&s.cercleOui]}>{l.ok?<Ionicons name="checkmark" size={18} color={Colors.canvas}/>:null}</TouchableOpacity>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Modifier '+l.label} onPress={()=>setEdite(l.id)} style={{flex:1}}><Text style={s.nom}>{l.label}</Text><Text style={s.petit}>{nombre(l.q)} × {nombre(l.pu)}{l.ok?' · Validé':''}{info!.lines.some(o=>o.id===l.id)?'':' · ajoutée'}</Text></TouchableOpacity>
-   <Text style={s.montant}>{nombre(l.n)}</Text></View>)}
+   <Text style={s.montant}>{nombre(l.n)}</Text></View></React.Fragment>;})}
   </ScrollView><View style={s.pied}><Action label={coches.length?'Renvoyer':'Cochez au moins une ligne'} disabled={!coches.length} onPress={()=>setEtape('rapport')}/></View>
-  {edite!==undefined&&edite!==null?<Fenetre ligne={lignes.find(l=>l.id===edite)} onClose={()=>setEdite(null)} onGarder={l=>{setLignes(lignes.some(x=>x.id===l.id)?lignes.map(x=>x.id===l.id?l:x):[...lignes,l]);setEdite(null);}}/>:null}
+  {edite!==undefined&&edite!==null?<Fenetre ligne={lignes.find(l=>l.id===edite)} onClose={()=>setEdite(null)} onGarder={l=>{setLignes(lignes.some(x=>x.id===l.id)?lignes.map(x=>x.id===l.id?{...x,...l}:x):[...lignes,l]);setEdite(null);}}/>:null}
  </View>;
 }
 const s=StyleSheet.create({
@@ -97,5 +97,6 @@ const s=StyleSheet.create({
  ajout:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',borderWidth:1.5,borderColor:Colors.accent,borderRadius:19,minHeight:52,paddingHorizontal:16,marginVertical:8},
  rang:{flexDirection:'row',alignItems:'center',gap:12,minHeight:58,borderTopWidth:StyleSheet.hairlineWidth,borderColor:'#ffffff33'},
  cercle:{width:28,height:28,borderRadius:14,borderWidth:2,borderColor:'#47677f',alignItems:'center',justifyContent:'center'},cercleOui:{backgroundColor:Colors.positive,borderColor:Colors.positive},
+ groupe:{fontSize:12,fontWeight:'700',color:Colors.accent,textTransform:'uppercase',marginTop:10},
  bilan:{flexDirection:'row',justifyContent:'space-between',minHeight:30,alignItems:'center'},pied:{padding:16,width:'100%',maxWidth:470,alignSelf:'center'},
 });
