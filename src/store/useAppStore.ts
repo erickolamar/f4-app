@@ -52,7 +52,14 @@ export interface TrancheHebdo {
   montant: number;
 }
 
+/** Répétition d'une règle : sans ce champ, les dates de début et de fin font foi. */
+export type RecurrenceRegle={type:'semaine';jours:number[]}|{type:'mois';du:number;au:number};
 export interface PeriodeException {
+  recurrence?:RecurrenceRegle;
+  /** Ordre entre règles paramétrées : la plus grande l'emporte. Sans valeur : ajustement, toujours prioritaire. */
+  priorite?:number;
+  /** Montant pour toute la période, réparti en proportion des montants habituels. */
+  totalPeriode?:{montant:number;marge?:number};
   conserverPlanning?: boolean;
   remplacement?: {periode:string;jourDuMois?:number};
   id: string;
@@ -63,6 +70,8 @@ export interface PeriodeException {
 }
 
 export interface PeriodeExclusion {
+  recurrence?:RecurrenceRegle;
+  priorite?:number;
   id: string;
   dateDebut: string;
   dateFin: string;
@@ -86,6 +95,12 @@ export interface Charge {
   type: 'Fixe' | 'Variable';
   periode: Periode | string;
   jourDuMois?: number;
+  /** Plusieurs jours du mois, chacun avec son montant (remplace montant et jourDuMois). */
+  joursMois?:{jour:number;montant:number}[];
+  /** Dernier jour d'application ; absent : sans fin. */
+  dateFin?:string;
+  groupe?:string;
+  icone?:string;
   dateSpecifique?: string;
   dateDebut?: string;
   // Non-rétroactivité : date à partir de laquelle la config actuelle s'applique

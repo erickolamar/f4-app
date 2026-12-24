@@ -9,10 +9,12 @@
     "skipLibCheck": true,
     "esModuleInterop": true,
     "strict": false,
+    "allowJs": true,
     "types": []
   },
   "include": [
     "src/domain/**/*.ts",
+    "src/domain/phraseDepense.js",
     "src/connect/model.ts",
     "src/programmes/**/*.ts",
     "src/export/rapportAjustementPdf.ts"

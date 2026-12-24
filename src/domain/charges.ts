@@ -1,3 +1,4 @@
+import {montantLisible} from './montants';
 /**
  * Règles de périodicité et de montant d'une charge — fonctions pures.
  *
@@ -44,6 +45,35 @@ export function dateInRange(date: Date, debut: string, fin: string, recurrentAnn
   return jour >= dDebut && jour <= dFin;
 }
 
+type Regle=NonNullable<Charge['periodesException']>[number]|NonNullable<Charge['periodesExclusion']>[number];
+export function regleCouvre(p:Regle,date:Date):boolean{
+  if(!p.recurrence)return dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel);
+  const debut=parseJourLocal(p.dateDebut);if(!debut||date<debut&&toISODate(date)<p.dateDebut)return false;
+  if(p.recurrence.type==='semaine')return p.recurrence.jours.includes(date.getDay());
+  const {du,au}=p.recurrence,q=date.getDate();return du<=au?q>=du&&q<=au:q>=du||q<=au;
+}
+/** La règle qui s'applique ce jour : ajustements d'abord (exclusion puis exception), puis la priorité la plus haute. */
+export function regleDuJour(charge:Charge,date:Date){
+  const rang=(p:Regle,type:'exclusion'|'exception')=>p.priorite??(type==='exclusion'?Infinity:Number.MAX_VALUE);
+  let choix:{type:'exclusion';regle:NonNullable<Charge['periodesExclusion']>[number]}|{type:'exception';regle:NonNullable<Charge['periodesException']>[number]}|undefined,meilleur=-Infinity;
+  for(const regle of charge.periodesExclusion||[])if(rang(regle,'exclusion')>meilleur&&regleCouvre(regle,date)){choix={type:'exclusion',regle};meilleur=rang(regle,'exclusion');}
+  for(const regle of charge.periodesException||[])if(rang(regle,'exception')>meilleur&&regleCouvre(regle,date)){choix={type:'exception',regle};meilleur=rang(regle,'exception');}
+  return choix;
+}
+const sansRegles=(c:Charge):Charge=>({...c,periodesException:[],periodesExclusion:[]});
+/** Montant d'un jour quand l'exception porte sur un total de période, arrondi à 5 inférieur. */
+export function repartitionPeriode(charge:Charge,p:NonNullable<Charge['periodesException']>[number],reference:Date){
+  const jours:Date[]=[];
+  if(p.recurrence?.type==='semaine'){for(let i=0;i<7;i++){const d=new Date(reference.getFullYear(),reference.getMonth(),reference.getDate()-((reference.getDay()+6)%7)+i);if(p.recurrence.jours.includes(d.getDay()))jours.push(d);}}
+  else if(p.recurrence?.type==='mois'){const {du,au}=p.recurrence,m=reference.getMonth()-(du>au&&reference.getDate()<=au?1:0),a=reference.getFullYear();for(let d=new Date(a,m,du);d<=new Date(a,m+(du>au?1:0),au);d.setDate(d.getDate()+1))jours.push(new Date(d));}
+  else{let a=parseJourLocal(p.dateDebut)!,z=parseJourLocal(p.dateFin)!;if(p.recurrentAnnuel){const n=reference.getFullYear()-a.getFullYear()-(z.getFullYear()>a.getFullYear()&&reference.getMonth()<a.getMonth()?1:0);a=new Date(a.getFullYear()+n,a.getMonth(),a.getDate());z=new Date(z.getFullYear()+n,z.getMonth(),z.getDate());}
+    for(let d=new Date(a);d<=z&&jours.length<731;d.setDate(d.getDate()+1))jours.push(new Date(d));}
+  const base=sansRegles(charge),habituels=jours.map(d=>chargeEstApplicableLeJour(base,d)?montantBrutCharge(base,d):0),habituel=habituels.reduce((n,x)=>n+x,0);
+  const total=p.totalPeriode!.montant,marge=Math.min(p.totalPeriode!.marge||0,total),dispo=total-marge;
+  const montants=jours.map((_,i)=>Math.floor((habituel?habituels[i]*dispo/habituel:dispo/jours.length)/5)*5);
+  return {jours:jours.map(toISODate),montants,habituel,marge:total-montants.reduce((n,x)=>n+x,0)};
+}
+
 function montantDepuisTranches(tranches: TrancheHebdo[], date: Date): number {
   const jourSemaine = JOURS_FR[date.getDay()];
   let total = 0;
@@ -77,14 +107,14 @@ function montantBrutCharge(charge: Charge, date: Date): number {
     if (effet && date < effet) return 0;
   }
 
-  const exclu = (charge.periodesExclusion || []).some((p) =>
-    dateInRange(date, p.dateDebut, p.dateFin, p.recurrentAnnuel),
-  );
-  if (exclu) return 0;
-
-  const exception = (charge.periodesException || []).find((p) =>
-    dateInRange(date, p.dateDebut, p.dateFin, p.recurrentAnnuel),
-  );
+  if (charge.dateFin && toISODate(date) > charge.dateFin) return 0;
+  const regle = regleDuJour(charge, date);
+  if (regle?.type === 'exclusion') return 0;
+  const exception = regle?.type === 'exception' ? regle.regle : undefined;
+  if (exception?.totalPeriode) {
+    const r = repartitionPeriode(charge, exception, date);
+    return r.montants[r.jours.indexOf(toISODate(date))] || 0;
+  }
   if (exception) {
     if(exception.conserverPlanning&&!chargeEstApplicableLeJour({...charge,periodesException:[]},date))return 0;
     return montantDepuisTranches(exception.tranches, date);
@@ -93,6 +123,9 @@ function montantBrutCharge(charge: Charge, date: Date): number {
   if (charge.tranchesHebdo && charge.tranchesHebdo.length > 0) {
     return montantDepuisTranches(charge.tranchesHebdo, date);
   }
+  if (charge.periode === 'Mensuel' && charge.joursMois?.length) {
+    return charge.joursMois.filter(j=>jourDuMoisAtteint(j.jour,date)).reduce((n,j)=>n+j.montant,0);
+  }
 
   return charge.montant;
 }
@@ -100,9 +133,12 @@ function montantBrutCharge(charge: Charge, date: Date): number {
 /** La charge tombe-t-elle ce jour-là (au sens de la périodicité) ? */
 export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
   if(charge.dateEffet&&toISODate(date)<charge.dateEffet.slice(0,10))return false;
-  if((charge.periodesExclusion||[]).some(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel)))return false;
-  const exception=(charge.periodesException||[]).find(p=>dateInRange(date,p.dateDebut,p.dateFin,p.recurrentAnnuel));
+  if(charge.dateFin&&toISODate(date)>charge.dateFin)return false;
+  const regle=regleDuJour(charge,date);
+  if(regle?.type==='exclusion')return false;
+  const exception=regle?.type==='exception'?regle.regle:undefined;
   if(exception){
+    if(exception.totalPeriode){const r=repartitionPeriode(charge,exception,date);return (r.montants[r.jours.indexOf(toISODate(date))]||0)>0;}
     // Un montant temporaire mensuel/hebdomadaire ne crée pas une occurrence quotidienne.
     if(exception.conserverPlanning&&!chargeEstApplicableLeJour({...charge,periodesException:[]},date))return false;
     if(exception.remplacement){
@@ -127,6 +163,7 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
     case 'Mensuel':
       if(charge.regleMensuelle?.type==='fin_mois')return date.getDate()===new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
       if(charge.regleMensuelle?.type==='jour_classe')return dow===charge.regleMensuelle.jour&&Math.ceil(date.getDate()/7)===charge.regleMensuelle.rang;
+      if(charge.joursMois?.length)return charge.joursMois.some(j=>jourDuMoisAtteint(j.jour,date));
       return charge.jourDuMois === date.getDate();
     case 'Hebdomadaire': {
       const debut=charge.dateDebut?.slice(0,10)||charge.dateSpecifique;
@@ -146,6 +183,9 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
   }
 }
 
+/** Le 31 d'un mois court tombe son dernier jour (règle des jours multiples). */
+function jourDuMoisAtteint(jour:number,date:Date){return date.getDate()===Math.min(jour,new Date(date.getFullYear(),date.getMonth()+1,0).getDate());}
+
 export function toISODate(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -155,7 +195,12 @@ export function toISODate(date: Date): string {
 
 /** Décrit le paramétrage d'une dépense en une ligne lisible (filigrane du planning). */
 export function descriptionParametrage(charge: Charge): string {
-  const montant = (valeur: number) => `${Math.round(valeur).toLocaleString('fr-FR')} FCFA`;
+  const fin=charge.dateFin?` · jusqu’au ${charge.dateFin.slice(8,10)}/${charge.dateFin.slice(5,7)}/${charge.dateFin.slice(0,4)}`:'';
+  return rythmeDeCharge(charge)+fin;
+}
+function rythmeDeCharge(charge: Charge): string {
+  const montant = (valeur: number) => `${montantLisible(valeur)} FCFA`;
+  if(charge.joursMois?.length&&!charge.budget)return charge.joursMois.map(j=>`${montant(j.montant)} le ${j.jour}`).join(' · ')+' de chaque mois';
   if(charge.budget)return 'Budget '+montant(charge.montant)+(charge.budget.periode==='semaine'?' / semaine':charge.budget.periode==='mois'?' / mois':' sur la période');
 
   if (charge.tranchesHebdo && charge.tranchesHebdo.length > 0) {
@@ -199,7 +244,7 @@ export function descriptionParametrage(charge: Charge): string {
 
 /** Total d'une charge sur un mois donné, tranches/exceptions/exclusions incluses. */
 export function calculerTotalMensuelCharge(charge: Charge, moisRef: Date): number {
-  if (charge.periode === 'Mensuel'&&!charge.regleMensuelle) {
+  if (charge.periode === 'Mensuel'&&!charge.regleMensuelle&&!charge.joursMois?.length&&!charge.periodesException?.some(p=>p.priorite!==undefined)) {
     if (!charge.jourDuMois) return 0;
     const occ = new Date(moisRef.getFullYear(), moisRef.getMonth(), charge.jourDuMois);
     if (occ.getMonth() !== moisRef.getMonth()) return 0;

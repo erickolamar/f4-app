@@ -1,4 +1,5 @@
 import TextInputIntelligent from './TextInputIntelligent';
+import DepensesHabituelles from './depenses/DepensesHabituelles';
 import RegleSuiviEcheance from './RegleSuiviEcheance';
 import RecevoirRetourCotisation from './RecevoirRetourCotisation';
 import BudgetParametres from './BudgetParametres';
@@ -1136,6 +1137,11 @@ export default function ConsultationScreen({
     if (activeTab === 'INVESTISSEMENT') return () => openAdd('investissement');
     return () => openAdd('charge');
   };
+
+  if(ciblee&&!parcours&&activeTab==='CHARGES')return <View style={{flex:1}}>
+    <DepensesHabituelles postes={[...chargesRecurrentes,...ponctuelles.filter(c=>(c.dateSpecifique||'')>=jourISO())]} onRetour={onTerminer} onAncienne={c=>openEdit('charge',c)} onProgramme={mini?undefined:c=>ouvrirProgramme('charge',c)}/>
+    {activeSheet==='charge'?<ChargeForm initial={editItem} onSave={editItem?c=>store.updateCharge(editItem.id,c):store.addCharge} onClose={closeSheet}/>:null}
+  </View>;
 
   return (
     <View style={{ flex: 1 }}>

@@ -1,3 +1,4 @@
+import {montantLisible} from './montants';
 import {MAX_JOURS_PROJECTION} from './limitesProjection';
 import {enumererEcheances,type DonneesEcheances} from './echeances';
 import {chargePossedeBudget} from './budgetsFinanciers';
@@ -700,5 +701,5 @@ export function formaterDate(dateISO: string): string {
 }
 
 export function formatMontant(n: number): string {
-  return `${Math.round(n).toLocaleString('fr-FR')} FCFA`;
+  return `${montantLisible(n)} FCFA`;
 }

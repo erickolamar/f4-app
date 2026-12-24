@@ -1,5 +1,5 @@
 import type {Charge} from '../store/useAppStore';
-import {chargeEstApplicableLeJour,getMontantChargePourDate,dateInRange} from './charges';
+import {chargeEstApplicableLeJour,getMontantChargePourDate,regleDuJour} from './charges';
 import {arrondi,dateLocale,dateValide,jourISO} from '../programmes/finance';
 import {MAX_JOURS_PROJECTION} from './limitesProjection';
 
@@ -92,7 +92,7 @@ export function etatBudgetPeriode(c:ChargeBudget,p:BornesBudget,referenceISO:str
  const simple:Charge={...configuration,avances:[]};
  for(let d=dateLocale(p.debutISO);jourISO(d)<=p.finISO;d.setDate(d.getDate()+1)){
   if(!chargeEstApplicableLeJour(simple,d))continue;
-  const exception=!!simple.periodesException?.some(e=>dateInRange(d,e.dateDebut,e.dateFin,e.recurrentAnnuel));
+  const exception=regleDuJour(simple,d)?.type==='exception';
   const fixe=exception||!!simple.tranchesHebdo?.length||b.repartition==='personnalisee';
   const montant=fixe?cents(getMontantChargePourDate({...simple,montant:b.montantOccurrence??simple.montant},d)):undefined;
   exige(montant===undefined||Number.isSafeInteger(montant)&&montant>=0,'Montant du calendrier de budget invalide.');

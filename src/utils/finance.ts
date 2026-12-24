@@ -1,3 +1,4 @@
+import {montantLisible} from '../domain/montants';
 import type { ProgrammesState } from '../programmes/types';
 /**
  * Adaptateur historique.
@@ -157,7 +158,7 @@ export function statutISF(isf: number): 'bon' | 'faible' | 'insuffisant' {
 }
 
 export function formatMontant(n: number): string {
-  return `${Math.round(n).toLocaleString('fr-FR')} FCFA`;
+  return `${montantLisible(n)} FCFA`;
 }
 
 export function getDatesForPeriode(

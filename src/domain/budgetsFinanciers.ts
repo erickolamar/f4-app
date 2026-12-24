@@ -34,7 +34,7 @@ export function verifierParametrageBudget(root:DonneesEcheances,c:Charge,referen
   if(ancien){
    const utilisee=paiementsBudgets(root).some(f=>f.chargeId===c.id&&f.debutISO===ancien.debutISO&&f.finISO===ancien.finISO);
    exige(ancien.debutISO===p.debutISO&&ancien.finISO===p.finISO||effet===ancien.debutISO&&effet===p.debutISO&&!utilisee,'Conservez le calendrier de l’enveloppe en cours. Le nouveau calendrier peut commencer à la période suivante.');
-   const signature=(x:Charge)=>JSON.stringify([x.montant,x.budget,x.periode,x.jourDuMois,x.regleMensuelle,x.dateDebut,x.dateSpecifique,x.tranchesHebdo,x.periodesException,x.periodesExclusion]);
+   const signature=(x:Charge)=>JSON.stringify([x.montant,x.budget,x.periode,x.jourDuMois,x.regleMensuelle,x.dateDebut,x.dateSpecifique,x.tranchesHebdo,x.periodesException,x.periodesExclusion,x.joursMois,x.dateFin]);
    if(effet>referenceISO&&effet!==ancien.debutISO&&signature(ancienne)!==signature(c)){
     const d=dateLocale(ancien.finISO);d.setDate(d.getDate()+1);
     throw Error('Pour une révision future, choisissez le '+jourISO(d)+' : la prochaine enveloppe. Pour ajuster celle en cours, choisissez aujourd’hui.');
@@ -68,7 +68,7 @@ export function periodesBudgets(root:DonneesEcheances,debutISO:string,finISO:str
    const configuration=cfg as ChargeBudget,p=bornesBudget(configuration,iso);if(!p)continue;
    const k=cle(cfg.id,p.debutISO,p.finISO),ancien=jobs.get(k);
    exige(![...jobs.entries()].some(([autre,j])=>autre!==k&&j.configuration.id===cfg.id&&j.p.debutISO<=p.finISO&&j.p.finISO>=p.debutISO),'Le nouveau calendrier de budget chevauche une enveloppe existante. Commencez-le après la fin de cette période.');
-   const signature=JSON.stringify([cfg.montant,cfg.budget,cfg.periode,cfg.jourDuMois,cfg.regleMensuelle,cfg.dateDebut,cfg.dateSpecifique,cfg.tranchesHebdo,cfg.periodesException,cfg.periodesExclusion]);
+   const signature=JSON.stringify([cfg.montant,cfg.budget,cfg.periode,cfg.jourDuMois,cfg.regleMensuelle,cfg.dateDebut,cfg.dateSpecifique,cfg.tranchesHebdo,cfg.periodesException,cfg.periodesExclusion,cfg.joursMois,cfg.dateFin]);
    // Un changement effectif aujourd'hui s'applique au reste du budget, sans réécrire les paiements.
    // Le paramétrage dirige une révision future vers le début de la prochaine enveloppe.
    exige(!ancien||iso<=referenceISO||ancien.signature===signature,'Une révision future au milieu d’une enveloppe nécessite de vérifier son découpage avant diagnostic.');

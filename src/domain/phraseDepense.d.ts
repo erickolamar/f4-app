@@ -1,0 +1,2 @@
+export interface PhraseDepense{nom:string;categorie?:string;montant?:number;erreur:string|null;freq:'jour'|'jours'|'weekend'|'semaine'|'mois'|null;jours:number[]|null;excl:number[];lignes:{j:number[];m:number}[];q:number|null;date:string|null;periode:{debut:string;fin:string}|null;debut?:string;fin:string|null;budget:number|null;pas:number}
+export function lirePhrase(texte:string,reference:string):PhraseDepense;
