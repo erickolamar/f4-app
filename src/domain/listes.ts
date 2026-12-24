@@ -267,10 +267,10 @@ export function reprendreListe(root:AppStore,l:ListeDepense,id:string):ListeDepe
  // La prévision née de la liste reste la sienne : son reste continue de se pointer.
  return{...l,...(actuelle?.creee&&actuelle.source?{creee:true,source:actuelle.source,pointage:true}:{}),lignes:l.lignes.map(x=>({...x,versements:x.versements.map(v=>({...v,operationId:suite(v.operationId)}))}))};
 }
-/** Une liste enregistrée en une fois est corrigée : toutes ses lignes restent payées sur la même opération. */
+/** Une liste enregistrée en une fois est corrigée : payée, ses lignes le restent sur la même opération ; à prévoir, elle reste à payer. */
 export function corrigerListe(l:ListeDepense,lignes:LigneBrouillon[],montant:number,now=new Date().toISOString()):ListeDepense{
- const v=l.lignes.flatMap(x=>x.versements)[0];if(!v)throw Error('Cette liste n’a pas encore d’opération.');
- return{...l,lignes:completerNonDetaille(lignes.filter(x=>x.id!=='non-detaille').map(({horsPlan:_,...x})=>({...x,versements:[]})),montant).map(x=>({...x,nonDetaille:x.nonDetaille,versements:[{...v,dateHeure:now,montant:x.montant}]}))};
+ const v=l.lignes.flatMap(x=>x.versements)[0];
+ return{...l,lignes:completerNonDetaille(lignes.filter(x=>x.id!=='non-detaille').map(({horsPlan:_,...x})=>({...x,versements:[]})),montant).map(x=>({...x,nonDetaille:x.nonDetaille,versements:v?[{...v,dateHeure:now,montant:x.montant}]:[]}))};
 }
 export interface LigneAVerifier {ligne:LigneBrouillon;etat:'prevue'|'imprevue'|'partielle'|'depassement';prevu:number;poste?:ReturnType<typeof operationsRapides>[number]}
 /** Sans titre, chaque ligne est comparée à ce qu’il reste sur sa dépense prévue ce jour-là. */

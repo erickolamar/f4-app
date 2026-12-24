@@ -2,6 +2,7 @@ import {useEffect,useSyncExternalStore} from 'react';
 import {Platform} from 'react-native';
 import {useAppStore} from '../store/useAppStore';
 import {reconcile,type Snapshot} from './model';
+import {fusionnerValidations} from '../domain/validationListe';
 import {reserveTotale} from '../programmes/finance';
 import {nativeSnapshot} from './native';
 import type {Programme} from '../programmes/types';
@@ -64,7 +65,8 @@ async function perform(request:Request){
   if(type==='logout'){retry=undefined;set({expired:true});return true}
   const root=useAppStore.getState();
   if(root.programmes.connect?.uid!==bound)throw Error('Le contexte personnel a changé. Rouvrez Connect.');
-  const patch=reconcile(root,data,auth);
+  const patch=reconcile(root,data,auth),validations=fusionnerValidations(root.validationsListes,data.validations);
+  if(validations)patch.validationsListes=validations;
   if(Object.keys(patch).length)useAppStore.setState(patch);
   if(write)retry=undefined;
   set({data});

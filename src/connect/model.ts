@@ -1,3 +1,4 @@
+import type {ValidationServeur} from '../domain/validationListe';
 import {mergeNative,type NativeInfo} from './native';
 import {arrondi,jourISO,programmesVides} from '../programmes/finance';
 import {diagnosticProgramme} from '../programmes/projection';
@@ -19,6 +20,7 @@ export interface Entry{
 }
 export interface Snapshot{
  shares?:ShareLink[];
+ validations?:ValidationServeur[];
  uid:string;login:string;users:{id:string;name:string;login:string}[];spaces:Space[];events:Entry[];
  contacts:{sender:string;recipient:string;id:string;state:'accepted'|'pending'}[];
 }

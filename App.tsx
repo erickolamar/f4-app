@@ -13,6 +13,7 @@ import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
 import {trial,connectEnabled,startConnect} from './src/connect/trial';
 import {useConnectSync} from './src/connect/service';
+import ValidationRecue,{jetonValidation} from './src/components/ValidationListe';
 import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
 import {programmePourSource} from './src/programmes/finance';
 import JyoFrame from './src/jyo/JyoFrame';
@@ -374,6 +375,8 @@ const sb = StyleSheet.create({
 // ─── App ─────────────────────────────────────────────────────────────────────
 
 export default function App() {
+  const jeton=jetonValidation();
+  if(jeton)return <SafeAreaProvider><ValidationRecue token={jeton}/></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <JyoFrame><AppContent /></JyoFrame>

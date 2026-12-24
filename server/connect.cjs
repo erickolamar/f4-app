@@ -29,7 +29,8 @@ function connect(file){
   'CREATE TABLE IF NOT EXISTS commands(uid TEXT, key TEXT, fingerprint TEXT, PRIMARY KEY(uid,key))',
   'CREATE TABLE IF NOT EXISTS links(id TEXT PRIMARY KEY, sender TEXT, recipient TEXT, state TEXT)',
   'CREATE TABLE IF NOT EXISTS spaces(id TEXT PRIMARY KEY, owner TEXT, peer TEXT, data TEXT)',
-  'CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, actor TEXT, reviewer TEXT, space TEXT, data TEXT)'
+  'CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, actor TEXT, reviewer TEXT, space TEXT, data TEXT)',
+  'CREATE TABLE IF NOT EXISTS validations(token TEXT PRIMARY KEY, id TEXT UNIQUE, owner TEXT, recipient TEXT, expires INTEGER, data TEXT)'
  ].join(';'));
  const one=(q,...a)=>db.prepare(q).get(...a);
  const all=(q,...a)=>db.prepare(q).all(...a);
@@ -49,6 +50,33 @@ function connect(file){
  function record(e){
   run('INSERT INTO events VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data',e.id,e.actor,e.reviewer,e.space,JSON.stringify(e));
  }
+ const WEEK=7*86400000;
+ function lines(x){
+  check(Array.isArray(x)&&x.length>0&&x.length<=50,'Une liste compte de 1 à 50 lignes.');
+  const seen=new Set();
+  return x.map(l=>{
+   const id=label(l?.id,80);check(!seen.has(id),'Ligne en double.');seen.add(id);
+   check(Number.isFinite(l.q)&&l.q>0&&l.q<=1e6&&Number.isFinite(l.pu)&&l.pu>0&&l.pu<=1e12,'Vérifiez la quantité et le prix.');
+   return {id,label:label(l.label,80),q:l.q,pu:l.pu,n:amount(l.n)};
+  });
+ }
+ const stored=r=>({...JSON.parse(r.data),id:r.id,expires:r.expires});
+ const userName=id=>one('SELECT name FROM users WHERE id=?',id)?.name||'un proche';
+ function validations(u){
+  return all('SELECT * FROM validations WHERE owner=? OR recipient=? ORDER BY rowid',u,u).filter(r=>r.owner===u||connected(u,r.owner)||r.recipient===u).map(r=>{
+   const v=stored(r),mine=r.owner===u;
+   // Le journal des exécutions n'est partagé qu'avec un proche connecté.
+   return {...v,mine,from:userName(r.owner),by:r.recipient?userName(r.recipient):undefined,journal:mine||connected(u,r.owner)?v.journal:[]};
+  });
+ }
+ function publicRead(token){
+  const r=one('SELECT * FROM validations WHERE token=?',hash(String(token)));
+  check(r,'Ce lien de validation n’existe plus.',404);
+  const v=stored(r);
+  if(v.state!=='pending')return {state:'answered'};
+  check(r.expires>Date.now(),'Ce lien a expiré.',410);
+  return {state:'pending',title:v.title,from:userName(r.owner),lines:v.lines};
+ }
  function view(u){
   const contacts=links(u).filter(l=>['accepted','pending'].includes(l.state));
   const visible=spaces(u).filter(p=>p.owner===u||p.state==='active'&&p.role!=='none'||p.state==='invited');
@@ -58,7 +86,7 @@ function connect(file){
    .map(r=>JSON.parse(r.data)).filter(e=>shared.has(e.space)||e.actor===u||e.reviewer===u);
   const ids=new Set([u,...contacts.flatMap(l=>[l.sender,l.recipient]),...visible.flatMap(p=>[p.owner,p.peer]),...log.flatMap(e=>[e.actor,e.reviewer])]);
   const users=[...ids].filter(Boolean).map(id=>one('SELECT id,name,login FROM users WHERE id=?',id));
-  return {uid:u,login:one('SELECT login FROM users WHERE id=?',u).login,users,contacts,events:log,spaces:visible.map(p=>p.state==='invited'&&p.peer===u?{...p,lines:[]}:p)};
+  return {uid:u,login:one('SELECT login FROM users WHERE id=?',u).login,users,validations:validations(u),contacts,events:log,spaces:visible.map(p=>p.state==='invited'&&p.peer===u?{...p,lines:[]}:p)};
  }
  function command(u,c){
   const id=randomUUID(),now=new Date().toISOString(),type=c.type;
@@ -66,6 +94,36 @@ function connect(file){
    const state=reviewer?'pending':'confirmed';
    record({id,kind,space,actor:u,reviewer,n,title,created:now,state,...(!reviewer?{confirmed:now}:{}),...extra});
   };
+  if(type==='valshare'){
+   check(typeof c.token==='string'&&/^[a-f0-9]{64}$/.test(c.token));
+   const data={title:label(c.title,80),list:label(c.list,120),lines:lines(c.lines),state:'pending',created:now,journal:[]};
+   run('INSERT INTO validations VALUES(?,?,?,?,?,?)',hash(c.token),id,u,null,Date.now()+WEEK,JSON.stringify(data));return;
+  }
+  if(type==='valanswer'){
+   const r=one('SELECT * FROM validations WHERE token=?',hash(String(c.token)));
+   check(r&&r.owner!==u,r?'Vous ne pouvez pas valider votre propre liste.':'Ce lien de validation n’existe plus.');
+   const v=JSON.parse(r.data);
+   check(v.state==='pending'&&r.expires>Date.now(),'Ce lien a déjà reçu sa réponse ou a expiré.');
+   const answer=lines(c.lines).map((l,i)=>({...l,ok:c.lines[i].ok===true}));
+   check(v.lines.every(o=>answer.some(l=>l.id===o.id)),'Gardez toutes les lignes reçues : décochez celles que vous refusez.');
+   check(answer.some(l=>l.ok),'Cochez au moins une ligne.');
+   Object.assign(v,{state:'answered',answer,note:c.note?label(c.note,200):undefined,answered:now});
+   run('UPDATE validations SET recipient=?,data=? WHERE id=?',u,JSON.stringify(v),r.id);return;
+  }
+  if(type==='valcancel'||type==='valpaid'){
+   const r=one('SELECT * FROM validations WHERE id=?',String(c.id));
+   check(r&&r.owner===u,'Liste introuvable.');
+   const v=JSON.parse(r.data);
+   if(type==='valcancel'){check(v.state==='pending','La réponse est déjà arrivée.');run('DELETE FROM validations WHERE id=?',r.id);return}
+   check(v.state==='answered'&&Array.isArray(c.paid)&&c.paid.length<=50);
+   const paid={...v.paid};
+   for(const x of c.paid){
+    const l=v.answer.find(l=>l.id===x?.id&&l.ok);check(l&&Number.isFinite(x.n)&&x.n>=0&&x.n<=1e12,'Paiement invalide.');
+    const delta=x.n-(paid[l.id]||0);if(delta){v.journal.push({date:now,label:l.label,n:delta});paid[l.id]=x.n}
+   }
+   v.paid=paid;v.journal=v.journal.slice(-200);
+   run('UPDATE validations SET data=? WHERE id=?',JSON.stringify(v),r.id);return;
+  }
   if(type==='invite'){
    const other=one('SELECT id FROM users WHERE login=?',label(c.login,40).toLowerCase());
    check(other&&other.id!==u,'Identifiant F4 introuvable ou identique au vôtre.');
@@ -158,6 +216,12 @@ function connect(file){
    for await(const chunk of req){raw+=chunk;check(raw.length<=8192,'Requête trop longue.')}
    let c;try{c=JSON.parse(raw)}catch{check(false,'Requête invalide.')}
    check(c&&typeof c.type==='string');
+   if(c.type==='valread'){
+    const ip='r'+req.socket.remoteAddress,prev=attempts.get(ip),entry=prev&&prev.until>Date.now()?prev:{until:Date.now()+60000,count:0};
+    attempts.set(ip,entry);check(++entry.count<=60,'Réessayez dans une minute.',429);
+    return res.end(JSON.stringify(publicRead(c.token)));
+   }
+   if(c.type==='activate')c.type='register';
    const cookie=(req.headers.cookie||'').match(/(?:^|; )fc_session=([a-f0-9]{64})(?:;|$)/)?.[1]||'';
    const session=one('SELECT uid FROM sessions WHERE token=? AND expires>?',hash(cookie),Date.now());
    let uid=session?.uid;
