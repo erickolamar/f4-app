@@ -122,6 +122,7 @@ export interface Charge {
 }
 
 export interface Engagement {
+  categorie?:string; imprevuOrigine?:boolean;
   sourceEcheance?:import('../domain/resultatsTypes').ReferenceEcheance;
   compteDefaut?:string;
   financementEntreeId?:string;preteur?:string;dateAlerte?:string;
@@ -136,6 +137,7 @@ export interface Engagement {
 }
 
 export interface Besoin {
+  categorie?:string;
   suiviEcheanceDepuis?:string;
   compteDefaut?:string;
   planification?:Planification;

@@ -46,9 +46,9 @@ test('LIS-06 Trois jours de paiement : trois opérations, une seule prévision, 
 test('LIS-07 Transformer une liste enregistrée : une partie, puis rien, revient au solde et au plan',()=>{
  let s=seed();s=fin(s,{id:'op',type:'payer',libelle:'Restaurant',montant:25000,dateISO:today});s=set(s,L.attacherListe(s,'personnel','op',B('Restaurant',ligne('a','Poulet',9000),ligne('b','Vin',16000))));
  const vers=(m)=>{const l=liste(s),id='tr-'+(++k),op=L.operationDuJour(s,l,today,'n'+id);let r=m;s=set(s,L.ecrireListe(s,{...l,pointage:true,lignes:l.lignes.map(x=>{const p=Math.min(r,x.montant);r-=p;return L.payerLigne(x,p,op,today,today+'T10:00:00Z');})},id));};
- vers(10000);assert.equal(s.soldeActuel,490000);assert.equal(reste(s,'Restaurant'),15000);assert.equal(s.charges.length,1);assert.equal(s.validations.length,1);
+ vers(10000);assert.equal(s.soldeActuel,490000);assert.equal(reste(s,'Restaurant'),15000);assert.equal(s.besoins.length,1);assert.equal(s.charges.length,0);assert.equal(s.validations.length,1);
  vers(0);assert.equal(s.soldeActuel,500000);assert.equal(reste(s,'Restaurant'),25000);assert(liste(s));
- vers(25000);assert.equal(s.soldeActuel,475000);assert.equal(reste(s,'Restaurant'),0);assert.equal(s.charges.length,1);
+ vers(25000);assert.equal(s.soldeActuel,475000);assert.equal(reste(s,'Restaurant'),0);assert.equal(s.besoins.length,1);assert.equal(s.charges.length,0);
 });
 test('LIS-08 Paiement ordinaire, correction et annulation hors de la liste : elle suit',()=>{
  let s=prevue(false);s=fin(s,{id:'libre',type:'payer',libelle:'Anniversaire',montant:18000,dateISO:today,source:{type:'charge',id:'an',dateISO:today}});let l=liste(s);assert.deepEqual(l.lignes.map(L.payeLigne),[15000,3000,0,0]);assert.deepEqual(s.detailsOperations['personnel|libre'].details.map(d=>d.montant),[15000,3000]);

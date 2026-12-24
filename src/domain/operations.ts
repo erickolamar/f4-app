@@ -181,10 +181,10 @@ function executerCommande(root:AppStore,c:CommandeFinanciere):Partial<AppStore> 
   exige(!c.compteId||root.comptabilite?.comptes.some(a=>a.id===c.compteId&&a.nature==='gestion'&&a.inclus),'Choisissez un compte de gestion inclus pour cette prévision.');
   exige(!charges.some(x=>x.id===c.id)&&!entrees.some(x=>x.id===c.id),'Une prévision utilise déjà cette référence.');
   if(c.nature==='entree'){exige(typeof c.certain==='boolean','Précisez la certitude de cette entrée attendue.');entrees=[...entrees,{id:c.id,compteDefaut:c.compteId,libelle:c.libelle.trim(),montant:arrondi(c.montant),periode:'Ponctuel',dateSpecifique:c.dateISO,certain:c.certain,planification:{etat:'a_integrer'}}];}
-  else if(c.rangement==='besoin')besoins=[...besoins,{id:c.id,compteDefaut:c.compteId,libelle:c.libelle.trim(),montant:arrondi(c.montant),datePrevue:c.dateISO,planification:{etat:'a_integrer'}}];
+  else if(c.rangement==='besoin')besoins=[...besoins,{id:c.id,categorie:c.categorie,...(c.imprevuOrigine?{imprevuOrigine:true}:{}),compteDefaut:c.compteId,libelle:c.libelle.trim(),montant:arrondi(c.montant),datePrevue:c.dateISO,planification:{etat:'a_integrer'}}];
   else if(c.rangement==='engagement'){const liste=c.echeances||[];exige(liste.every(e=>dateValide(e.date)&&e.date>=today&&montantValide(e.montant)),'Chaque échéance demande une date à venir et un montant.');
-   engagements=[...engagements,{id:c.id,compteDefaut:c.compteId,libelle:c.libelle.trim(),montant:arrondi(c.montant),planification:{etat:'a_integrer'},...(liste.length>1?{echelonne:true,echeances:liste.map((e,i)=>({id:c.id+'-'+i,date:e.date,montant:arrondi(e.montant)}))}:{echelonne:false,datePrevueRemb:c.dateISO})}];}
-  else charges=[...charges,{id:c.id,compteDefaut:c.compteId,libelle:c.libelle.trim(),montant:arrondi(c.montant),type:'Fixe',periode:'Ponctuel',dateSpecifique:c.dateISO,dateEffet:today,planification:{etat:'a_integrer'}}];
+   engagements=[...engagements,{id:c.id,categorie:c.categorie,...(c.imprevuOrigine?{imprevuOrigine:true}:{}),compteDefaut:c.compteId,libelle:c.libelle.trim(),montant:arrondi(c.montant),planification:{etat:'a_integrer'},...(liste.length>1?{echelonne:true,echeances:liste.map((e,i)=>({id:c.id+'-'+i,date:e.date,montant:arrondi(e.montant)}))}:{echelonne:false,datePrevueRemb:c.dateISO})}];}
+  else charges=[...charges,{id:c.id,categorie:c.categorie,...(c.imprevuOrigine?{imprevuOrigine:true}:{}),compteDefaut:c.compteId,libelle:c.libelle.trim(),montant:arrondi(c.montant),type:'Fixe',periode:'Ponctuel',dateSpecifique:c.dateISO,dateEffet:today,planification:{etat:'a_integrer'}}];
  }else if(c.type==='prevoir_depense'){
 
   const v=c.validationId?validations.find(v=>v.id===c.validationId&&!v.annulePar&&!v.annulationDe&&!v.programmeId):undefined;

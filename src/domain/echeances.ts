@@ -67,7 +67,7 @@ export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:s
  for(let d=dateLocale(debutISO);d<=fin&&count<MAX_JOURS_PROJECTION;d.setDate(d.getDate()+1),count++){
   const iso=jourISO(d);
   for(const actuelle of prepare.charges){const c=configurationChargePourDate(root,actuelle.id,iso,actuelle)||actuelle;if(c.budget)continue;if(c.echelonne){const montant=(c.echeances||[]).filter(e=>e.date.slice(0,10)===iso).reduce((n,e)=>n+(e.montantInitial??e.montant),0);push('charge',c.id,iso,c.libelle,montant,!!c.imprevuOrigine);}else if(chargeEstApplicableLeJour(c,d))push('charge',c.id,iso,c.libelle,getMontantChargePourDate({...c,avances:[]},d),!!c.imprevuOrigine);}
-  for(const e of prepare.engagements){if(e.echelonne){const montant=(e.echeances||[]).filter(x=>x.date.slice(0,10)===iso).reduce((n,x)=>n+(x.montantInitial??x.montant),0);push('engagement',e.id,iso,e.libelle,montant);}else if(e.datePrevueRemb?.slice(0,10)===iso)push('engagement',e.id,iso,e.libelle,e.montantInitial??e.montant);}
+  for(const e of prepare.engagements){if(e.echelonne){const montant=(e.echeances||[]).filter(x=>x.date.slice(0,10)===iso).reduce((n,x)=>n+(x.montantInitial??x.montant),0);push('engagement',e.id,iso,e.libelle,montant);}else if(e.datePrevueRemb?.slice(0,10)===iso)push('engagement',e.id,iso,e.libelle,e.montantInitial??e.montant,!!e.imprevuOrigine);}
   for(const b of prepare.besoins)if(b.datePrevue?.slice(0,10)===iso)push('besoin',b.id,iso,b.libelle,b.montantInitial??b.montant,!!b.imprevuOrigine);
  }
  // Une règle future ne peut faire disparaître une occurrence partiellement payée.

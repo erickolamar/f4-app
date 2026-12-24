@@ -1,3 +1,4 @@
+import {rangementPonctuel} from './rangement';
 import type {AppStore} from '../store/useAppStore';
 import type {DetailsOperation} from './saisieTypes';
 import type {LiaisonPaiement,ReferenceEcheance} from './resultatsTypes';
@@ -146,7 +147,7 @@ export function ecrireListe(root:AppStore,liste:ListeDepense,id:string,now=new D
  // Ce qui reste à payer appartient au plan : sans prévision d’origine, la liste crée la sienne.
  let creation:string|undefined;
  if(l.pointage&&!l.source&&avancementListe(l).reste>0){
-  const dateISO=l.dateISO<today?today:l.dateISO,propre={...l,creee:true,source:{type:'charge' as const,id:l.id+'-prevue-'+id,dateISO:mini&&dateISO>p!.finISO?p!.finISO:dateISO}};
+  const dateISO=l.dateISO<today?today:l.dateISO,propre={...l,creee:true,source:{type:(mini?'charge':rangementPonctuel(l.titre)) as ReferenceEcheance['type'],id:l.id+'-prevue-'+id,dateISO:mini&&dateISO>p!.finISO?p!.finISO:dateISO}};
   // Toutes les lignes sont déjà prévues ailleurs : aucune prévision en double.
   if(montantPrevision(propre)>0){l=propre;creation=propre.source.id;}
  }
@@ -165,14 +166,16 @@ export function ecrireListe(root:AppStore,liste:ListeDepense,id:string,now=new D
   if(montant<=0&&!ailleurs)throw Error('Toutes les lignes sont liées à d’autres dépenses déjà prévues. Gardez au moins une ligne propre à cette liste.');
   if(montant>0){
    if(creation){
-    if(mini){const configuration={id:creation,libelle:l.titre,montant,periode:'Ponctuel',type:'Variable',dateSpecifique:s.dateISO,dateEffet:s.dateISO,planification:{etat:'a_integrer'}} as never;appliquer(appliquerCommandeProgramme(vue,{id:creation,programmeId:ctx,now,type:'ligne',ligne:{...ligneDepuisF4(p!,'charge',configuration),planification:{etat:'a_integrer'}}}));}
-    else appliquer(appliquerCommandeFinanciere(vue,{id:creation,now,type:'planifier',nature:'sortie',libelle:l.titre,montant,dateISO:s.dateISO,compteId:l.compteId}));
+    if(mini){const configuration={id:creation,libelle:l.titre,montant,periode:'Ponctuel',type:'Variable',dateSpecifique:s.dateISO,dateEffet:s.dateISO,planification:{etat:'a_integrer'}} as never;appliquer(appliquerCommandeProgramme(vue,{id:creation,programmeId:ctx,now,type:'ligne',ligne:{...ligneDepuisF4(p!,rangementPonctuel(l.titre),configuration),planification:{etat:'a_integrer'}}}));}
+    else appliquer(appliquerCommandeFinanciere(vue,{id:creation,now,type:'planifier',nature:'sortie',libelle:l.titre,montant,dateISO:s.dateISO,compteId:l.compteId,rangement:s.type==='besoin'?'besoin':'engagement',categorie:l.categorie}));
    }else vue=reviserPrevision(vue,mini,s,montant);
   }else if(creation){l={...l,source:undefined,creee:undefined};}
   else if(!mini&&resteDu(vue,s)>0){
    // Tout est déjà payé ailleurs (avant un report, par exemple) : le reste retiré de la liste quitte aussi le plan, sans compter comme une économie.
    const c=s.type==='charge'?vue.charges.find(c=>c.id===s.id):undefined;
-   if(s.type==='engagement')vue=reviserPrevision(vue,mini,s,0);
+   const du=s.type==='engagement'?vue.engagements.find(x=>x.id===s.id):s.type==='besoin'?vue.besoins.find(x=>x.id===s.id):undefined;
+   if(du&&arrondi((du.montantInitial??du.montant)-du.montant)<=0){appliquer({engagements:vue.engagements.filter(x=>x!==du),besoins:vue.besoins.filter(x=>x!==du)});l={...l,source:undefined,creee:undefined};}
+   else if(du)vue=reviserPrevision(vue,mini,s,0);
    else if(c&&arrondi((c.avances||[]).reduce((n,a)=>n+a.montant,0))<=0){appliquer({charges:vue.charges.filter(x=>x.id!==c.id),journal:[...vue.journal,{id:id+'-retrait-prevision',dateHeure:now,typeObjet:'charge',libelle:c.libelle,ancienneValeur:c,differenceEstimee:0,commentaire:'Lignes retirées de la liste : la prévision correspondante est retirée.'}]});l={...l,source:undefined,creee:undefined};}
   }
  }
@@ -208,6 +211,7 @@ function reviserPrevision(root:AppStore,mini:boolean,s:ReferenceEcheance,montant
  const r={...root,validations:suivre(root.validations)};
  // Une prévision gardée comme engagement : son reste suit le nouveau total, ce qui est déjà payé ne change pas.
  if(!mini&&s.type==='engagement')return{...r,engagements:r.engagements.map(e=>{if(e.id!==s.id)return e;const paye=arrondi((e.montantInitial??e.montant)-e.montant);return{...e,montantInitial:montant,montant:arrondi(Math.max(0,montant-paye))};})};
+ if(!mini&&s.type==='besoin')return{...r,besoins:r.besoins.map(b=>{if(b.id!==s.id)return b;const paye=arrondi((b.montantInitial??b.montant)-b.montant);return{...b,montantInitial:montant,montant:arrondi(Math.max(0,montant-paye))};})};
  if(mini){const lignes=r.programmes.lignes,operations=suivre(r.programmes.operations);return lignes.find(x=>x.id===s.id)?.montant===montant&&operations===r.programmes.operations?r:{...r,programmes:{...r.programmes,operations,lignes:lignes.map(x=>x.id===s.id?{...x,montant,configuration:x.configuration?{...x.configuration,montant}:x.configuration}:x)}};}
  return r.charges.find(c=>c.id===s.id)?.montant===montant?r:{...r,charges:r.charges.map(c=>c.id===s.id?{...c,montant}:c)};
 }
@@ -216,9 +220,10 @@ export function attacherListe(root:AppStore,contexte:string,operationId:string,b
  const now=options.now||new Date().toISOString(),base=(lignes:LigneListe[]):Omit<ListeDepense,'dateISO'|'pointage'>=>({id:'liste-'+operationId,contexte,titre:b.titre.trim(),categorie:options.categorie,compteId:options.compteId,origine:b.origine||'liste',lignes}),lignes:LigneListe[]=b.lignes.map(({horsPlan:_,...x})=>({...x,versements:[]}));
  const o=lireOperation(root,contexte,operationId);
  if(o?.active){const l=completerNonDetaille(lignes,o.montant).map(x=>payerLigne(x,x.montant,operationId,o.dateISO,now));if(totalLignes(l)!==o.montant)throw Error('Le total de la liste ne correspond plus au montant enregistré.');return ecrireListe(root,{...base(l),titre:o.libelle,dateISO:o.dateISO,pointage:false,source:o.source,...(o.soldee?{solder:true}:{})},'liste-'+operationId+'-lignes',now);}
- const prevue=contexte==='personnel'?root.charges.find(c=>c.id===operationId):root.programmes.lignes.find(x=>x.id===operationId&&x.programmeId===contexte);if(!prevue)throw Error('Opération introuvable pour cette liste.');
- const dateISO=('dateSpecifique' in prevue?prevue.dateSpecifique:(prevue as {dateISO?:string}).dateISO)?.slice(0,10)||jourISO();
- return ecrireListe(root,{...base(completerNonDetaille(lignes,prevue.montant)),titre:prevue.libelle,dateISO,pointage:true,creee:true,source:{type:'charge',id:operationId,dateISO}},'liste-'+operationId+'-lignes',now);
+ const sorte:ReferenceEcheance['type']=contexte==='personnel'&&root.besoins.some(b=>b.id===operationId)?'besoin':contexte==='personnel'&&root.engagements.some(e=>e.id===operationId)?'engagement':'charge';
+ const prevue:any=contexte==='personnel'?[...root.charges,...root.engagements,...root.besoins].find(c=>c.id===operationId):root.programmes.lignes.find(x=>x.id===operationId&&x.programmeId===contexte);if(!prevue)throw Error('Opération introuvable pour cette liste.');
+ const dateISO=(prevue.dateSpecifique||prevue.datePrevue||prevue.datePrevueRemb||prevue.dateISO)?.slice(0,10)||jourISO();
+ return ecrireListe(root,{...base(completerNonDetaille(lignes,prevue.montant)),titre:prevue.libelle,dateISO,pointage:true,creee:true,source:{type:sorte,id:operationId,dateISO}},'liste-'+operationId+'-lignes',now);
 }
 /** Suit ce qui change hors de la liste : correction, annulation ou paiement ordinaire de la même dépense. */
 export function suivreListes(avant:AppStore,root:AppStore):Partial<AppStore>{

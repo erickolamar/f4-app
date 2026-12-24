@@ -19,6 +19,8 @@ export interface Classement{
 }
 const BESOIN=/(^|\s)(acheter|achat|m['’]offrir|m['’]acheter|me payer)(\s|$)/i;
 const ENGAGEMENT=/(rembours|cadeau|cotisation|dette|rendre|promis|tontine|(^|\s)don(\s|$))/i;
+/** Là où la phrase ne peut pas être interrogée (listes, lots) : ce qu'on prévoit pour soi est un besoin, ce qu'on doit ou a promis un engagement. */
+export const rangementPonctuel=(libelle:string):ChoixRangement=>ENGAGEMENT.test(libelle)?'engagement':'besoin';
 const vide=(erreur:string,nom='',pastille?:string):Classement=>({nom,erreur,pastille,echeances:[],limite:false,recurrent:false});
 const jourDe=(d:string,ref:string)=>d===ref?'Aujourd’hui':d===P.plusJours(ref,1)?'Demain':P.dateCourte(d,ref);
 
@@ -71,13 +73,16 @@ export function classerPhrase(texte:string,aujourdhui:string,options:{choix?:Cho
 export interface Ecritures{addCharge:(c:Omit<Charge,'id'>)=>void;addEngagement:(e:Omit<Engagement,'id'>)=>void;addBesoin:(b:Omit<Besoin,'id'>)=>void}
 /** Enregistre au bon endroit. Rien n'est deviné : sans choix entre engagement et besoin, on le demande. */
 /** `sansDate` : depuis une rubrique, une ligne écrite sans date le reste. */
-export function enregistrerClassement(c:Classement,store:Ecritures,options:{gardeSansDate?:boolean}={}):void{
+export function enregistrerClassement(c:Classement,store:Ecritures,options:{gardeSansDate?:boolean;unParDate?:boolean}={}):void{
  if(c.erreur)throw Error(c.erreur);
  if(c.rangement==='a_choisir')throw Error('Choisissez « Engagement » ou « Besoin ».');
  if(c.rangement==='habitude'){store.addCharge(c.charge!);return;}
+ const categorie=c.categorie;
+ // Un mini-projet n'a pas d'échéancier : une ligne par date.
+ if(options.unParDate&&c.echeances.length>1){for(const e of c.echeances)store.addEngagement({libelle:c.nom,categorie,montant:e.montant,echelonne:false,datePrevueRemb:e.date});return;}
  const nonDate=!!options.gardeSansDate&&!!c.sansDate,[premiere]=c.echeances,total=c.echeances.reduce((n,e)=>n+e.montant,0);
- if(c.rangement==='besoin'){store.addBesoin({libelle:c.nom,montant:total,...(nonDate?{}:{datePrevue:premiere.date})});return;}
+ if(c.rangement==='besoin'){store.addBesoin({libelle:c.nom,categorie,montant:total,...(nonDate?{}:{datePrevue:premiere.date})});return;}
  store.addEngagement(c.echeances.length>1
-  ?{libelle:c.nom,montant:total,echelonne:true,echeances:c.echeances.map((e,i)=>({id:'ech-'+Date.now().toString(36)+'-'+i,date:e.date,montant:e.montant}))}
-  :{libelle:c.nom,montant:total,echelonne:false,...(nonDate?{}:{datePrevueRemb:premiere.date})});
+  ?{libelle:c.nom,categorie,montant:total,echelonne:true,echeances:c.echeances.map((e,i)=>({id:'ech-'+Date.now().toString(36)+'-'+i,date:e.date,montant:e.montant}))}
+  :{libelle:c.nom,categorie,montant:total,echelonne:false,...(nonDate?{}:{datePrevueRemb:premiere.date})});
 }

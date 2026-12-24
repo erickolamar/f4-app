@@ -1,5 +1,5 @@
 import TextInputIntelligent from './TextInputIntelligent';
-import {classerPhrase,type ChoixRangement} from '../domain/rangement';
+import {rangementPonctuel,classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
 import ApercuRangement from './depenses/ApercuRangement';
 import {dateValide} from '../programmes/finance';
 import DateProgramme from '../programmes/DateProgramme';
@@ -39,19 +39,21 @@ export default function ComposerPlan() {
   const [confirmation, setConfirmation] = useState<string | null>(null);
 
   const [rangement,setRangement]=useState<ChoixRangement>();
-  /** Une dépense à gérer suit la règle commune. Les mini-projets et l’origine imprévue gardent leur chemin. */
-  const lecture=mode==='a_gerer'&&!store.contexteMini&&!origineImprevue&&texte.trim()?classerPhrase(texte,isoAujourdhui(),{choix:rangement,dateDefaut:dateISO}):undefined;
+  /** Toute dépense à gérer suit la règle commune, dans un mini-projet comme avec une origine imprévue. */
+  const lecture=mode==='a_gerer'&&texte.trim()?classerPhrase(texte,isoAujourdhui(),{choix:rangement,dateDefaut:dateISO}):undefined;
   useEffect(()=>{paiementIntelligent.annuler();validation.annuler();},[texte,dateISO,mode,deplie]);
   const datePossible=dateValide(dateISO)&&(mode==='a_gerer'?dateISO>=isoAujourdhui():dateISO<=isoAujourdhui());
   const ajouter = () => {
     if(!datePossible){setDateOuverte(true);return;}
     if(lecture){
       if(lecture.erreur){setConfirmation(null);return;}
-      const fini=(lieu:string)=>{useAppStore.getState().memoriserSuggestion('personnel|planification.operation',texte);setTexte('');setDeplie(false);setRangement(undefined);setConfirmation(lecture.nom+' ajouté '+lieu+' · à intégrer au plan');};
+      const fini=(lieu:string)=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setTexte('');setDeplie(false);setRangement(undefined);setConfirmation(lecture.nom+' ajouté '+lieu+' · à intégrer au plan');};
       if(lecture.rangement==='a_choisir')return;
-      if(lecture.rangement==='habitude'){try{store.addCharge(lecture.charge!);fini('aux habitudes');}catch(e){setConfirmation((e as Error).message);}return;}
+      const lieu0=lecture.rangement==='besoin'?'aux besoins':'aux engagements';
+      if(lecture.rangement==='habitude'){try{store.addCharge({...lecture.charge!,imprevuOrigine:origineImprevue});fini('aux habitudes');}catch(e){setConfirmation((e as Error).message);}return;}
+      if(store.contexteMini){try{enregistrerClassement(lecture,store,{unParDate:true});fini(lieu0);}catch(e){setConfirmation((e as Error).message);}return;}
       const total=lecture.echeances.reduce((n,e)=>n+e.montant,0),lieu=lecture.rangement==='besoin'?'aux besoins':'aux engagements';
-      validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:lecture.nom,montant:total,dateISO:lecture.echeances[0].date,rangement:lecture.rangement as 'engagement'|'besoin',echeances:lecture.echeances}],()=>fini(lieu));return;
+      validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:lecture.nom,montant:total,dateISO:lecture.echeances[0].date,rangement:lecture.rangement as 'engagement'|'besoin',categorie:lecture.categorie,imprevuOrigine:origineImprevue,echeances:lecture.echeances}],()=>fini(lieu));return;
     }
     const analyse = analyserSaisie(texte);
     if (!analyse) return;
@@ -59,8 +61,8 @@ export default function ComposerPlan() {
     const date = dateISO;
     if(mode==='deja_gere'&&store.enregistrerOperationMini){store.enregistrerOperationMini(analyse.libelle,analyse.montant,dateISO);setTexte('');return;}
     if (mode === 'a_gerer') {
-      if(store.contexteMini){store.addCharge({libelle:analyse.libelle,montant:analyse.montant,type:'Fixe',imprevuOrigine:origineImprevue,periode:'Ponctuel',dateSpecifique:dateISO,planification:{etat:'a_integrer'}});useAppStore.getState().memoriserSuggestion(store.contexteMini.id+'|planification.operation',texte);}
-      else validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:analyse.libelle,montant:analyse.montant,dateISO}],()=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setConfirmation(analyse.libelle+' ajoutée aux anticipations · à intégrer au plan');});
+      if(store.contexteMini){{const commun={libelle:analyse.libelle,montant:analyse.montant,imprevuOrigine:origineImprevue,planification:{etat:'a_integrer' as const}};if(rangementPonctuel(analyse.libelle)==='engagement')store.addEngagement({...commun,echelonne:false,datePrevueRemb:dateISO});else store.addBesoin({...commun,datePrevue:dateISO});}useAppStore.getState().memoriserSuggestion(store.contexteMini.id+'|planification.operation',texte);}
+      else validation.proposer([{id:'prevision-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type:'planifier',nature:'sortie',libelle:analyse.libelle,montant:analyse.montant,dateISO,rangement:rangementPonctuel(analyse.libelle),imprevuOrigine:origineImprevue}],()=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setConfirmation(analyse.libelle+' ajoutée aux anticipations · à intégrer au plan');});
     } else {
       payer({id:'plan-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),type:'payer',libelle:analyse.libelle,montant:analyse.montant,dateISO},()=>{useAppStore.getState().memoriserSuggestion((store.contexteMini?.id||'personnel')+'|planification.operation',texte);setTexte('');setDeplie(false);setConfirmation(analyse.libelle+' enregistrée comme payée');});
 
