@@ -50,12 +50,15 @@ export default function PrevuPeriode({
   compact = false,
   rapportRequest = 0,
   onPeriodeChange,
+  envelopper,
 }: {
   vue?: PeriodeVue;
   onVueChange?: (vue: PeriodeVue) => void;
   compact?: boolean;
   rapportRequest?: number;
   onPeriodeChange?: (periode: PeriodePlan | null) => void;
+  /** Le Plan range « Réglé » avec le reste du détail, sous la dernière dépense. */
+  envelopper?: (regle: React.ReactNode) => React.ReactNode;
 } = {}) {
   const store = useAppStore();
   const jourCourant=useJourCourant();
@@ -207,6 +210,38 @@ export default function PrevuPeriode({
     setGroupeActif(null);
   };
 
+  const blocRegle = regles.length > 0 ? (
+        <View style={[{ gap: 4 }, !!envelopper && s.regleCadre]}>
+          <TouchableOpacity accessibilityRole="button" style={[s.regleEntete, !!envelopper && { minHeight: 46, borderTopWidth: 0, marginTop: 0, paddingTop: 0 }]} onPress={() => setRegleOuvert(!regleOuvert)}>
+            <Text style={s.regleTitre}>
+              Réglé ({regles.length}) · {formatMontant(regles.reduce((somme, item) => somme + item.montant, 0))}
+            </Text>
+            <Text style={s.regleChevron}>{regleOuvert ? '▾' : '▸'}</Text>
+          </TouchableOpacity>
+
+          {regleOuvert
+            ? regles.map((reglement) => (
+                <View key={reglement.id} style={s.ligneRegle}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={s.regleLibelle} numberOfLines={1}>
+                      {reglement.libelle}
+                    </Text>
+                    <Text style={s.regleSous}>
+                      échéance {formaterDate(reglement.dateISO)} · payé le{' '}
+                      {formaterDate(reglement.regleLe.slice(0, 10))}
+                    </Text>
+                  </View>
+                  <Text style={s.regleMontant}>{formatMontant(reglement.montant)}</Text>
+                  {store.validations.some(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Modifier le paiement '+reglement.libelle} style={{minHeight:48,paddingHorizontal:8,justifyContent:'center'}} onPress={()=>setPaiementAModifier(store.validations.find(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?.id)}><Text style={{fontSize:14,color:Colors.accent}}>Modifier</Text></TouchableOpacity>:null}
+                  <TouchableOpacity onPress={()=>{if(store.ouvrirOperationMini){store.ouvrirOperationMini(reglement.chargeId,reglement.dateISO);return;}const p=store.programmes.items.find(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId)&&p.source.dateISO===reglement.dateISO);if(p)navProgrammes.ouvrir(p.id);else store.annulerReglement(reglement.id);}}>
+                    <Text style={s.regleAnnuler}>{store.contexteMini?'Détails':store.programmes.items.some(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId))?'◈ Mini-F4':'Annuler'}</Text>
+                  </TouchableOpacity>
+                </View>
+              ))
+            : null}
+        </View>
+      ) : null;
+
   return (
     <View nativeID={compact?"f4-plan-region":undefined} style={[s.zone, compact && s.zoneCompact,cartes&&{flexGrow:0}]}>
       {confirmation}
@@ -348,37 +383,7 @@ export default function PrevuPeriode({
         <Text style={s.rapportBtnTexte}>Voir le rapport de la période</Text>
       </TouchableOpacity>}
 
-      {regles.length > 0 ? (
-        <View style={{ gap: 4 }}>
-          <TouchableOpacity style={s.regleEntete} onPress={() => setRegleOuvert(!regleOuvert)}>
-            <Text style={s.regleTitre}>
-              Réglé ({regles.length}) · {formatMontant(regles.reduce((somme, item) => somme + item.montant, 0))}
-            </Text>
-            <Text style={s.regleChevron}>{regleOuvert ? '▾' : '▸'}</Text>
-          </TouchableOpacity>
-
-          {regleOuvert
-            ? regles.map((reglement) => (
-                <View key={reglement.id} style={s.ligneRegle}>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={s.regleLibelle} numberOfLines={1}>
-                      {reglement.libelle}
-                    </Text>
-                    <Text style={s.regleSous}>
-                      échéance {formaterDate(reglement.dateISO)} · payé le{' '}
-                      {formaterDate(reglement.regleLe.slice(0, 10))}
-                    </Text>
-                  </View>
-                  <Text style={s.regleMontant}>{formatMontant(reglement.montant)}</Text>
-                  {store.validations.some(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Modifier le paiement '+reglement.libelle} style={{minHeight:48,paddingHorizontal:8,justifyContent:'center'}} onPress={()=>setPaiementAModifier(store.validations.find(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?.id)}><Text style={{fontSize:14,color:Colors.accent}}>Modifier</Text></TouchableOpacity>:null}
-                  <TouchableOpacity onPress={()=>{if(store.ouvrirOperationMini){store.ouvrirOperationMini(reglement.chargeId,reglement.dateISO);return;}const p=store.programmes.items.find(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId)&&p.source.dateISO===reglement.dateISO);if(p)navProgrammes.ouvrir(p.id);else store.annulerReglement(reglement.id);}}>
-                    <Text style={s.regleAnnuler}>{store.contexteMini?'Détails':store.programmes.items.some(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId))?'◈ Mini-F4':'Annuler'}</Text>
-                  </TouchableOpacity>
-                </View>
-              ))
-            : null}
-        </View>
-      ) : null}
+      {envelopper?envelopper(blocRegle):blocRegle}
 
       </View>
       {paiementAModifier?<FichePaiement id={paiementAModifier} onClose={()=>setPaiementAModifier(undefined)}/>:null}
@@ -594,6 +599,7 @@ export default function PrevuPeriode({
 }
 
 const s = StyleSheet.create({
+  regleCadre: { borderWidth: 1, borderColor: '#ffffff26', borderRadius: 14, paddingHorizontal: 14 },
   zone: { marginHorizontal: Spacing.md, marginTop: Spacing.sm, gap: 8 },
   zoneCompact: { flexGrow: 1, marginTop: 4 },
   filtresCompacts: { gap: 8, paddingVertical: 4 },

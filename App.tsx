@@ -38,6 +38,7 @@ import SuiviScreen from './src/components/SuiviScreen';
 import EntreesReelles from './src/components/EntreesReelles';
 import ParcoursScreen from './src/screens/ParcoursScreen';
 import PlanScreen from './src/screens/PlanScreen';
+import APlanifier from './src/components/APlanifier';
 import PrevoirScreen from './src/screens/PrevoirScreen';
 import ReglagesScreen from './src/screens/ReglagesScreen';
 import AccueilGeneralScreen from './src/screens/AccueilGeneralScreen';
@@ -105,8 +106,8 @@ function SplashScreen({ onDone }: { onDone: () => void }) {
 
 // ─── TopBar ───────────────────────────────────────────────────────────────────
 
-function TopBar({ onLogo, onSettings }: { onLogo?: () => void; onSettings?: () => void }) {
- return <JyoHeader onLogo={onLogo} onSettings={onSettings} />;
+function TopBar({ onLogo, onSettings, outils }: { onLogo?: () => void; onSettings?: () => void; outils?: React.ReactNode }) {
+ return <JyoHeader onLogo={onLogo} onSettings={onSettings} outils={outils} />;
 }
 
 // ─── AppContent ───────────────────────────────────────────────────────────────
@@ -254,7 +255,7 @@ function AppContent() {
 
       <View style={{ flex: 1, minWidth: 0, alignItems: grand ? 'center' : 'stretch' }}>
         <View style={{ width: '100%', maxWidth: grand ? 1180 : undefined, flex: 1 }}>
-          <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} />
+          <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} outils={phase==='consultation'?<APlanifier/>:undefined} />
           <View nativeID="f4-objective-desktop"><ObjectifPermanent /></View>
           <View style={{ flex: 1 }}>{renderScreen()}</View>
 

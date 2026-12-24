@@ -6,13 +6,14 @@ import {useAppStore,useRacineF4,type Besoin} from '../store/useAppStore';
 import Modal from '../jyo/FinancialModal';
 import {CadreListe,ListeEnregistree} from './ListeDepenses';
 import {listeDuBesoin} from '../domain/validationGroupe';
+import {sansMontant} from '../domain/aPlanifier';
 import {formatMontant} from '../utils/finance';
 
 /** Les besoins réglés restent consultables, repliés en bas : ils ne comptent plus dans le reste à payer. */
 export default function BesoinsPayes(){
  const root=useRacineF4().getState();useAppStore();
  const [vu,setVu]=useState(false),[ouvert,setOuvert]=useState<string>();
- const payes=root.besoins.filter(b=>b.realise||b.montant<=0).map(b=>{
+ const payes=root.besoins.filter(b=>b.realise||b.montant<=0&&!sansMontant(root,'besoin',b)).map(b=>{
   const v=root.validations.filter(v=>!v.annulePar&&!v.annulationDe&&v.typeSource==='besoin'&&v.chargeId==='besoin:'+b.id),paye=v.reduce((n,x)=>n+x.montantReel,0),lignes=listeDuBesoin(root,b.id)?.lignes.length||0;
   return{b,montant:paye||b.montantInitial||b.montant,date:v.map(x=>x.date).sort().pop()?.slice(0,10),lignes};
  }).sort((x,y)=>(y.date||'').localeCompare(x.date||''));

@@ -1018,6 +1018,16 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
     });
 };
 const methodesPlan=['addCharge','updateCharge','deleteCharge','addEngagement','updateEngagement','deleteEngagement','addBesoin','updateBesoin','deleteBesoin','marquerBesoinRealise','addEntree','updateEntree','deleteEntree','addEpargneReguliere','updateEpargneReguliere','deleteEpargneReguliere','addInvestissement','updateInvestissement','deleteInvestissement','addEcheanceCharge','removeEcheanceCharge','addEcheanceEngagement','removeEcheanceEngagement','setTranchesHebdo','addPeriodeException','removePeriodeException','addPeriodeExclusion','removePeriodeExclusion','setHorizonResultats','setHorizonMini','integrerPrevision','convertirImprevuEnCharge','executerFinancier','executerFinanciers','executerProgramme'] as const;
+/** Un besoin ou un engagement sans date, ou encore sans montant, ne change rien au plan : pas de révision à confirmer. */
+function horsDuPlan(courant:AppStore,methode:string,args:any[]):boolean{
+ const type=methode==='addBesoin'||methode==='updateBesoin'?'besoin':methode==='addEngagement'||methode==='updateEngagement'?'engagement':null;
+ if(!type)return false;
+ const ajout=methode.startsWith('add'),avant:any=ajout?undefined:(type==='besoin'?courant.besoins:courant.engagements).find(x=>x.id===args[0]);
+ if(!ajout&&!avant)return false;
+ const apres:any={...avant,...args[ajout?0:1]},date=(x:any)=>type==='besoin'?x.datePrevue:x.datePrevueRemb||x.echeances?.length;
+ const libre=(x:any)=>!x.echelonne&&(!date(x)||x.montant===0&&!x.montantInitial);
+ return libre(apres)&&(ajout||libre(avant));
+}
 const initialiserPersonnel:StateCreator<AppStore>=(set,get,api)=>{
  const etat=initialiserF4(set,get,api);
  const originaux={...etat};
@@ -1027,7 +1037,7 @@ for(const methode of methodesPlan){const origine=originaux[methode] as (...args:
   if(methode==='executerProgramme'){const c=args[0],p=courant.programmes.items.find(p=>p.id===c.programmeId);contexte=c.programmeId;planification=!!p&&p.statut!=='brouillon'&&['ligne','supprimer_ligne','modifier'].includes(c.type)&&!(c.type==='ligne'&&(c.ligne.planification?.etat==='a_integrer'||c.ligne.configuration?.planification?.etat==='a_integrer'));}
   if(methode==='setHorizonMini')contexte=args[0];
   if(methode==='executerFinancier'||methode==='executerFinanciers'){const cs=methode==='executerFinancier'?[args[0]]:args[0];planification=cs.some((c:any)=>['prevoir_depense','requalifier_historique'].includes(c.type));}
-  if(courant.onboardingDone&&planification&&demanderRevisionPlan({methode,args,contexte}))return;
+  if(courant.onboardingDone&&planification&&!horsDuPlan(courant,methode,args)&&demanderRevisionPlan({methode,args,contexte}))return;
   return origine(...args);
  };
 }

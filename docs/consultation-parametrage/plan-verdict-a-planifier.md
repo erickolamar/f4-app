@@ -1,0 +1,8 @@
+# Nouveau Plan et « À planifier » (24/12/2026)
+
+- En-tête : « Il manquera / Il vous restera », couverture, « Que faire ? », détail en 2 colonnes, réduction au défilement.
+- Sous la dernière dépense : détail masquable (choix retenu sur l'appareil), Réglé, Entrées d'argent, Imprévus payés, Solde prévu, Éco.
+- « À planifier » : icône sur la première ligne. Besoins et engagements sans date ou sans montant ; jamais déduits du solde.
+- Sans date ou sans montant, l'ajout ne demande pas de révision du plan. Avec date et montant, la révision habituelle reste.
+- Non fait : besoin sur une période (le moteur n'a qu'une date), recettes navigateur (elles demandent Microsoft Edge), essai sur iPhone.
+- Retour arrière : annuler ce commit.

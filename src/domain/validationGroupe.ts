@@ -13,7 +13,8 @@ export const listeDuBesoin=(root:AppStore,besoinId:string):ListeDepense|undefine
 
 /** Pourquoi un besoin ne peut pas être coché ; rien s’il peut l’être. */
 export function empechement(root:AppStore,b:Besoin,sansGroupe=false):string|undefined{
- if(b.realise||b.montant<=0)return 'Payé';
+ if(b.realise)return 'Payé';
+ if(b.montant<=0)return b.montantInitial?'Payé':'Montant à compléter';
  if((b.montantInitial??b.montant)>b.montant)return 'Payé en partie';
  const l=listeDuBesoin(root,b.id);
  if(l&&(l.pointage||payeListe(l)>0))return 'Déjà en pointage';

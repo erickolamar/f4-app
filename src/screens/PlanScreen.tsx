@@ -6,18 +6,21 @@ import Modal from '../jyo/FinancialModal';
  * La déclaration des charges et revenus n'est pas un écran quotidien :
  * elle se configure dans les réglages.
  */
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Spacing, Weight } from '../constants/theme';
 import PrevuPeriode from '../components/PrevuPeriode';
-import EntreesPlan from '../components/EntreesPlan';
+import BasDuPlan from '../components/BasDuPlan';
 import ComposerPlan from '../components/ComposerPlan';
 import RapprochementSolde from '../components/RapprochementSolde';
 import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
 export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
-  const mobile=useWindowDimensions().width<=480;
+  // L'en-tête se réduit quand on remonte la liste, et se rouvre tout en haut.
+  const [reduit,setReduit]=useState(false),y=useRef(0),doigt=useRef<number|null>(null),zone=useRef<View>(null);
+  const geste=(dy:number)=>{if(dy>18)setReduit(true);else if(dy<-18&&y.current<=2)setReduit(false);};
+  useEffect(()=>{if(Platform.OS!=='web')return;const n=zone.current as unknown as HTMLElement|null;if(!n?.addEventListener)return;const roue=(e:WheelEvent)=>geste(e.deltaY);n.addEventListener('wheel',roue,{passive:true});return()=>n.removeEventListener('wheel',roue);},[]);
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<'jour' | 'semaine' | 'mois'>('jour');
   const [menuOuvert, setMenuOuvert] = useState(false);
@@ -27,26 +30,27 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
 
   return (
     <View style={s.racine}>
-    {!mobile&&<PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)} />}
+    <PlanHeader vue={vue} periodeLibre={periodeLibre} reduit={reduit} onOuvrir={()=>setReduit(false)} onOptions={() => setMenuOuvert(true)} />
+    <View ref={zone} style={{flex:1,minHeight:0}} onTouchStart={e=>{doigt.current=e.nativeEvent.pageY;}} onTouchMove={e=>{if(doigt.current!==null)geste(doigt.current-e.nativeEvent.pageY);}}>
     <ScrollView
       nativeID="f4-plan-scroll"
       style={{ flex: 1 }}
       contentContainerStyle={[s.contenu, grand && s.contenuLarge]}
       showsVerticalScrollIndicator={false}
+      scrollEventThrottle={16}
+      onScroll={e=>{y.current=e.nativeEvent.contentOffset.y;}}
     >
-      {/* ergo mobile: le bandeau peut défiler à texte agrandi sans pousser le menu hors écran. */}
-      {mobile&&<PlanHeader vue={vue} periodeLibre={periodeLibre} onOptions={() => setMenuOuvert(true)}/>}
-      {!mobile&&<EntreesPlan vue={vue} periodeLibre={periodeLibre}/>}
       <PrevuPeriode
         compact
         vue={vue}
         onVueChange={(valeur) => { setVue(valeur); setPeriodeLibre(null); }}
         onPeriodeChange={setPeriodeLibre}
         rapportRequest={rapportRequest}
+        envelopper={regle=><BasDuPlan vue={vue} periodeLibre={periodeLibre}>{regle}</BasDuPlan>}
       />
-      {mobile&&<EntreesPlan vue={vue} periodeLibre={periodeLibre}/>}
       <View style={{paddingHorizontal:16}}><PrevisionsAIntegrer/></View>
     </ScrollView>
+    </View>
       <ModaleCorrection compact visible={menuOuvert} titre="Options du plan" sousTitre="Le suivi et le paramétrage à la demande" icone="reglage" etape="options-plan" onClose={()=>setMenuOuvert(false)} pied={<ActionCorrection secondaire label="Fermer" icone="fermer" onPress={()=>setMenuOuvert(false)}/>}>
        <OptionCorrection label="Rapport de la période" detail="Comprendre les montants et les échéances" icone="fiche" onPress={()=>{setMenuOuvert(false);setRapportRequest(v=>v+1);}}/>
        <OptionCorrection label="Paramétrer dans la Consultation" detail="Charges et revenus · modifications futures" icone="reglage" onPress={()=>{setMenuOuvert(false);onGerer();}}/>
