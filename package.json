@@ -2,7 +2,9 @@
   "name": "mini-f4",
   "version": "1.0.0",
   "main": "index.ts",
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "build:connect": "expo export --platform web --output-dir dist-connect --max-workers 1 && node scripts/patch-web-html.cjs dist-connect",
     "serve:connect": "node scripts/serve-connect.cjs",
@@ -44,6 +46,7 @@
     "expo": "~54.0.34",
     "expo-sharing": "~14.0.8",
     "expo-status-bar": "~3.0.9",
+    "firebase": "^13.5.1",
     "pdf-lib": "1.17.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
