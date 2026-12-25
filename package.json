@@ -2,6 +2,7 @@
   "name": "mini-f4",
   "version": "1.0.0",
   "main": "index.ts",
+  "engines": { "node": "22.x" },
   "scripts": {
     "build:connect": "expo export --platform web --output-dir dist-connect --max-workers 1 && node scripts/patch-web-html.cjs dist-connect",
     "serve:connect": "node scripts/serve-connect.cjs",
