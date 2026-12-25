@@ -37,6 +37,8 @@ import PilotageScreen from './src/screens/PilotageScreen';
 import SuiviScreen from './src/components/SuiviScreen';
 import EntreesReelles from './src/components/EntreesReelles';
 import ParcoursScreen from './src/screens/ParcoursScreen';
+import EntreeF4 from './src/entree/EntreeF4';
+import {entreeDejaVue,retenirEntree} from './src/entree/entreeVue';
 import PlanScreen from './src/screens/PlanScreen';
 import APlanifier from './src/components/APlanifier';
 import IconesPlan from './src/components/IconesPlan';
@@ -120,6 +122,8 @@ function AppContent() {
   useSuiviEcheances();
   const store = useAppStore();
   const [donneesInitiales,setDonneesInitiales]=useState(false);
+  const [entreeVue,setEntreeVue]=useState(entreeDejaVue);
+  const [apresEntree,setApresEntree]=useState(false);
   const [appState, setAppState] = useState<AppState>('splash');
   useConnectSync(appState!=='splash'&&!!store.programmes.connect?.uid);
   useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
@@ -231,12 +235,22 @@ function AppContent() {
       <ProgrammesScreen intention="connect" onClose={()=>setEspaceProgrammes(null)}/>
     </View>;
   }
+  if (appState === 'parcours' && !entreeVue) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#020a24' }}>
+        <StatusBar barStyle="light-content" backgroundColor="#020a24" />
+        <EntreeF4 onRestaurer={()=>setDonneesInitiales(true)} onTerminer={prenom=>{retenirEntree(prenom);setApresEntree(true);setEntreeVue(true);}} />
+        {donneesInitiales?<DonneesF4 onClose={()=>setDonneesInitiales(false)}/>:null}
+      </View>
+    );
+  }
+
   if (appState === 'parcours') {
     return (
       <View style={{ flex: 1, backgroundColor: Colors.canvas, paddingTop: insets.top }}>
         <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
         {connectEnabled&&store.programmes.connect?.uid&&<LienFiche label="Mes programmes partagés" onPress={()=>setEspaceProgrammes({intention:'connect'})}/>}
-        <ParcoursScreen onTermine={handleParcoursDone} piedBienvenue={<View style={{paddingHorizontal:16,paddingBottom:Math.max(8,insets.bottom)}}><LienFiche label="Restaurer une sauvegarde F4" onPress={()=>setDonneesInitiales(true)}/></View>} />
+        <ParcoursScreen depart={apresEntree?'consultation':undefined} onTermine={handleParcoursDone} piedBienvenue={<View style={{paddingHorizontal:16,paddingBottom:Math.max(8,insets.bottom)}}><LienFiche label="Restaurer une sauvegarde F4" onPress={()=>setDonneesInitiales(true)}/></View>} />
         {donneesInitiales?<DonneesF4 onClose={()=>setDonneesInitiales(false)}/>:null}
       </View>
     );

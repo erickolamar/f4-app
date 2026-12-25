@@ -1563,11 +1563,11 @@ const RETOUR: Partial<Record<Etape, Etape>> = {
   route: 'rapport',
 };
 
-export default function ParcoursScreen({ onTermine,piedBienvenue,departMini='consultation' }: { piedBienvenue?:React.ReactNode; onTermine: (intention?:'operation') => void; departMini?:'consultation'|'isf'|'ajustement' }) {
+export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMini='consultation' }: { depart?:'consultation'; piedBienvenue?:React.ReactNode; onTermine: (intention?:'operation') => void; departMini?:'consultation'|'isf'|'ajustement' }) {
   const store = useAppStore();
   const grand = estGrandEcran(useBreakpoint());
   const mini=store.contexteMini;
-  const [etape, setEtape] = useState<Etape>(mini?departMini:'bienvenue');
+  const [etape, setEtape] = useState<Etape>(mini?departMini:depart||'bienvenue');
   const resultats=useResultatsFinanciers();
   const diagnosticProjet=mini?resultats.diagnostic:undefined;
   const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(diagnosticProjet||null);
