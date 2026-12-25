@@ -1563,7 +1563,7 @@ const RETOUR: Partial<Record<Etape, Etape>> = {
   route: 'rapport',
 };
 
-export default function ParcoursScreen({ onTermine,departMini='consultation' }: { onTermine: (intention?:'operation') => void; departMini?:'consultation'|'isf'|'ajustement' }) {
+export default function ParcoursScreen({ onTermine,piedBienvenue,departMini='consultation' }: { piedBienvenue?:React.ReactNode; onTermine: (intention?:'operation') => void; departMini?:'consultation'|'isf'|'ajustement' }) {
   const store = useAppStore();
   const grand = estGrandEcran(useBreakpoint());
   const mini=store.contexteMini;
@@ -1671,7 +1671,7 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
   const content = () => {
     switch (etape) {
       case 'bienvenue':
-        return <EtapeBienvenue onCommencer={() => setEtape('consultation')} onPasser={()=>terminer()} onOperation={()=>terminer('operation')} />;
+        return <><EtapeBienvenue onCommencer={() => setEtape('consultation')} onPasser={()=>terminer()} onOperation={()=>terminer('operation')} />{piedBienvenue}</>;
       case 'intro':
         return <EtapeIntro onSuite={() => setEtape('consultation')} />;
       case 'consultation':
@@ -1685,11 +1685,11 @@ export default function ParcoursScreen({ onTermine,departMini='consultation' }: 
       case 'train':
         return <EcranTrainDeVie diagnostic={courant} onSuite={() => setEtape('isf')} />;
       case 'isf':
-        return <DiagnosticSynthese onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={terminer}/>;
+        return <DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>;
       case 'jours':
         return <EcranJours diagnostic={courant} onSuite={() => setEtape('recap')} />;
       case 'recap':
-        return <DiagnosticSynthese onAjuster={()=>setEtape('ajustement')} onTerminer={terminer}/>;
+        return <DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>;
       case 'ajustement':
         // Le parcours guidé et les raccourcis partagent le même départ, les essais et le rapport.
         return <EspaceExplication mode="plan" onClose={()=>setEtape('recap')} onTermine={()=>setEtape('route')}/>;

@@ -236,8 +236,7 @@ function AppContent() {
       <View style={{ flex: 1, backgroundColor: Colors.canvas, paddingTop: insets.top }}>
         <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
         {connectEnabled&&store.programmes.connect?.uid&&<LienFiche label="Mes programmes partagés" onPress={()=>setEspaceProgrammes({intention:'connect'})}/>}
-        <ParcoursScreen onTermine={handleParcoursDone} />
-        <View style={{paddingHorizontal:16,paddingBottom:Math.max(8,insets.bottom)}}><LienFiche label="Restaurer une sauvegarde F4" onPress={()=>setDonneesInitiales(true)}/></View>
+        <ParcoursScreen onTermine={handleParcoursDone} piedBienvenue={<View style={{paddingHorizontal:16,paddingBottom:Math.max(8,insets.bottom)}}><LienFiche label="Restaurer une sauvegarde F4" onPress={()=>setDonneesInitiales(true)}/></View>} />
         {donneesInitiales?<DonneesF4 onClose={()=>setDonneesInitiales(false)}/>:null}
       </View>
     );
