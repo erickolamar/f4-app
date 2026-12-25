@@ -4,7 +4,7 @@ import {initializeApp} from 'firebase/app';
 import {getAuth,GoogleAuthProvider,signInWithPopup} from 'firebase/auth';
 
 /** Identifiants publics de l’application web : ce ne sont pas des secrets. Analytics n’est volontairement pas chargé. */
-const auth=getAuth(initializeApp({
+export const auth=getAuth(initializeApp({
  apiKey:'AIzaSyDjXx-P78XnUet5YTvPWP_9zYG8qCCr1Cg',
  authDomain:'f4-app-e8614.firebaseapp.com',
  projectId:'f4-app-e8614',
@@ -24,10 +24,10 @@ const MESSAGES:Record<string,string>={
 };
 
 /** À appeler directement depuis un geste, sinon le navigateur bloque la fenêtre Google. */
-export async function connecterGoogle():Promise<{ok:true;prenom:string}|{ok:false;message:string}>{
+export async function ouvrirGoogle():Promise<{ok:true;nom:string;email:string}|{ok:false;message:string}>{
  try{
   const {user}=await signInWithPopup(auth,new GoogleAuthProvider());
-  return {ok:true,prenom:(user.displayName||'').trim().split(/\s+/)[0]||''};
+  return {ok:true,nom:(user.displayName||'').trim(),email:user.email||''};
  }catch(e){
   return {ok:false,message:MESSAGES[(e as {code?:string})?.code||'']||'La connexion n’a pas abouti. Réessayez.'};
  }

@@ -38,6 +38,8 @@ export type NomIcone =
   | 'supprimer'
   | 'rechercher'
   | 'info'
+  | 'compte'
+  | 'sortie'
   | 'fleche';
 
 const CORRESPONDANCE: Record<NomIcone, keyof typeof Ionicons.glyphMap> = {
@@ -68,6 +70,8 @@ const CORRESPONDANCE: Record<NomIcone, keyof typeof Ionicons.glyphMap> = {
   supprimer: 'trash-outline',
   rechercher: 'search-outline',
   info: 'information-circle-outline',
+  compte: 'person-outline',
+  sortie: 'log-out-outline',
   fleche: 'chevron-forward',
 };
 

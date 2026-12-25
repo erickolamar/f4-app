@@ -39,6 +39,7 @@ import EntreesReelles from './src/components/EntreesReelles';
 import ParcoursScreen from './src/screens/ParcoursScreen';
 import GuidePrise,{demanderGuide,guideAVoir} from './src/components/GuidePrise';
 import EntreeF4 from './src/entree/EntreeF4';
+import {connexionRequise,useCompte} from './src/compte/session';
 import {entreeDejaVue,retenirEntree} from './src/entree/entreeVue';
 import PlanScreen from './src/screens/PlanScreen';
 import APlanifier from './src/components/APlanifier';
@@ -124,6 +125,7 @@ function AppContent() {
   const store = useAppStore();
   const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [entreeVue,setEntreeVue]=useState(entreeDejaVue);
+  const compte=useCompte(),sansCompte=connexionRequise&&!compte;
   const [apresEntree,setApresEntree]=useState(false);
   const [guide,setGuide]=useState(guideAVoir);
   const [appState, setAppState] = useState<AppState>('splash');
@@ -131,6 +133,8 @@ function AppContent() {
   useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
   const [phase, setPhase] = useState<Phase>('home');
   const [instanceSuivi,setInstanceSuivi]=useState(0);
+  // Après une déconnexion, F4 se rouvre sur Focus.
+  useEffect(()=>{if(sansCompte){setPhase('home');setShowSuiviFullScreen(false);}},[sansCompte]);
   const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
   const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'|'connect'}|null>(startConnect()||trial&&!connectEnabled?{intention:'connect'}:null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
@@ -243,6 +247,17 @@ function AppContent() {
       <View style={{ flex: 1, backgroundColor: '#020a24' }}>
         <StatusBar barStyle="light-content" backgroundColor="#020a24" />
         <EntreeF4 onRestaurer={()=>setDonneesInitiales(true)} onTerminer={prenom=>{retenirEntree(prenom);setApresEntree(true);setEntreeVue(true);}} />
+        {donneesInitiales?<DonneesF4 onClose={()=>setDonneesInitiales(false)}/>:null}
+      </View>
+    );
+  }
+
+  // Connexion obligatoire : sans compte, retour à la fenêtre de connexion.
+  if (sansCompte) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#020a24' }}>
+        <StatusBar barStyle="light-content" backgroundColor="#020a24" />
+        <EntreeF4 retour onRestaurer={()=>setDonneesInitiales(true)} onTerminer={()=>{}} />
         {donneesInitiales?<DonneesF4 onClose={()=>setDonneesInitiales(false)}/>:null}
       </View>
     );
