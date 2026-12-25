@@ -1,7 +1,7 @@
 # Version de livraison (25 décembre 2026)
 
 ## Ajouté
-- Entrée : chargement, bienvenue (prénom, restauration), trois pages interactives, puis consultation (src/entree ; `node scripts/generer-entree.cjs` après modification de entree.html).
+- Entrée : chargement, fenêtre de connexion (ligne à dessiner, Apple et Google « Bientôt », essai sans compte, restauration), trois pages interactives, puis consultation (src/entree ; `node scripts/generer-entree.cjs` après modification de entree.html).
 - Prise en main en 5 étapes après le premier parcours (GuidePrise).
 - « Passer en budget » : depuis Ajuster et depuis Plan > Que faire ? (domain/passerEnBudget, recette-passer-en-budget : 5/5).
 
@@ -13,7 +13,7 @@
 - Les recettes navigateur du dépôt n'ont pas été rejouées (module Playwright introuvable depuis le dépôt). Parcours contrôlés par scripts séparés à 390 x 844. iPhone réel non testé.
 
 ## Pas fait
-- Connexion Apple / Google : boutons masqués tant que les accès et un serveur ne sont pas configurés.
+- Connexion Apple / Google : boutons affichés désactivés avec « Bientôt » ; aucun compte n’existe tant que les accès et un serveur ne sont pas configurés.
 - Entrée animée hors navigateur (versions natives) : passage direct au parcours.
 - Deux boutons « + » en consultation ; blocs « Non calculable » sur un compte vide.
 - Budget à partir de dépenses avec avances, ponctuelles ou échelonnées : non proposé.
