@@ -9,6 +9,7 @@ import {bornesPeriode,type PeriodeVue} from '../domain/periode';
 import {fluxExplication} from '../domain/exploration';
 import {jourISO} from '../programmes/finance';
 import {formatMontant} from '../utils/finance';
+import {montantLisible} from '../domain/montants';
 import FeuilleTuiles from './FeuilleTuiles';
 import EspaceExplication from './EspaceExplication';
 import EntreesPlan from './EntreesPlan';
@@ -35,7 +36,7 @@ export default function BasDuPlan({vue,periodeLibre,children}:{vue:PeriodeVue;pe
   {masque?null:<>
    {children}
    <View style={s.cadre}><EntreesPlan vue={vue} periodeLibre={periodeLibre} cadre/></View>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Imprévus payés" onPress={()=>setImprevus(true)} style={[s.cadre,s.ligne]}><Text style={s.texte}>Imprévus payés</Text><Text style={[s.valeur,imprevu>0&&{color:Colors.negative}]}>{imprevu>0?formatMontant(imprevu):'aucun'}  ›</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Imprévus payés" onPress={()=>setImprevus(true)} style={[s.cadre,s.ligne]}><Text style={s.texte}>Imprévus payés</Text><Text style={[s.valeur,imprevu>0&&{color:Colors.negative}]}>{imprevu>0?montantLisible(imprevu):'aucun'}  ›</Text></TouchableOpacity>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Solde prévu" onPress={()=>setFiche('solde')} style={[s.cadre,s.ligne]}><Text style={s.texte}>Solde prévu{'\n'}<Text style={s.petit}>{jour}</Text></Text><Text style={[s.valeur,{fontSize:19,color:couleurFin}]}>{formatMontant(final)}</Text></TouchableOpacity>
    <TouchableOpacity testID="f4-plan-eco" accessibilityRole="button" accessibilityLabel="Éco" onPress={()=>setFiche('eco')} style={[s.cadre,{paddingHorizontal:14,paddingVertical:10,gap:6}]}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={s.petit}>Éco</Text><Text style={{fontSize:18,fontWeight:'700',color:taux===null?Colors.inkSoft:net<0?Colors.negative:Colors.positive}}>{taux===null?'–':signe+Math.abs(taux)+' % · '+signe+' '+formatMontant(Math.abs(net))}</Text></View>
@@ -49,6 +50,6 @@ export default function BasDuPlan({vue,periodeLibre,children}:{vue:PeriodeVue;pe
 }
 const s=StyleSheet.create({
  masquer:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,minHeight:44,paddingHorizontal:14,borderWidth:1,borderStyle:'dashed',borderColor:'#ffffff30',borderRadius:14},
- cadre:{borderWidth:1,borderColor:'#ffffff26',borderRadius:14},ligne:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,minHeight:48,paddingHorizontal:14,paddingVertical:6},
+ cadre:{borderWidth:1,borderColor:'#ffffff26',borderRadius:14},ligne:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,minHeight:40,paddingHorizontal:14,paddingVertical:6},
  texte:{fontSize:14,color:Colors.inkSoft},petit:{fontSize:12.5,color:Colors.inkSoft},valeur:{fontSize:15,fontWeight:'700',color:Colors.white},barre:{flexDirection:'row',height:5,borderRadius:3,overflow:'hidden',backgroundColor:Colors.hairline},
 });

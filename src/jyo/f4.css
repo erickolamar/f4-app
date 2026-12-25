@@ -65,7 +65,7 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
  #f4-plan-region{margin-inline:16px}#f4-plan-list{margin-inline:0;min-height:180px;flex-grow:1}#f4-plan-scroll{min-height:0}
  /* ergo mobile: les explications importantes restent lisibles sans grossir tous les petits repères. */
  #f4-plan-summary [dir=auto]:not(#f4-plan-prevu){line-height:1.4}#f4-plan-summary{padding-inline:16px}
- #f4-plan-summary [role=button]{min-width:48px;min-height:48px}
+ #f4-plan-summary [role=button]{min-width:48px}
  /* ergo mobile: les montants et la saisie se réorganisent quand le texte grossit. */
  #f4-plan-measures{flex-wrap:wrap}#f4-plan-measures>[data-testid=f4-plan-measure]{flex:1 0 auto;max-width:100%}
  [data-testid=f4-add-expense-toggle]{height:auto!important;min-height:52px;padding-block:10px}[data-testid=f4-add-expense-toggle] [dir=auto]:last-child{flex-shrink:1}
@@ -231,3 +231,4 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 .f4-total b{font-size:19px;line-height:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .f4-total.positif b{color:#6ee0a8}
 #f4-plan-composer input{outline:none!important;background:transparent!important;border:0!important;box-shadow:none!important;padding-left:0}
+#f4-plan-composer [data-testid=f4-puce]{min-width:0!important;min-height:30px!important;height:30px}#f4-plan-composer [role=button]{min-height:30px}#f4-plan-region #f4-period-filters [role=button]{min-height:42px}#f4-plan-region #f4-period-filters{gap:2px}

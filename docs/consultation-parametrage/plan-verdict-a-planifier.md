@@ -7,3 +7,9 @@
 - Non fait : besoin sur une période (le moteur n'a qu'une date), recettes navigateur (elles demandent Microsoft Edge), essai sur iPhone.
 - Retour arrière : annuler ce commit.
 - Saisie du Plan : bouton « + » flottant et zone Catégorie / Sortie / Prévu, à la place de la barre « Ajouter une dépense » ; le choix d'une date se fait dans la phrase. « lundi et mardi » sans « chaque » désigne ces deux jours.
+
+## Retour à la maquette validée (25/12)
+- Icônes « Plan de dépense global » et « Feuille de route » sur la première ligne ; « ⋯ » retiré, ses options sont dans la fiche du plan global.
+- Ouverture sur « Semaine », lignes fines sans « FCFA » ni chevron, toutes affichées.
+- Saisie rapide compactée ; « Vient d’un imprévu ? » retiré de cette zone.
+- L'en-tête reste celui du verdict (validé après la maquette jointe).

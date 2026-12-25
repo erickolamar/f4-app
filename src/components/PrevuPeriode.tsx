@@ -1,3 +1,4 @@
+import {montantLisible} from '../domain/montants';
 import FicheBudget from './FicheBudget';
 import {periodesBudgets,type ReferenceBudget} from '../domain/budgetsFinanciers';
 import {configurationChargePourDate} from '../domain/versionsCharges';
@@ -51,6 +52,7 @@ export default function PrevuPeriode({
   rapportRequest = 0,
   onPeriodeChange,
   envelopper,
+  surligne,
 }: {
   vue?: PeriodeVue;
   onVueChange?: (vue: PeriodeVue) => void;
@@ -59,6 +61,8 @@ export default function PrevuPeriode({
   onPeriodeChange?: (periode: PeriodePlan | null) => void;
   /** Le Plan range « Réglé » avec le reste du détail, sous la dernière dépense. */
   envelopper?: (regle: React.ReactNode) => React.ReactNode;
+  /** La ligne qui vient d'être ajoutée. */
+  surligne?: string;
 } = {}) {
   const store = useAppStore();
   const jourCourant=useJourCourant();
@@ -185,7 +189,8 @@ export default function PrevuPeriode({
     return [...table.values()].sort((a, b) => b.total - a.total);
   }, [prevu,store,vue,liberte,du,au,jourCourant]);
 
-  const affiches = tout ? groupes : groupes.slice(0, 5);
+  // Le Plan du téléphone montre tout : le détail se masque sous la dernière ligne.
+  const affiches = tout || cartes ? groupes : groupes.slice(0, 5);
 
   const parametrage = (chargeId?: string) => {
     if (!chargeId) return null;
@@ -210,13 +215,19 @@ export default function PrevuPeriode({
     setGroupeActif(null);
   };
 
-  const blocRegle = regles.length > 0 ? (
+  const totalRegle = regles.reduce((somme, item) => somme + item.montant, 0);
+  const blocRegle = regles.length > 0 || envelopper ? (
         <View style={[{ gap: 4 }, !!envelopper && s.regleCadre]}>
           <TouchableOpacity accessibilityRole="button" style={[s.regleEntete, !!envelopper && { minHeight: 46, borderTopWidth: 0, marginTop: 0, paddingTop: 0 }]} onPress={() => setRegleOuvert(!regleOuvert)}>
+            {envelopper ? <>
+              <Text style={{ fontSize: 14, color: Colors.inkSoft }}>Réglé · {regles.length}</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.white }}>{montantLisible(totalRegle)}  {regleOuvert ? '▾' : '›'}</Text>
+            </> : <>
             <Text style={s.regleTitre}>
               Réglé ({regles.length}) · {formatMontant(regles.reduce((somme, item) => somme + item.montant, 0))}
             </Text>
             <Text style={s.regleChevron}>{regleOuvert ? '▾' : '▸'}</Text>
+            </>}
           </TouchableOpacity>
 
           {regleOuvert
@@ -297,7 +308,7 @@ export default function PrevuPeriode({
           <Text style={s.videSous}>Ajoutez une dépense avec la saisie ci-dessous.</Text>
         </View>
       ) : (
-        <View style={{ gap: cartes ? 8 : 4 }}>
+        <View style={{ gap: cartes ? 6 : 4 }}>
           {affiches.map((groupe) => {
             const filigrane = parametrage(groupe.chargeId);
             const uniforme=groupe.items.every(i=>Math.abs(i.montant-groupe.items[0].montant)<.005);
@@ -305,12 +316,12 @@ export default function PrevuPeriode({
             const rythmes:Record<string,string>={'Tous les jours':'par jour','Mensuel':'par mois','Annuel':'par an','Hebdomadaire':'par semaine'};
             const unite=cfg&&rythmes[cfg.periode],baseIdentique=cfg&&groupe.items.every(i=>Math.abs(i.montant-cfg.montant)<.005);
             const filigraneCarte=cfg?.periode==='Ponctuel'?null:cfg?.echelonne?'Paiement échelonné':cfg?(uniforme&&baseIdentique&&unite?formatMontant(cfg.montant)+' '+unite:!uniforme?'Selon le planning':cfg.periode):null;
-            const sousTitre=groupe.budget?(groupe.budget.finISO<jourISO()?'Bilan à vérifier':'Solde de l’enveloppe'):cartes?filigraneCarte:filigrane;
+            const sousTitre=groupe.budget?(groupe.budget.finISO<jourISO()?'Bilan à vérifier':'Solde de l’enveloppe'):cartes?filigraneCarte||(groupe.occurrences>1?'Selon le planning':'Ponctuel'):filigrane;
             return (
               <TouchableDepense cible={groupe.chargeId?.startsWith('@programme:')?undefined:groupe.source?{...groupe.source,dateISO:groupe.items.length===1?groupe.items[0].dateISO:undefined}:groupe.chargeId?{type:'charge',id:groupe.chargeId}:undefined}
                 key={groupe.budget?'budget|'+groupe.chargeId+'|'+groupe.budget.debutISO:groupe.chargeId ?? groupe.libelle}
                 testID={cartes?"f4-expense-card":undefined}
-                style={[s.ligne,compact&&s.ligneCompact,cartes&&expenseList.card]}
+                style={[s.ligne,compact&&s.ligneCompact,cartes&&expenseList.card,cartes&&s.carteFine,!!surligne&&groupe.libelle.toLocaleLowerCase()===surligne.toLocaleLowerCase()&&s.neuf]}
                 activeOpacity={0.8}                onPress={() => {
                   if(groupe.budget){setBudgetOuvert(groupe.budget);return;}if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
                   setPlusActions(false);setDatesVisibles(false);
@@ -326,7 +337,7 @@ export default function PrevuPeriode({
                 {cartes?<ExpenseSurface/>:null}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={[s.libelleRow,cartes&&{flexWrap:'wrap'}]}>
-                    <Text testID="f4-plan-body" style={[s.libelle,cartes&&expenseList.title]} numberOfLines={cartes?2:1}>
+                    <Text testID="f4-plan-body" style={[s.libelle,cartes&&expenseList.title,cartes&&s.titreFin]} numberOfLines={cartes?2:1}>
                       {groupe.libelle}
                     </Text>
                     {groupe.budget||groupe.occurrences > 1 ? (
@@ -336,24 +347,24 @@ export default function PrevuPeriode({
                     ) : null}
                   </View>
                   {sousTitre ? (
-                    <Text testID={cartes?"f4-plan-secondary":"f4-plan-body"} style={[s.filigrane,cartes&&expenseList.meta,cartes&&{fontStyle:'normal',fontSize:13,lineHeight:19}]} numberOfLines={cartes?1:2}>
+                    <Text testID={cartes?"f4-plan-secondary":"f4-plan-body"} style={[s.filigrane,cartes&&expenseList.meta,cartes&&{fontStyle:'normal',fontSize:12,lineHeight:16,marginTop:0}]} numberOfLines={cartes?1:2}>
                       {sousTitre}
                     </Text>
                   ) : null}
                 </View>
 
                 <View style={[s.montantColonne,cartes&&{maxWidth:'54%',flexShrink:1}]}>
-                  <MontantAnime valeur={groupe.total} identite={(store.contexteMini?.id||'personnel')+groupe.libelle} testID={cartes?"f4-plan-amount":"f4-plan-body"} style={[s.montant,cartes&&expenseList.amount,groupe.budget&&groupe.total<0&&{color:Colors.negative}]}/>
-                  <Text style={[s.dateApercu,cartes&&{fontSize:13,lineHeight:19}]}>{formaterDate(groupe.dateISO)}</Text>
+                  <MontantAnime valeur={groupe.total} identite={(store.contexteMini?.id||'personnel')+groupe.libelle} testID={cartes?"f4-plan-amount":"f4-plan-body"} format={cartes?montantLisible:undefined} style={[s.montant,cartes&&expenseList.amount,cartes&&s.montantFin,groupe.budget&&groupe.total<0&&{color:Colors.negative}]}/>
+                  <Text style={[s.dateApercu,cartes&&{fontSize:12,lineHeight:16}]}>{cartes?new Date(groupe.dateISO+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}):formaterDate(groupe.dateISO)}</Text>
                 </View>
-                <Text style={s.chevron}>›</Text>
+                {cartes?null:<Text style={s.chevron}>›</Text>}
               </TouchableDepense>
             );
           })}
         </View>
       )}
 
-      {groupes.length > 5 ? (
+      {groupes.length > 5 && !cartes ? (
         <TouchableOpacity onPress={() => setTout(!tout)}>
           <Text style={s.lien}>{tout ? 'Réduire' : `Voir les ${groupes.length} lignes`}</Text>
         </TouchableOpacity>
@@ -599,6 +610,10 @@ export default function PrevuPeriode({
 }
 
 const s = StyleSheet.create({
+  carteFine: { minHeight: 54, paddingVertical: 8, borderRadius: 16, overflow: 'hidden' },
+  titreFin: { fontSize: 15, lineHeight: 20 },
+  montantFin: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  neuf: { borderColor: Colors.accent, borderWidth: 2 },
   regleCadre: { borderWidth: 1, borderColor: '#ffffff26', borderRadius: 14, paddingHorizontal: 14 },
   zone: { marginHorizontal: Spacing.md, marginTop: Spacing.sm, gap: 8 },
   zoneCompact: { flexGrow: 1, marginTop: 4 },

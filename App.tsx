@@ -39,6 +39,7 @@ import EntreesReelles from './src/components/EntreesReelles';
 import ParcoursScreen from './src/screens/ParcoursScreen';
 import PlanScreen from './src/screens/PlanScreen';
 import APlanifier from './src/components/APlanifier';
+import IconesPlan from './src/components/IconesPlan';
 import PrevoirScreen from './src/screens/PrevoirScreen';
 import ReglagesScreen from './src/screens/ReglagesScreen';
 import AccueilGeneralScreen from './src/screens/AccueilGeneralScreen';
@@ -255,7 +256,7 @@ function AppContent() {
 
       <View style={{ flex: 1, minWidth: 0, alignItems: grand ? 'center' : 'stretch' }}>
         <View style={{ width: '100%', maxWidth: grand ? 1180 : undefined, flex: 1 }}>
-          <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} outils={phase==='consultation'?<APlanifier/>:undefined} />
+          <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} outils={phase==='consultation'?<><APlanifier/><IconesPlan onRubrique={ouvrirDossier}/></>:undefined} />
           <View nativeID="f4-objective-desktop"><ObjectifPermanent /></View>
           <View style={{ flex: 1 }}>{renderScreen()}</View>
 
