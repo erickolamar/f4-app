@@ -6,6 +6,7 @@ import {appliquerConstatPlacement,type ConstatPlacement,type CommandeConstatPlac
 import {appliquerRevue,type RevuePeriode,type CommandeRevue} from '../domain/revuesPeriodiques';
 import {encaisserRetour} from '../domain/retourCotisation';
 import {verifierParametrageBudget} from '../domain/budgetsFinanciers';
+import {preparerBudgetTemporaire,annulerBudgetTemporaire} from '../domain/passerEnBudget';
 import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/transfertsEpargne';
 import {trial,invitedTrial} from '../connect/trial';
 import {synchroniserComptes,appliquerCommandeCompte,type CommandeCompte,type ComptabiliteF4} from '../domain/comptes';
@@ -411,6 +412,9 @@ export interface AppStore {
 
   addCharge: (charge: Omit<Charge, 'id'>) => void;
   updateCharge: (id: string, charge: Partial<Charge>) => void;
+  /** Budget sur une période, puis retour au réglage habituel. L’écran montre l’effet avant de confirmer. */
+  passerEnBudget: (demande: import('../domain/passerEnBudget').DemandeBudget) => void;
+  annulerPassageEnBudget: (chargeId: string, debutISO: string) => void;
   /** Impute un paiement d'avance sur les prochaines occurrences d'une charge. */
   payerParAvance: (chargeId: string, montant: number) => void;
   /**
@@ -667,6 +671,9 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
           journal: [...s.journal, tracer('charge', charge.libelle, undefined, charge)],
         }));
       },
+      passerEnBudget: demande => set(s=>{const apres=preparerBudgetTemporaire(s,demande);return {charges:apres.charges,journal:apres.journal};}),
+      annulerPassageEnBudget: (chargeId, debutISO) => set(s=>{const apres=annulerBudgetTemporaire(s,chargeId,debutISO);return {charges:apres.charges,journal:apres.journal};}),
+
       updateCharge: (id, c) => {
         const { charges, journal } = get();
         const old = charges.find(x => x.id === id);

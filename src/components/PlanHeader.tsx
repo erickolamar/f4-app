@@ -1,3 +1,5 @@
+import AjusterChoix from './AjusterChoix';
+import {depensesEligiblesBudget} from '../domain/passerEnBudget';
 import {ExpenseSurface} from '../shared/ExpenseList';
 import {Action,u} from '../programmes/ui';
 import {LienFiche} from './NavigationFiche';
@@ -25,7 +27,7 @@ import EntreesReelles from './EntreesReelles';
 import {fluxExplication,type CibleAjustement} from '../domain/exploration';
 export type PeriodePlan={debut:Date;fin:Date;total:number};
 export default function PlanHeader({vue='jour',periodeLibre,reduit,onOuvrir}:{vue?:'jour'|'semaine'|'mois';periodeLibre?:PeriodePlan|null;reduit?:boolean;onOuvrir?:()=>void}){
- const [detail,setDetail]=useState(false),[faire,setFaire]=useState(false),[ajuster,setAjuster]=useState<{cible?:CibleAjustement}>(),[entree,setEntree]=useState(false);
+ const [detail,setDetail]=useState(false),[faire,setFaire]=useState(false),[ajuster,setAjuster]=useState<{cible?:CibleAjustement}>(),[entree,setEntree]=useState(false),[budget,setBudget]=useState(false);
  const largeur=useWindowDimensions().width,mobile=largeur<=480;
  const [imprevusOuverts,setImprevusOuverts]=useState(false),[plusCouverture,setPlusCouverture]=useState(false);
  const store=useAppStore(),[composition,setComposition]=useState(false),[solde,setSolde]=useState(false),[couverture,setCouverture]=useState(false),[payeOuvert,setPayeOuvert]=useState(false),[resteSeul,setResteSeul]=useState(false),[rapprocher,setRapprocher]=useState(false);
@@ -81,8 +83,10 @@ export default function PlanHeader({vue='jour',periodeLibre,reduit,onOuvrir}:{vu
   {faire?<FeuilleTuiles titre={'Il manquera '+formatMontant(montantManque)} onClose={()=>setFaire(false)} tuiles={[
     ...causes.map((e,i)=>({label:i?'Réduire un montant':'Reporter une dépense',valeur:e.libelle+' · '+formatMontant(e.reste),ton:(i?'blanc':'or') as 'blanc'|'or',onPress:()=>{setFaire(false);setAjuster({cible:cible(e)});}})),
     ...(causes.length?[]:[{label:'Ajuster mes dépenses',valeur:'Ouvrir ›',onPress:()=>{setFaire(false);setAjuster({});}}]),
+    ...(!store.contexteMini&&depensesEligiblesBudget(store).length?[{label:'Passer en budget',valeur:depensesEligiblesBudget(store)[0].libelle,ton:'blanc' as const,onPress:()=>{setFaire(false);setBudget(true);}}]:[]),
     {label:'Ajouter une entrée d’argent',valeur:formatMontant(montantManque)+' au moins',ton:'bien' as const,onPress:()=>{setFaire(false);if(store.contexteMini)store.gererFondsMini?.();else setEntree(true);}},
   ]}/>:null}
+  {budget?<AjusterChoix vueInitiale="budget" onClose={()=>setBudget(false)} onComme={()=>{setBudget(false);setAjuster({});}}/>:null}
   {ajuster?<EspaceExplication mode="ajuster" cible={ajuster.cible} onClose={()=>setAjuster(undefined)}/>:null}
   {entree?<EntreesReelles initialOuvert onClose={()=>setEntree(false)}/>:null}
   {imprevusOuverts?<EspaceExplication initial="imprevus" periodeEcarts={{debutISO:debut,finISO:fin}} onClose={()=>setImprevusOuverts(false)}/>:null}

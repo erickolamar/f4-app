@@ -280,7 +280,7 @@ function AppContent() {
     </View>
     {entreeRecue?<EntreesReelles initialOuvert onClose={()=>setEntreeRecue(false)}/>:null}
     <BottomSheet visible={diagnosticOuvert} fullScreen contenuFixe title="Mon diagnostic" onClose={()=>setDiagnosticOuvert(false)}><DiagnosticSynthese onCompleter={()=>{setDiagnosticOuvert(false);ouvrirDossier();}} onTerminer={()=>setDiagnosticOuvert(false)} onAjuster={()=>{setDiagnosticOuvert(false);setStudioOuvert(true);}}/></BottomSheet>
-    <StudioAjustement visible={studioOuvert} onClose={()=>setStudioOuvert(false)}/>
+    <StudioAjustement avecChoix visible={studioOuvert} onClose={()=>setStudioOuvert(false)}/>
     <ApercuMiniF4 id={apercuProgramme} onClose={()=>setApercuProgramme(undefined)} onOuvrir={id=>{setApercuProgramme(undefined);setEspaceProgrammes({id});}}/>
     {espaceProgrammes&&<ProgrammesScreen key={espaceProgrammes.id||JSON.stringify(espaceProgrammes.brouillon)||'bibliotheque'} initialId={espaceProgrammes.id} intention={espaceProgrammes.intention} brouillon={espaceProgrammes.brouillon} onClose={()=>setEspaceProgrammes(null)}/>}
     </View>
