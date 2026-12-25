@@ -18,11 +18,11 @@ const bref=(n:number)=>Math.abs(n)<10000?f(n):(n<0?'−':'')+(Math.abs(n)/1000).
 const nombre=(s:string)=>Number(s.replace(/\D/g,''))||0;
 type Periode='semaine'|'mois'|'suivant'|'autre';
 
-/** Semaine en cours ; à partir du vendredi, la semaine qui vient. */
-function semaineUtile(auj:string){const j=(dateLocale(auj).getDay()+6)%7,lundi=j>=4?plus(auj,7-j):auj;return {debut:lundi,fin:plus(lundi,6-((dateLocale(lundi).getDay()+6)%7))};}
+/** Les sept jours qui viennent : la difficulté la plus proche reste visible, même un vendredi. */
+const septJours=(auj:string)=>({debut:auj,fin:plus(auj,6)});
 
 export default function AjusterChoix({onClose,onComme,vueInitiale='liste'}:{onClose:()=>void;onComme:()=>void;vueInitiale?:'liste'|'budget'}){
- const s=useAppStore(),auj=jourISO(),sem=useMemo(()=>semaineUtile(auj),[auj]);
+ const s=useAppStore(),auj=jourISO(),sem=useMemo(()=>septJours(auj),[auj]);
  const eligibles=useMemo(()=>depensesEligiblesBudget(s,auj),[s.charges,s.journal,auj]);
  const [vue,setVue]=useState<'liste'|'budget'>(vueInitiale),[id,setId]=useState(''),[per,setPer]=useState<Periode>('semaine');
  const [du,setDu]=useState(sem.debut),[au,setAu]=useState(sem.fin),[saisi,setSaisi]=useState<number>(),[suivi,setSuivi]=useState<DemandeBudget['suivi']>('libre');
@@ -31,7 +31,7 @@ export default function AjusterChoix({onClose,onComme,vueInitiale='liste'}:{onCl
  const finMois=(iso:string)=>{const d=dateLocale(iso);return jourISO(new Date(d.getFullYear(),d.getMonth()+1,0));};
  const moisSuivant=plus(finMois(auj),1);
  const nomMois=(iso:string)=>{const m=dateLocale(iso).toLocaleDateString('fr-FR',{month:'long'});return m[0].toUpperCase()+m.slice(1);};
- const bornes:[string,string]=per==='semaine'?[sem.debut,sem.fin]:per==='mois'?[sem.debut<=finMois(auj)?sem.debut:auj,finMois(auj)]:per==='suivant'?[moisSuivant,finMois(moisSuivant)]:[du,au];
+ const bornes:[string,string]=per==='semaine'?[sem.debut,sem.fin]:per==='mois'?[auj,finMois(auj)]:per==='suivant'?[moisSuivant,finMois(moisSuivant)]:[du,au];
  const hab=charge?habituelSurPeriode(charge,bornes[0],bornes[1]):{total:0,jours:0};
  const budget=saisi??Math.floor(hab.total*.8/500)*500,gain=hab.total-budget,valide=!!charge&&hab.jours>0&&budget>0&&gain>0;
  const demande:DemandeBudget={chargeId:charge?.id||'',debutISO:bornes[0],finISO:bornes[1],montant:budget,suivi};
@@ -48,7 +48,7 @@ export default function AjusterChoix({onClose,onComme,vueInitiale='liste'}:{onCl
  return <FeuilleGuidee visible onClose={onClose} onRetour={vue==='budget'?()=>setVue('liste'):undefined} titre={vue==='budget'?'Passer en budget':'Ajuster'} icone="ajustement" valeur="" unite="" explication="" cleContenu={'ajuster-choix|'+vue} contenuApres={<View style={{gap:12}}>
   {erreur?<Message erreur texte={erreur}/>:null}
   {vue==='liste'?<>
-   {avant.length?<View style={carte}><Text style={u.meta}>SEMAINE DU {court(sem.debut).toUpperCase()} AU {court(sem.fin).toUpperCase()}</Text><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'baseline'}}><Text style={{fontSize:26,fontWeight:'700',color:bas<0?Colors.danger:Colors.success}}>{bas<0?'Manque '+f(-bas):'Couverte'}</Text><Text style={u.meta}>{difficiles(avant)?difficiles(avant)+(difficiles(avant)>1?' jours difficiles':' jour difficile'):'aucun jour difficile'}</Text></View>{jours(avant)}<Text style={u.meta}>Solde prévu chaque soir.</Text></View>:null}
+   {avant.length?<View style={carte}><Text style={u.meta}>DU {court(sem.debut).toUpperCase()} AU {court(sem.fin).toUpperCase()}</Text><View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'baseline'}}><Text style={{fontSize:26,fontWeight:'700',color:bas<0?Colors.danger:Colors.success}}>{bas<0?'Manque '+f(-bas):'Couverte'}</Text><Text style={u.meta}>{difficiles(avant)?difficiles(avant)+(difficiles(avant)>1?' jours difficiles':' jour difficile'):'aucun jour difficile'}</Text></View>{jours(avant)}<Text style={u.meta}>Solde prévu chaque soir.</Text></View>:null}
    {fait?<View style={[carte,{borderColor:Colors.success}]}><Text style={u.texte}>✓ {fait.libelle} en budget {f(fait.montant)}</Text><Text style={u.meta}>Du {court(fait.debutISO)} au {court(fait.finISO)} · suivi {fait.suivi}. Retour aux {f(fait.habituel)} le {court(plus(fait.finISO,1)).replace(/\.$/,'')}.</Text><LienFiche label="Annuler cet ajustement" onPress={annuler}/></View>:null}
    <Text style={u.meta}>QUE VOULEZ-VOUS FAIRE ?</Text>
    {carteChoix('Réduire une dépense','Choisir le poste et le montant',onComme)}
@@ -57,7 +57,7 @@ export default function AjusterChoix({onClose,onComme,vueInitiale='liste'}:{onCl
   </>:charge?<>
    {eligibles.length>1?<View style={u.wrap}>{eligibles.map(c=><Choix key={c.id} label={c.libelle} actif={c.id===charge.id} onPress={()=>{setId(c.id);setSaisi(undefined);}}/>)}</View>:<Text style={u.section}>{charge.libelle}</Text>}
    <Text style={u.meta}>Période</Text>
-   <View style={u.wrap}>{([['semaine','Cette semaine'],['mois','Jusqu’au '+dateLocale(finMois(auj)).getDate()],['suivant',nomMois(moisSuivant)],['autre','Autre']] as const).map(([v,l])=><Choix key={v} label={l} actif={per===v} onPress={()=>{setPer(v);setSaisi(undefined);}}/>)}</View>
+   <View style={u.wrap}>{([['semaine','7 jours'],['mois','Jusqu’au '+dateLocale(finMois(auj)).getDate()],['suivant',nomMois(moisSuivant)],['autre','Autre']] as const).map(([v,l])=><Choix key={v} label={l} actif={per===v} onPress={()=>{setPer(v);setSaisi(undefined);}}/>)}</View>
    {per==='autre'?<><DateProgramme label="Du" value={du} minISO={auj} onChange={v=>{setDu(v);setSaisi(undefined);}}/><DateProgramme label="Au" value={au} minISO={du} onChange={v=>{setAu(v);setSaisi(undefined);}}/></>:null}
    {ligne('Habituel · '+hab.jours+' jours',f(hab.total))}
    <Champ label="Budget (FCFA)" value={String(budget||'')} onChange={v=>setSaisi(nombre(v))} clavier="number-pad"/>
@@ -66,7 +66,7 @@ export default function AjusterChoix({onClose,onComme,vueInitiale='liste'}:{onCl
    {ligne('Gain',(gain>0?'+ ':'')+f(gain),gain>0?Colors.success:Colors.danger)}
    <Text style={u.meta}>Suivi</Text>
    <View style={u.wrap}><Choix label="Libre" actif={suivi==='libre'} onPress={()=>setSuivi('libre')}/><Choix label="Rigoureux" actif={suivi==='rigoureux'} onPress={()=>setSuivi('rigoureux')}/></View>
-   {apres.length?<><Text style={u.meta}>Cette semaine, après</Text>{jours(apres)}<Text style={u.meta}>Jours difficiles : {difficiles(avant)} → {difficiles(apres)}</Text></>:null}
+   {apres.length?<><Text style={u.meta}>Les 7 prochains jours, après</Text>{jours(apres)}<Text style={u.meta}>Jours difficiles : {difficiles(avant)} → {difficiles(apres)}</Text></>:null}
    {valide?<Action label="Confirmer" onPress={confirmer}/>:<Text style={u.meta}>Choisissez un montant inférieur à l’habituel.</Text>}
    <LienFiche label="Abandonner" onPress={()=>setVue('liste')}/>
   </>:null}

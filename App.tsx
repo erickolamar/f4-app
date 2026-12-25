@@ -37,6 +37,7 @@ import PilotageScreen from './src/screens/PilotageScreen';
 import SuiviScreen from './src/components/SuiviScreen';
 import EntreesReelles from './src/components/EntreesReelles';
 import ParcoursScreen from './src/screens/ParcoursScreen';
+import GuidePrise,{demanderGuide,guideAVoir} from './src/components/GuidePrise';
 import EntreeF4 from './src/entree/EntreeF4';
 import {entreeDejaVue,retenirEntree} from './src/entree/entreeVue';
 import PlanScreen from './src/screens/PlanScreen';
@@ -124,6 +125,7 @@ function AppContent() {
   const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [entreeVue,setEntreeVue]=useState(entreeDejaVue);
   const [apresEntree,setApresEntree]=useState(false);
+  const [guide,setGuide]=useState(guideAVoir);
   const [appState, setAppState] = useState<AppState>('splash');
   useConnectSync(appState!=='splash'&&!!store.programmes.connect?.uid);
   useEffect(()=>{const reprendre=()=>setAppState(useAppStore.getState().onboardingDone?'main':'parcours');const fin=useAppStore.persist.onFinishHydration(reprendre);if(useAppStore.persist.hasHydrated())reprendre();return fin;},[]);
@@ -162,6 +164,7 @@ function AppContent() {
     const actuel=useAppStore.getState();if([actuel.charges,actuel.besoins,actuel.engagements,actuel.entrees].some(l=>l.length))useAppStore.setState({diagnosticsPlan:[...(actuel.diagnosticsPlan||[]),diagnosticDuPlan(actuel,'personnel','complet')]});
     setAppState('main');
     setPhase('home');
+    if(intention!=='operation'){demanderGuide();setGuide(guideAVoir());}
     if(intention==='operation')setShowSuiviFullScreen(true);
   };
 
@@ -291,6 +294,7 @@ function AppContent() {
         </View>
       )}
     </View>
+    {guide&&!showSuiviFullScreen?<GuidePrise onAller={setPhase} bas={grand?24:Math.max(8,insets.bottom)+84} onFin={()=>setGuide(false)}/>:null}
     {entreeRecue?<EntreesReelles initialOuvert onClose={()=>setEntreeRecue(false)}/>:null}
     <BottomSheet visible={diagnosticOuvert} fullScreen contenuFixe title="Mon diagnostic" onClose={()=>setDiagnosticOuvert(false)}><DiagnosticSynthese onCompleter={()=>{setDiagnosticOuvert(false);ouvrirDossier();}} onTerminer={()=>setDiagnosticOuvert(false)} onAjuster={()=>{setDiagnosticOuvert(false);setStudioOuvert(true);}}/></BottomSheet>
     <StudioAjustement avecChoix visible={studioOuvert} onClose={()=>setStudioOuvert(false)}/>

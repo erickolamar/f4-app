@@ -1179,7 +1179,7 @@ export default function ConsultationScreen({
       {parcours||ciblee ? (
         <View style={s.bandeau}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.bandeauEtape}>{parcours?'PHASE '+(mainTab==='SORTIES'?'1':'2')+' / 2':'MES INFORMATIONS'}</Text>
+            <Text style={s.bandeauEtape}>{parcours?(mainTab==='SORTIES'?'MES SORTIES':'MES ENTRÉES'):'MES INFORMATIONS'}</Text>
             <Text style={[s.bandeauMontant,{fontSize:22,lineHeight:29}]}>{mainTab==='ENTREES'?'Mes entrées financières':ciblee?({TOUTES:'Mes sorties',CHARGES:'Mes dépenses habituelles',ENGAGEMENT:'Mes dettes et engagements',BESOINS:'Mes besoins et projets',EPARGNE:'Mon épargne',INVESTISSEMENT:'Mes investissements'}[activeTab]):'Mes dépenses à prévoir'}</Text>
           </View>
           <TouchableOpacity
