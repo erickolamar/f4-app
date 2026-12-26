@@ -27,11 +27,12 @@ import FeuilleSuivi from './FeuilleSuivi';
 import HistoriqueOperations,{typesLabels} from './HistoriqueOperations';
 import {signeMontant} from './ChronologieFinanciere';
 
-const PAS=14;
+const PAS=40;
 const court=(n:number)=>signeMontant(n).replace(/\s*FCFA$/,'');
 const sansPlus=(n:number)=>signeMontant(n).replace(/^\+ /,'');
 type Ligne=LigneSuivi&{detail:string;solde?:number|null;cible?:CibleAjustement;cibleListe?:CibleListe;onPress:()=>void};
 type Jour={dateISO:string;net:number;fin?:number;lignes:Ligne[]};
+type Element={jour:Jour}|{mois:string;jours:Jour[]};
 
 /** Historique et prévision côte à côte. Les fiches, soldes et statuts viennent des moteurs existants. */
 export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnalyser:()=>void}){
@@ -69,6 +70,22 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
  const montrer=(n:number,signe:boolean)=>signe?court(n):court(Math.abs(n)).replace(/^\+ /,'');
  // Sans filtre de critères, le net du jour reste celui du plan et de l’historique.
  const jours:{dateISO:string;net:number;fin?:number;lignes:Ligne[]}[]=(top?filtrees.map(l=>[l.dateISO,[l]] as [string,Ligne[]]):grouperParJour(filtrees)).map(([dateISO,lignes])=>{const j=passe?undefined:projection.find(x=>x.dateISO===dateISO);return{dateISO,lignes,net:j&&!actifs?j.variation:lignes.reduce((n,l)=>n+l.valeur,0),fin:actifs?undefined:j?.soldeFinal};});
+ // Repli : une journée reste ouverte 7 jours ; au 32e jour, les journées se regroupent par mois.
+ // Sur une date ou une recherche choisie, rien n’est replié d’office.
+ const [joursOuverts,setJoursOuverts]=useState<Record<string,boolean>>({}),[moisEtats,setMoisEtats]=useState<Record<string,'plie'|'ouvert'>>({});
+ const cible=!!cal||!!actifs,ecart=(iso:string)=>Math.abs(Math.round((dateLocale(iso).getTime()-dateLocale(r.referenceISO).getTime())/864e5));
+ const jourOuvert=(iso:string)=>top||!iso||(joursOuverts[onglet+iso]??(cible||ecart(iso)<7));
+ const elements:Element[]=[];
+ if(top)jours.forEach(j=>elements.push({jour:j}));else{const parMois=new Map<string,Jour[]>();for(const j of jours){const k=j.dateISO.slice(0,7);parMois.set(k,[...(parMois.get(k)||[]),j]);}
+  for(const [mois,liste] of parMois){const etat=moisEtats[onglet+mois],groupes=etat==='plie'?liste:etat||cible?[]:liste.filter(j=>ecart(j.dateISO)>=31);
+   liste.filter(j=>!groupes.includes(j)).forEach(j=>elements.push({jour:j}));
+   if(groupes.length)elements.push({mois,jours:groupes});}}
+ const basculerJour=(iso:string)=>setJoursOuverts(e=>({...e,[onglet+iso]:!jourOuvert(iso)}));
+ const basculerMois=(mois:string)=>setMoisEtats(e=>{const replie=elements.some(x=>'mois' in x&&x.mois===mois)&&!elements.some(x=>'jour' in x&&x.jour.dateISO.startsWith(mois));return{...e,[onglet+mois]:replie?'ouvert':'plie'};});
+ const toutDeplier=()=>{setJoursOuverts(e=>({...e,...Object.fromEntries(jours.map(j=>[onglet+j.dateISO,true]))}));setMoisEtats(e=>({...e,...Object.fromEntries(jours.map(j=>[onglet+j.dateISO.slice(0,7),'ouvert' as const]))}));};
+ const toutReplier=()=>{setJoursOuverts(e=>({...e,...Object.fromEntries(jours.map(j=>[onglet+j.dateISO,false]))}));setMoisEtats({});setLimite(PAS);};
+ const compte=(n:number)=>n+' opération'+(n>1?'s':'');
+ const colonneDate=(iso:string,plie:boolean)=><View style={s.num}><TouchableOpacity testID={'f4-suivi-date-'+iso} accessibilityRole="button" accessibilityLabel={(memesDates(cal,{debutISO:iso,finISO:iso})?'Retirer le filtre du ':'Voir seulement le ')+formaterDate(iso)} accessibilityHint="Appui long pour replier ou déplier la journée" aria-pressed={memesDates(cal,{debutISO:iso,finISO:iso})} onPress={()=>choisirDates({debutISO:iso,finISO:iso})} onLongPress={()=>basculerJour(iso)} delayLongPress={450} style={[s.toucheJour,plie&&{minHeight:22}]}><Text style={[s.numero,plie&&s.numeroPlie]}>{dateLocale(iso).getDate()}</Text></TouchableOpacity><TouchableOpacity testID={'f4-suivi-mois-'+iso} accessibilityRole="button" accessibilityLabel={(memesDates(cal,moisDe(iso))?'Retirer le filtre de ':'Voir seulement ')+dateLocale(iso).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})} accessibilityHint="Appui long pour replier ou déplier le mois" aria-pressed={memesDates(cal,moisDe(iso))} onPress={()=>choisirDates(moisDe(iso))} onLongPress={()=>basculerMois(iso.slice(0,7))} delayLongPress={450} hitSlop={{top:4,bottom:8,left:6,right:6}} style={s.toucheMois}><Text style={[s.moisCourt,plie&&s.moisPlie]}>{dateLocale(iso).toLocaleDateString('fr-FR',{month:'short'})}</Text></TouchableOpacity><View style={[s.fil,plie&&{marginTop:2}]}/></View>;
  const revenir=()=>{setLimite(PAS);};
  const changerOnglet=(o:OngletSuivi)=>{setOnglet(o);revenir();};
  const choisirFiltre=(f:FiltreSuivi)=>{setFiltre(f);setCal(undefined);revenir();};
@@ -97,20 +114,26 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
    {!cal&&filtre==='periode'?<View><View style={s.dates}><View style={s.date}><DateProgramme label="Du" value={periode.debutISO} onChange={v=>setPeriodes(p=>({...p,[onglet]:{...p[onglet],debutISO:v}}))}/></View><View style={s.date}><DateProgramme label="Au" value={periode.finISO} onChange={v=>setPeriodes(p=>({...p,[onglet]:{...p[onglet],finISO:v}}))}/></View></View>{bornes===null?<Text accessibilityRole="alert" style={s.erreur}>La date de fin doit suivre la date de début.</Text>:null}</View>:null}
   </View>
   <View {...tirage.zone} style={{flex:1,minHeight:0}}><ScrollView key={onglet} onScroll={tirage.onScroll} scrollEventThrottle={16} testID="f4-suivi-liste" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:marge,paddingTop:6,paddingBottom:24}}>
-   {jours.slice(0,limite).map(j=><View key={top?j.lignes[0].cle:j.dateISO} testID="f4-suivi-jour" style={s.jour}>
-    <View style={s.num}>{j.dateISO?<><TouchableOpacity testID={'f4-suivi-date-'+j.dateISO} accessibilityRole="button" accessibilityLabel={(memesDates(cal,{debutISO:j.dateISO,finISO:j.dateISO})?'Retirer le filtre du ':'Voir seulement le ')+formaterDate(j.dateISO)} aria-pressed={memesDates(cal,{debutISO:j.dateISO,finISO:j.dateISO})} onPress={()=>choisirDates({debutISO:j.dateISO,finISO:j.dateISO})} style={s.toucheJour}><Text style={s.numero}>{dateLocale(j.dateISO).getDate()}</Text></TouchableOpacity><TouchableOpacity testID={'f4-suivi-mois-'+j.dateISO} accessibilityRole="button" accessibilityLabel={(memesDates(cal,moisDe(j.dateISO))?'Retirer le filtre de ':'Voir seulement ')+dateLocale(j.dateISO).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})} aria-pressed={memesDates(cal,moisDe(j.dateISO))} onPress={()=>choisirDates(moisDe(j.dateISO))} style={s.toucheMois}><Text style={[s.moisCourt,memesDates(cal,moisDe(j.dateISO))&&{color:Colors.accent}]}>{dateLocale(j.dateISO).toLocaleDateString('fr-FR',{month:'short'})}</Text>{j.dateISO.slice(0,4)!==r.referenceISO.slice(0,4)?<Text style={s.moisCourt}>{j.dateISO.slice(0,4)}</Text>:null}</TouchableOpacity></>:<Text style={s.numero}>–</Text>}<View style={s.fil}/></View>
+   {elements.slice(0,limite).map(x=>{
+    if('mois' in x){const d=dateLocale(x.mois+'-01'),nom=majuscule(d.toLocaleDateString('fr-FR',{month:'long'})),n=x.jours.reduce((t,j)=>t+j.lignes.length,0),net=x.jours.reduce((t,j)=>t+j.net,0);
+     return <TouchableOpacity key={'mois-'+x.mois} testID={'f4-suivi-groupe-'+x.mois} accessibilityRole="button" accessibilityLabel={'Déplier '+nom+' '+d.getFullYear()+', '+compte(n)} onPress={()=>setMoisEtats(e=>({...e,[onglet+x.mois]:'ouvert'}))} onLongPress={()=>basculerMois(x.mois)} delayLongPress={450} style={s.groupeMois}><Text style={s.annee}>{d.getFullYear()}</Text><View style={s.titreJour}><Text numberOfLines={1} style={[s.jourNom,s.jourFixe,etroit&&s.jourEtroit]}>{nom}</Text><Text numberOfLines={1} style={s.compte}>{n} op.</Text></View><Text numberOfLines={1} style={[s.net,etroit&&s.netEtroit]}>{signeMontant(net)}</Text></TouchableOpacity>;}
+    const j=x.jour,ouvert=jourOuvert(j.dateISO),cle=top?j.lignes[0].cle:j.dateISO;
+    if(!ouvert)return <View key={cle} testID="f4-suivi-jour" style={[s.jour,s.plie]}>{colonneDate(j.dateISO,true)}<TouchableOpacity testID={'f4-suivi-plie-'+j.dateISO} accessibilityRole="button" accessibilityLabel={'Déplier le '+formaterDate(j.dateISO)+', '+compte(j.lignes.length)} onPress={()=>basculerJour(j.dateISO)} style={s.lignePliee}><View style={s.titreJour}><Text numberOfLines={1} style={[s.jourNom,s.jourFixe,etroit&&s.jourEtroit]}>{majuscule(titreJour(j.dateISO,r.referenceISO))}</Text><Text numberOfLines={1} style={s.compte}>{compte(j.lignes.length)}</Text></View><Text numberOfLines={1} style={[s.net,etroit&&s.netEtroit]}>{signeMontant(j.net)}</Text></TouchableOpacity></View>;
+    return <View key={cle} testID="f4-suivi-jour" style={s.jour}>
+    {j.dateISO?colonneDate(j.dateISO,false):<View style={s.num}/>}
     <View style={{flex:1,minWidth:0}}>
-     <View style={s.ligne}><Text numberOfLines={1} style={[s.jourNom,{flexShrink:1}]}>{majuscule(titreJour(j.dateISO,r.referenceISO))}</Text><Text numberOfLines={1} style={s.net}>{signeMontant(j.net)}</Text></View>
+     <View style={s.ligne}><Text numberOfLines={1} style={[s.jourNom,etroit&&s.jourEtroit,{flexShrink:1}]}>{majuscule(titreJour(j.dateISO,r.referenceISO))}</Text><Text numberOfLines={1} style={[s.net,etroit&&s.netEtroit]}>{signeMontant(j.net)}</Text></View>
      {j.lignes.map(l=><TouchableDepense key={l.cle} cible={l.cible} operation={!l.cible&&l.montant<0?{libelle:l.nom,montant:-l.montant}:undefined} testID="f4-suivi-operation" accessibilityRole="button" accessibilityLabel={l.nom} onPress={l.onPress} style={[s.op,{flexDirection:'row',alignItems:'center'}]}>
       <View style={{flex:1,minWidth:0}}><View style={s.ligne}><Text numberOfLines={1} style={s.opNom}>{l.titre}</Text><Text style={[s.opMontant,l.montant>0&&{color:Colors.positive}]}>{court(l.montant)}</Text></View>
       <View style={s.ligne}><Text numberOfLines={1} style={[s.opDetail,{flexShrink:1}]}>{[top&&j.dateISO?formaterDate(j.dateISO):'',l.dans?'dans la liste '+l.dans:l.detail,l.commentaire].filter(Boolean).join(' · ')}</Text>{typeof l.solde==='number'&&!l.dans?<Text numberOfLines={1} style={[s.opDetail,{flexShrink:0},l.solde<0&&{color:Colors.negative,opacity:1}]}>Solde {court(l.solde).replace(/^\+ /,'')}</Text>:null}</View></View>{l.cibleListe?<AccesListe contexte={ctx} cible={l.cibleListe} style={{width:32,height:44,marginRight:-8}}/>:null}
      </TouchableDepense>)}
      {j.fin!==undefined?<View style={[s.ligne,s.fin]}><Text style={s.finTexte}>Solde fin de journée</Text><Text style={[s.finMontant,j.fin<0&&{color:Colors.negative}]}>{sansPlus(j.fin)}</Text></View>:null}
     </View>
-   </View>)}
+   </View>;})}
    {!jours.length?<Text style={s.vide}>{bornes===null?'Corrigez la période pour voir les opérations.':actifs?'Aucune opération avec ces filtres.':cal?'Aucune opération à cette date.':passe?(activites.length?'Aucune opération à cette date.':'Vos opérations effectuées apparaîtront ici.'):projection.some(j=>j.lignes.length)?'Aucun mouvement prévu à cette date.':'Aucun mouvement prévu d’ici au '+formaterDate(r.finISO)+'.'}</Text>:null}
-   {jours.length>limite?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Voir les dates suivantes" onPress={()=>setLimite(n=>n+PAS)} style={s.suite}><Text style={s.suiteTexte}>Voir les dates suivantes</Text></TouchableOpacity>:null}
-   {!passe&&jours.length>0&&jours.length<=limite&&!bornes&&!cal&&!actifs?<Text style={s.horizon}>Prévision jusqu’au {formaterDate(r.finISO)}</Text>:null}
+   {elements.length>limite?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Voir les dates suivantes" onPress={()=>setLimite(n=>n+PAS)} style={s.suite}><Text style={s.suiteTexte}>Voir les dates suivantes</Text></TouchableOpacity>:null}
+   {!top&&jours.length>0?<View style={s.boutons}>{([['Tout déplier',toutDeplier],['Tout replier',toutReplier]] as const).map(([label,action])=><TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label} onPress={action} style={s.bouton}><Text style={s.boutonTexte}>{label}</Text></TouchableOpacity>)}</View>:null}
+   {!passe&&jours.length>0&&elements.length<=limite&&!bornes&&!cal&&!actifs?<Text style={s.horizon}>Prévision jusqu’au {formaterDate(r.finISO)}</Text>:null}
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={passe?'Explorer tout l’historique':'Explorer toute la prévision'} onPress={()=>setTout(onglet)} style={s.suite}><Text style={s.explorer}>{passe?'Autres filtres et catégories':'Comprendre la prévision'} ›</Text></TouchableOpacity>
   </ScrollView></View>
  </View>
@@ -133,13 +156,17 @@ const s=StyleSheet.create({
  actions:{flexDirection:'row',marginLeft:'auto',marginRight:-10},rond:{width:44,height:44,alignItems:'center',justifyContent:'center'},
  barre:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',minHeight:50},filtre:{minHeight:44,justifyContent:'center',paddingHorizontal:2},filtreTexte:{fontSize:13,fontWeight:'500',color:Colors.inkMuted},
  actifs:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6,paddingBottom:8},puce:{flexDirection:'row',alignItems:'center',gap:5,minHeight:30,borderWidth:1,borderColor:'rgba(241,199,119,.35)',borderRadius:15,paddingLeft:11,paddingRight:8},puceTexte:{fontSize:12,color:Colors.accentDark},toutEffacer:{minHeight:30,justifyContent:'center',paddingHorizontal:4},toutEffacerTexte:{fontSize:12,color:Colors.inkMuted},
- toucheJour:{minHeight:32,minWidth:40,justifyContent:'center'},toucheMois:{minHeight:28,minWidth:40,justifyContent:'center'},
+ toucheJour:{minHeight:30,minWidth:40,justifyContent:'center'},toucheMois:{minHeight:18,minWidth:40,justifyContent:'center'},
  resume:{flexDirection:'row',justifyContent:'space-between',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:Colors.gray200},resumeNom:{fontSize:14,color:Colors.inkSoft},resumeValeur:{fontSize:15,fontWeight:'600',color:Colors.ink},
  dates:{flexDirection:'row',gap:12},date:{flex:1,minWidth:0},erreur:{fontSize:13,lineHeight:19,color:Colors.negative,paddingBottom:8},
- jour:{flexDirection:'row',gap:14,paddingTop:12,paddingBottom:14},num:{width:42},numero:{fontSize:28,lineHeight:30,fontWeight:'500',letterSpacing:-.8,color:Colors.accent,...chiffres},moisCourt:{fontSize:12.5,lineHeight:18,color:Colors.inkMuted},fil:{flex:1,width:1,marginTop:8,marginLeft:15,backgroundColor:Colors.gray200},
- ligne:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:10},jourNom:{fontSize:13,lineHeight:30,color:Colors.inkSoft,opacity:.62},net:{fontSize:13,lineHeight:30,fontWeight:'600',color:Colors.accentDark,...chiffres},
- op:{paddingVertical:7,borderTopWidth:1,borderTopColor:Colors.hairline},opNom:{flexShrink:1,minWidth:0,fontSize:15.5,lineHeight:23,fontWeight:'500',color:Colors.ink},opMontant:{fontSize:15.5,lineHeight:23,fontWeight:'600',color:Colors.ink,...chiffres},opDetail:{fontSize:12.5,lineHeight:19,color:Colors.inkMuted,opacity:.62,...chiffres},
- fin:{paddingTop:9,borderTopWidth:1,borderTopColor:Colors.gray300},finTexte:{fontSize:13,lineHeight:20,color:Colors.inkSoft},finMontant:{fontSize:13,lineHeight:20,fontWeight:'600',color:Colors.ink,...chiffres},
+ jour:{flexDirection:'row',gap:14,paddingVertical:5},num:{width:42},numero:{fontSize:28,lineHeight:30,fontWeight:'500',letterSpacing:-.8,color:Colors.accent,...chiffres},moisCourt:{fontSize:12.5,lineHeight:18,color:Colors.inkMuted},fil:{flex:1,minHeight:6,width:1,marginTop:4,marginLeft:15,backgroundColor:Colors.gray300},
+ plie:{paddingVertical:3,borderTopWidth:1,borderTopColor:Colors.hairline},numeroPlie:{fontSize:21,lineHeight:22},moisPlie:{fontSize:11,lineHeight:13},lignePliee:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+ titreJour:{flex:1,minWidth:0,flexDirection:'row',alignItems:'baseline',gap:6},compte:{flexShrink:1,fontSize:12.5,color:Colors.inkSoft,opacity:.62},
+ groupeMois:{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:8,borderTopWidth:1,borderTopColor:Colors.gray200},annee:{width:42,fontSize:12.5,color:Colors.inkMuted},
+ boutons:{flexDirection:'row',gap:10,paddingTop:14,paddingBottom:4},bouton:{flex:1,minHeight:46,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:Colors.gray200,borderRadius:14},boutonTexte:{fontSize:14,fontWeight:'600',color:Colors.accent},
+ ligne:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:10},jourNom:{fontSize:17,lineHeight:30,fontWeight:'600',color:Colors.accent},jourEtroit:{fontSize:15},jourFixe:{flexShrink:0},net:{flexShrink:0,fontSize:20,lineHeight:30,fontWeight:'700',color:Colors.accentDark,...chiffres},netEtroit:{fontSize:17},
+ op:{paddingVertical:3,borderTopWidth:1,borderTopColor:Colors.hairline},opNom:{flexShrink:1,minWidth:0,fontSize:15.5,lineHeight:20,fontWeight:'500',color:Colors.ink},opMontant:{fontSize:15.5,lineHeight:20,fontWeight:'600',color:Colors.ink,...chiffres},opDetail:{fontSize:12.5,lineHeight:16,color:Colors.inkMuted,opacity:.62,...chiffres},
+ fin:{paddingTop:4,borderTopWidth:1,borderTopColor:Colors.gray300},finTexte:{fontSize:13,lineHeight:20,color:Colors.inkSoft},finMontant:{fontSize:13,lineHeight:20,fontWeight:'600',color:Colors.ink,...chiffres},
  vide:{marginVertical:32,textAlign:'center',fontSize:14,lineHeight:21,color:Colors.inkMuted},horizon:{textAlign:'center',fontSize:12.5,lineHeight:19,color:Colors.inkMuted,paddingTop:8},
  suite:{minHeight:48,alignItems:'center',justifyContent:'center'},suiteTexte:{fontSize:14,fontWeight:'600',color:Colors.accent},explorer:{fontSize:13,color:Colors.inkMuted,opacity:.62}
 });

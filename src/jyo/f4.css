@@ -235,3 +235,10 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 #f4-plan-scroll,[data-testid=f4-suivi-liste]{overscroll-behavior:contain}
 /* iPhone installé : la première ligne d’une liste reste sous la barre d’état. */
 .f4-modal-host [data-testid=f4-liste-cadre]{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+/* Suivi resserré : ces touches gardent leur hauteur utile, sans le minimum général de 48 px. */
+.f4-immersive [data-testid=f4-suivi-liste] [data-testid^=f4-suivi-date-]{min-height:30px}
+.f4-immersive [data-testid=f4-suivi-liste] [data-testid^=f4-suivi-mois-]{min-height:18px}
+.f4-immersive [data-testid=f4-suivi-liste] [data-testid=f4-suivi-operation]{min-height:0}
+.f4-immersive [data-testid=f4-suivi-liste] [data-testid=f4-acces-liste]{min-height:38px;height:38px}
+.f4-immersive [data-testid=f4-suivi-liste] [data-testid^=f4-suivi-plie-]{min-height:36px}
+.f4-immersive [data-testid=f4-suivi-liste] [data-testid^=f4-suivi-groupe-]{min-height:44px}
