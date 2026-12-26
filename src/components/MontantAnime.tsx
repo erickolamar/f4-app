@@ -4,10 +4,10 @@ import {useMontantVivant} from '../ui/useMontantVivant';
 import {Colors} from '../constants/theme';
 import {formatMontant} from '../utils/finance';
 
-type Props=TextProps&{valeur:number;identite?:string;actif?:boolean;rouleau?:boolean;favorableSiHausse?:boolean;format?:(n:number)=>string};
+type Props=TextProps&{valeur:number;identite?:string;actif?:boolean;rouleau?:boolean;leger?:boolean;favorableSiHausse?:boolean;format?:(n:number)=>string};
 /** Présentation uniquement : la valeur enregistrée ne passe jamais par l’effet. */
-export default function MontantAnime({valeur,identite='',actif=true,rouleau,favorableSiHausse,format=formatMontant,children,style,...props}:Props){
- const ref=useMontantVivant(valeur,{identite,actif,rouleau,favorableSiHausse});
+export default function MontantAnime({valeur,identite='',actif=true,rouleau,leger,favorableSiHausse,format=formatMontant,children,style,...props}:Props){
+ const ref=useMontantVivant(valeur,{identite,actif,rouleau,leger,favorableSiHausse});
  return <Text {...props} ref={ref} accessibilityLabel={props.accessibilityLabel||(Number.isFinite(valeur)?format(valeur):'Montant indisponible')} style={[{fontVariant:['tabular-nums']},style]}>{Number.isFinite(valeur)?format(valeur):'—'}{children}</Text>;
 }
 
