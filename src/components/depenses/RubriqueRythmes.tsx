@@ -118,7 +118,7 @@ export default function RubriqueRythmes({type,etape,onRetour,onAncienne,onRetour
  const ajouter=()=>{if(!lecture)return;if(!lecture.poste){setMessage(lecture.erreur||'');return;}
   const p={...lecture.poste,debut:depuis&&depuis>aujourdhui?depuis:undefined},serie=p.lignes.length>1?'serie-'+Date.now().toString(36):undefined;
   try{const avant=useAppStore.getState();avant.ecrireSerie(C.cle,{ajouts:p.lignes.map((l,i)=>ecrireLigne(type,p,l,i,undefined,undefined,aujourdhui,serie))});
-   setTexte('');setDepuis(undefined);setMessage(useAppStore.getState()!==avant?'✓ '+p.libelle+' ajouté. Écrivez la suite.':p.libelle+' : confirmez la révision du plan pour l’ajouter.');
+   setTexte('');setDepuis(undefined);setMessage(useAppStore.getState()!==avant?'✓ Ajouté : '+p.libelle+'. Écrivez la suite.':p.libelle+' : confirmez la révision du plan pour l’ajouter.');
   }catch(e){setMessage((e as Error).message);}};
  const choisi=postes.find(x=>x.p.cle===ouverte);
  const zone=fermee?null:<View testID="f4-zone-rythme" onLayout={e=>setHauteur(e.nativeEvent.layout.height)} style={{position:'absolute',left:8,right:8,...(haut?{top:8}:{bottom:8}),backgroundColor:'#0b2233',borderWidth:1,borderColor:'#f1c77766',borderRadius:18,padding:10}}>

@@ -61,7 +61,7 @@ export default function RubriqueSommes({type,etape,onRetour,onAncienne,onAncienn
    const c=montant?{...lecture,montant,echeances:lecture.echeances.map(e=>({...e,montant})),...(lecture.charge?{charge:{...lecture.charge,montant}}:{})}:lecture;
    const avant=useAppStore.getState();enregistrerClassement(c,avant,{gardeSansDate:!date});const applique=useAppStore.getState()!==avant;
    const lieu=c.rangement==='habitude'?'dans vos habitudes':c.rangement==='besoin'?'dans vos besoins':'dans vos engagements';
-   setTexte('');setDate(undefined);setChoix(undefined);setMessage(applique?'✓ '+c.nom+' ajouté '+lieu+'. Écrivez la suite.':c.nom+' : confirmez la révision du plan pour l’ajouter '+lieu+'.');return true;
+   setTexte('');setDate(undefined);setChoix(undefined);setMessage(applique?'✓ Ajouté '+lieu+' : '+c.nom+'. Écrivez la suite.':c.nom+' : confirmez la révision du plan pour l’ajouter '+lieu+'.');return true;
   }catch(e){setMessage((e as Error).message);return false;}};
  const liste=useListeSaisie(lecture&&!lecture.erreur&&lecture.rangement===type?lecture.nom:undefined,lecture?.echeances[0]?.montant??0,ajouter);
  const description=(x:Somme)=>x.echeances?x.echeances.length+' paiement(s)'+(versements(x)[0]?' · prochain le '+P.dateCourte([...versements(x)].sort((a,b)=>a.date<b.date?-1:1)[0].date,aujourdhui):''):x.date?(type==='besoin'?'Souhaité le ':'Avant le ')+P.dateCourte(x.date,aujourdhui):'Sans date';
