@@ -59,7 +59,8 @@ export function useListeSaisie(nom:string|undefined,montant:number,ajouter:(mont
   const type:TypePoste=trouve[0],x:any=trouve[1],etat=racine.getState();
   try{if(revient(vue,type,x.id))etat.sauverListeModele(cleModele(contexte,x.id),a.lignes);else etat.ecrireListe(listeUnique(contexte,type,x.id,(x.datePrevue||x.datePrevueRemb||x.dateSpecifique)?.slice(0,10)||jourISO(),x.libelle,a.lignes),'liste-poste-'+Date.now().toString(36));}catch{/* Le poste reste ajouté, sans liste. */}
  },[vue.charges,vue.engagements,vue.besoins]);
- const icone=<TouchableOpacity testID="f4-saisie-liste" accessibilityRole="button" accessibilityLabel="Détailler en liste" disabled={!nom} onPress={()=>setOuvert(true)} style={{width:40,minHeight:44,alignItems:'center',justifyContent:'center',opacity:nom?1:.4}}><Ionicons name="list-outline" size={22} color={Colors.accent}/></TouchableOpacity>;
+ /** Rend faux tant que la phrase ne donne pas de nom : il n’y a pas encore de poste où rattacher la liste. */
+ const ouvrir=()=>{if(!nom)return false;setOuvert(true);return true;};
  const fenetre=ouvert&&nom?<EditeurListe contexte={contexte} titre={nom} montant={montant} lignes={[]} onClose={()=>setOuvert(false)} onGarder={(l,n)=>{setOuvert(false);attente.current={nom,lignes:l,avant:new Set([...vue.charges,...vue.engagements,...vue.besoins].map(x=>x.id))};if(!ajouter(n))attente.current=undefined;}}/>:null;
- return{icone,fenetre};
+ return{ouvrir,fenetre};
 }

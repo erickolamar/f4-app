@@ -1,3 +1,4 @@
+import {installerEffets} from './src/ui/effets';
 import useSuiviEcheances from './src/hooks/useSuiviEcheances';
 import useCloturesBudgets from './src/hooks/useCloturesBudgets';
 import DonneesF4 from './src/components/DonneesF4';
@@ -408,6 +409,7 @@ const sb = StyleSheet.create({
 
 // ─── App ─────────────────────────────────────────────────────────────────────
 
+installerEffets();
 export default function App() {
   const jeton=jetonValidation();
   if(jeton)return <SafeAreaProvider><ValidationRecue token={jeton}/></SafeAreaProvider>;

@@ -1,4 +1,4 @@
-import TextInputIntelligent from './TextInputIntelligent';
+import ZoneSaisie from './ZoneSaisie';
 import {classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
 import ApercuRangement from './depenses/ApercuRangement';
 import Modal from '../jyo/FinancialModal';
@@ -131,21 +131,9 @@ export default function ComposerRapide({
         ) : null}
       </View>
 
-      <View style={s.ligne}>
-        <TextInputIntelligent zoneId="consultation.composition"
-          value={texte}
-          onChangeText={setTexte}
-          onSubmitEditing={ajouter}
-          placeholder={mode === 'sortie' ? 'Loyer 85000' : 'Salaire 250000'}
-          placeholderTextColor={Colors.inkMuted}
-          style={s.champ}
-          returnKeyType="done"
-          blurOnSubmit={false}
-        />
-        <TouchableOpacity onPress={ajouter} style={s.bouton} accessibilityLabel="Ajouter">
-          <Text style={s.boutonTexte}>↵</Text>
-        </TouchableOpacity>
-      </View>
+      <ZoneSaisie zoneId="consultation.composition" accessibilityLabel={mode === 'sortie' ? 'Écrire une dépense' : 'Écrire une entrée'}
+        value={texte} onChangeText={setTexte} onSubmitEditing={ajouter} compris={!!lecture}
+        placeholder={mode === 'sortie' ? 'Loyer 85000' : 'Salaire 250000'} />
 
       <Modal visible={reglage !== null} transparent animationType="fade" onRequestClose={() => setReglage(null)}>
         <Pressable style={s.fond} onPress={() => setReglage(null)}>

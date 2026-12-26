@@ -2,6 +2,7 @@
  * Saisie rapide du Plan, comme sur la maquette validée : un « + » flottant ouvre une petite zone
  * (Catégorie, Sortie/Entrée, Prévu/Effectué) qui reste ouverte pour écrire la suivante.
  */
+import ZoneSaisie from './ZoneSaisie';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Colors } from '../constants/theme';
@@ -11,7 +12,6 @@ import { lirePhrase } from '../domain/phraseDepense';
 import { jourISO } from '../programmes/finance';
 import { bornesPeriode, type PeriodeVue } from '../domain/periode';
 import { montantLisible } from '../domain/montants';
-import TextInputIntelligent from './TextInputIntelligent';
 import { FenetreCategories } from './ChercheCategorie';
 import usePaiementIntelligent from './usePaiementIntelligent';
 import useValidationFinanciere from './useValidationFinanciere';
@@ -103,10 +103,7 @@ export default function ComposerPlan({ vue = 'semaine', onAjoute }: { vue?: Peri
       <TouchableOpacity testID="f4-puce" accessibilityRole="button" accessibilityLabel="Fermer la saisie" onPress={() => { setOuvert(false); setMenu(undefined); }} style={s.fermer}><Text style={{ color: Colors.inkSoft, fontSize: 18 }}>✕</Text></TouchableOpacity>
     </View>
     {menu === 'nouvelle' ? <TextInput autoFocus accessibilityLabel="Nouvelle catégorie" placeholder="Nouvelle catégorie, puis Entrée" placeholderTextColor={Colors.inkMuted} style={s.nouvelle} onSubmitEditing={e => { setCategorie(e.nativeEvent.text.trim()); setMenu(undefined); }} /> : null}
-    <View style={s.champ}>
-      <TextInputIntelligent zoneId={ZONE} value={texte} onChangeText={v => { setTexte(v); setMessage(''); }} onSubmitEditing={ajouter} placeholder="Restau 2000 lundi et mardi" placeholderTextColor={Colors.inkMuted} style={s.saisie} returnKeyType="send" blurOnSubmit={false} autoFocus />
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter" onPress={ajouter} disabled={!pret} style={[s.ok, !pret && { opacity: .4 }]}><Text style={s.okTexte}>↵</Text></TouchableOpacity>
-    </View>
+    <ZoneSaisie zoneId={ZONE} accessibilityLabel="Écrire une dépense du plan" value={texte} onChangeText={v => { setTexte(v); setMessage(''); }} onSubmitEditing={ajouter} placeholder="Restau 2000 lundi et mardi" returnKeyType="send" compris={!!pret} autoFocus />
     <Text accessibilityLiveRegion="polite" style={s.apercu}>{message || erreur || <><Text style={{ color: Colors.accent, fontWeight: '700' }}>{nom}</Text>{detail}</>}</Text>
     {lecture?.rangement === 'a_choisir' ? <View style={s.puces}><Text style={s.apercu}>C’est :</Text>{puce('Un besoin', rangement === 'besoin', () => setRangement('besoin'))}{puce('Un engagement', rangement === 'engagement', () => setRangement('engagement'))}</View> : null}
     {saisi && sens === 'entree' && prevu ? <View style={s.puces}><Text style={s.apercu}>Entrée :</Text>{puce('Certaine', certain === true, () => setCertain(true))}{puce('Pas sûre', certain === false, () => setCertain(false))}</View> : null}

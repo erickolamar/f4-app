@@ -13,7 +13,7 @@ export default function FeuilleTuiles({titre,tuiles,onClose,children}:{titre:str
   <View style={s.voile}><Pressable accessibilityLabel="Fermer" style={StyleSheet.absoluteFill} onPress={onClose}/>
    <View testID="f4-feuille-tuiles" style={s.feuille}>
     <View style={s.tete}><Text style={s.titre}>{titre}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={s.fermer}><Text style={{color:Colors.accent,fontSize:20}}>✕</Text></TouchableOpacity></View>
-    <ScrollView contentContainerStyle={s.grille}>
+    <ScrollView contentContainerStyle={s.grille} {...({dataSet:{f4cascade:'1'}} as object)}>
      {tuiles.map((t,i)=><TouchableOpacity key={i} disabled={!t.onPress} accessibilityRole={t.onPress?'button':undefined} accessibilityLabel={t.label+' '+t.valeur} onPress={t.onPress} style={[s.tuile,deux?s.demie:s.pleine]}>
       <Text style={s.label}>{t.label}</Text><Text numberOfLines={2} style={[s.valeur,{color:tons[t.ton||'or']},!deux&&{textAlign:'right',flexShrink:1}]}>{t.valeur}</Text>
      </TouchableOpacity>)}

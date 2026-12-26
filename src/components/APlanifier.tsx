@@ -1,3 +1,4 @@
+import ZoneSaisie from './ZoneSaisie';
 import React,{useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
@@ -76,8 +77,7 @@ export default function APlanifier(){
         <View style={{alignItems:'flex-end'}}><Text style={e.montant?s.montant:s.libelle}>{e.montant?formatMontant(e.montant):'Montant ?'}</Text><Text style={{color:Colors.accent,fontSize:12}}>Planifier ›</Text></View>
        </TouchableOpacity>)}
       </ScrollView>
-      <View style={s.saisie}><TextInput accessibilityLabel="Écrire une dépense à planifier" value={texte} onChangeText={setTexte} onSubmitEditing={ajouter} blurOnSubmit={false} returnKeyType="done" placeholder="Réparer la moto" placeholderTextColor={Colors.inkMuted} style={[s.champ,{flex:1}]}/>
-       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter à planifier" disabled={!texte.trim()} onPress={ajouter} style={[s.plus,!texte.trim()&&{opacity:.4}]}><Text style={s.boutonTexte}>+</Text></TouchableOpacity></View>
+      <ZoneSaisie zoneId="aplanifier" cadre={{marginTop:10}} accessibilityLabel="Écrire une dépense à planifier" value={texte} onChangeText={setTexte} onSubmitEditing={ajouter} placeholder="Réparer la moto"/>
      </>}
     </View>
    </View>

@@ -1,25 +1,14 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {AccessibilityInfo,StyleSheet,Text,View,type TextProps} from 'react-native';
+import React from 'react';
+import {StyleSheet,Text,View,type TextProps} from 'react-native';
+import {useMontantVivant} from '../ui/useMontantVivant';
 import {Colors} from '../constants/theme';
 import {formatMontant} from '../utils/finance';
 
-type Props=TextProps&{valeur:number;identite?:string;actif?:boolean;format?:(n:number)=>string};
-/** Présentation uniquement : la valeur enregistrée ne passe jamais par le compteur. */
-export default function MontantAnime({valeur,identite='',actif=true,format=formatMontant,children,style,...props}:Props){
- const cible=valeur;
- const [affiche,setAffiche]=useState(cible),[reduit,setReduit]=useState(true);
- const courant=useRef(cible),precedent=useRef(identite);
- useEffect(()=>{let present=true;AccessibilityInfo.isReduceMotionEnabled().then(v=>{if(present)setReduit(v);}).catch(()=>{});const sub=AccessibilityInfo.addEventListener('reduceMotionChanged',setReduit);return()=>{present=false;sub.remove();};},[]);
- useEffect(()=>{
-  const depart=courant.current,changementContexte=precedent.current!==identite;precedent.current=identite;
-  if(!Number.isFinite(cible)||!Number.isFinite(depart)||reduit||!actif||changementContexte||depart===cible){courant.current=cible;setAffiche(cible);return;}
-  let frame=0,debut:number|undefined,derniereImage=0;
-  const avancer=(maintenant:number)=>{debut??=maintenant;const p=Math.min(1,(maintenant-debut)/420),n=Math.round(depart+(cible-depart)*(1-Math.pow(1-p,3)));if(p===1||maintenant-derniereImage>=32){courant.current=p===1?cible:n;setAffiche(courant.current);derniereImage=maintenant;}if(p<1)frame=requestAnimationFrame(avancer);};
-  frame=requestAnimationFrame(avancer);return()=>cancelAnimationFrame(frame);
- },[cible,identite,actif,reduit]);
- // Une autre période ou un autre compte affiche immédiatement son propre montant.
- const nombre=precedent.current===identite?affiche:cible;
- return <Text {...props} accessibilityLabel={props.accessibilityLabel||(Number.isFinite(cible)?format(cible):'Montant indisponible')} style={[{fontVariant:['tabular-nums']},style]}>{Number.isFinite(nombre)?format(nombre):'—'}{children}</Text>;
+type Props=TextProps&{valeur:number;identite?:string;actif?:boolean;rouleau?:boolean;favorableSiHausse?:boolean;format?:(n:number)=>string};
+/** Présentation uniquement : la valeur enregistrée ne passe jamais par l’effet. */
+export default function MontantAnime({valeur,identite='',actif=true,rouleau,favorableSiHausse,format=formatMontant,children,style,...props}:Props){
+ const ref=useMontantVivant(valeur,{identite,actif,rouleau,favorableSiHausse});
+ return <Text {...props} ref={ref} accessibilityLabel={props.accessibilityLabel||(Number.isFinite(valeur)?format(valeur):'Montant indisponible')} style={[{fontVariant:['tabular-nums']},style]}>{Number.isFinite(valeur)?format(valeur):'—'}{children}</Text>;
 }
 
 /** Adaptateur strict pour les fiches existantes : aucun pourcentage, date ou texte n'est animé. */

@@ -5,6 +5,7 @@ import BesoinsPayes from './BesoinsPayes';
 import {attendGroupe} from '../domain/validationGroupe';
 import type {TypePoste} from '../domain/listesPostes';
 import TextInputIntelligent from './TextInputIntelligent';
+import ZoneSaisie from './ZoneSaisie';
 import DepensesHabituelles from './depenses/DepensesHabituelles';
 import RubriqueSommes from './depenses/RubriqueSommes';
 import RubriqueRythmes from './depenses/RubriqueRythmes';
@@ -159,27 +160,10 @@ function QuickAddBar({
 
   return (
     <View>
-    <View testID="f4-quick-add" style={qa.wrap}>
-      <View style={[qa.bullet, { borderColor: accentColor }]} />
-      <TextInputIntelligent zoneId="consultation.rapide"
-        ref={inputRef}
-        value={text}
-        onChangeText={setText}
-        placeholder={placeholder}
-        placeholderTextColor={Colors.gray400}
-        style={qa.input}
-        returnKeyType="done"
-        onSubmitEditing={() => submit()}
-        blurOnSubmit={false}
-      />
-      {rubrique && !contexteSaisie.contexteMini ? liste.icone : null}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajouter une ligne"
-        onPress={() => submit()}
-        disabled={!text.trim()}
-        style={[qa.addBtn, { backgroundColor: text.trim() ? accentColor : Colors.gray200 }]}
-      >
-        <Text testID="f4-quick-add-glyph" style={qa.addBtnText}>＋</Text>
-      </TouchableOpacity>
+    <View testID="f4-quick-add" style={{ marginVertical: 6 }}>
+      <ZoneSaisie zoneId="consultation.rapide" ref={inputRef} accessibilityLabel={placeholder} value={text} onChangeText={setText}
+        placeholder={placeholder} onSubmitEditing={() => submit()} compris={!!lecture && !lecture.erreur}
+        onListe={rubrique && !contexteSaisie.contexteMini ? () => { liste.ouvrir(); } : undefined} libelleListe="Détailler en liste" testListe="f4-saisie-liste" />
     </View>
     {lecture ? <ApercuRangement classement={lecture} sansDate={rubrique !== 'charge' && lecture.sansDate} choix={choix} onChoix={setChoix} /> : null}
     {liste.fenetre}
