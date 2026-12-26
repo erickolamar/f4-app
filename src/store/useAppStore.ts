@@ -11,7 +11,7 @@ import {appliquerTransfertEpargne,type OptionsTransfertEpargne} from '../domain/
 import {trial,invitedTrial} from '../connect/trial';
 import {synchroniserComptes,appliquerCommandeCompte,type CommandeCompte,type ComptabiliteF4} from '../domain/comptes';
 import {executerGroupe} from '../domain/validationGroupe';
-import {attacherListe,ecrireListe,suivreListes,type BrouillonListe,type ListeDepense} from '../domain/listes';
+import {attacherListe,cloturerListe,ecrireListe,suivreListes,type BrouillonListe,type ListeDepense} from '../domain/listes';
 import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation';
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
 import {completerJournal} from '../domain/journalComplet';
@@ -343,6 +343,7 @@ export interface AppStore {
   sauverListeModele:(cle:string,lignes?:LigneListe[])=>void;
   sauverBrouillonListe:(contexte:string,b?:BrouillonListe)=>void;
   ecrireListe:(liste:ListeDepense,id:string)=>void;
+  cloturerListe:(liste:ListeDepense,id:string,reportISO?:string)=>void;
   attacherListe:(contexte:string,operationId:string,b:BrouillonListe,options?:{categorie?:string;compteId?:string})=>void;
   enregistrerLotSaisie:(contexte:string,id:string,lignes:LigneSaisie[],origine?:DetailsOperation['origine'])=>void;
   suggestionsSaisie?:MemoireSuggestions;
@@ -576,7 +577,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       executerValidationGroupe:cle=>set(s=>executerGroupe(s,cle)),
       sauverListeModele:(cle,lignes)=>set(s=>{const l={...s.listesModeles};if(lignes?.length)l[cle]=lignes;else delete l[cle];return{listesModeles:l};}),
       sauverBrouillonListe:(contexte,b)=>set(s=>{const l={...s.brouillonsListes};if(b&&(b.lignes.length||b.titre))l[contexte]=b;else delete l[contexte];return{brouillonsListes:l};}),
-      ecrireListe:(liste,id)=>set(s=>ecrireListe(s,liste,id)),attacherListe:(contexte,operationId,b,options)=>set(s=>attacherListe(s,contexte,operationId,b,options)),
+      ecrireListe:(liste,id)=>set(s=>ecrireListe(s,liste,id)),cloturerListe:(liste,id,reportISO)=>set(s=>cloturerListe(s,liste,id,reportISO)),attacherListe:(contexte,operationId,b,options)=>set(s=>attacherListe(s,contexte,operationId,b,options)),
       lotsSaisie:[],enregistrerLotSaisie:(contexte,id,lignes,origine)=>set(s=>preparerLotSaisie(s,contexte,id,lignes,origine)),
       suggestionsSaisie:memoireSuggestionsVide(),
       memoriserSuggestion:(zone,texte)=>{const votes=consommerChoixSuggestions(zone);if(get().preferencesSaisie?.apprentissage===false||get().suggestionsSaisie&&get().suggestionsSaisie?.version!==1)return;set(s=>({suggestionsSaisie:apprendreSuggestion(s.suggestionsSaisie,zone,texte,votes)}));},

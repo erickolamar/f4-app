@@ -152,4 +152,38 @@ test('LIS-28 Retour en arrière : la prévision de la liste se pointe encore, un
  s=set(s,L.ecrireListe(s,L.reprendreListe(s,avant,'ret'),'ret'));assert(liste(s).pointage);assert.equal(prevu(s),1000);
  s=fin(s,{id:'ord',type:'payer',libelle:'Sortie',montant:400,dateISO:today,source:liste(s).source});assert.equal(L.avancementListe(liste(s)).reste,600);assert.equal(prevu(s),600);
 });
+const courses=()=>{const s=seed();s.besoins=[{id:'bz',libelle:'Courses',montant:7500,datePrevue:today,planification:{etat:'confirmee'}}];return set(s,L.ecrireListe(s,{id:'cr',contexte:'personnel',titre:'Courses',dateISO:today,creee:true,pointage:true,source:{type:'besoin',id:'bz',dateISO:today},lignes:[['a','Riz',3000],['b','Huile',2000],['c','Poisson',2500]].map(([i,l,n])=>({...ligne(i,l,n),versements:[]}))},'ouvrir'));};
+const valider=(s,parts)=>{const l=liste(s),id='val-'+(++k),op='op-'+id,now=today+'T12:'+String(k%60).padStart(2,'0')+':00.000Z';return set(s,L.ecrireListe(s,{...l,lignes:l.lignes.map(x=>x.id in parts?L.payerLigne(x,parts[x.id],op,today,now):x)},id,now));};
+const modifier_=(s,f)=>{const l=liste(s);return set(s,L.ecrireListe(s,{...l,lignes:f(l.lignes)},'chg-'+(++k)));};
+const plus_=(id,l,n)=>x=>[...x,{...ligne(id,l,n),versements:[]}],sans=id=>x=>x.filter(y=>y.id!==id),montant=(id,n)=>x=>x.map(y=>y.id===id?{...y,prix:n,montant:n}:y);
+const champs=(s,i)=>{const l=liste(s),d=L.detailExecution(l,l.executions[i].operationId),f=a=>a.map(x=>x.libelle+' '+x.montant);return[f(d.effectue),f(d.ajoutes),f(d.retires),d.reste];};
+test('LIS-29 Une validation = une ligne ; chaque exécution garde son effectué, ses ajouts et son reste',()=>{
+ let s=courses();assert.equal(liste(s).depart.length,3);s=valider(s,{a:3000});s=modifier_(s,plus_('d','Savon',500));assert.equal(s.soldeActuel,497000);assert.equal(reste(s,'Courses'),5000);s=modifier_(s,montant('b',2200));s=valider(s,{b:2200,c:1000});
+ assert.equal(lignesJour(s).length,2);assert.equal(s.soldeActuel,493800);assert.equal(reste(s,'Courses'),2000);
+ assert.deepEqual(champs(s,0),[['Riz 3000'],[],[],4500]);assert.deepEqual(champs(s,1),[['Huile 2200','Poisson 1000'],['Savon 500'],[],2000]);
+ const b=L.bilanListe(liste(s));assert.deepEqual([b.depart,b.prevu,b.paye,b.reste,b.ecart,b.executions],[7500,8200,6200,2000,700,2]);assert.deepEqual(b.prix.map(x=>[x.libelle,x.montant]),[['Huile',200]]);
+});
+test('LIS-30 Ajouter et retirer à répétition pendant le pointage : montants stables, rien en double',()=>{
+ let s=valider(courses(),{a:3000});const solde=s.soldeActuel;
+ for(let i=0;i<15;i++){s=modifier_(s,plus_('t'+i,'Essai '+i,100));assert.equal(reste(s,'Courses'),4600);s=modifier_(s,sans('t'+i));assert.equal(reste(s,'Courses'),4500);}
+ for(let i=0;i<10;i++)s=modifier_(s,plus_('g'+i,'Gardée '+i,100));
+ assert.equal(reste(s,'Courses'),5500);assert.equal(s.soldeActuel,solde);assert.equal(s.validations.length,1);assert.equal(s.besoins.length,1);assert.equal(liste(s).lignes.length,13);assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),5500);assert.equal(L.changementsRecents(liste(s)).ajoutes.length,10);assert.deepEqual(L.bilanListe(liste(s)).retires,[]);
+});
+test('LIS-31 Ajouter après que tout est payé, puis payer : la prévision revient et se solde',()=>{
+ let s=valider(courses(),{a:3000,b:2000,c:2500});assert.equal(reste(s,'Courses'),0);s=modifier_(s,plus_('d','Savon',500));assert.equal(reste(s,'Courses'),500);assert.equal(s.soldeActuel,492500);s=valider(s,{d:500});assert.equal(reste(s,'Courses'),0);assert.equal(s.soldeActuel,492000);assert.equal(lignesJour(s).length,2);assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),0);
+});
+test('LIS-32 Annuler une exécution : solde et prévision rendus, les autres restent',()=>{
+ let s=valider(courses(),{a:3000});s=valider(s,{b:2000});const [un,deux]=liste(s).executions.map(e=>e.operationId);
+ s=set(s,L.ecrireListe(s,L.annulerExecution(liste(s),deux),'an-2'));assert.equal(s.soldeActuel,497000);assert.equal(reste(s,'Courses'),4500);assert.equal(lignesJour(s).length,1);assert.deepEqual(liste(s).executions.map(e=>e.operationId),[un]);
+ s=set(s,L.ecrireListe(s,L.annulerExecution(liste(s),un),'an-1'));assert.equal(s.soldeActuel,500000);assert.equal(reste(s,'Courses'),7500);assert.equal(lignesJour(s).length,0);assert.equal(liste(s).depart.length,3);s=valider(s,{a:3000});assert.equal(s.soldeActuel,497000);
+});
+test('LIS-33 Clôture par retrait : reste retiré du plan, ligne partielle ramenée au payé, liste close',()=>{
+ let s=valider(courses(),{a:3000,c:1000});s=set(s,L.cloturerListe(s,liste(s),'cl'));const l=liste(s),b=L.bilanListe(l);
+ assert(l.clotureeLe);assert.equal(s.soldeActuel,496000);assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),0);assert.deepEqual([b.depart,b.paye,b.reste,b.ecart],[7500,4000,0,-3500]);assert.deepEqual(b.retires.map(x=>[x.libelle,x.montant]),[['Huile',2000],['Poisson',1500]]);assert.deepEqual(b.prix,[]);assert.equal(L.peutCloturer(l),false);
+});
+test('LIS-34 Clôture par report : nouvelle liste à la date, avec sa prévision ; aucun débit',()=>{
+ let s=valider(courses(),{a:3000});s=set(s,L.cloturerListe(s,liste(s),'cl',plus(3)));const toutes=Object.values(s.listesDepenses),suite=toutes.find(l=>l.id!=='cr'),close=toutes.find(l=>l.id==='cr');
+ assert.equal(toutes.length,2);assert.equal(s.soldeActuel,497000);assert.deepEqual(suite.lignes.map(x=>[x.libelle,x.montant]),[['Huile',2000],['Poisson',2500]]);assert(suite.pointage&&suite.source&&suite.dateISO===plus(3));assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),0);assert.equal(N(s,plus(3),plus(3)).reduce((n,e)=>n+e.reste,0),4500);assert.deepEqual(L.bilanListe(close).retires,[]);assert.equal(L.bilanListe(close).reportees.length,2);
+ assert.throws(()=>L.cloturerListe(s,close,'cl2'));
+});
 console.log(n+' contrôles réussis');

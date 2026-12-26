@@ -1,4 +1,6 @@
 import {AccesListe} from './ListeDepenses';
+import FicheListe,{type VueClassique} from './FicheListe';
+import {trouverListe} from '../domain/listes';
 import {libelleSuiviEcheance} from '../domain/suiviEcheances';
 import FicheBudget from './FicheBudget';
 import {bornesBudget,type ChargeBudget} from '../domain/budgets';
@@ -11,7 +13,7 @@ import {IconeCategorie} from './Icone';
 import usePlanAjustement from '../hooks/usePlanAjustement';
 import React,{useMemo,useState} from 'react';
 import {Text,View,TouchableOpacity} from 'react-native';
-import {useAppStore} from '../store/useAppStore';
+import {useAppStore,useRacineF4} from '../store/useAppStore';
 import {ficheDepense,posteDepense} from '../domain/ficheDepense';
 import type {CibleAjustement} from '../domain/exploration';
 import type {ReferenceEcheance} from '../domain/resultatsTypes';
@@ -25,13 +27,17 @@ import {FiltreFiche,LienFiche,type FiltrePeriode} from './NavigationFiche';
 import FicheInfo from './FicheInfo';
 
 export default function FicheDepense(props:React.ComponentProps<typeof FicheDepenseClassique>){
- const s=useAppStore(),c=props.cible.type==='charge'?configurationChargePourDate(s,props.cible.id,props.cible.dateISO||jourISO()):undefined;
+ const s=useAppStore(),ctx=s.contexteMini?.id||'personnel',[classique,setClassique]=useState<VueClassique>();
+ // Une dépense pointée ligne par ligne a sa propre fiche ; les détails du poste restent accessibles depuis elle.
+ const racine=useRacineF4().getState(),liste=(['charge','besoin','engagement'].includes(props.cible.type)?(props.cible.dateISO?trouverListe(racine,ctx,{source:{type:props.cible.type as ReferenceEcheance['type'],id:props.cible.id,dateISO:props.cible.dateISO}}):undefined)||(!props.cible.dateISO||props.cible.type!=='charge'?trouverListe(racine,ctx,{posteId:props.cible.id}):undefined):undefined);
+ if(liste?.pointage&&!classique&&!props.simulation)return <FicheListe contexte={ctx} listeId={liste.id} cible={props.cible} visible={props.visible} onClose={props.onClose} onClassique={setClassique} onPaiement={props.onPaiement} onAjuster={()=>props.onAjuster({...props.cible,dateISO:undefined})}/>;
+ const c=props.cible.type==='charge'?configurationChargePourDate(s,props.cible.id,props.cible.dateISO||jourISO()):undefined;
  if(c?.budget&&!s.contexteMini)return <FicheBudget chargeId={c.id} periode={bornesBudget(c as ChargeBudget,props.cible.dateISO||jourISO())} visible={props.visible} simulation={props.simulation} onClose={props.onClose}/>;
- return <FicheDepenseClassique {...props}/>;
+ return <FicheDepenseClassique {...props} vueInitiale={classique} onClose={classique?()=>setClassique(undefined):props.onClose}/>;
 }
-function FicheDepenseClassique({simulation=false,cible,visible,onClose,onAjuster,onEcheance,onPaiement,onModifier,onOptions,periodeInitiale}:{periodeInitiale?:{debutISO:string;finISO:string};simulation?:boolean;cible:CibleAjustement;visible:boolean;onClose:()=>void;onAjuster:(c:CibleAjustement,periode?:{debutISO:string;finISO:string})=>void;onEcheance:(s:ReferenceEcheance)=>void;onPaiement:(id:string)=>void;onModifier?:()=>void;onOptions?:()=>void}){
+function FicheDepenseClassique({vueInitiale,simulation=false,cible,visible,onClose,onAjuster,onEcheance,onPaiement,onModifier,onOptions,periodeInitiale}:{vueInitiale?:VueClassique;periodeInitiale?:{debutISO:string;finISO:string};simulation?:boolean;cible:CibleAjustement;visible:boolean;onClose:()=>void;onAjuster:(c:CibleAjustement,periode?:{debutISO:string;finISO:string})=>void;onEcheance:(s:ReferenceEcheance)=>void;onPaiement:(id:string)=>void;onModifier?:()=>void;onOptions?:()=>void}){
  const reel=useAppStore(),h=usePlanAjustement(),store=simulation&&h.simulation?h.simulation.vue:reel,poste=posteDepense(store,cible),ponctuel=cible.dateISO||(poste&&(cible.type==='charge'?('periode' in poste&&poste.periode==='Ponctuel'&&'dateSpecifique' in poste?poste.dateSpecifique:undefined):'datePrevue' in poste?poste.datePrevue:'datePrevueRemb' in poste?poste.datePrevueRemb:undefined));
- const [filtre,setFiltre]=useState<FiltrePeriode>(periodeInitiale||ponctuel&&ponctuel.slice(0,7)!==jourISO().slice(0,7)?'periode':'mois'),[du,setDu]=useState(periodeInitiale?.debutISO||ponctuel||jourISO()),[au,setAu]=useState(periodeInitiale?.finISO||ponctuel||jourISO()),[vue,setVue]=useState<'resume'|'restes'|'bilan'|'depassements'|'horsplan'|'economies'|'futur'|'actionsRapides'|'impact'|'tranches'|'dates'|'paiements'|'methode'|'parametres'|'exceptions'|'exclusions'|'regle'|'options'|'actions'>('resume'),[page,setPage]=useState(0);
+ const [filtre,setFiltre]=useState<FiltrePeriode>(periodeInitiale||ponctuel&&ponctuel.slice(0,7)!==jourISO().slice(0,7)?'periode':'mois'),[du,setDu]=useState(periodeInitiale?.debutISO||ponctuel||jourISO()),[au,setAu]=useState(periodeInitiale?.finISO||ponctuel||jourISO()),[vue,setVue]=useState<'resume'|'restes'|'bilan'|'depassements'|'horsplan'|'economies'|'futur'|'actionsRapides'|'impact'|'tranches'|'dates'|'paiements'|'methode'|'parametres'|'exceptions'|'exclusions'|'regle'|'options'|'actions'>(vueInitiale||'resume'),[page,setPage]=useState(0);
  const [onglet,setOnglet]=useState<'situation'|'historique'|'parametres'>('situation');
  const [annee,setAnnee]=useState(false);
  const bornes=annee?{debut:new Date(new Date().getFullYear(),0,1),fin:new Date(new Date().getFullYear(),11,31)}:bornesPeriode(filtre==='periode'?'mois':filtre,new Date());

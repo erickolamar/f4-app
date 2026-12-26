@@ -19,7 +19,17 @@ export interface ListeDepense {id:string;contexte:string;titre:string;dateISO:st
  /** Prévision née de cette liste : les lignes liées y sont comptées à part, dans leur propre prévision. */
  creee?:boolean;
  /** Reste non dû, confirmé à l’enregistrement : il s’applique quand tout est payé. */
- solder?:boolean;compteId?:string;origine?:DetailsOperation['origine']}
+ solder?:boolean;compteId?:string;origine?:DetailsOperation['origine'];
+ /** Liste de départ d’un pointage : la base des ajouts, retraits et écarts de prix. */
+ depart?:LigneInstantane[];
+ /** Une trace par validation : la liste telle qu’elle était à ce moment. */
+ executions?:ExecutionListe[];
+ /** Clôture demandée : la liste passe en lecture seule. */
+ clotureeLe?:string;
+ /** Restes laissés à la clôture : reportés (avec leur date) ou retirés. */
+ soldees?:(LigneInstantane&{dateISO?:string})[]}
+export interface LigneInstantane {id:string;libelle:string;montant:number}
+export interface ExecutionListe {operationId:string;dateHeure:string;reste:number;lignes:LigneInstantane[]}
 /** Ligne en préparation, avant tout enregistrement. */
 export type LigneBrouillon=Omit<LigneListe,'versements'|'historique'|'nonDetaille'>&{horsPlan?:boolean};
 export interface BrouillonListe {titre:string;budget:number;lignes:LigneBrouillon[];origine?:DetailsOperation['origine']}
@@ -134,6 +144,59 @@ function ecrireDetails(root:AppStore,l:ListeDepense):AppStore{
 /** Part de la liste portée par sa propre prévision. */
 const montantPrevision=(l:ListeDepense)=>arrondi(l.lignes.reduce((n,x)=>n+(x.lien?.source&&!memeSource(x.lien.source,l.source)?0:x.montant),0));
 
+const instantane=(l:LigneListe[]):LigneInstantane[]=>l.map(x=>({id:x.id,libelle:x.libelle,montant:x.montant}));
+/** Garde la liste de départ et note chaque nouvelle validation ; rien n’est ajouté à une liste enregistrée en une fois. */
+function tracer(l:ListeDepense,avant:ListeDepense|undefined,now:string):ListeDepense{
+ if(!l.pointage)return l;
+ const depart=l.depart||avant?.depart||instantane(avant?.pointage?avant.lignes:l.lignes),connues=new Set(avant?cles(avant):[]);
+ const actives=cles(l),gardees=(l.executions||[]).filter(e=>actives.includes(e.operationId));
+ const nouvelles=actives.filter(op=>!connues.has(op)&&!gardees.some(e=>e.operationId===op)).map(operationId=>({operationId,dateHeure:l.lignes.flatMap(x=>x.versements).find(v=>v.operationId===operationId)?.dateHeure||now,reste:avancementListe(l).reste,lignes:instantane(l.lignes)}));
+ return{...l,depart,executions:[...gardees,...nouvelles].sort((a,b)=>a.dateHeure.localeCompare(b.dateHeure))};
+}
+const absentes=(a:LigneInstantane[],b:LigneInstantane[])=>{const ids=new Set(b.map(x=>x.id));return a.filter(x=>!ids.has(x.id));};
+/** Ce qu’une validation a fait : lignes payées, ajouts et retraits depuis la précédente, reste. */
+export function detailExecution(l:ListeDepense,operationId:string){
+ const effectue=l.lignes.flatMap(x=>{const n=arrondi(x.versements.reduce((n,v)=>n+(v.operationId===operationId?v.montant:0),0));return n>0?[{id:x.id,libelle:x.libelle,montant:n}]:[];});
+ const liste=l.executions||[],i=liste.findIndex(e=>e.operationId===operationId),trace=i<0?undefined:liste[i],base=i>0?liste[i-1].lignes:l.depart;
+ return{effectue,total:totalLignes(effectue),dateHeure:trace?.dateHeure,reste:trace?.reste,ajoutes:trace&&base?absentes(trace.lignes,base):[],retires:trace&&base?absentes(base,trace.lignes):[]};
+}
+/** Ajouts et retraits pas encore payés depuis la dernière validation. */
+export function changementsRecents(l:ListeDepense){
+ const base=l.executions?.length?l.executions[l.executions.length-1].lignes:l.depart,actuel=instantane(l.lignes);
+ return{ajoutes:base?absentes(actuel,base):[],retires:base?absentes(base,actuel):[]};
+}
+/** Écarts par rapport à la liste de départ. Une ligne ajoutée puis retirée sans validation entre les deux ne compte pas. */
+export function bilanListe(l:ListeDepense){
+ const depart=l.depart||instantane(l.lignes),actuel=instantane(l.lignes),vues=new Map<string,LigneInstantane>();
+ for(const e of l.executions||[])for(const x of e.lignes)vues.set(x.id,x);
+ for(const x of actuel)vues.set(x.id,x);
+ const soldees=l.soldees||[],reportees=soldees.filter(x=>x.dateISO),laisse=(id:string)=>soldees.find(x=>x.id===id);
+ const ajoutes=absentes([...vues.values()],depart);
+ const retires=[...absentes(absentes([...depart,...ajoutes],actuel),soldees),...soldees.filter(x=>!x.dateISO)];
+ const prix=actuel.flatMap(x=>{const d=depart.find(y=>y.id===x.id),n=d?arrondi(x.montant+(laisse(x.id)?.montant||0)-d.montant):0;return n?[{id:x.id,libelle:x.libelle,montant:n}]:[];});
+ const total=totalListe(l),initial=totalLignes(depart),paye=payeListe(l);
+ return{depart:initial,prevu:total,paye,reste:arrondi(total-paye),ecart:arrondi(total-initial),ajoutes,retires,prix,reportees,executions:cles(l).length};
+}
+/** Annuler une validation : seules ses parts payées sont reprises. */
+export function annulerExecution(l:ListeDepense,operationId:string,now=new Date().toISOString()):ListeDepense{
+ return{...l,lignes:l.lignes.map(x=>{const n=arrondi(x.versements.reduce((n,v)=>n+(v.operationId===operationId?v.montant:0),0));return n?{...x,versements:x.versements.filter(v=>v.operationId!==operationId),historique:[...(x.historique||[]),{dateHeure:now,montant:-n}]}:x;})};
+}
+/** On clôture une liste qui porte sa propre prévision et dont une partie est payée. */
+export const peutCloturer=(l:ListeDepense)=>l.pointage&&!l.clotureeLe&&(!!l.creee||!l.source)&&payeListe(l)>0&&payeListe(l)<totalListe(l);
+/** Clôture : les lignes restantes sont retirées, ou reportées dans une nouvelle liste à la date choisie. */
+export function cloturerListe(root:AppStore,l:ListeDepense,id:string,reportISO?:string,now=new Date().toISOString()):Partial<AppStore>{
+ if(!peutCloturer(l))throw Error('Cette liste ne peut pas être clôturée.');
+ if(reportISO&&reportISO<jourISO(new Date(now)))throw Error('Choisissez aujourd’hui ou une date à venir.');
+ const restantes=l.lignes.filter(x=>payeLigne(x)<x.montant),reste=(x:LigneListe)=>arrondi(x.montant-payeLigne(x));
+ const gardees=l.lignes.flatMap(x=>{const paye=payeLigne(x);return paye>=x.montant?[x]:paye>0?[{...x,quantite:1,prix:paye,montant:paye}]:[];});
+ const close:ListeDepense={...l,lignes:gardees,clotureeLe:now,soldees:restantes.map(x=>({id:x.id,libelle:x.libelle,montant:reste(x),...(reportISO?{dateISO:reportISO}:{})}))};
+ let vue={...root,...ecrireListe(root,close,id,now)};
+ if(reportISO){const suite:ListeDepense={id:l.id+'-report-'+id,contexte:l.contexte,titre:l.titre,dateISO:reportISO,categorie:l.categorie,compteId:l.compteId,origine:l.origine,pointage:true,lignes:restantes.map(x=>{const partiel=payeLigne(x)>0;return{...x,id:x.id+'-r',quantite:partiel?1:x.quantite,prix:partiel?reste(x):x.prix,montant:reste(x),lien:x.lien&&{libelle:x.lien.libelle},versements:[],historique:undefined};})};
+  vue={...vue,...ecrireListe(vue,suite,id+'-report',now)};}
+ const patch:Partial<AppStore>={};for(const k of Object.keys(vue) as (keyof AppStore)[])if(vue[k]!==root[k]&&typeof vue[k]!=='function')(patch as Record<string,unknown>)[k]=vue[k];
+ return patch;
+}
+
 /** Écrit la liste et met chaque opération, le solde et le plan en accord avec elle. Tout réussit, ou rien n’est écrit. */
 export function ecrireListe(root:AppStore,liste:ListeDepense,id:string,now=new Date().toISOString(),suite=false):Partial<AppStore>{
  if(!liste.lignes.length||liste.lignes.length>200)throw Error('Une liste contient de 1 à 200 lignes.');
@@ -198,6 +261,7 @@ export function ecrireListe(root:AppStore,liste:ListeDepense,id:string,now=new D
   const propre=o.montant-(o.liaisons||[]).reduce((n,x)=>n+(x.apart?x.montant:0),0),affecte=(v.affectations||[]).reduce((n,a)=>n+(!a.lien&&memeSource(a.source,s)?a.montant:0),0);
   if(arrondi(propre-affecte)>0)appliquer(ajusterPaiement(vue,{id:id+'-r'+i,now,paiementId:op,montant:o.montant,source:s,liaisons:o.liaisons,libelle:o.libelle}));
  });}
+ l=tracer(l,avant,now);
  vue=ecrireDetails({...vue,listesDepenses:{...vue.listesDepenses,[cleListe(l)]:l}},l);
  const patch:Partial<AppStore>={};for(const k of ['soldeActuel','charges','entrees','engagements','besoins','validations','reglements','imprevus','journal','suiviFinancier','programmes','detailsOperations','comptabilite','listesDepenses'] as const)if(vue[k]!==root[k])(patch as Record<string,unknown>)[k]=vue[k];
  if(!patch.journal&&!suite)patch.journal=[...root.journal,{id,dateHeure:now,typeObjet:'validation',libelle:'Liste · '+l.titre,nouvelleValeur:{contexte:ctx,listeId:l.id,lignes:l.lignes.length,total:totalListe(l)},differenceEstimee:0,commentaire:'Lignes de la liste mises à jour.'}];
@@ -210,8 +274,8 @@ function reviserPrevision(root:AppStore,mini:boolean,s:ReferenceEcheance,montant
  const suivre=<T extends {qualificationInitiale?:Q;qualificationCourante?:Q}>(l:T[]):T[]=>l.some(v=>v.qualificationInitiale?.affectations.some(vise)||v.qualificationCourante?.affectations.some(vise))?l.map(v=>({...v,...(v.qualificationInitiale?{qualificationInitiale:q(v.qualificationInitiale)}:{}),...(v.qualificationCourante?{qualificationCourante:q(v.qualificationCourante)}:{})})):l;
  const r={...root,validations:suivre(root.validations)};
  // Une prévision gardée comme engagement : son reste suit le nouveau total, ce qui est déjà payé ne change pas.
- if(!mini&&s.type==='engagement')return{...r,engagements:r.engagements.map(e=>{if(e.id!==s.id)return e;const paye=arrondi((e.montantInitial??e.montant)-e.montant);return{...e,montantInitial:montant,montant:arrondi(Math.max(0,montant-paye))};})};
- if(!mini&&s.type==='besoin')return{...r,besoins:r.besoins.map(b=>{if(b.id!==s.id)return b;const paye=arrondi((b.montantInitial??b.montant)-b.montant);return{...b,montantInitial:montant,montant:arrondi(Math.max(0,montant-paye))};})};
+ if(!mini&&s.type==='engagement')return{...r,engagements:r.engagements.map(e=>{if(e.id!==s.id)return e;const paye=arrondi((e.montantInitial??e.montant)-e.montant),reste=arrondi(Math.max(0,montant-paye));return{...e,montantInitial:montant,montant:reste,...(reste&&(e as {realise?:boolean}).realise?{realise:false}:{})};})};
+ if(!mini&&s.type==='besoin')return{...r,besoins:r.besoins.map(b=>{if(b.id!==s.id)return b;const paye=arrondi((b.montantInitial??b.montant)-b.montant),reste=arrondi(Math.max(0,montant-paye));return{...b,montantInitial:montant,montant:reste,...(reste&&(b as {realise?:boolean}).realise?{realise:false}:{})};})};
  if(mini){const lignes=r.programmes.lignes,operations=suivre(r.programmes.operations);return lignes.find(x=>x.id===s.id)?.montant===montant&&operations===r.programmes.operations?r:{...r,programmes:{...r.programmes,operations,lignes:lignes.map(x=>x.id===s.id?{...x,montant,configuration:x.configuration?{...x.configuration,montant}:x.configuration}:x)}};}
  return r.charges.find(c=>c.id===s.id)?.montant===montant?r:{...r,charges:r.charges.map(c=>c.id===s.id?{...c,montant}:c)};
 }
@@ -245,7 +309,7 @@ export function suivreListes(avant:AppStore,root:AppStore):Partial<AppStore>{
   for(const id of cles(l)){const o=lireOperation(root,ctx,id);if(!o)continue;
    if(o.active){if(o.montant!==verse(id))poser(id,o.dateISO,o.montant);continue;}
    const suite=(ops as {id:string;correctionDe?:string}[]).find(v=>v.correctionDe===id),n=suite&&lireOperation(root,ctx,suite.id);
-   if(n?.active){x={...x,lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)}))};poser(n.id,n.dateISO,n.montant);}else poser(id,o.dateISO,0);
+   if(n?.active){x={...x,lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)})),...(x.executions?{executions:x.executions.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{})};poser(n.id,n.dateISO,n.montant);}else poser(id,o.dateISO,0);
   }
   const s=x.pointage||x.creee?sourceActuelle(root,ctx,x.source):undefined;
   if(s&&(mini||resteSource(root,s)!==Infinity)){const connues=new Set([...cles(x),...cles(l)]),deja=new Set((anciennes as {id:string}[]).map(o=>o.id));
@@ -265,7 +329,7 @@ export function reprendreListe(root:AppStore,l:ListeDepense,id:string):ListeDepe
  const suite=(op:string)=>{const o=lireOperation(root,l.contexte,op);return o&&!o.active?op.replace(/~.*$/,'')+'~'+id:op;};
  const actuelle=root.listesDepenses?.[cleListe(l)];
  // La prévision née de la liste reste la sienne : son reste continue de se pointer.
- return{...l,...(actuelle?.creee&&actuelle.source?{creee:true,source:actuelle.source,pointage:true}:{}),lignes:l.lignes.map(x=>({...x,versements:x.versements.map(v=>({...v,operationId:suite(v.operationId)}))}))};
+ return{...l,...(actuelle?.creee&&actuelle.source?{creee:true,source:actuelle.source,pointage:true}:{}),lignes:l.lignes.map(x=>({...x,versements:x.versements.map(v=>({...v,operationId:suite(v.operationId)}))})),...(l.executions?{executions:l.executions.map(e=>({...e,operationId:suite(e.operationId)}))}:{})};
 }
 /** Une liste enregistrée en une fois est corrigée : payée, ses lignes le restent sur la même opération ; à prévoir, elle reste à payer. */
 export function corrigerListe(l:ListeDepense,lignes:LigneBrouillon[],montant:number,now=new Date().toISOString()):ListeDepense{

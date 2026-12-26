@@ -20,7 +20,7 @@ import {TouchableDepense} from './ActionsDepense';
 import CalendrierSuivi from './CalendrierSuivi';
 import CriteresSuivi from './CriteresSuivi';
 import TotalEntete from './TotalEntete';
-import {trouverListe,payeLigne} from '../domain/listes';
+import {trouverListe,payeLigne,detailExecution,changementsRecents,avancementListe,type ListeDepense} from '../domain/listes';
 import {GROSSES,criteresVides,nombreCriteres,filtrerSuivi,totalSuivi,unirDates,dansDates,moisDe,memesDates,nomDates,type Criteres,type LigneSuivi} from '../domain/filtresCriteres';
 import EspaceExplication from './EspaceExplication';
 import FeuilleSuivi from './FeuilleSuivi';
@@ -28,9 +28,18 @@ import HistoriqueOperations,{typesLabels} from './HistoriqueOperations';
 import {signeMontant} from './ChronologieFinanciere';
 
 const PAS=40;
+const nommer=(l:{libelle:string;montant:number}[])=>{const t=l.map(x=>x.libelle+' '+signeMontant(x.montant).replace(/^\+ /,'').replace(/\s*FCFA$/,''));return t.length>3?t.slice(0,2).join(', ')+' et '+(t.length-2)+' autres':t.join(' · ');};
+/** Ce qu’une validation de liste a fait ; à venir, ce qui a changé depuis la dernière. Les champs vides ne se montrent pas. */
+function champsListe(l:ListeDepense|undefined,operationId?:string):Champ[]|undefined{
+ if(!l?.pointage)return;
+ const d=operationId?detailExecution(l,operationId):undefined,c=d||changementsRecents(l),reste=d?d.reste:undefined;
+ const champs:Champ[]=[...(d?.effectue.length?[['Effectué',nommer(d.effectue)] as Champ]:[]),...(c.ajoutes.length?[['Ajouté',nommer(c.ajoutes)] as Champ]:[]),...(c.retires.length?[['Retiré',nommer(c.retires)] as Champ]:[]),...(reste!==undefined?[['Reste',reste?court(reste).replace(/^\+ /,''):'Tout est payé',true] as Champ]:!operationId&&avancementListe(l).paye?[['Reste',court(avancementListe(l).reste).replace(/^\+ /,''),true] as Champ]:[])];
+ return champs.length?champs:undefined;
+}
 const court=(n:number)=>signeMontant(n).replace(/\s*FCFA$/,'');
 const sansPlus=(n:number)=>signeMontant(n).replace(/^\+ /,'');
-type Ligne=LigneSuivi&{detail:string;solde?:number|null;cible?:CibleAjustement;cibleListe?:CibleListe;onPress:()=>void};
+type Ligne=LigneSuivi&{detail:string;solde?:number|null;cible?:CibleAjustement;cibleListe?:CibleListe;champs?:Champ[];onPress:()=>void};
+type Champ=[string,string,boolean?];
 type Jour={dateISO:string;net:number;fin?:number;lignes:Ligne[]};
 type Element={jour:Jour}|{mois:string;jours:Jour[]};
 
@@ -44,7 +53,7 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
  const [periodes,setPeriodes]=useState<Record<OngletSuivi,BornesSuivi>>(memoire.periodes?.historique&&memoire.periodes.prevision?memoire.periodes:{historique:{debutISO:r.referenceISO.slice(0,8)+'01',finISO:r.referenceISO},prevision:{debutISO:r.referenceISO,finISO:r.finISO}});
  const [criteres,setCriteres]=useState<Criteres>(()=>({...criteresVides(),...memoire.criteres})),[limite,setLimite]=useState(PAS),[calendrier,setCalendrier]=useState(false),[filtrage,setFiltrage]=useState(false),[detail,setDetail]=useState(false);
  const tirage=useTirage();
- const [activite,setActivite]=useState<ActiviteF4>(),[flux,setFlux]=useState<string>(),[tout,setTout]=useState<OngletSuivi>();
+ const [activite,setActivite]=useState<ActiviteF4>(),[fiche,setFiche]=useState<NonNullable<ListeDepense['source']>>(),[flux,setFlux]=useState<string>(),[tout,setTout]=useState<OngletSuivi>();
  useEffect(()=>{try{globalThis.localStorage?.setItem(cleVue,JSON.stringify({onglet,filtre,cal,periodes,criteres}))}catch{}},[cleVue,onglet,filtre,cal,periodes,criteres]);
  const passe=onglet==='historique',periode=periodes[onglet],bornes=cal?undefined:bornesSuivi(filtre,r.referenceISO,periode);
  const activites=useMemo(()=>operationsEffectuees(root,ctx,r.referenceISO),[root,ctx,r.referenceISO]);
@@ -56,14 +65,16 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
   return activites.map(a=>{
    const meta=root.detailsOperations?.[ctx+'|'+(a.operationId||a.source?.id||a.entreeId||a.id)],categorie=meta?.categorie||a.categorie;
    const cibleListe=a.sens==='sortie'&&a.operationId?{operationId:a.operationId}:undefined,l=cibleListe?liee(cibleListe,a.operationId):undefined;
-   return{cle:a.id,dateISO:a.dateISO,titre:categorie||a.libelle,nom:a.libelle,categorie,commentaire:meta?.commentaire,imprevu:a.type==='imprevu',horsDepense:['epargne','transfert','solde','perimetre'].includes(a.type||''),neutre:/^Annulation · /.test(a.libelle)||!!a.operationId&&annulees.has(a.operationId),correction:/^Correction/.test(a.libelle),
+   return{onPress:()=>setActivite(a),cle:a.id,dateISO:a.dateISO,titre:categorie||a.libelle,nom:a.libelle,categorie,commentaire:meta?.commentaire,imprevu:a.type==='imprevu',horsDepense:['epargne','transfert','solde','perimetre'].includes(a.type||''),neutre:/^Annulation · /.test(a.libelle)||!!a.operationId&&annulees.has(a.operationId),correction:/^Correction/.test(a.libelle),
     detail:[categorie&&categorie.toLowerCase()!==a.libelle.toLowerCase()?a.libelle:'',a.type==='imprevu'?'Imprévu':typesLabels[a.type||'']||'',a.dejaRapprochee?'Déjà inclus dans le solde':a.destinationEpargne?'Reçu en épargne':''].filter(Boolean).join(' · '),montant:a.sens==='entree'?a.montant:-a.montant,valeur:a.effetSolde,solde:a.soldeApres,
-    ...(cibleListe?{cibleListe,liste:l!.liste||!!meta?.details.length,listeTitre:l!.listeTitre,liees:l!.liste?l!.liees:meta?.details.flatMap(d=>d.lien?[{libelle:d.lien,categorie:d.categorie,montant:d.montant}]:[])}:{}),cible:a.sens==='sortie'?a.source:undefined,onPress:()=>setActivite(a)};
+    ...(cibleListe?(()=>{const li=trouverListe(root,ctx,cibleListe);return li?.pointage?{titre:li.titre,champs:champsListe(li,a.operationId),...(li.source?{onPress:()=>setFiche(li.source!)}:{})}:{};})():{}),
+    ...(cibleListe?{cibleListe,liste:l!.liste||!!meta?.details.length,listeTitre:l!.listeTitre,liees:l!.liste?l!.liees:meta?.details.flatMap(d=>d.lien?[{libelle:d.lien,categorie:d.categorie,montant:d.montant}]:[])}:{}),cible:a.sens==='sortie'?a.source:undefined};
   });
  },[activites,root,ctx]);
  const lignesPrevues=useMemo<Ligne[]>(()=>projection.flatMap(j=>j.lignes.map(f=>{
   const meta=f.source?root.detailsOperations?.[ctx+'|'+f.source.id]:undefined,cibleListe=f.sens==='sortie'&&f.source?{source:f.source as CibleListe['source']}:undefined,montant=f.sens==='entree'?f.montant:-f.montant;
-  return{cle:f.cle,dateISO:j.dateISO,titre:f.libelle,nom:f.libelle,categorie:meta?.categorie||f.categorie,commentaire:meta?.commentaire,detail:f.categorie!==f.libelle?f.categorie:'',montant,valeur:montant,solde:f.soldeApres,...(cibleListe?{cibleListe,...liee(cibleListe)}:{}),cible:f.sens==='sortie'?f.source:undefined,onPress:()=>setFlux(f.cle)};
+  const li=cibleListe?trouverListe(root,ctx,cibleListe):undefined,pointee=li?.pointage&&li.source?li:undefined;
+  return{champs:champsListe(pointee),cle:f.cle,dateISO:j.dateISO,titre:f.libelle,nom:f.libelle,categorie:meta?.categorie||f.categorie,commentaire:meta?.commentaire,detail:f.categorie!==f.libelle?f.categorie:'',montant,valeur:montant,solde:f.soldeApres,...(cibleListe?{cibleListe,...liee(cibleListe)}:{}),cible:f.sens==='sortie'?f.source:undefined,onPress:pointee?()=>setFiche(pointee.source!):()=>setFlux(f.cle)};
  })),[projection,root,ctx]);
  const toutes=passe?lignesPassees:lignesPrevues,dansVue=cal?toutes.filter(l=>dansDates(l.dateISO,cal)):bornes===null?[]:toutes.filter(l=>dansBornes(l.dateISO,bornes));
  const filtrees=filtrerSuivi(dansVue,criteres),actifs=nombreCriteres(criteres),top=criteres.rac.includes(GROSSES),total=totalSuivi(filtrees,criteres,onglet);
@@ -99,7 +110,7 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
  // La rangée des périodes vient sur un tirage ; elle reste visible tant qu’elle filtre.
  const filtresVisibles=tirage.ouvert||filtre!=='tous'||!!cal||!!actifs;
  // La liste garde sa place derrière une fiche, mais n’est plus annoncée tant que celle-ci est ouverte.
- return <><View testID="f4-espace-suivi" aria-hidden={!!(activite||flux||tout||calendrier||filtrage||detail)} style={s.racine}>
+ return <><View testID="f4-espace-suivi" aria-hidden={!!(fiche||activite||flux||tout||calendrier||filtrage||detail)} style={s.racine}>
   <View style={{paddingHorizontal:marge}}>
    <TotalEntete nom={total.nom} montant={montrer(total.montant,total.signe)||'0'} positif={total.positif} onPress={()=>setDetail(true)}/>
    <View style={[s.haut,{gap:etroit?14:24}]}>
@@ -125,7 +136,8 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
      <View style={s.ligne}><Text numberOfLines={1} style={[s.jourNom,etroit&&s.jourEtroit,{flexShrink:1}]}>{majuscule(titreJour(j.dateISO,r.referenceISO))}</Text><Text numberOfLines={1} style={[s.net,etroit&&s.netEtroit]}>{signeMontant(j.net)}</Text></View>
      {j.lignes.map(l=><TouchableDepense key={l.cle} cible={l.cible} operation={!l.cible&&l.montant<0?{libelle:l.nom,montant:-l.montant}:undefined} testID="f4-suivi-operation" accessibilityRole="button" accessibilityLabel={l.nom} onPress={l.onPress} style={[s.op,{flexDirection:'row',alignItems:'center'}]}>
       <View style={{flex:1,minWidth:0}}><View style={s.ligne}><Text numberOfLines={1} style={s.opNom}>{l.titre}</Text><Text style={[s.opMontant,l.montant>0&&{color:Colors.positive}]}>{court(l.montant)}</Text></View>
-      <View style={s.ligne}><Text numberOfLines={1} style={[s.opDetail,{flexShrink:1}]}>{[top&&j.dateISO?formaterDate(j.dateISO):'',l.dans?'dans la liste '+l.dans:l.detail,l.commentaire].filter(Boolean).join(' · ')}</Text>{typeof l.solde==='number'&&!l.dans?<Text numberOfLines={1} style={[s.opDetail,{flexShrink:0},l.solde<0&&{color:Colors.negative,opacity:1}]}>Solde {court(l.solde).replace(/^\+ /,'')}</Text>:null}</View></View>{l.cibleListe?<AccesListe contexte={ctx} cible={l.cibleListe} style={{width:32,height:44,marginRight:-8}}/>:null}
+      <View style={s.ligne}><Text numberOfLines={1} style={[s.opDetail,{flexShrink:1}]}>{[top&&j.dateISO?formaterDate(j.dateISO):'',l.dans?'dans la liste '+l.dans:l.detail,l.commentaire].filter(Boolean).join(' · ')}</Text>{typeof l.solde==='number'&&!l.dans?<Text numberOfLines={1} style={[s.opDetail,{flexShrink:0},l.solde<0&&{color:Colors.negative,opacity:1}]}>Solde {court(l.solde).replace(/^\+ /,'')}</Text>:null}</View>
+      {l.champs&&!l.dans?<View testID="f4-suivi-champs" style={s.champs}>{l.champs.map(([nom,valeur,fort])=><View key={nom} style={s.champ}><Text style={s.champNom}>{nom}</Text><Text numberOfLines={2} style={[s.champValeur,fort&&{color:Colors.accent}]}>{valeur}</Text></View>)}</View>:null}</View>{l.cibleListe?<AccesListe contexte={ctx} cible={l.cibleListe} style={{width:32,height:44,marginRight:-8}}/>:null}
      </TouchableDepense>)}
      {j.fin!==undefined?<View style={[s.ligne,s.fin]}><Text style={s.finTexte}>Solde fin de journée</Text><Text style={[s.finMontant,j.fin<0&&{color:Colors.negative}]}>{sansPlus(j.fin)}</Text></View>:null}
     </View>
@@ -140,6 +152,7 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
   {calendrier?<CalendrierSuivi r={r} futurInitial={!passe} initiales={cal} passees={lignesPassees} prevues={lignesPrevues} ecrire={court} onClose={()=>setCalendrier(false)} onChoisir={(d,futur)=>{setOnglet(futur?'prevision':'historique');setCal(d?unirDates(d):undefined);revenir();setCalendrier(false);}}/>:null}
   {filtrage?<CriteresSuivi initial={criteres} ici={dansVue} partout={toutes} onglet={onglet} ecrire={montrer} onClose={()=>setFiltrage(false)} onVoir={(k,toutesDates)=>{setCriteres(k);if(toutesDates){setFiltre('tous');setCal(undefined);}revenir();setFiltrage(false);}}/>:null}
   {detail?<FeuilleSuivi titre={total.nom} testID="f4-suivi-total-detail" onClose={()=>setDetail(false)}>{([[total.nom,montrer(total.montant,total.signe)||'0'],...(total.en&&total.so?[[passe?'Entrées':'À recevoir',court(total.en)],[passe?'Sorties':'À payer',court(-total.so)]]:[]),['Opérations',String(filtrees.length)]] as [string,string][]).map(([a,b],i)=><View key={i} style={s.resume}><Text style={s.resumeNom}>{a}</Text><Text style={s.resumeValeur}>{b}</Text></View>)}<Text style={s.horizon}>{filtrees.length?'Du '+formaterDate(filtrees.reduce((x,l)=>l.dateISO<x?l.dateISO:x,filtrees[0].dateISO))+' au '+formaterDate(filtrees.reduce((x,l)=>l.dateISO>x?l.dateISO:x,filtrees[0].dateISO)):'Aucune opération'}{actifs?' · avec vos filtres':''}.</Text></FeuilleSuivi>:null}
+  {fiche?<EspaceExplication mode="poste" cible={{type:fiche.type,id:fiche.id,dateISO:fiche.dateISO}} onClose={()=>setFiche(undefined)}/>:null}
   {activite?<HistoriqueOperations activiteInitiale={activite} onClose={()=>setActivite(undefined)}/>:null}
   {tout==='historique'?<HistoriqueOperations onClose={()=>setTout(undefined)}/>:null}
   {flux?<EspaceExplication initial="projection" fluxInitial={flux} onClose={()=>setFlux(undefined)}/>:null}
@@ -166,6 +179,7 @@ const s=StyleSheet.create({
  boutons:{flexDirection:'row',gap:10,paddingTop:14,paddingBottom:4},bouton:{flex:1,minHeight:46,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:Colors.gray200,borderRadius:14},boutonTexte:{fontSize:14,fontWeight:'600',color:Colors.accent},
  ligne:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:10},jourNom:{fontSize:17,lineHeight:30,fontWeight:'600',color:Colors.accent},jourEtroit:{fontSize:15},jourFixe:{flexShrink:0},net:{flexShrink:0,fontSize:20,lineHeight:30,fontWeight:'700',color:Colors.accentDark,...chiffres},netEtroit:{fontSize:17},
  op:{paddingVertical:3,borderTopWidth:1,borderTopColor:Colors.hairline},opNom:{flexShrink:1,minWidth:0,fontSize:15.5,lineHeight:20,fontWeight:'500',color:Colors.ink},opMontant:{fontSize:15.5,lineHeight:20,fontWeight:'600',color:Colors.ink,...chiffres},opDetail:{fontSize:12.5,lineHeight:16,color:Colors.inkMuted,opacity:.62,...chiffres},
+ champs:{paddingTop:4,paddingBottom:2},champ:{flexDirection:'row',gap:8},champNom:{width:62,fontSize:13,lineHeight:19,color:Colors.inkMuted},champValeur:{flex:1,fontSize:13,lineHeight:19,color:Colors.ink},
  fin:{paddingTop:4,borderTopWidth:1,borderTopColor:Colors.gray300},finTexte:{fontSize:13,lineHeight:20,color:Colors.inkSoft},finMontant:{fontSize:13,lineHeight:20,fontWeight:'600',color:Colors.ink,...chiffres},
  vide:{marginVertical:32,textAlign:'center',fontSize:14,lineHeight:21,color:Colors.inkMuted},horizon:{textAlign:'center',fontSize:12.5,lineHeight:19,color:Colors.inkMuted,paddingTop:8},
  suite:{minHeight:48,alignItems:'center',justifyContent:'center'},suiteTexte:{fontSize:14,fontWeight:'600',color:Colors.accent},explorer:{fontSize:13,color:Colors.inkMuted,opacity:.62}
