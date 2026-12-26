@@ -87,5 +87,5 @@ export default function usePaiementIntelligent(identite?:IdentiteSaisie,compteId
    {id:'exception',label:'Confirmer l’exception et enregistrer',detail:formatMontant((e?.reste||0)-c.montant)+' ne seront plus dus',onPress:()=>envoyer({...c,soldeOccurrence:true},attente.done)}
   ]:[{id:'depassement',label:'Enregistrer le dépassement réel',onPress:()=>envoyer({...c,avancerSurplus:false},attente.done)},...(avancePossible?[{id:'avance',label:'Enregistrer l’avance répartie',detail:repartition.length+' échéances concernées',onPress:()=>envoyer({...c,avancerSurplus:true},attente.done)}]:[])],
  }:undefined;
- return {payer,preparer,apercu,enAttente:!!attente||validation.enAttente,annuler:()=>{setAttente(undefined);setErreurPulse('');validation.annuler();},confirmation:<>{erreurPulse?<Message erreur texte={erreurPulse}/>:null}{confirmation}{pulseActif&&questionPulse?<BnkPulse prioritaire session={c!.id+'|decision|'+tentative} message={questionPulse}/>:classique}</>};
+ return {payer,preparer,apercu,bilanVisible:validation.bilanVisible,enAttente:!!attente||validation.enAttente,annuler:()=>{setAttente(undefined);setErreurPulse('');validation.annuler();},confirmation:<>{erreurPulse?<Message erreur texte={erreurPulse}/>:null}{confirmation}{pulseActif&&questionPulse?<BnkPulse prioritaire session={c!.id+'|decision|'+tentative} message={questionPulse}/>:classique}</>};
 }

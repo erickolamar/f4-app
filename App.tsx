@@ -1,4 +1,5 @@
 import {installerEffets} from './src/ui/effets';
+import BoutonRappels from './src/components/Rappels';
 import useSuiviEcheances from './src/hooks/useSuiviEcheances';
 import useCloturesBudgets from './src/hooks/useCloturesBudgets';
 import DonneesF4 from './src/components/DonneesF4';
@@ -288,7 +289,7 @@ function AppContent() {
 
       <View style={{ flex: 1, minWidth: 0, alignItems: grand ? 'center' : 'stretch' }}>
         <View style={{ width: '100%', maxWidth: grand ? 1180 : undefined, flex: 1 }}>
-          <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} outils={phase==='consultation'?<><APlanifier/><IconesPlan onRubrique={ouvrirDossier}/></>:undefined} />
+          <TopBar onLogo={() => setPhase('accueil')} onSettings={() => setPhase('reglages')} outils={<>{phase==='consultation'?<><APlanifier/><IconesPlan onRubrique={ouvrirDossier}/></>:null}<BoutonRappels/></>} />
           <View nativeID="f4-objective-desktop"><ObjectifPermanent /></View>
           <View style={{ flex: 1 }}>{renderScreen()}</View>
 

@@ -459,6 +459,8 @@ export interface AppStore {
   enregistrerReglementLibre: (libelle: string, montant: number, dateISO: string) => void;
 
   /** Écarts de solde validés sans justification complète (à traiter plus tard). */
+  /** Rappels écrits par la personne, affichés derrière la cloche. */
+  rappelsPerso?: { id: string; texte: string }[];
   ecartsNonJustifies: { id: string; dateHeure: string; montant: number; sens: 'entree' | 'sortie';compteId?:string;rapprochementId?:string }[];
   ajouterEcartNonJustifie: (montant: number, sens: 'entree' | 'sortie') => void;
 
@@ -793,6 +795,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
 
       reglements: [],
       ecartsNonJustifies: [],
+      rappelsPerso: [],
       ajouterEcartNonJustifie: (montant, sens) => {
         if (montant <= 0) return;
         set((s) => ({
