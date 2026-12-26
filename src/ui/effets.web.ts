@@ -50,6 +50,10 @@ export function rouleaux(el:unknown){
  document.body.appendChild(copie);n.style.visibility='hidden';
  setTimeout(()=>{copie.remove();n.style.visibility='';},850+i*140);
 }
+/** Effet léger : le montant apparaît en fondu. */
+export function apparaitre(el:unknown){
+ const n=noeud(el);if(!n||calme())return;n.animate([{opacity:.25,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:450,easing:'ease-out'});
+}
 export function etoiles(el:unknown){
  const n=noeud(el);if(!n||calme())return;const r=n.getBoundingClientRect();
  for(let i=0;i<16;i++)voler(r.left+Math.random()*(r.width-20),r.top+Math.random()*(r.height-10),{color:'#ffd76a',fontSize:14+Math.random()*14+'px'},[{transform:'scale(0)',opacity:0},{transform:'translateY(-8px) scale(1.3)',opacity:1},{transform:'translateY(-30px) scale(.4)',opacity:0}],700+Math.random()*600,'✦');
