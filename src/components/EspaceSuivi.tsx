@@ -34,12 +34,14 @@ function champsListe(l:ListeDepense|undefined,operationId?:string):Champ[]|undef
  if(!l?.pointage)return;
  const d=operationId?detailExecution(l,operationId):undefined,c=d||changementsRecents(l),reste=d?d.reste:undefined;
  const champs:Champ[]=[...(d?.effectue.length?[['Effectué',nommer(d.effectue)] as Champ]:[]),...(c.ajoutes.length?[['Ajouté',nommer(c.ajoutes)] as Champ]:[]),...(c.retires.length?[['Retiré',nommer(c.retires)] as Champ]:[]),...(reste!==undefined?[['Reste',reste?court(reste).replace(/^\+ /,''):'Tout est payé',true] as Champ]:!operationId&&avancementListe(l).paye?[['Reste',court(avancementListe(l).reste).replace(/^\+ /,''),true] as Champ]:[])];
+ const corrige=d?.corrections[d.corrections.length-1];
+ if(corrige)champs.push(['Corrigé','le '+new Date(corrige.dateHeure).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),'discret']);
  return champs.length?champs:undefined;
 }
 const court=(n:number)=>signeMontant(n).replace(/\s*FCFA$/,'');
 const sansPlus=(n:number)=>signeMontant(n).replace(/^\+ /,'');
-type Ligne=LigneSuivi&{detail:string;solde?:number|null;cible?:CibleAjustement;cibleListe?:CibleListe;champs?:Champ[];onPress:()=>void};
-type Champ=[string,string,boolean?];
+type Ligne=LigneSuivi&{detail:string;solde?:number|null;cible?:CibleAjustement;cibleListe?:CibleListe;champs?:Champ[];enCours?:boolean;onPress:()=>void};
+type Champ=[string,string,(boolean|'discret')?];
 type Jour={dateISO:string;net:number;fin?:number;lignes:Ligne[]};
 type Element={jour:Jour}|{mois:string;jours:Jour[]};
 
@@ -67,7 +69,7 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
    const cibleListe=a.sens==='sortie'&&a.operationId?{operationId:a.operationId}:undefined,l=cibleListe?liee(cibleListe,a.operationId):undefined;
    return{onPress:()=>setActivite(a),cle:a.id,dateISO:a.dateISO,titre:categorie||a.libelle,nom:a.libelle,categorie,commentaire:meta?.commentaire,imprevu:a.type==='imprevu',horsDepense:['epargne','transfert','solde','perimetre'].includes(a.type||''),neutre:/^Annulation · /.test(a.libelle)||!!a.operationId&&annulees.has(a.operationId),correction:/^Correction/.test(a.libelle),
     detail:[categorie&&categorie.toLowerCase()!==a.libelle.toLowerCase()?a.libelle:'',a.type==='imprevu'?'Imprévu':typesLabels[a.type||'']||'',a.dejaRapprochee?'Déjà inclus dans le solde':a.destinationEpargne?'Reçu en épargne':''].filter(Boolean).join(' · '),montant:a.sens==='entree'?a.montant:-a.montant,valeur:a.effetSolde,solde:a.soldeApres,
-    ...(cibleListe?(()=>{const li=trouverListe(root,ctx,cibleListe);return li?.pointage?{titre:li.titre,champs:champsListe(li,a.operationId),...(li.source?{onPress:()=>setFiche(li.source!)}:{})}:{};})():{}),
+    ...(cibleListe?(()=>{const li=trouverListe(root,ctx,cibleListe);return li?.pointage?{titre:li.titre,champs:champsListe(li,a.operationId),enCours:!!li.enCours?.includes(a.operationId!),...(li.source?{onPress:()=>setFiche(li.source!)}:{})}:{};})():{}),
     ...(cibleListe?{cibleListe,liste:l!.liste||!!meta?.details.length,listeTitre:l!.listeTitre,liees:l!.liste?l!.liees:meta?.details.flatMap(d=>d.lien?[{libelle:d.lien,categorie:d.categorie,montant:d.montant}]:[])}:{}),cible:a.sens==='sortie'?a.source:undefined};
   });
  },[activites,root,ctx]);
@@ -134,10 +136,10 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
     {j.dateISO?colonneDate(j.dateISO,false):<View style={s.num}/>}
     <View style={{flex:1,minWidth:0}}>
      <View style={s.ligne}><Text numberOfLines={1} style={[s.jourNom,etroit&&s.jourEtroit,{flexShrink:1}]}>{majuscule(titreJour(j.dateISO,r.referenceISO))}</Text><Text numberOfLines={1} style={[s.net,etroit&&s.netEtroit]}>{signeMontant(j.net)}</Text></View>
-     {j.lignes.map(l=><TouchableDepense key={l.cle} cible={l.cible} operation={!l.cible&&l.montant<0?{libelle:l.nom,montant:-l.montant}:undefined} testID="f4-suivi-operation" accessibilityRole="button" accessibilityLabel={l.nom} onPress={l.onPress} style={[s.op,{flexDirection:'row',alignItems:'center'}]}>
+     {j.lignes.map(l=><TouchableDepense key={l.cle} cible={l.cible} operation={!l.cible&&l.montant<0?{libelle:l.nom,montant:-l.montant}:undefined} testID="f4-suivi-operation" accessibilityRole="button" accessibilityLabel={l.nom} onPress={l.onPress} style={[s.op,{flexDirection:'row',alignItems:'center'},l.enCours&&s.enCours]}>
       <View style={{flex:1,minWidth:0}}><View style={s.ligne}><Text numberOfLines={1} style={s.opNom}>{l.titre}</Text><Text style={[s.opMontant,l.montant>0&&{color:Colors.positive}]}>{court(l.montant)}</Text></View>
-      <View style={s.ligne}><Text numberOfLines={1} style={[s.opDetail,{flexShrink:1}]}>{[top&&j.dateISO?formaterDate(j.dateISO):'',l.dans?'dans la liste '+l.dans:l.detail,l.commentaire].filter(Boolean).join(' · ')}</Text>{typeof l.solde==='number'&&!l.dans?<Text numberOfLines={1} style={[s.opDetail,{flexShrink:0},l.solde<0&&{color:Colors.negative,opacity:1}]}>Solde {court(l.solde).replace(/^\+ /,'')}</Text>:null}</View>
-      {l.champs&&!l.dans?<View testID="f4-suivi-champs" style={s.champs}>{l.champs.map(([nom,valeur,fort])=><View key={nom} style={s.champ}><Text style={s.champNom}>{nom}</Text><Text numberOfLines={2} style={[s.champValeur,fort&&{color:Colors.accent}]}>{valeur}</Text></View>)}</View>:null}</View>{l.cibleListe?<AccesListe contexte={ctx} cible={l.cibleListe} style={{width:32,height:44,marginRight:-8}}/>:null}
+      <View style={s.ligne}><Text numberOfLines={1} style={[s.opDetail,{flexShrink:1}]}>{[top&&j.dateISO?formaterDate(j.dateISO):'',l.dans?'dans la liste '+l.dans:l.detail,l.commentaire].filter(Boolean).join(' · ')}</Text>{l.enCours?<><Text testID="f4-suivi-en-cours" numberOfLines={1} style={[s.marque,{marginLeft:6,flexShrink:0}]}>En cours</Text><View style={{flex:1}}/></>:null}{typeof l.solde==='number'&&!l.dans?<Text numberOfLines={1} style={[s.opDetail,{flexShrink:0},l.solde<0&&{color:Colors.negative,opacity:1}]}>Solde {court(l.solde).replace(/^\+ /,'')}</Text>:null}</View>
+      {l.champs&&!l.dans?<View testID="f4-suivi-champs" style={s.champs}>{l.champs.map(([nom,valeur,fort])=><View key={nom} style={s.champ}><Text style={s.champNom}>{nom}</Text><Text numberOfLines={2} style={[s.champValeur,fort===true&&{color:Colors.accent},fort==='discret'&&{color:Colors.inkMuted}]}>{valeur}</Text></View>)}</View>:null}</View>{l.cibleListe?<AccesListe contexte={ctx} cible={l.cibleListe} style={{width:32,height:44,marginRight:-8}}/>:null}
      </TouchableDepense>)}
      {j.fin!==undefined?<View style={[s.ligne,s.fin]}><Text style={s.finTexte}>Solde fin de journée</Text><Text style={[s.finMontant,j.fin<0&&{color:Colors.negative}]}>{sansPlus(j.fin)}</Text></View>:null}
     </View>
@@ -179,6 +181,7 @@ const s=StyleSheet.create({
  boutons:{flexDirection:'row',gap:10,paddingTop:14,paddingBottom:4},bouton:{flex:1,minHeight:46,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:Colors.gray200,borderRadius:14},boutonTexte:{fontSize:14,fontWeight:'600',color:Colors.accent},
  ligne:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:10},jourNom:{fontSize:17,lineHeight:30,fontWeight:'600',color:Colors.accent},jourEtroit:{fontSize:15},jourFixe:{flexShrink:0},net:{flexShrink:0,fontSize:20,lineHeight:30,fontWeight:'700',color:Colors.accentDark,...chiffres},netEtroit:{fontSize:17},
  op:{paddingVertical:3,borderTopWidth:1,borderTopColor:Colors.hairline},opNom:{flexShrink:1,minWidth:0,fontSize:15.5,lineHeight:20,fontWeight:'500',color:Colors.ink},opMontant:{fontSize:15.5,lineHeight:20,fontWeight:'600',color:Colors.ink,...chiffres},opDetail:{fontSize:12.5,lineHeight:16,color:Colors.inkMuted,opacity:.62,...chiffres},
+ enCours:{borderWidth:1,borderStyle:'dashed',borderColor:Colors.accent,borderRadius:10,paddingHorizontal:8,marginVertical:2},marque:{fontSize:12,lineHeight:16,fontWeight:'600',color:Colors.accent,borderWidth:1,borderColor:Colors.accent,borderRadius:999,paddingHorizontal:8},
  champs:{paddingTop:4,paddingBottom:2},champ:{flexDirection:'row',gap:8},champNom:{width:62,fontSize:13,lineHeight:19,color:Colors.inkMuted},champValeur:{flex:1,fontSize:13,lineHeight:19,color:Colors.ink},
  fin:{paddingTop:4,borderTopWidth:1,borderTopColor:Colors.gray300},finTexte:{fontSize:13,lineHeight:20,color:Colors.inkSoft},finMontant:{fontSize:13,lineHeight:20,fontWeight:'600',color:Colors.ink,...chiffres},
  vide:{marginVertical:32,textAlign:'center',fontSize:14,lineHeight:21,color:Colors.inkMuted},horizon:{textAlign:'center',fontSize:12.5,lineHeight:19,color:Colors.inkMuted,paddingTop:8},

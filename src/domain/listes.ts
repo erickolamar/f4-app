@@ -24,10 +24,15 @@ export interface ListeDepense {id:string;contexte:string;titre:string;dateISO:st
  depart?:LigneInstantane[];
  /** Une trace par validation : la liste telle qu’elle était à ce moment. */
  executions?:ExecutionListe[];
+ /** Paiements enregistrés mais pas encore validés : ils restent modifiables. */
+ enCours?:string[];
+ /** Corrections de lignes validées, avec l’ancien et le nouveau montant payé. */
+ corrections?:CorrectionLigne[];
  /** Clôture demandée : la liste passe en lecture seule. */
  clotureeLe?:string;
  /** Restes laissés à la clôture : reportés (avec leur date) ou retirés. */
  soldees?:(LigneInstantane&{dateISO?:string})[]}
+export interface CorrectionLigne {dateHeure:string;operationId:string;libelle:string;avant:number;apres:number}
 export interface LigneInstantane {id:string;libelle:string;montant:number}
 export interface ExecutionListe {operationId:string;dateHeure:string;reste:number;lignes:LigneInstantane[]}
 /** Ligne en préparation, avant tout enregistrement. */
@@ -112,7 +117,7 @@ export function payerLigne(l:LigneListe,cible:number,operationId:string,dateISO:
  return{...l,versements:versements.filter(v=>v.montant>0),historique};
 }
 /** Opération de la liste pour ce jour, ou nouvelle référence. */
-export const operationDuJour=(root:AppStore,l:ListeDepense,dateISO:string,nouvelle:string)=>cles(l).find(id=>{const o=lireOperation(root,l.contexte,id);return o?.active&&o.dateISO===dateISO;})||nouvelle;
+export const operationDuJour=(root:AppStore,l:ListeDepense,dateISO:string,nouvelle:string)=>cles(l).find(id=>{if(l.enCours?.includes(id))return false;const o=lireOperation(root,l.contexte,id);return o?.active&&o.dateISO===dateISO;})||nouvelle;
 
 function liaisonsPour(l:ListeDepense,operationId:string):LiaisonPaiement[]{
  const m=new Map<string,LiaisonPaiement>();
@@ -148,17 +153,55 @@ const instantane=(l:LigneListe[]):LigneInstantane[]=>l.map(x=>({id:x.id,libelle:
 /** Garde la liste de départ et note chaque nouvelle validation ; rien n’est ajouté à une liste enregistrée en une fois. */
 function tracer(l:ListeDepense,avant:ListeDepense|undefined,now:string):ListeDepense{
  if(!l.pointage)return l;
- const depart=l.depart||avant?.depart||instantane(avant?.pointage?avant.lignes:l.lignes),connues=new Set(avant?cles(avant):[]);
- const actives=cles(l),gardees=(l.executions||[]).filter(e=>actives.includes(e.operationId));
- const nouvelles=actives.filter(op=>!connues.has(op)&&!gardees.some(e=>e.operationId===op)).map(operationId=>({operationId,dateHeure:l.lignes.flatMap(x=>x.versements).find(v=>v.operationId===operationId)?.dateHeure||now,reste:avancementListe(l).reste,lignes:instantane(l.lignes)}));
- return{...l,depart,executions:[...gardees,...nouvelles].sort((a,b)=>a.dateHeure.localeCompare(b.dateHeure))};
+ const depart=l.depart||avant?.depart||instantane(avant?.pointage?avant.lignes:l.lignes),connues=new Set(avant?cles(avant).filter(op=>!avant.enCours?.includes(op)):[]);
+ const actives=cles(l),enCours=(l.enCours||[]).filter(op=>actives.includes(op)),gardees=(l.executions||[]).filter(e=>actives.includes(e.operationId));
+ const nouvelles=actives.filter(op=>!enCours.includes(op)&&!connues.has(op)&&!gardees.some(e=>e.operationId===op)).map(operationId=>({operationId,dateHeure:l.lignes.flatMap(x=>x.versements).find(v=>v.operationId===operationId)?.dateHeure||now,reste:avancementListe(l).reste,lignes:instantane(l.lignes)}));
+ return{...l,depart,enCours:enCours.length?enCours:undefined,executions:[...gardees,...nouvelles].sort((a,b)=>a.dateHeure.localeCompare(b.dateHeure))};
 }
 const absentes=(a:LigneInstantane[],b:LigneInstantane[])=>{const ids=new Set(b.map(x=>x.id));return a.filter(x=>!ids.has(x.id));};
 /** Ce qu’une validation a fait : lignes payées, ajouts et retraits depuis la précédente, reste. */
 export function detailExecution(l:ListeDepense,operationId:string){
+ const versements=l.lignes.flatMap(x=>x.versements.filter(v=>v.operationId===operationId));
  const effectue=l.lignes.flatMap(x=>{const n=arrondi(x.versements.reduce((n,v)=>n+(v.operationId===operationId?v.montant:0),0));return n>0?[{id:x.id,libelle:x.libelle,montant:n}]:[];});
+ const corrections=(l.corrections||[]).filter(c=>c.operationId===operationId),commun={effectue,total:totalLignes(effectue),corrections};
+ if(l.enCours?.includes(operationId)){const dernier=l.enCours[l.enCours.length-1]===operationId,c=dernier?changementsRecents(l):{ajoutes:[],retires:[]};
+  return{...commun,enCours:true,dateHeure:versements.map(v=>v.dateHeure).sort().pop(),reste:avancementListe(l).reste as number|undefined,...c};}
  const liste=l.executions||[],i=liste.findIndex(e=>e.operationId===operationId),trace=i<0?undefined:liste[i],base=i>0?liste[i-1].lignes:l.depart;
- return{effectue,total:totalLignes(effectue),dateHeure:trace?.dateHeure,reste:trace?.reste,ajoutes:trace&&base?absentes(trace.lignes,base):[],retires:trace&&base?absentes(base,trace.lignes):[]};
+ return{...commun,enCours:false,dateHeure:trace?.dateHeure,reste:trace?.reste,ajoutes:trace&&base?absentes(trace.lignes,base):[],retires:trace&&base?absentes(base,trace.lignes):[]};
+}
+/** Opération « en cours » du jour, ou nouvelle référence : une seule ligne temporaire par jour et par liste. */
+export const operationEnCours=(root:AppStore,l:ListeDepense,dateISO:string,nouvelle:string)=>(l.enCours||[]).find(id=>{const o=lireOperation(root,l.contexte,id);return o?.active&&o.dateISO===dateISO;})||nouvelle;
+/** Enregistrer : porte le payé demandé pour chaque ligne sur l’opération en cours, sans rien figer. */
+export function enregistrerPaiements(l:ListeDepense,cibles:(x:LigneListe)=>number,operationId:string,dateISO:string,now=new Date().toISOString()):ListeDepense{
+ const lignes=l.lignes.map(x=>payerLigne(x,cibles(x),operationId,dateISO,now)),utilisee=lignes.some(x=>x.versements.some(v=>v.operationId===operationId));
+ const enCours=[...(l.enCours||[]).filter(id=>id!==operationId),...(utilisee?[operationId]:[])];
+ return{...l,lignes,enCours:enCours.length?enCours:undefined};
+}
+/** Décocher avant validation : seul le paiement enregistré de cette ligne est repris. */
+export function decocherLigne(l:ListeDepense,id:string,now=new Date().toISOString()):ListeDepense{
+ return{...l,lignes:l.lignes.map(x=>{if(x.id!==id)return x;const garde=x.versements.filter(v=>!l.enCours?.includes(v.operationId)),n=arrondi(payeLigne(x)-garde.reduce((n,v)=>n+v.montant,0));return n?{...x,versements:garde,historique:[...(x.historique||[]),{dateHeure:now,montant:-n}]}:x;})};
+}
+/** Valider : ce qui est enregistré devient définitif. */
+export const validerListe=(l:ListeDepense):ListeDepense=>({...l,enCours:undefined});
+/** Une ligne dont une part est validée ne se décoche plus : elle se corrige. */
+export const ligneValidee=(l:ListeDepense,x:LigneListe)=>x.versements.some(v=>!l.enCours?.includes(v.operationId));
+export const montantEnCours=(l:ListeDepense)=>arrondi(l.lignes.reduce((n,x)=>n+x.versements.reduce((n,v)=>n+(l.enCours?.includes(v.operationId)?v.montant:0),0),0));
+/** Corriger une ligne validée : la date et l’heure restent, seule la différence change. */
+export function corrigerLigneValidee(l:ListeDepense,id:string,c:{libelle:string;quantite:number;prix:number;montant:number;paye:number;info?:string},now=new Date().toISOString()):ListeDepense{
+ const x=l.lignes.find(x=>x.id===id);if(!x)throw Error('Ligne introuvable.');
+ if(!c.libelle.trim()||!(c.montant>0)||!(c.paye>=0))throw Error('Donnez un nom et un montant positif.');
+ const ancien=payeLigne(x),paye=arrondi(Math.min(c.paye,c.montant)),montant=l.clotureeLe&&paye>0?paye:arrondi(c.montant),op=x.versements[x.versements.length-1]?.operationId;
+ let d=arrondi(paye-ancien);const versements=x.versements.map(v=>({...v}));
+ if(d>0){const v=versements[versements.length-1];if(!v)throw Error('Cette ligne n’a pas encore de paiement.');v.montant=arrondi(v.montant+d);}
+ else for(let i=versements.length-1;i>=0&&d<0;i--){const z=Math.min(versements[i].montant,-d);versements[i].montant=arrondi(versements[i].montant-z);d=arrondi(d+z);}
+ const retiree=!!l.clotureeLe&&!paye;
+ const ligne:LigneListe={...x,libelle:c.libelle.trim(),info:c.info,...(montant!==x.montant||c.quantite!==x.quantite||c.prix!==x.prix?(montant!==c.montant?{quantite:1,prix:montant}:{quantite:c.quantite,prix:c.prix}):{}),montant,versements:versements.filter(v=>v.montant>0),historique:paye===ancien?x.historique:[...(x.historique||[]),{dateHeure:now,montant:arrondi(paye-ancien)}]};
+ if(retiree&&l.lignes.length<2)throw Error('Une liste garde au moins une ligne. Annulez plutôt l’exécution.');
+ const depuis=l.executions?.find(e=>e.operationId===op)?.dateHeure,ecart=arrondi((retiree?0:montant-paye)-(x.montant-ancien));
+ return{...l,lignes:retiree?l.lignes.filter(y=>y!==x):l.lignes.map(y=>y===x?ligne:y),
+  ...(retiree?{soldees:[...(l.soldees||[]),{id:x.id,libelle:x.libelle,montant:x.montant}]}:{}),
+  ...(depuis&&ecart?{executions:l.executions!.map(e=>e.dateHeure>=depuis?{...e,reste:arrondi(Math.max(0,e.reste+ecart))}:e)}:{}),
+  ...(op&&paye!==ancien?{corrections:[...(l.corrections||[]),{dateHeure:now,operationId:op,libelle:ligne.libelle,avant:ancien,apres:paye}]}:{})};
 }
 /** Ajouts et retraits pas encore payés depuis la dernière validation. */
 export function changementsRecents(l:ListeDepense){
@@ -184,7 +227,8 @@ export function annulerExecution(l:ListeDepense,operationId:string,now=new Date(
 /** On clôture une liste qui porte sa propre prévision et dont une partie est payée. */
 export const peutCloturer=(l:ListeDepense)=>l.pointage&&!l.clotureeLe&&(!!l.creee||!l.source)&&payeListe(l)>0&&payeListe(l)<totalListe(l);
 /** Clôture : les lignes restantes sont retirées, ou reportées dans une nouvelle liste à la date choisie. */
-export function cloturerListe(root:AppStore,l:ListeDepense,id:string,reportISO?:string,now=new Date().toISOString()):Partial<AppStore>{
+export function cloturerListe(root:AppStore,ouverte:ListeDepense,id:string,reportISO?:string,now=new Date().toISOString()):Partial<AppStore>{
+ const l=validerListe(ouverte);
  if(!peutCloturer(l))throw Error('Cette liste ne peut pas être clôturée.');
  if(reportISO&&reportISO<jourISO(new Date(now)))throw Error('Choisissez aujourd’hui ou une date à venir.');
  const restantes=l.lignes.filter(x=>payeLigne(x)<x.montant),reste=(x:LigneListe)=>arrondi(x.montant-payeLigne(x));
@@ -309,7 +353,7 @@ export function suivreListes(avant:AppStore,root:AppStore):Partial<AppStore>{
   for(const id of cles(l)){const o=lireOperation(root,ctx,id);if(!o)continue;
    if(o.active){if(o.montant!==verse(id))poser(id,o.dateISO,o.montant);continue;}
    const suite=(ops as {id:string;correctionDe?:string}[]).find(v=>v.correctionDe===id),n=suite&&lireOperation(root,ctx,suite.id);
-   if(n?.active){x={...x,lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)})),...(x.executions?{executions:x.executions.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{})};poser(n.id,n.dateISO,n.montant);}else poser(id,o.dateISO,0);
+   if(n?.active){x={...x,...(x.enCours?{enCours:x.enCours.map(e=>e===id?n.id:e)}:{}),...(x.corrections?{corrections:x.corrections.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{}),lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)})),...(x.executions?{executions:x.executions.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{})};poser(n.id,n.dateISO,n.montant);}else poser(id,o.dateISO,0);
   }
   const s=x.pointage||x.creee?sourceActuelle(root,ctx,x.source):undefined;
   if(s&&(mini||resteSource(root,s)!==Infinity)){const connues=new Set([...cles(x),...cles(l)]),deja=new Set((anciennes as {id:string}[]).map(o=>o.id));
@@ -329,7 +373,7 @@ export function reprendreListe(root:AppStore,l:ListeDepense,id:string):ListeDepe
  const suite=(op:string)=>{const o=lireOperation(root,l.contexte,op);return o&&!o.active?op.replace(/~.*$/,'')+'~'+id:op;};
  const actuelle=root.listesDepenses?.[cleListe(l)];
  // La prévision née de la liste reste la sienne : son reste continue de se pointer.
- return{...l,...(actuelle?.creee&&actuelle.source?{creee:true,source:actuelle.source,pointage:true}:{}),lignes:l.lignes.map(x=>({...x,versements:x.versements.map(v=>({...v,operationId:suite(v.operationId)}))})),...(l.executions?{executions:l.executions.map(e=>({...e,operationId:suite(e.operationId)}))}:{})};
+ return{...l,...(actuelle?.creee&&actuelle.source?{creee:true,source:actuelle.source,pointage:true}:{}),lignes:l.lignes.map(x=>({...x,versements:x.versements.map(v=>({...v,operationId:suite(v.operationId)}))})),...(l.enCours?{enCours:l.enCours.map(suite)}:{}),...(l.corrections?{corrections:l.corrections.map(c=>({...c,operationId:suite(c.operationId)}))}:{}),...(l.executions?{executions:l.executions.map(e=>({...e,operationId:suite(e.operationId)}))}:{})};
 }
 /** Une liste enregistrée en une fois est corrigée : payée, ses lignes le restent sur la même opération ; à prévoir, elle reste à payer. */
 export function corrigerListe(l:ListeDepense,lignes:LigneBrouillon[],montant:number,now=new Date().toISOString()):ListeDepense{

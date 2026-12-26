@@ -36,8 +36,9 @@ export default function FicheListe({contexte,listeId,cible,visible,onClose,onCla
  const [onglet,setOnglet]=useState<'situation'|'historique'|'parametres'>('situation'),[ouvert,setOuvert]=useState<string>(),[aAnnuler,setAAnnuler]=useState<string>(),[cloture,setCloture]=useState<'choix'|'date'>(),[date,setDate]=useState(jourISO()),[erreur,setErreur]=useState('');
  const poste=posteDepense(store,cible) as {categorie?:string}|undefined;
  if(!liste)return <ModaleCorrection compact visible={visible} titre="Fiche de dépense" sousTitre="" icone="depense" etape="fiche-liste-vide" onClose={onClose} pied={<ActionCorrection label="Fermer" icone="fermer" onPress={onClose}/>}><Text style={u.texte}>Tous les paiements de cette liste ont été annulés.</Text></ModaleCorrection>;
- const b=bilanListe(liste),close=!!liste.clotureeLe,finie=close||b.reste<=0,categorie=liste.categorie||poste?.categorie||liste.titre;
+ const b=bilanListe(liste),close=!!liste.clotureeLe,finie=close||b.reste<=0&&!liste.enCours?.length,categorie=liste.categorie||poste?.categorie||liste.titre;
  const executions=(liste.executions||[]).map(e=>({e,d:detailExecution(liste,e.operationId)})).filter(x=>x.d.total>0);
+ const enCours=(liste.enCours||[]).map(operationId=>({operationId,d:detailExecution(liste,operationId)})).filter(x=>x.d.total>0);
  const cloturer=(reportISO?:string)=>{try{api.getState().cloturerListe(liste,'liste-cloture-'+Date.now().toString(36),reportISO);setCloture(undefined);setErreur('');}catch(e){setErreur((e as Error).message);}};
  const detail=(cle:string,l:{id:string;libelle:string;montant:number}[])=>ouvert===cle?<Text style={u.meta}>{noms(l)}</Text>:null;
  const basculer=(cle:string)=>()=>setOuvert(o=>o===cle?undefined:cle);
@@ -47,7 +48,7 @@ export default function FicheListe({contexte,listeId,cible,visible,onClose,onCla
   <View style={{flexDirection:'row',gap:4}}>{(['situation','historique','parametres'] as const).map(v=><TouchableOpacity key={v} accessibilityRole="button" accessibilityState={{selected:onglet===v}} onPress={()=>setOnglet(v)} style={{flex:1,minHeight:44,alignItems:'center',justifyContent:'center',borderBottomWidth:2,borderBottomColor:onglet===v?Colors.accent:Colors.hairline}}><Text style={{color:onglet===v?Colors.accent:Colors.inkSoft,fontWeight:'600',fontSize:13}}>{v==='situation'?'Situation':v==='historique'?'Historique':'Paramètres'}</Text></TouchableOpacity>)}</View>
   {onglet==='situation'?<>
    {finie?<View testID="f4-liste-bilan-fiche" style={mc.carte}><Text style={mc.section}>Bilan de la liste</Text>
-    <Rang nom="Liste de départ" valeur={nombre(b.depart)}/><Rang nom="Final payé" valeur={nombre(b.paye)}/><Rang nom="Écart" valeur={b.ecart?signe(b.ecart):'Aucun'} fort/><Rang nom="Exécutions" valeur={String(b.executions)} onPress={()=>setOnglet('historique')}/>
+    <Rang nom="Liste de départ" valeur={nombre(b.depart)}/><Rang nom="Final payé" valeur={nombre(b.paye)}/><Rang nom="Écart" valeur={b.ecart?signe(b.ecart):'Aucun'} fort/><Rang nom="Exécutions" valeur={String(executions.length)} onPress={()=>setOnglet('historique')}/>
     {b.ajoutes.length?<Rang nom="Ajouté" valeur={signes(b.ajoutes)}/>:null}{b.retires.length?<Rang nom="Retiré" valeur={signes(b.retires,-1)}/>:null}{b.reportees.length?<Rang nom={'Reporté au '+new Date(b.reportees[0].dateISO+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} valeur={noms(b.reportees)}/>:null}{b.prix.length?<Rang nom={nomPrix(b.prix)} valeur={signes(b.prix)}/>:null}
    </View>:null}
    <View style={mc.carte}>
@@ -66,11 +67,15 @@ export default function FicheListe({contexte,listeId,cible,visible,onClose,onCla
    {peutCloturer(liste)?<LienFiche label="Clôturer la liste" detail={'Reporter ou retirer les '+nombre(b.reste)+' restants'} onPress={()=>{setErreur('');setCloture('choix');}}/>:null}
    {poste&&!finie?<LienFiche label="Voir les échéances restantes" onPress={()=>onClassique('restes')}/>:null}
   </>:null}
-  {onglet==='historique'?<>{[...executions].reverse().map(({e,d},i)=><View key={e.operationId} testID="f4-liste-execution" style={mc.carte}>
+  {onglet==='historique'?<>{[...enCours].reverse().map(({operationId,d})=><View key={operationId} testID="f4-liste-en-cours" style={[mc.carte,{borderStyle:'dashed',borderColor:Colors.accent}]}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Consulter l’exécution en cours" onPress={()=>onPaiement(operationId)}><Text style={mc.section}>En cours · {heure(d.dateHeure!)} · {nombre(d.total)} ›</Text></TouchableOpacity>
+    <Rang nom="Effectué" valeur={noms(d.effectue)}/>{d.ajoutes.length?<Rang nom="Ajouté" valeur={noms(d.ajoutes)}/>:null}<Rang nom="Reste" valeur={nombre(d.reste||0)} fort/>
+   </View>)}{[...executions].reverse().map(({e,d},i)=><View key={e.operationId} testID="f4-liste-execution" style={mc.carte}>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Consulter l’exécution '+(executions.length-i)} onPress={()=>onPaiement(e.operationId)}><Text style={mc.section}>Exécution {executions.length-i} · {heure(e.dateHeure)} · {nombre(d.total)} ›</Text></TouchableOpacity>
     <Rang nom="Effectué" valeur={noms(d.effectue)}/>{d.ajoutes.length?<Rang nom="Ajouté" valeur={noms(d.ajoutes)}/>:null}{d.retires.length?<Rang nom="Retiré" valeur={noms(d.retires)}/>:null}<Rang nom="Reste" valeur={nombre(e.reste)} fort/>
+    {d.corrections.map(c=><View key={c.dateHeure+c.libelle} style={{borderTopWidth:1,borderTopColor:Colors.hairline,paddingTop:6}}><Rang nom={'Corrigé le '+new Date(c.dateHeure).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} valeur={c.libelle+' '+nombre(c.avant)+' → '+nombre(c.apres)}/></View>)}
     {!close?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Annuler l’exécution '+(executions.length-i)} onPress={()=>setAAnnuler(e.operationId)} style={{minHeight:44,justifyContent:'center',borderTopWidth:1,borderTopColor:Colors.hairline}}><Text style={{fontSize:14,fontWeight:'600',color:Colors.negative}}>Annuler cette exécution</Text></TouchableOpacity>:null}
-   </View>)}{!executions.length?<Text style={u.meta}>Aucune exécution enregistrée.</Text>:null}</>:null}
+   </View>)}{!executions.length&&!enCours.length?<Text style={u.meta}>Aucune exécution enregistrée.</Text>:null}</>:null}
   {onglet==='parametres'?(poste?<LienFiche label="Voir les paramètres complets" onPress={()=>onClassique('parametres')}/>:<Text style={u.meta}>Cette liste n’a plus de prévision à paramétrer.</Text>):null}
   {poste?<><LienFiche label="Plus de détails sur cette dépense" onPress={()=>onClassique('options')}/><LienFiche label="Actions sur cette dépense" onPress={()=>onClassique('actionsRapides')}/></>:null}
   {aAnnuler?<AnnulerExecution liste={liste} operationId={aAnnuler} onClose={()=>setAAnnuler(undefined)}/>:null}

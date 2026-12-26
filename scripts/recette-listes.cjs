@@ -186,4 +186,33 @@ test('LIS-34 Clôture par report : nouvelle liste à la date, avec sa prévision
  assert.equal(toutes.length,2);assert.equal(s.soldeActuel,497000);assert.deepEqual(suite.lignes.map(x=>[x.libelle,x.montant]),[['Huile',2000],['Poisson',2500]]);assert(suite.pointage&&suite.source&&suite.dateISO===plus(3));assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),0);assert.equal(N(s,plus(3),plus(3)).reduce((n,e)=>n+e.reste,0),4500);assert.deepEqual(L.bilanListe(close).retires,[]);assert.equal(L.bilanListe(close).reportees.length,2);
  assert.throws(()=>L.cloturerListe(s,close,'cl2'));
 });
+const enreg=(s,parts,jour=today)=>{const l=liste(s),op=L.operationEnCours(s,l,jour,'op-enc-'+(++k)),now=jour+'T10:'+String(k%60).padStart(2,'0')+':00.000Z';return set(s,L.ecrireListe(s,L.enregistrerPaiements(l,x=>x.id in parts?parts[x.id]:L.payeLigne(x),op,jour,now),'enc-'+k,now));};
+const figer=s=>set(s,L.ecrireListe(s,L.validerListe(liste(s)),'fig-'+(++k)));
+const corrige_=(s,id,c)=>{const l=liste(s),x=l.lignes.find(x=>x.id===id);return set(s,L.ecrireListe(s,L.corrigerLigneValidee(l,id,{libelle:x.libelle,quantite:x.quantite,prix:x.prix,montant:x.montant,paye:L.payeLigne(x),...c},today+'T20:00:'+String(++k%60).padStart(2,'0')+'.000Z'),'cor-'+k));};
+test('LIS-35 Enregistrer : une seule ligne en cours par jour, rien de figé, décocher rend le solde',()=>{
+ let s=enreg(courses(),{a:3000});s=enreg(s,{b:2000});assert.equal(s.soldeActuel,495000);assert.equal(liste(s).enCours.length,1);assert.equal(lignesJour(s).length,1);assert(!liste(s).executions?.length);assert(!L.ligneValidee(liste(s),liste(s).lignes[0]));
+ s=set(s,L.ecrireListe(s,L.decocherLigne(liste(s),'a'),'dec'));assert.equal(s.soldeActuel,498000);assert.equal(reste(s,'Courses'),5500);assert.equal(lignesJour(s).length,1);
+ s=set(s,L.ecrireListe(s,L.decocherLigne(liste(s),'b'),'dec2'));assert.equal(s.soldeActuel,500000);assert.equal(lignesJour(s).length,0);assert(!liste(s).enCours);
+});
+test('LIS-36 Valider fige : une exécution avec ajout, la ligne suivante reste à part',()=>{
+ let s=enreg(courses(),{b:2000});s=modifier_(s,plus_('d','Savon',500));s=enreg(s,{c:2500});assert.equal(liste(s).enCours.length,1);s=figer(s);
+ const l=liste(s);assert(!l.enCours);assert.equal(l.executions.length,1);assert.deepEqual(champs(s,0),[['Huile 2000','Poisson 2500'],['Savon 500'],[],3500]);assert(L.ligneValidee(l,l.lignes[1]));assert.equal(s.soldeActuel,495500);
+ s=enreg(s,{a:3000});assert.equal(lignesJour(s).length,2);assert.equal(liste(s).executions.length,1);s=figer(s);assert.equal(liste(s).executions.length,2);
+});
+test('LIS-37 Achats sur deux jours : deux lignes, chaque date gardée à la validation',()=>{
+ let s=enreg(courses(),{a:3000},plus(-1));s=enreg(s,{b:2000});assert.equal(liste(s).enCours.length,2);s=figer(s);
+ assert.deepEqual(liste(s).lignes.slice(0,2).map(x=>x.versements[0].dateISO),[plus(-1),today]);assert.equal(liste(s).executions.length,2);assert.equal(s.soldeActuel,495000);
+});
+test('LIS-38 Corriger une ligne validée : date et heure gardées, seule la différence compte',()=>{
+ let s=figer(enreg(courses(),{a:3000,b:2000,c:2500}));const avant=liste(s).lignes.map(x=>x.versements[0]);
+ s=corrige_(s,'a',{prix:2800,montant:2800,paye:2800});let l=liste(s);assert.equal(s.soldeActuel,492700);assert.deepEqual([l.lignes[0].versements[0].dateHeure,l.lignes[0].versements[0].dateISO,l.lignes[0].versements[0].operationId],[avant[0].dateHeure,avant[0].dateISO,avant[0].operationId]);assert.deepEqual(l.lignes.slice(1).map(x=>x.versements[0]),avant.slice(1));assert.equal(l.executions.length,1);assert.equal(l.executions[0].reste,0);assert.deepEqual(l.corrections.map(c=>[c.libelle,c.avant,c.apres]),[['Riz',3000,2800]]);assert.equal(lignesJour(s).length,1);
+ s=corrige_(s,'b',{paye:0});l=liste(s);assert.equal(s.soldeActuel,494700);assert.equal(reste(s,'Courses'),2000);assert.equal(l.executions[0].reste,2000);assert.equal(l.executions.length,1);assert(!L.ligneValidee(l,l.lignes[1]));
+ s=corrige_(s,'c',{paye:1000});assert.equal(s.soldeActuel,496200);assert.equal(liste(s).executions[0].reste,3500);
+});
+test('LIS-39 Corriger à la hausse, puis après clôture sans rouvrir la prévision',()=>{
+ let s=figer(enreg(courses(),{a:3000,b:2000}));s=corrige_(s,'a',{prix:3200,montant:3200,paye:3200});assert.equal(s.soldeActuel,494800);assert.equal(reste(s,'Courses'),2500);
+ s=set(s,L.cloturerListe(s,liste(s),'cl'));s=corrige_(s,'a',{prix:2900,montant:2900,paye:2900});let l=liste(s);assert(l.clotureeLe);assert.equal(s.soldeActuel,495100);assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),0);
+ s=corrige_(s,'b',{paye:1500});l=liste(s);assert.equal(l.lignes.find(x=>x.id==='b').montant,1500);assert.equal(s.soldeActuel,495600);assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),0);
+ s=corrige_(s,'b',{paye:0});l=liste(s);assert.deepEqual(l.lignes.map(x=>x.id),['a']);assert.equal(s.soldeActuel,497100);assert.equal(N(s,today,today).reduce((n,e)=>n+e.reste,0),0);
+});
 console.log(n+' contrôles réussis');
