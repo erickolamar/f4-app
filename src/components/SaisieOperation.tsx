@@ -10,6 +10,7 @@ import CartesRapides,{dateCourte,FenetreCartes,FenetreEpingles,FenetreOccurrence
 import FeuilleSuivi from './FeuilleSuivi';
 import {FenetreCategories} from './ChercheCategorie';
 import {ChampDiscret,ListeFlottante} from './RechercheDiscrete';
+import {ecouterDemandes,prendreDemande,type DemandeSaisie} from './demandeSaisie';
 import LogoF4 from './LogoF4';
 import {categoriesConnues,lignesCategorie,LONGUEUR_CATEGORIE,type LigneCategorie} from '../domain/categoriesSaisie';
 import {candidatsSaisie,lireEspace,MONTANT_REFUSE,phraseDepuisCarte,proposerSaisie,type GesteEspace} from '../domain/propositionSaisie';
@@ -73,7 +74,7 @@ type ChoixPoste=OperationRapide;
 const nombre=(n:number)=>formatMontant(n).replace(/\s*FCFA$/,'');
 type OperationMini=Omit<OperationProgramme,'id'|'programmeId'|'createdAt'>;
 
-type PropsSaisie={onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme};
+type PropsSaisie={/** Saisir ouvert depuis la barre : il exécute ce que la bulle du « + » demande. */ecoute?:boolean;onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme};
 export default function SaisieOperation(props:PropsSaisie){
  const contexte=useAppStore(),root=useAppStore.getState(),initial=props.miniId||contexte.contexteMini?.id||'personnel',[compte,setCompte]=useState(initial),[choix,setChoix]=useState(false),[page,setPage]=useState(0);
  const p=root.programmes.items.find(p=>p.id===compte),vue=p?creerVueF4(root,p,()=>{},()=>{}):root,comptes=[{id:'personnel',titre:'Mon F4 personnel'},...root.programmes.items.filter(p=>p.statut!=='termine').map(p=>({id:p.id,titre:p.titre}))];
@@ -81,7 +82,7 @@ export default function SaisieOperation(props:PropsSaisie){
 }
 
 /** Une présentation commune, les commandes F4 et Mini existantes restent distinctes. */
-function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,deuxComptes}:{deuxComptes:boolean;onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme;onChangerCompte:()=>void}){
+function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,deuxComptes,ecoute}:{ecoute?:boolean;deuxComptes:boolean;onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme;onChangerCompte:()=>void}){
  const pulseActif=usePulseActif();
  const clavierOuvert=useClavierLeve(),champNaturel=useRef<TextInput>(null);
  const contexte=useAppStore(),root=useAppStore.getState(),p=miniId?root.programmes.items.find(p=>p.id===miniId):undefined;
@@ -188,6 +189,12 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
   if(!p.montant){setSaisie('');setSelection(undefined);setTexteLitteral(false);setTexte(p.libelle+' ');champNaturel.current?.focus();return;}
   Keyboard.dismiss();const id='epingle|'+p.cle,facteur=selection?.id===id?(selection.facteur||0)+1:1;setSelection({id,facteur});setTexte(p.libelle);setTexteLitteral(true);setSaisie(String(montantCarte(p.montant,facteur)));
  });};
+ // La bulle du « + » passe par les mêmes gestes que les cartes et les épingles d’ici.
+ const [demande,setDemande]=useState<DemandeSaisie>();
+ useEffect(()=>{if(!ecoute)return;const lire=()=>{const d=prendreDemande();if(d)setDemande(d);};lire();return ecouterDemandes(lire);},[ecoute]);
+ useEffect(()=>{if(!demande)return;if(nature!=='sortie'){setNature('sortie');setNatureForcee(false);return;}setDemande(undefined);
+  if(demande.type==='carte')raccourci(demande.carte);else if(demande.type==='epingle')choisirEpingle(demande.epingle);else{Keyboard.dismiss();setOccurrence({carte:demande.carte,epingle:demande.epingle});}
+ },[demande,nature]);
  const retirerUneFois=()=>{const f=selection?.facteur||1;if(f<2)return;preparerSaisie();setSaisie(String(montantCarte(Math.round(montant/f*100)/100,f-1)));setSelection({...selection!,facteur:f-1});};
  const annulerDerniere=()=>{if(!derniere)return;try{const motif='Annulée juste après la saisie';if(derniere.type==='mini'&&p)root.executerProgramme({id:uid(),programmeId:p.id,type:'annuler_operation',operationId:derniere.id,motif});else if(derniere.type==='paiement')root.executerFinanciers([{id:uid(),type:'annuler_paiement',validationId:derniere.id,motif}]);else if(derniere.type==='reception')root.executerFinanciers([{id:uid(),type:'annuler_encaissement',encaissementId:derniere.id,motif}]);setDerniere(undefined);setInfo('Opération annulée');}catch(e){setErreur((e as Error).message);}};
  const envoyerMini=(op:OperationMini)=>{try{if(!p)return;setDecisionMini(undefined);setChoixAmbigus([]);validation.proposerProgramme({id:numero.current,programmeId:p.id,type:'operation',operation:op},()=>terminer());}catch(e){setErreur((e as Error).message);}};

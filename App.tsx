@@ -12,6 +12,7 @@ import SuiviMonPlan from './src/screens/SuiviMonPlan';
 import RevisionPlanProvider from './src/components/RevisionPlanProvider';
 import {reevaluerPlan} from './src/domain/revisionNavigation';
 import TabBar,{PHASES,type Phase} from './src/components/NavigationF4';
+import BulleSaisie from './src/components/BulleSaisie';
 import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
 import {trial,connectEnabled,startConnect} from './src/connect/trial';
@@ -138,7 +139,7 @@ function AppContent() {
   const [instanceSuivi,setInstanceSuivi]=useState(0);
   // Après une déconnexion, F4 se rouvre sur Focus.
   useEffect(()=>{if(sansCompte){setPhase('home');setShowSuiviFullScreen(false);}},[sansCompte]);
-  const naviguer=(p:Phase)=>{if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
+  const naviguer=(p:Phase)=>{setBulle(false);if(p==='analyse')setInstanceSuivi(n=>n+1);setPhase(p);};
   const [espaceProgrammes,setEspaceProgrammes]=useState<{id?:string;brouillon?:BrouillonProgramme;intention?:'operation'|'fonds'|'connect'}|null>(startConnect()||trial&&!connectEnabled?{intention:'connect'}:null);
   const [apercuProgramme,setApercuProgramme]=useState<string>();
   useEffect(()=>{
@@ -176,7 +177,10 @@ function AppContent() {
   };
 
   // Quand on clique sur "+", on active le mode plein écran pour Suivi
+  // Toucher le « + » ouvre Saisir ; un appui long ouvre la bulle de saisie rapide.
+  const [bulle,setBulle]=useState(false);
   const handleSuiviPress = () => {
+    if(bulle){setBulle(false);return;}
     setShowSuiviFullScreen(true);
   };
 
@@ -211,7 +215,7 @@ function AppContent() {
         return <RapportsScreen />;
       case 'suivi':
         // Suivi = Validation des dépenses (mais on utilise le mode plein écran)
-        return <SuiviScreen onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />;
+        return <SuiviScreen ecoute onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />;
       case 'reglages':
         return (
           <ReglagesScreen
@@ -285,7 +289,7 @@ function AppContent() {
       <StatusBar barStyle="light-content" backgroundColor={Colors.canvas} />
 
       {grand ? (
-        <Sidebar large={large} active={phase === 'reglages' ? 'home' : phase} onChange={naviguer} onSuiviPress={handleSuiviPress} />
+        <Sidebar large={large} active={phase === 'reglages' ? 'home' : phase} onChange={naviguer} onSuiviPress={handleSuiviPress} onSuiviLong={()=>setBulle(true)} />
       ) : null}
 
       <View style={{ flex: 1, minWidth: 0, alignItems: grand ? 'center' : 'stretch' }}>
@@ -300,6 +304,8 @@ function AppContent() {
               active={phase === 'reglages' ? 'home' : phase}
               onChange={naviguer}
               onSuiviPress={handleSuiviPress}
+              onSuiviLong={()=>setBulle(true)}
+              bulle={bulle}
             />
           )}
         </View>
@@ -308,11 +314,12 @@ function AppContent() {
       {/* Suivi en plein écran (couvre tout, y compris la bottom bar) */}
       {showSuiviFullScreen && (
         <View style={styles.suiviFullScreen}>
-          <SuiviScreen onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />
+          <SuiviScreen ecoute onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />
         </View>
       )}
     </View>
     {guide&&!showSuiviFullScreen?<GuidePrise onAller={setPhase} bas={grand?24:Math.max(8,insets.bottom)+84} onFin={()=>setGuide(false)}/>:null}
+    {bulle?<BulleSaisie onClose={()=>setBulle(false)} onSaisir={()=>setShowSuiviFullScreen(true)}/>:null}
     {entreeRecue?<EntreesReelles initialOuvert onClose={()=>setEntreeRecue(false)}/>:null}
     <BottomSheet visible={diagnosticOuvert} fullScreen contenuFixe title="Mon diagnostic" onClose={()=>setDiagnosticOuvert(false)}><DiagnosticSynthese onCompleter={()=>{setDiagnosticOuvert(false);ouvrirDossier();}} onTerminer={()=>setDiagnosticOuvert(false)} onAjuster={()=>{setDiagnosticOuvert(false);setStudioOuvert(true);}}/></BottomSheet>
     <StudioAjustement avecChoix visible={studioOuvert} onClose={()=>setStudioOuvert(false)}/>
@@ -330,7 +337,9 @@ function Sidebar({
   active,
   onChange,
   onSuiviPress,
+  onSuiviLong,
 }: {
+  onSuiviLong: () => void;
   large: boolean;
   active: Phase;
   onChange: (p: Phase) => void;
@@ -347,6 +356,8 @@ function Sidebar({
             <TouchableOpacity
               key={item.key}
               onPress={() => (estAjout ? onSuiviPress() : onChange(item.key))}
+              onLongPress={estAjout ? onSuiviLong : undefined}
+              {...(estAjout ? { dataSet: { f4plus: '1' } } as object : {})}
               style={[
                 sb.item,
                 actif && sb.itemActif,

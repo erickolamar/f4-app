@@ -18,7 +18,9 @@ export const PHASES: { key: Phase; label: string; icone: NomIcone }[] = [
 
 // ─── TabBar ───────────────────────────────────────────────────────────────────
 
-export default function TabBar({ active, onChange, onSuiviPress }: {
+export default function TabBar({ active, onChange, onSuiviPress, onSuiviLong, bulle }: {
+  onSuiviLong?: () => void;
+  bulle?: boolean;
   active: Phase;
   onChange: (p: Phase) => void;
   onSuiviPress: () => void;
@@ -32,7 +34,7 @@ export default function TabBar({ active, onChange, onSuiviPress }: {
     const icone = PHASES.find((p) => p.key === phase)?.icone ?? 'focus';
     if (phase === 'suivi') {
       return (
-        <View style={[tb.centerIconWrap, tb.centerIconDefault]}>
+        <View style={[tb.centerIconWrap, tb.centerIconDefault, bulle && { transform: [{ rotate: '45deg' }] }]}>
           <Icone nom="ajouter" taille={28} couleur={Colors.dark} />
         </View>
       );
@@ -63,6 +65,8 @@ export default function TabBar({ active, onChange, onSuiviPress }: {
                 onChange(p.key);
               }
             }}
+            onLongPress={isCenter ? onSuiviLong : undefined}
+            delayLongPress={450}
             style={[
               tb.tab,
               isActive && tb.tabActive,
