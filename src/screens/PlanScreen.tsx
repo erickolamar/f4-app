@@ -5,25 +5,24 @@ import Modal from '../jyo/FinancialModal';
  * La déclaration des charges et revenus n'est pas un écran quotidien :
  * elle se configure dans les réglages.
  */
-import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Spacing, Weight } from '../constants/theme';
 import PrevuPeriode from '../components/PrevuPeriode';
 import BasDuPlan from '../components/BasDuPlan';
 import ComposerPlan from '../components/ComposerPlan';
 import { ecouterOptionsPlan } from '../components/optionsPlan';
 import RapprochementSolde from '../components/RapprochementSolde';
+import useTirage from '../components/useTirage';
 import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
 export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
-  // L'en-tête se réduit quand on remonte la liste, et se rouvre tout en haut.
-  const [reduit,setReduit]=useState(false),y=useRef(0),doigt=useRef<number|null>(null),zone=useRef<View>(null);
+  // Une seule ligne par défaut ; la zone complète vient sur un tirage appuyé.
+  const tirage=useTirage();
   const [neuf,setNeuf]=useState<string>();
   useEffect(()=>{if(!neuf)return;const t=setTimeout(()=>setNeuf(undefined),2500);return()=>clearTimeout(t);},[neuf]);
   useEffect(()=>ecouterOptionsPlan(o=>{if(o==='rapport')setRapportRequest(v=>v+1);else setRapprocher(true);}),[]);
-  const geste=(dy:number)=>{if(dy>18)setReduit(true);else if(dy<-18&&y.current<=2)setReduit(false);};
-  useEffect(()=>{if(Platform.OS!=='web')return;const n=zone.current as unknown as HTMLElement|null;if(!n?.addEventListener)return;const roue=(e:WheelEvent)=>geste(e.deltaY);n.addEventListener('wheel',roue,{passive:true});return()=>n.removeEventListener('wheel',roue);},[]);
   const grand = estGrandEcran(useBreakpoint());
   const [vue, setVue] = useState<'jour' | 'semaine' | 'mois'>('semaine');
   const [rapprocher,setRapprocher]=useState(false);
@@ -32,15 +31,15 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
 
   return (
     <View style={s.racine}>
-    <PlanHeader vue={vue} periodeLibre={periodeLibre} reduit={reduit} onOuvrir={()=>setReduit(false)} />
-    <View ref={zone} style={{flex:1,minHeight:0}} onTouchStart={e=>{doigt.current=e.nativeEvent.pageY;}} onTouchMove={e=>{if(doigt.current!==null)geste(doigt.current-e.nativeEvent.pageY);}}>
+    <PlanHeader vue={vue} periodeLibre={periodeLibre} reduit={!tirage.ouvert} onOuvrir={()=>tirage.setOuvert(true)} />
+    <View {...tirage.zone} style={{flex:1,minHeight:0}}>
     <ScrollView
       nativeID="f4-plan-scroll"
       style={{ flex: 1 }}
       contentContainerStyle={[s.contenu, grand && s.contenuLarge, { paddingBottom: 80 }]}
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={16}
-      onScroll={e=>{y.current=e.nativeEvent.contentOffset.y;}}
+      onScroll={tirage.onScroll}
     >
       <PrevuPeriode
         compact
@@ -55,7 +54,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
     </ScrollView>
     </View>
     <RapprochementSolde visible={rapprocher} onClose={()=>setRapprocher(false)}/>
-    <ComposerPlan vue={vue} onAjoute={nom=>{setReduit(true);setNeuf(nom);}} />
+    <ComposerPlan vue={vue} onAjoute={nom=>{tirage.setOuvert(false);setNeuf(nom);}} />
     </View>
   );
 }

@@ -7,7 +7,7 @@ import {Platform,ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View,useW
 import {Ionicons} from '@expo/vector-icons';
 import {Colors} from '../constants/theme';
 import {useAppStore,useRacineF4,type AppStore} from '../store/useAppStore';
-import {avancementListe,brouillonListeVide,corrigerListe,depenseProche,lireCollage,lireLigne,listeDepuisDetails,nettoyerNom,operationDuJour,payeLigne,payerLigne,reprendreListe,repartirMontant,sourceLien,totalLignes,trouverListe,verifierIndependantes,type BrouillonListe,type LectureLigne,type LigneAVerifier,type LigneBrouillon,type LigneListe,type ListeDepense} from '../domain/listes';
+import {avancementListe,brouillonListeVide,corrigerListe,depenseProche,lireCollage,lireLigne,listeDepuisDetails,nettoyerNom,operationDuJour,payeLigne,payerLigne,reprendreListe,repartirMontant,sourceLien,totalLignes,trouverListe,verifierIndependantes,type BrouillonListe,type LectureLigne,type LigneAVerifier,type LigneBrouillon,type LigneListe,type ListeDepense,payeListe,totalListe} from '../domain/listes';
 import {candidatsSaisie,lireEspace,MONTANT_REFUSE,proposerSaisie,type CandidatSaisie,type GesteEspace} from '../domain/propositionSaisie';
 import {saisiesRecentes} from '../domain/saisieCarnet';
 import {analyserSaisie,normaliserSaisie} from '../domain/saisieAvancee';
@@ -49,6 +49,13 @@ export function AccesListe({contexte,cible,lien,style}:{contexte?:string;cible:C
   {!lien&&l?<TouchableOpacity testID="f4-acces-liste" accessibilityRole="button" accessibilityLabel={label+' '+l.titre} onPress={()=>setOuverte(true)} hitSlop={{top:8,bottom:8,left:8,right:8}} style={[s.acces,style]}><Ionicons name={l.pointage?'checkbox-outline':'list'} size={17} color={Colors.accent}/></TouchableOpacity>:null}
   {ouverte?<Modal visible animationType="slide" onRequestClose={()=>setOuverte(false)}><CadreListe><ListeEnregistree contexte={ctx} cible={cible} onClose={()=>setOuverte(false)}/></CadreListe></Modal>:null}</>;
 }
+/** La dépense a une liste avec un reste : c’est elle qui s’ouvre, pour pointer. */
+export function listeAPointer(root:AppStore,contexte:string,sources:CibleListe['source'][]):CibleListe|undefined{
+ for(const source of sources){const l=source&&trouverListe(root,contexte,{source});if(!l||payeListe(l)>=totalListe(l))continue;
+  if(!l.pointage){try{useAppStore.getState().ecrireListe({...l,pointage:true},'liste-pointer-'+uid());}catch{continue;}}
+  return{source};}
+}
+export function ListeAOuvrir({contexte,cible,onClose}:{contexte:string;cible:CibleListe;onClose:()=>void}){return <Modal visible animationType="slide" onRequestClose={onClose}><CadreListe><ListeEnregistree contexte={contexte} cible={cible} onClose={onClose}/></CadreListe></Modal>;}
 export function CadreListe({children}:{children:React.ReactNode}){const {height}=useWindowDimensions();return <View testID="f4-liste-cadre" style={{height,width:'100%',backgroundColor:Colors.canvas}}>{children}</View>;}
 
 /** Dépenses déjà connues, dans l’ordre utile de Saisir. */

@@ -19,6 +19,10 @@ import useValidationFinanciere from './useValidationFinanciere';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import type {SourceProgramme} from '../programmes/types';
 import Modal from '../jyo/FinancialModal';
+import FeuilleSuivi from './FeuilleSuivi';
+import {LienFiche} from './NavigationFiche';
+import {Action} from '../programmes/ui';
+import {ListeAOuvrir,listeAPointer,type CibleListe} from './ListeDepenses';
 /**
  * Planning des dépenses prévues : filtre jour / semaine / mois / période libre,
  * lignes groupées par libellé, paramétrage en filigrane, et fenêtre d'action
@@ -33,7 +37,7 @@ import { depensesPrevues, bornesPeriode, type PeriodeVue, type PrevuItem } from 
 import { descriptionParametrage } from '../domain/charges';
 import { formaterDate } from '../domain/diagnostic';
 import { formatMontant } from '../utils/finance';
-import { useAppStore } from '../store/useAppStore';
+import { useAppStore, useRacineF4 } from '../store/useAppStore';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 import FicheInfo from './FicheInfo';
 import StudioAjustement from './StudioAjustement';
@@ -67,6 +71,7 @@ export default function PrevuPeriode({
   const store = useAppStore();
   const jourCourant=useJourCourant();
   const [budgetOuvert,setBudgetOuvert]=useState<ReferenceBudget>();
+  const racine=useRacineF4(),contexteListe=store.contexteMini?.id||'personnel',[liste,setListe]=useState<CibleListe>();
   const {proposer,confirmation}=useValidationFinanciere(true,undefined,undefined,{pulse:true});
   const navProgrammes=useProgrammesNavigation();
   const grand = estGrandEcran(useBreakpoint());
@@ -325,6 +330,8 @@ export default function PrevuPeriode({
                 activeOpacity={0.8}                onPress={() => {
                   if(groupe.budget){setBudgetOuvert(groupe.budget);return;}if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
                   setPlusActions(false);setDatesVisibles(false);
+                  const source=groupe.source||(groupe.chargeId?{type:'charge' as const,id:groupe.chargeId}:undefined),aPointer=source&&listeAPointer(racine.getState(),contexteListe,groupe.items.map(i=>({type:source.type,id:source.id,dateISO:i.dateISO})) as CibleListe['source'][]);
+                  if(aPointer){setListe(aPointer);return;}
                   setGroupeActif({
                     libelle: groupe.libelle,
                     total: groupe.total,
@@ -400,20 +407,12 @@ export default function PrevuPeriode({
       {paiementAModifier?<FichePaiement id={paiementAModifier} onClose={()=>setPaiementAModifier(undefined)}/>:null}
       <RapportPeriode key={vue+du+au} visible={rapportOuvert} onClose={()=>setRapportOuvert(false)} vueInitiale={vue} periodeInitiale={liberte&&du&&au?{du,au}:undefined}/>
       {ajusterCible?<EspaceExplication mode="ajuster" cible={ajusterCible} onClose={()=>setAjusterCible(undefined)}/>:null}
-      <BilanEcheances visible={!!compositionGroupe} onClose={()=>setCompositionGroupe(null)} echeances={compositionGroupe?enumererEcheances(store,compositionGroupe[0]?.dateInitialeISO||'',compositionGroupe[compositionGroupe.length-1]?.dateInitialeISO||'').filter(e=>compositionGroupe.some(x=>x.cle===e.cle)):[]}/>
+      <BilanEcheances initialCle={compositionGroupe?.length===1?compositionGroupe[0].cle:undefined} visible={!!compositionGroupe} onClose={()=>setCompositionGroupe(null)} echeances={compositionGroupe?enumererEcheances(store,compositionGroupe[0]?.dateInitialeISO||'',compositionGroupe[compositionGroupe.length-1]?.dateInitialeISO||'').filter(e=>compositionGroupe.some(x=>x.cle===e.cle)):[]}/>
 
-      <Modal visible={groupeActif !== null} transparent animationType="slide" onRequestClose={() => setGroupeActif(null)}>
-        <Pressable style={s.fond} onPress={() => setGroupeActif(null)} />
-        <View style={grand ? s.centreur : s.ancrageBas} pointerEvents="box-none">
-          <View testID="f4-reading-sheet" style={[s.feuille, grand && s.feuilleCentre]}>
-            <View style={s.entete}>
-              <IconeCategorie categorie={groupeActif?.libelle||''} taille={27}/><Text style={[s.feuilleTitre,{flex:1}]}>{groupeActif?.libelle}</Text>
-              <TouchableOpacity onPress={() => setGroupeActif(null)} style={s.fermer}>
-                <Text style={s.fermerTexte}>✕</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={s.feuilleMontant}>{formatMontant(groupeActif?.total || 0)}</Text>
-            <Text style={s.filigrane}>{groupeActif?.items.length===1?formaterDate(groupeActif.items[0].dateISO):groupeActif?.items.length+' échéances sur cette période'}</Text>
+      {groupeActif?<FeuilleSuivi titre={groupeActif.libelle} detail={groupeActif.items.length===1?formaterDate(groupeActif.items[0].dateISO):groupeActif.items.length+' échéances sur cette période'} testID="f4-fiche-depense" part={.92} onClose={() => setGroupeActif(null)}>
+            <Text style={s.feuilleMontant}>{formatMontant(groupeActif.total)}</Text>
+            {(()=>{const id=groupeActif.source?.id||groupeActif.chargeId,dates=groupeActif.items.map(i=>i.dateISO).sort(),e=id&&dates.length?enumererEcheances(store,dates[0],dates[dates.length-1]).filter(x=>x.source.id===id&&dates.includes(x.dateISO)):[],paye=e?e.reduce((n,x)=>n+x.paye,0):0,prevu=e?e.reduce((n,x)=>n+x.prevu,0):0;
+              return paye>0&&prevu>0?<View style={{gap:6,marginBottom:2}}><Text style={s.filigrane}>Reste à payer · payé {formatMontant(paye)} sur {formatMontant(prevu)}</Text><View testID="f4-fiche-jauge" style={{height:6,borderRadius:3,overflow:'hidden',backgroundColor:Colors.hairline}}><View style={{height:6,width:(Math.min(1,paye/prevu)*100+'%') as any,backgroundColor:Colors.accent}}/></View></View>:<Text style={[s.filigrane,{fontStyle:'normal'}]}>Reste à payer</Text>;})()}
 
             {groupeActif && groupeActif.items.length > 1 && datesVisibles ? (
               <>
@@ -455,22 +454,17 @@ export default function PrevuPeriode({
               </>
             ) : null}
 
-            <TouchableOpacity accessibilityRole="button" style={s.principal} onPress={()=>{if(groupeActif&&groupeActif.items.length>1&&!datesVisibles)setDatesVisibles(true);else payerGroupe();}}>
-              <Text style={s.principalTexte}>{groupeActif&&groupeActif.items.length>1&&!datesVisibles?'Choisir les échéances':'Payer maintenant'}</Text>
-            </TouchableOpacity>
-            {!store.contexteMini&&groupeActif?.source?<TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>{const g=groupeActif;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}><Text style={s.lienDiscretTexte}>Choisir un montant ou reporter</Text></TouchableOpacity>:null}
-            {groupeActif?.source||groupeActif?.chargeId?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajuster cette dépense" style={s.secondaire} onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setAjusterCible({type:source.type,id:source.id,dateISO:g.items.length===1?g.items[0].dateISO:undefined});setGroupeActif(null);}}><Text style={s.secondaireTexte}>Ajuster cette dépense</Text></TouchableOpacity>:null}
-            <TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>setPlusActions(!plusActions)}><Text style={s.lienDiscretTexte}>Plus d’actions sur cette dépense</Text></TouchableOpacity>
+            <View style={{marginTop:10,marginBottom:4}}><Action label={groupeActif.items.length>1&&!datesVisibles?'Choisir les échéances':'Payer maintenant'} onPress={()=>{if(groupeActif.items.length>1&&!datesVisibles)setDatesVisibles(true);else payerGroupe();}}/></View>
+            {!store.contexteMini&&groupeActif.source?<LienFiche label="Payer une partie ou reporter" detail="Autre montant ou autre date" onPress={()=>{const g=groupeActif;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}/>:null}
+            {groupeActif.source||groupeActif.chargeId?<LienFiche label="Ajuster cette dépense" detail="Changer ce qui est prévu" onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setAjusterCible({type:source.type,id:source.id,dateISO:g.items.length===1?g.items[0].dateISO:undefined});setGroupeActif(null);}}/>:null}
+            {groupeActif.source||groupeActif.chargeId?<LienFiche label="Comprendre cette dépense" detail="D’où elle vient, son effet" onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setFichePoste({cible:{type:source.type,id:source.id},groupe:g});setGroupeActif(null);}}/>:null}
+            {!store.contexteMini&&groupeActif.source?.id?<LienFiche label="Suivre comme programme" accessibilityLabel="Suivre cette échéance comme programme" detail="La suivre jusqu’au bout" onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}/>:null}
+            {groupeActif.chargeId&&store.charges.find(c=>c.id===groupeActif.chargeId)?.periode==='Ponctuel'?<LienFiche label="Autres actions" detail="Décaler, rendre récurrente, retirer" onPress={()=>setPlusActions(!plusActions)}/>:null}
             {plusActions?<>
-            {groupeActif?.source||groupeActif?.chargeId?<TouchableOpacity accessibilityRole="button" style={s.lienDiscret} onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setFichePoste({cible:{type:source.type,id:source.id},groupe:g});setGroupeActif(null);}}><Text style={s.lienDiscretTexte}>Comprendre cette dépense</Text></TouchableOpacity>:null}
-            {!store.contexteMini&&groupeActif?.source?.id&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Suivre cette échéance comme programme" style={s.secondaire} onPress={()=>{const g=groupeActif;setGroupeActif(null);navProgrammes.creer({titre:g.libelle,budget:g.items[0]?.montant||g.total,dateISO:g.source!.dateISO,source:g.source});}}><Text style={s.secondaireTexte}>Suivre cette échéance comme programme ›</Text></TouchableOpacity>}
-
             {groupeActif?.chargeId &&
             store.charges.find((charge) => charge.id === groupeActif.chargeId)?.periode === 'Ponctuel' ? (
               <>
-                <TouchableOpacity style={s.lienDiscret} onPress={() => setDecalageOuvert(!decalageOuvert)}>
-                  <Text style={s.lienDiscretTexte}>Décaler</Text>
-                </TouchableOpacity>
+                <LienFiche label="Décaler" onPress={() => setDecalageOuvert(!decalageOuvert)}/>
 
                 {decalageOuvert ? (
                   <View style={s.decalageRow}>
@@ -504,9 +498,7 @@ export default function PrevuPeriode({
                   </View>
                 ) : null}
 
-                <TouchableOpacity
-                  style={s.lienDiscret}
-                  onPress={() => {
+                <LienFiche label="Rendre récurrente (chaque mois)" onPress={() => {
                     if (groupeActif?.chargeId) {
                       store.updateCharge(groupeActif.chargeId, {
                         periode: 'Mensuel',
@@ -514,27 +506,17 @@ export default function PrevuPeriode({
                       });
                     }
                     setGroupeActif(null);
-                  }}
-                >
-                  <Text style={s.lienDiscretTexte}>Rendre récurrente (chaque mois)</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={s.lienDiscret}
-                  onPress={() => {
+                  }}/>
+                <LienFiche label="Retirer du plan" onPress={() => {
                     const chargeId = groupeActif?.chargeId;
                     if (chargeId) store.deleteCharge(chargeId);
                     setGroupeActif(null);
-                  }}
-                >
-                  <Text style={s.lienDiscretTexte}>Retirer du plan</Text>
-                </TouchableOpacity>
+                  }}/>
               </>
             ) : null}
             </>:null}
-          </View>
-        </View>
-      </Modal>
+      </FeuilleSuivi>:null}
+      {liste?<ListeAOuvrir contexte={contexteListe} cible={liste} onClose={()=>setListe(undefined)}/>:null}
 
       <FicheInfo
         visible={echeanceActive !== null}

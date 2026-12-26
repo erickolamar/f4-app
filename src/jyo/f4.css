@@ -232,3 +232,6 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 .f4-total.positif b{color:#6ee0a8}
 #f4-plan-composer input{outline:none!important;background:transparent!important;border:0!important;box-shadow:none!important;padding-left:0}
 #f4-plan-composer [data-testid=f4-puce]{min-width:0!important;min-height:30px!important;height:30px}#f4-plan-composer [role=button]{min-height:30px}#f4-plan-region #f4-period-filters [role=button]{min-height:42px}#f4-plan-region #f4-period-filters{gap:2px}
+#f4-plan-scroll,[data-testid=f4-suivi-liste]{overscroll-behavior:contain}
+/* iPhone installé : la première ligne d’une liste reste sous la barre d’état. */
+.f4-modal-host [data-testid=f4-liste-cadre]{box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}

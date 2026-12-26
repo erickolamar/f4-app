@@ -1,4 +1,5 @@
 import {installerEffets} from './src/ui/effets';
+import './src/components/selectionAuToucher';
 import BoutonRappels from './src/components/Rappels';
 import useSuiviEcheances from './src/hooks/useSuiviEcheances';
 import useCloturesBudgets from './src/hooks/useCloturesBudgets';

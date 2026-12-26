@@ -27,9 +27,9 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
  const [ajusterOuvert,setAjusterOuvert]=useState<CibleAjustement>();
  const [posteOuvert,setPosteOuvert]=useState<CibleAjustement>();
  const [compteGestion,setCompteGestion]=useState<string>();
- const [paiement,setPaiement]=useState<string>(),[intention,setIntention]=useState<Intention>('lecture'),[plus,setPlus]=useState(false);
+ const [paiement,setPaiement]=useState<string>(),[intention,setIntention]=useState<Intention>('lecture');
  const store=useAppStore(),[selection,setSelection]=useState<string>(),[montant,setMontant]=useState(''),[motif,setMotif]=useState(''),[date,setDate]=useState(''),[soldee,setSoldee]=useState(false);
- useEffect(()=>{if(visible){setSelection(initialCle);setIntention('lecture');setPlus(false);setMontant('');setMotif('');setDate('');setSoldee(false);}},[visible,initialCle]);
+ useEffect(()=>{if(visible){setSelection(initialCle);setIntention('lecture');setMontant('');setMotif('');setDate('');setSoldee(false);}},[visible,initialCle]);
  const {proposer,confirmation}=useValidationFinanciere(true,undefined,undefined,{pulse:true}),paiementIntelligent=usePaiementIntelligent(undefined,compteGestion,{pulse:true}),{payer,confirmation:confirmationPaiement}=paiementIntelligent,e=echeances.find(e=>e.cle===selection);
  useEffect(()=>{paiementIntelligent.annuler();},[montant,compteGestion,selection,visible,intention]);
  const fermer=()=>{setSelection(undefined);onClose();};
@@ -41,11 +41,13 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
  {e?<>
   {intention==='lecture'?<>
 
-   {e.reste>0&&!store.contexteMini?<><Action label="Enregistrer un paiement" onPress={()=>choisir('payer')}/></>:null}
+   {e.reste>0&&!store.contexteMini?<Action label="Payer maintenant" onPress={()=>choisir('payer')}/>:null}
    {store.contexteMini&&e.reste>0?<Action label="Ouvrir l’opération du projet" onPress={()=>{fermer();store.ouvrirOperationMini?.(e.source.id,e.source.dateISO);}}/>:null}
-   <Action secondaire label="Ajuster cette dépense" onPress={()=>setAjusterOuvert({type:e.source.type,id:e.source.id,dateISO:e.reste>0&&e.paye===0?e.source.dateISO:undefined})}/>
+   {!store.contexteMini&&e.reste>0?<LienFiche label="Reporter cette échéance" detail="Autre date" onPress={()=>choisir('reporter')}/>:null}
+   <LienFiche label="Ajuster cette dépense" detail="Changer ce qui est prévu" onPress={()=>setAjusterOuvert({type:e.source.type,id:e.source.id,dateISO:e.reste>0&&e.paye===0?e.source.dateISO:undefined})}/>
+   <LienFiche label="Comprendre cette dépense" detail="D’où elle vient, son effet" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>
    {paiements.length?<LienFiche label="Voir les paiements enregistrés" detail={paiements.length+' écriture(s)'} onPress={()=>choisir('historique')}/>:null}
-   <LienFiche label="Plus d’actions sur cette échéance" onPress={()=>setPlus(!plus)}/>{plus?<><LienFiche label="Comprendre cette dépense" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>{!store.contexteMini&&e.reste>0?<LienFiche label="Décaler cette échéance" onPress={()=>choisir('reporter')}/>:null}</>:null}{plus&&e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
+   {e.reste>0&&!store.contexteMini?<LienFiche label="Annuler : cette dépense n’est plus due" onPress={()=>choisir('annuler')}/>:null}
   </>:intention==='payer'?<>
    <CompteSelecteur value={compteGestion} onChange={setCompteGestion} defaut={compteSourcePourDate(store,e.source)}/><Champ label="Montant payé maintenant (FCFA)" value={montant} onChange={setMontant} clavier="decimal-pad"/>
    {!(pulseActif&&paiementIntelligent.enAttente)?<Action label="Enregistrer le paiement" onPress={()=>payer({id:uid(),type:'payer',source:e.source,libelle:e.libelle,montant:Number(montant.replace(/\s/g,'').replace(',','.')),dateISO:jourISO()},apres)}/>:null}
@@ -58,7 +60,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
   </>:<>{paiements.map(v=><View key={v.id} style={u.carte}><Text style={u.texte}>{formaterDate(v.date)} · {formatMontant(v.montantReel)}{v.annulePar?' · corrigé':v.annulationDe?' · contre-écriture':''}</Text>{!v.annulePar&&!v.annulationDe?<LienFiche label="Consulter ce paiement" onPress={()=>setPaiement(v.id)}/>:null}</View>)}</>}
   {intention!=='lecture'?<LienFiche label="Revenir à la fiche de cette échéance" onPress={()=>setIntention('lecture')}/>:null}
   <LienFiche label="Prévu, payé et économie confirmée" detail={'Prévu '+formatMontant(e.prevu)+' · Payé '+formatMontant(e.paye)+(e.economie>0?' · Économie '+formatMontant(e.economie):'')} onPress={()=>setIntention('historique')}/>
- </>:<><MontantListe valeur={mesure==='paye'?montantPlanRegle(echeances):echeances.reduce((n,e)=>n+e.reste,0)} label={mesure==='paye'?'Payé · échéances sélectionnées':'Reste à payer · échéances affichées'} identite={store.contexteMini?.id||'personnel'}/>{!echeances.length?<Text style={u.texte}>Aucune échéance datée sur cette période.</Text>:null}{echeances.map(item=><TouchableOpacity key={item.cle} accessibilityRole="button" accessibilityLabel={item.libelle+' · '+formaterDate(item.dateISO)} onPress={()=>{setSelection(item.cle);setIntention(mesure==='paye'?'historique':'lecture');setPlus(false);}} style={[u.carte,{minHeight:48}]}><Text style={u.texte}>{item.libelle} · {formatMontant(mesure==='paye'?Math.min(item.prevu,item.paye):item.prevu)}</Text><Text style={u.meta}>{formaterDate(item.dateISO)} · {item.verification==='a_verifier'?'À vérifier':item.verification==='non_consomme'?'Non consommée':item.statut} · Reste {formatMontant(item.reste)} ›</Text></TouchableOpacity>)}</>}
+ </>:<><MontantListe valeur={mesure==='paye'?montantPlanRegle(echeances):echeances.reduce((n,e)=>n+e.reste,0)} label={mesure==='paye'?'Payé · échéances sélectionnées':'Reste à payer · échéances affichées'} identite={store.contexteMini?.id||'personnel'}/>{!echeances.length?<Text style={u.texte}>Aucune échéance datée sur cette période.</Text>:null}{echeances.map(item=><TouchableOpacity key={item.cle} accessibilityRole="button" accessibilityLabel={item.libelle+' · '+formaterDate(item.dateISO)} onPress={()=>{setSelection(item.cle);setIntention(mesure==='paye'?'historique':'lecture');}} style={[u.carte,{minHeight:48}]}><Text style={u.texte}>{item.libelle} · {formatMontant(mesure==='paye'?Math.min(item.prevu,item.paye):item.prevu)}</Text><Text style={u.meta}>{formaterDate(item.dateISO)} · {item.verification==='a_verifier'?'À vérifier':item.verification==='non_consomme'?'Non consommée':item.statut} · Reste {formatMontant(item.reste)} ›</Text></TouchableOpacity>)}</>}
  <LienFiche label="Fermer la composition du plan" onPress={fermer}/>
  </View>}/>{ajusterOuvert?<EspaceExplication mode="ajuster" cible={ajusterOuvert} onClose={()=>setAjusterOuvert(undefined)}/>:null}{paiement?<FichePaiement id={paiement} visible={visible} onClose={()=>setPaiement(undefined)}/>:null}{posteOuvert?<EspaceExplication mode="poste" cible={posteOuvert} onClose={()=>setPosteOuvert(undefined)}/>:null}{confirmation}{confirmationPaiement}</>;
 }
