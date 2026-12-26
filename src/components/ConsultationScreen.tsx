@@ -6,6 +6,7 @@ import {attendGroupe} from '../domain/validationGroupe';
 import type {TypePoste} from '../domain/listesPostes';
 import TextInputIntelligent from './TextInputIntelligent';
 import DepensesHabituelles from './depenses/DepensesHabituelles';
+import RubriqueSommes from './depenses/RubriqueSommes';
 import ApercuRangement from './depenses/ApercuRangement';
 import {classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
 import RegleSuiviEcheance from './RegleSuiviEcheance';
@@ -1011,6 +1012,7 @@ export default function ConsultationScreen({
   };
   const mini=!!store.contexteMini;
   const [mainTab, setMainTab] = useState<MainTab>(initialTab);
+  const [etapeSorties,setEtapeSorties]=useState(0);
   const [activeTab, setActiveTab] = useState<ActiveTab>(parcours?'CHARGES':initialRubrique);
   const [activeSheet, setActiveSheet] = useState<null | 'charge' | 'engagement' | 'besoin' | 'entree' | 'epargne_in' | 'epargne_out' | 'investissement'>(initialObjet?.type as 'charge'||null);
   const [editItem, setEditItem] = useState<any>(()=>initialObjet?[...store.charges,...store.besoins,...store.engagements].find(x=>x.id===initialObjet.id):null);
@@ -1168,10 +1170,20 @@ export default function ConsultationScreen({
     return () => openAdd('charge');
   };
 
-  if(ciblee&&!parcours&&activeTab==='CHARGES')return <View style={{flex:1}}>
-    <DepensesHabituelles postes={[...chargesRecurrentes,...ponctuelles.filter(c=>(c.dateSpecifique||'')>=jourISO())]} onRetour={onTerminer} onAncienne={c=>openEdit('charge',c)} onProgramme={mini?undefined:c=>ouvrirProgramme('charge',c)}/>
-    {activeSheet==='charge'?<ChargeForm initial={editItem} onSave={editItem?c=>store.updateCharge(editItem.id,c):store.addCharge} onClose={closeSheet}/>:null}
-  </View>;
+  // Les rubriques de la maquette : depuis « Mes informations » comme dans le parcours de départ.
+  const rubrique=parcours?(mainTab==='SORTIES'?(['CHARGES','ENGAGEMENT','BESOINS'] as const)[etapeSorties]:undefined):ciblee&&mainTab==='SORTIES'&&(activeTab==='CHARGES'||activeTab==='ENGAGEMENT'||activeTab==='BESOINS')?activeTab:undefined;
+  if(rubrique){
+    const etape=parcours?{rang:etapeSorties+1,total:3,suite:()=>etapeSorties<2?setEtapeSorties(etapeSorties+1):setMainTab('ENTREES')}:undefined;
+    const retour=parcours?(etapeSorties?()=>setEtapeSorties(etapeSorties-1):undefined):onTerminer;
+    return <View style={{flex:1}}>
+      {rubrique==='CHARGES'?<DepensesHabituelles etape={etape} postes={[...chargesRecurrentes,...ponctuelles.filter(c=>(c.dateSpecifique||'')>=jourISO())]} onRetour={retour} onAncienne={c=>openEdit('charge',c)} onProgramme={mini||parcours?undefined:c=>ouvrirProgramme('charge',c)}/>
+      :<RubriqueSommes key={rubrique} type={rubrique==='BESOINS'?'besoin':'engagement'} etape={etape} onRetour={retour} ponctuelles={rubrique==='BESOINS'?ponctuelles:[]} onAncienneCharge={c=>openEdit('charge',c)} onAncienne={x=>openEdit(rubrique==='BESOINS'?'besoin':'engagement',x)} onProgramme={mini||parcours?undefined:x=>ouvrirProgramme(rubrique==='BESOINS'?'besoin':'engagement',x)}/>}
+      {activeSheet==='charge'?<ChargeForm initial={editItem} onSave={editItem?c=>store.updateCharge(editItem.id,c):store.addCharge} onClose={closeSheet}/>:null}
+      {activeSheet==='engagement'||activeSheet==='besoin'?<BottomSheet visible onClose={closeSheet} title={getSheetTitle()} fullScreen>
+        {activeSheet==='engagement'?<EngagementForm initial={editItem} onSave={e=>store.updateEngagement(editItem.id,e)} onClose={closeSheet}/>:<BesoinForm initial={editItem} onSave={b=>store.updateBesoin(editItem.id,b)} onClose={closeSheet}/>}
+      </BottomSheet>:null}
+    </View>;
+  }
 
   return (
     <View style={{ flex: 1 }}>

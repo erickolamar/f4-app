@@ -126,6 +126,8 @@ export interface Charge {
 }
 
 export interface Engagement {
+  /** Regroupement et note libre, facultatifs. */
+  groupe?:string;commentaire?:string;
   categorie?:string; imprevuOrigine?:boolean;
   sourceEcheance?:import('../domain/resultatsTypes').ReferenceEcheance;
   compteDefaut?:string;
@@ -141,6 +143,8 @@ export interface Engagement {
 }
 
 export interface Besoin {
+  /** Regroupement et note libre, facultatifs. */
+  groupe?:string;commentaire?:string;
   categorie?:string;
   suiviEcheanceDepuis?:string;
   compteDefaut?:string;
