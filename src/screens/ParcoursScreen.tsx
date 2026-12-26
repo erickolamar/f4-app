@@ -64,6 +64,11 @@ import {
   EcranTrainDeVie,
 } from './resultats/EcransResultat';
 import ConsultationScreen from '../components/ConsultationScreen';
+import Soldes,{comptesDeclares} from '../parcours/Soldes';
+import DiagnosticGuide,{pourcent} from '../parcours/Diagnostic';
+import Ajuster,{essayer,resumeVolet,type MesureVolet} from '../parcours/Ajuster';
+import {Entete as EnteteGuide,Introduction,Resume,Bouton as BoutonGuide,Lien,GUIDES,g,type CleGuide,type LigneResume} from '../parcours/Guides';
+import usePlanAjustement from '../hooks/usePlanAjustement';
 import {
   construireDiagnostic,
   formaterDate,
@@ -90,7 +95,8 @@ type Etape =
   | 'recap'
   | 'ajustement'
   | 'rapport'
-  | 'route';
+  | 'route'
+  | 'soldes' | 'tenir' | 'securiser' | 'equilibrer' | 'fin';
 
 const DARK = Colors.dark;
 const BLUE = Colors.accent;
@@ -112,6 +118,7 @@ const SURTITRE: Record<Etape, string> = {
   ajustement: 'AJUSTEMENT · DESSINER LE FUTUR',
   rapport: 'AJUSTEMENT · RAPPORT',
   route: 'VOTRE FEUILLE DE ROUTE',
+  soldes: '', tenir: '', securiser: '', equilibrer: '', fin: '',
 };
 
 // ────────────────────────────────────────────────────────────
@@ -323,10 +330,22 @@ function couleurTrain(ratio: number | null): string {
 function EtapeBienvenue({onCommencer,onPasser,onOperation}:{onCommencer:()=>void;onPasser:()=>void;onOperation:()=>void}){
  return <ScrollView contentContainerStyle={{flexGrow:1,padding:24,gap:24,justifyContent:'center',backgroundColor:Colors.canvas}}>
   <View style={{gap:8}}><Text style={{fontSize:28,fontWeight:'600',color:Colors.accent}}>F4</Text><Text style={{fontSize:14,lineHeight:21,color:Colors.inkSoft}}>Dessinons le futur de vos finances.</Text></View>
-  <View style={{gap:16,paddingVertical:24}}><Text style={{fontSize:38,lineHeight:44,fontWeight:'600',letterSpacing:-1,color:Colors.ink}}>Comprendre aujourd’hui. Préparer demain.</Text><Text style={{fontSize:17,lineHeight:25,color:Colors.inkSoft}}>Un cap clair pour vos dépenses, vos projets et vos décisions.</Text></View>
+  <View style={{gap:16,paddingVertical:8}}><Text style={{fontSize:34,lineHeight:40,fontWeight:'600',letterSpacing:-1,color:Colors.ink}}>Comprendre aujourd’hui. Préparer demain.</Text><Text style={{fontSize:17,lineHeight:25,color:Colors.inkSoft}}>Quatre étapes. À chacune, je vous dis quoi faire, puis ce qui vient après.</Text>
+   {[['Consultation','Ce que vous avez, ce qui sort, ce qui entre'],['Diagnostic','Trois repères expliqués'],['Ajustement','Tenir, Sécuriser, Équilibrer'],['Feuille de route','Vos actions datées']].map(([titre,texte],i)=><View key={titre} style={{flexDirection:'row',gap:12,alignItems:'center'}}><View style={g.numero}><Text style={g.numeroTexte}>{i+1}</Text></View><View style={{flex:1}}><Text style={{fontSize:17,fontWeight:'700',color:Colors.ink}}>{titre}</Text><Text style={{fontSize:14,color:Colors.inkSoft}}>{texte}</Text></View></View>)}</View>
   <View style={{gap:12}}><Bouton label="Faire le point sur mes finances" onPress={onCommencer}/><TouchableOpacity accessibilityRole="button" onPress={onOperation} style={{minHeight:52,padding:14,borderRadius:16,backgroundColor:Colors.card,justifyContent:'center'}}><Text style={{fontSize:16,color:Colors.ink,textAlign:'center'}}>Enregistrer une opération</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={onPasser} style={{minHeight:48,justifyContent:'center'}}><Text style={{fontSize:15,color:Colors.inkSoft,textAlign:'center'}}>Découvrir le Focus</Text></TouchableOpacity></View>
   <Text style={{fontSize:13,lineHeight:20,color:Colors.inkMuted}}>Vos données sont conservées sur cet appareil.</Text>
  </ScrollView>;
+}
+
+/** La fin du parcours : ce qui a changé entre le départ et le plan retenu. */
+function FinParcours({avant,onOuvrir,onRelancer}:{avant:MesureVolet|null;onOuvrir:()=>void;onRelancer:()=>void}){
+ const r=useResultatsFinanciers(),d=r.diagnostic;
+ const jours=d.serie.filter(j=>j.solde<0).length,isf=d.isfCalculable===false?null:d.isf,train=d.trainDeVie===null?null:d.trainDeVie*100;
+ const lignes:[string,string,string][]=[['Jours difficiles',String(avant?avant.jours:jours),String(jours)],['ISF',pourcent(avant?avant.isf:isf),pourcent(isf)],['Train de vie',pourcent(avant?avant.train:train),pourcent(train)]];
+ return <View style={{flex:1}}><ScrollView contentContainerStyle={{padding:16,gap:10}}><Text style={g.sur}>PARCOURS TERMINÉ</Text><Text style={g.titre}>Votre plan est prêt.</Text>
+  {lignes.map(([label,a,b])=><View key={label} style={g.resume}><Text style={g.resumeLabel}>{label}</Text><Text style={g.resumeValeur}>{a} → {b}</Text></View>)}
+  <View style={g.suite}><Text style={g.suiteTitre}>Et maintenant ?</Text><Text style={g.texte}>Saisissez vos dépenses chaque jour. F4 vous prévient si le plan change.</Text></View></ScrollView>
+  <View style={{padding:16}}><BoutonGuide label="Ouvrir F4" onPress={onOuvrir}/><Lien label="↻ Relancer le parcours" onPress={onRelancer}/></View></View>;
 }
 
 // ────────────────────────────────────────────────────────────
@@ -1567,7 +1586,7 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
   const store = useAppStore();
   const grand = estGrandEcran(useBreakpoint());
   const mini=store.contexteMini;
-  const [etape, setEtape] = useState<Etape>(mini?departMini:depart||'bienvenue');
+  const [etape, setEtape] = useState<Etape>(mini?departMini:depart?'soldes':'bienvenue');
   const resultats=useResultatsFinanciers();
   const diagnosticProjet=mini?resultats.diagnostic:undefined;
   const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(diagnosticProjet||null);
@@ -1581,6 +1600,32 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
     store.setHorizonResultats(horizon);
     setEtape('diagnostic');
   };
+
+  // Accompagnement : introduction de chaque étape, résumé et annonce de la suite.
+  const [sousPartie,setSousPartie]=useState<'depenses'|'dettes'|'entrees'>('depenses');
+  const [vus,setVus]=useState<Partial<Record<CleGuide,boolean>>>({}),[aide,setAide]=useState(false);
+  const [resume,setResume]=useState<{titre:string;lignes:LigneResume[];suite:string;pourquoi:string;bouton?:string;onSuite:()=>void}|null>(null),[erreurResume,setErreurResume]=useState('');
+  const [depart0,setDepart0]=useState<MesureVolet|null>(null);
+  const plan=usePlanAjustement();
+  const fermerResume=()=>{setResume(null);setErreurResume('');};
+  const allerA=(e:Etape)=>{fermerResume();setAide(false);setEtape(e);};
+  const total=(l:{montant:number}[])=>l.reduce((n,x)=>n+x.montant,0);
+  const finSoldes=()=>{const s=useAppStore.getState(),reserves=s.epargne.solde;
+    setResume({titre:'Votre disponible est posé',lignes:[{label:'Solde du Focus',valeur:formatMontant(s.soldeActuel)},{label:'Réserves',valeur:formatMontant(reserves)}],suite:'Vos dépenses habituelles',pourquoi:'Pour savoir ce qui sortira.',onSuite:()=>{setSousPartie('depenses');allerA('consultation');}});};
+  const entreRubriques=(finie:'depenses'|'dettes',continuer:()=>void)=>{const s=useAppStore.getState();
+    setResume(finie==='depenses'?{titre:'Vos habitudes sont notées',lignes:[{label:'Dépenses notées',valeur:String(s.charges.length)}],suite:'Dettes, engagements et besoins',pourquoi:'Ce que vous devez et ce que vous voulez.',onSuite:()=>{fermerResume();continuer();}}
+      :{titre:'Rien n’est oublié',lignes:[{label:'Dettes et engagements',valeur:formatMontant(total(s.engagements))},{label:'Besoins',valeur:String(s.besoins.length)}],suite:'Vos entrées d’argent',pourquoi:'Pour voir ce qui couvre tout cela.',onSuite:()=>{fermerResume();continuer();}});};
+  const finConsultation=()=>{const s=useAppStore.getState();
+    setResume({titre:'Consultation terminée',lignes:[{label:'Entrées d’argent',valeur:String(s.entrees.length)},{label:'Disponible aujourd’hui',valeur:formatMontant(s.soldeActuel)}],suite:'Le diagnostic',pourquoi:'F4 va regarder devant vous.',onSuite:()=>allerA('periode')});};
+  const finVolet=(volet:'tenir'|'securiser'|'equilibrer',avant:MesureVolet,apres:MesureVolet)=>{
+    if(volet==='tenir')setDepart0(avant);else if(!depart0)setDepart0(avant);
+    const x=resumeVolet(volet,avant,apres),courant=useAppStore.getState(),p=(courant.plansAjustement||[]).find(p=>p.contexte==='personnel'&&p.phase==='brouillon');
+    const pris=p?.modifications.filter(m=>m.ressource?.nature==='epargne')||[];
+    if(volet==='tenir'&&pris.length)x.lignes.push({label:'Prévu depuis la réserve',valeur:formatMontant(total(pris))});
+    if(volet!=='equilibrer'){setResume({...x,suite:volet==='tenir'?'Sécuriser':'Équilibrer',pourquoi:volet==='tenir'?'Élargir votre marge (ISF).':'Revoir votre train de vie.',onSuite:()=>allerA(volet==='tenir'?'securiser':'equilibrer')});return;}
+    const n=p?.modifications.length||0;
+    setResume({...x,lignes:[...x.lignes,{label:'Décisions à appliquer',valeur:String(n)}],suite:'La feuille de route',pourquoi:n?'Vos décisions seront inscrites dans vos prévisions. Aucun paiement n’est fait.':'Votre plan reste tel quel.',bouton:n?'Appliquer et voir ma feuille de route':'Voir ma feuille de route',
+      onSuite:()=>{try{if(p&&n)plan.terminer(p.id,true);else if(p)useAppStore.setState(s=>({plansAjustement:(s.plansAjustement||[]).filter(a=>a.id!==p.id)}));allerA('route');}catch(e){setErreurResume((e as Error).message);}}});};
 
   const calculer = () => {
     if (!periode) return;
@@ -1598,7 +1643,7 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
         periode.fin,
       ),
     );
-    setEtape('recap');
+    setEtape(mini?'recap':'train');
   };
 
   const terminer = (intention?:'operation') => {
@@ -1671,11 +1716,13 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
   const content = () => {
     switch (etape) {
       case 'bienvenue':
-        return <><EtapeBienvenue onCommencer={() => setEtape('consultation')} onPasser={()=>terminer()} onOperation={()=>terminer('operation')} />{piedBienvenue}</>;
+        return <><EtapeBienvenue onCommencer={() => setEtape(mini?'consultation':'soldes')} onPasser={()=>terminer()} onOperation={()=>terminer('operation')} />{piedBienvenue}</>;
       case 'intro':
         return <EtapeIntro onSuite={() => setEtape('consultation')} />;
+      case 'soldes':
+        return <Soldes onTermine={finSoldes}/>;
       case 'consultation':
-        return <ConsultationScreen parcours onTerminer={() => {if(mini)store.setOnboardingDone(true);setEtape(mini?'diagnostic':'periode');}} />;
+        return <ConsultationScreen parcours guide={mini?undefined:{partie:setSousPartie,entre:entreRubriques}} onTerminer={() => {if(mini){store.setOnboardingDone(true);setEtape('diagnostic');}else finConsultation();}} />;
       case 'synthese':
         return <EtapeSynthese onSuite={() => setEtape('periode')} onRetour={() => setEtape('consultation')} />;
       case 'periode':
@@ -1683,12 +1730,19 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
       case 'diagnostic':
         return <EtapeDiagnostic onFini={calculer} />;
       case 'train':
-        return <EcranTrainDeVie diagnostic={courant} onSuite={() => setEtape('isf')} />;
+        return <DiagnosticGuide repere="train" onSuite={() => setEtape('isf')} onVoir={setEtape}/>;
       case 'isf':
-        return <DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>;
+        return !mini?<DiagnosticGuide repere="isf" onSuite={() => setEtape('jours')} onVoir={setEtape}/>:<DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>;
       case 'jours':
-        return <EcranJours diagnostic={courant} onSuite={() => setEtape('recap')} />;
+        return <DiagnosticGuide repere="jours" onSuite={() => setEtape('recap')} onVoir={setEtape}/>;
+      case 'tenir':
+      case 'securiser':
+      case 'equilibrer':
+        return <Ajuster key={etape} volet={etape} onValider={(a,b)=>finVolet(etape,a,b)}/>;
+      case 'fin':
+        return <FinParcours avant={depart0} onOuvrir={()=>terminer()} onRelancer={()=>{setVus({});setDepart0(null);setEtape('soldes');}}/>;
       case 'recap':
+        if(!mini)return <DiagnosticGuide repere="bilan" onSuite={() => setEtape(resultats.analyse.dateRisqueISO?'tenir':'securiser')} onVoir={setEtape}/>;
         return <DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>;
       case 'ajustement':
         // Le parcours guidé et les raccourcis partagent le même départ, les essais et le rapport.
@@ -1704,12 +1758,17 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
           />
         ) : null;
       case 'route':
-        return <FeuilleDeRoute onTerminer={terminer} />;
+        return <FeuilleDeRoute onTerminer={mini?terminer:()=>setEtape('fin')} />;
       default:
         return null;
     }
   };
 
+  const cleGuide:CleGuide=etape==='soldes'?'soldes':etape==='consultation'?sousPartie:etape==='tenir'||etape==='securiser'||etape==='equilibrer'?etape:etape==='route'||etape==='fin'?'route':'diagnostic';
+  const PLACE:Partial<Record<Etape,[number,number,string]>>={soldes:[0,.25,'Consultation'],consultation:[0,sousPartie==='depenses'?.5:sousPartie==='dettes'?.75:1,'Consultation'],periode:[1,1/6,'Diagnostic'],diagnostic:[1,2/6,'Diagnostic'],train:[1,3/6,'Diagnostic'],isf:[1,4/6,'Diagnostic'],jours:[1,5/6,'Diagnostic'],recap:[1,1,'Diagnostic'],tenir:[2,1/3,'Ajustement'],securiser:[2,2/3,'Ajustement'],equilibrer:[2,1,'Ajustement'],route:[3,.5,'Feuille de route'],fin:[3,1,'Feuille de route']};
+  const AVANT:Partial<Record<Etape,Etape>>={soldes:'bienvenue',consultation:'soldes',periode:'consultation',train:'periode',isf:'train',jours:'isf',recap:'jours',tenir:'recap',securiser:resultats.analyse.dateRisqueISO?'tenir':'recap',equilibrer:'securiser'};
+  const place=mini?undefined:PLACE[etape];
+  const introduire=!!place&&['soldes','consultation','periode','tenir','securiser','equilibrer','route'].includes(etape)&&!vus[cleGuide]&&!resume;
   const ordre:Etape[]=mini?['consultation','diagnostic','recap','ajustement','route']:ORDRE;
   const index=ordre.indexOf(etape);
   const progression=index<0?0:(index+1)/ordre.length;
@@ -1718,7 +1777,7 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
   return (
     <View style={c.racine}>
       <View style={grand ? c.colonneLecture : { flex: 1 }}>
-      {etape === 'bienvenue' ? null : (
+      {place?<EnteteGuide partie={place[0]} part={place[1]} titre={place[2]} onRetour={AVANT[etape]&&!(etape==='consultation'&&sousPartie!=='depenses')?()=>allerA(AVANT[etape]!):undefined} onAide={()=>setAide(true)}/>:etape === 'bienvenue' ? null : (
         <View style={c.barre}>
           {precedent ? (
             <TouchableOpacity
@@ -1742,6 +1801,8 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
       )}
       <Scene keyId={etape}>{content()}</Scene>
       </View>
+      {resume?<Resume {...resume} erreur={erreurResume} onCorriger={fermerResume}/>
+        :place&&(introduire||aide)?<Introduction cle={cleGuide} aide={aide} onAide={ouverte=>{setVus(v=>({...v,[cleGuide]:true}));setAide(ouverte);}} onFermer={()=>setVus(v=>({...v,[cleGuide]:true}))}/>:null}
     </View>
   );
 }

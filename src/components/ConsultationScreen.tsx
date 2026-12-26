@@ -49,7 +49,7 @@ import EntreesReelles from './EntreesReelles';
 import {useProgrammesNavigation} from '../programmes/navigation';
 import {programmePourSource,jourISO,dateLocale} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   Alert, TextInput, Pressable, KeyboardAvoidingView, Platform,
@@ -974,9 +974,11 @@ function EpargneConsultation({depart}:{depart?:'reserve'}){
 export default function ConsultationScreen({
   onTerminer,
   parcours = false,
-  initialTab = 'SORTIES', initialRubrique='TOUTES', ciblee=false, initialObjet,
+  initialTab = 'SORTIES', initialRubrique='TOUTES', ciblee=false, initialObjet, guide,
 }: {
   onTerminer: () => void;
+  /** Accompagnement du parcours de départ : la partie affichée, et le résumé entre deux parties. */
+  guide?:{partie:(p:'depenses'|'dettes'|'entrees')=>void;entre:(finie:'depenses'|'dettes',continuer:()=>void)=>void};
   /** Mode parcours guidé : bandeau compact + deux phases (sorties puis entrées). */
   parcours?: boolean;
   initialObjet?:{type:string;id:string};initialTab?: MainTab; initialRubrique?:ActiveTab; ciblee?:boolean;
@@ -1155,6 +1157,8 @@ export default function ConsultationScreen({
     return () => openAdd('charge');
   };
 
+  const partie=mainTab==='ENTREES'?'entrees' as const:etapeSorties===0?'depenses' as const:'dettes' as const;
+  useEffect(()=>{guide?.partie(partie);},[partie]);
   // Les rubriques de la maquette : depuis « Mes informations » comme dans le parcours de départ.
   const rubrique=parcours?(mainTab==='SORTIES'?(['CHARGES','ENGAGEMENT','BESOINS'] as const)[etapeSorties]:undefined):ciblee&&mainTab==='SORTIES'&&(activeTab==='CHARGES'||activeTab==='ENGAGEMENT'||activeTab==='BESOINS')?activeTab:undefined;
   const rythmes=parcours?(mainTab==='ENTREES'?'entree' as const:undefined):ciblee?(mainTab==='ENTREES'?'entree' as const:activeTab==='EPARGNE'?'epargne' as const:activeTab==='INVESTISSEMENT'?'investissement' as const:undefined):undefined;
@@ -1175,7 +1179,7 @@ export default function ConsultationScreen({
     </View>;
   }
   if(rubrique){
-    const etape=parcours?{rang:etapeSorties+1,total:3,suite:()=>etapeSorties<2?setEtapeSorties(etapeSorties+1):setMainTab('ENTREES')}:undefined;
+    const etape=parcours?{rang:etapeSorties+1,total:3,suite:()=>{const continuer=()=>etapeSorties<2?setEtapeSorties(etapeSorties+1):setMainTab('ENTREES');if(guide&&etapeSorties!==1)guide.entre(etapeSorties?'dettes':'depenses',continuer);else continuer();}}:undefined;
     const retour=parcours?(etapeSorties?()=>setEtapeSorties(etapeSorties-1):undefined):onTerminer;
     return <View style={{flex:1}}>
       {rubrique==='CHARGES'?<DepensesHabituelles etape={etape} postes={[...chargesRecurrentes,...ponctuelles.filter(c=>(c.dateSpecifique||'')>=jourISO())]} onRetour={retour} onAncienne={c=>openEdit('charge',c)} onProgramme={mini||parcours?undefined:c=>ouvrirProgramme('charge',c)}/>

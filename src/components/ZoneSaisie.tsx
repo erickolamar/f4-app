@@ -28,6 +28,6 @@ export default React.forwardRef<TextInput,Props>(function ZoneSaisie({onListe,li
 });
 const s=StyleSheet.create({
  zone:{flexDirection:'row',alignItems:'center',gap:8,borderRadius:19,borderWidth:2,borderColor:Colors.accent,paddingHorizontal:14,backgroundColor:Colors.darkSoft},
- saisie:{flex:1,minWidth:0,color:Colors.ink,fontSize:21,lineHeight:28,minHeight:62,paddingVertical:12,borderWidth:0,backgroundColor:'transparent'},
+ saisie:{flex:1,minWidth:0,color:Colors.ink,fontSize:21,lineHeight:28,minHeight:62,paddingVertical:12,borderWidth:0,backgroundColor:'transparent',...({outlineStyle:'none'} as object)},
  icone:{width:44,height:48,marginRight:-8,alignItems:'center',justifyContent:'center'},
 });

@@ -74,7 +74,7 @@ export function repartitionPeriode(charge:Charge,p:NonNullable<Charge['periodesE
   return {jours:jours.map(toISODate),montants,habituel,marge:total-montants.reduce((n,x)=>n+x,0)};
 }
 
-function montantDepuisTranches(tranches: TrancheHebdo[], date: Date): number {
+export function montantDepuisTranches(tranches: TrancheHebdo[], date: Date): number {
   const jourSemaine = JOURS_FR[date.getDay()];
   let total = 0;
   for (const tranche of tranches) {

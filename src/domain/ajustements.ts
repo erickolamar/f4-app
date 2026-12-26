@@ -88,7 +88,9 @@ export function preparerAjustements(root:AppStore,p:PlanAjustement,now=p.actuali
    if(m.durable.jourDuMois!==undefined)exige(Number.isInteger(m.durable.jourDuMois)&&m.durable.jourDuMois>=1&&m.durable.jourDuMois<=31,'Jour mensuel de 1 à 31 requis.');
    if(m.durable.periode)exige(['Tous les jours','Lun-Ven','Sam-Dim','Mensuel','Hebdomadaire','Ponctuel'].includes(m.durable.periode),'Fréquence non prise en charge par cette révision.');
    exige(dateValide(effet)&&effet>=p.debutISO&&effet<=p.finISO,'La date d’effet doit appartenir à la période du plan.');
-   const nouveau={...cfg,montant:m.montant,dateEffet:effet,...(m.durable.periode?{periode:m.durable.periode}:{}),...(m.durable.jourDuMois!==undefined?{jourDuMois:m.durable.jourDuMois}:{})};
+   // Un montant donné pour certains jours suit la révision, dans la même proportion ; une nouvelle fréquence le remplace.
+   const tranches=cfg.tranchesHebdo?.length?{tranchesHebdo:m.durable.periode?undefined:cfg.tranchesHebdo.map((t:any)=>({...t,montant:arrondi(cfg.montant?t.montant*m.montant/cfg.montant:m.montant)}))}:{};
+   const nouveau={...cfg,...tranches,montant:m.montant,dateEffet:effet,...(m.durable.periode?{periode:m.durable.periode}:{}),...(m.durable.jourDuMois!==undefined?{jourDuMois:m.durable.jourDuMois}:{})};
    const cle=m.cible.type==='charge'?'charges':'entrees';
    travail={...travail,[cle]:travail[cle].map((x:any)=>x.id===cfg.id?nouveau:x),journal:[...travail.journal,{id:p.id+'-revision-'+m.id,typeObjet:m.cible.type,libelle:cfg.libelle,dateHeure:now,periodeDebut:effet,ancienneValeur:copie(cfg),nouvelleValeur:copie(nouveau),commentaire:m.motif}]};
    continue;

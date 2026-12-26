@@ -9,7 +9,7 @@ import {formatMontant} from '../utils/finance';
 /** Un seul compte reste transparent ; le remplacement ponctuel ne modifie aucun défaut. */
 export default function CompteSelecteur({value,onChange,nature='gestion',defaut,usage='operation',historiqueId,discret=false}:{discret?:boolean;value?:string;onChange:(id:string)=>void;nature?:'gestion'|'epargne';defaut?:string;usage?:'operation'|'defaut';historiqueId?:string}){
  const s=useAppStore(),[ouvert,setOuvert]=useState(false),[page,setPage]=useState(0),b=s.comptabilite;
- const comptes=b?.comptes.filter(c=>c.nature===nature&&(nature==='epargne'||c.inclus||c.id===historiqueId))||[],id=value||defaut||(nature==='gestion'?b?.gestionDefaut:b?.epargneDefaut),courant=comptes.find(c=>c.id===id);
+ const comptes=b?.comptes.filter(c=>c.nature===nature&&(nature==='epargne'&&!c.aAutrui||c.inclus||c.id===historiqueId))||[],id=value||defaut||(nature==='gestion'?b?.gestionDefaut:b?.epargneDefaut),courant=comptes.find(c=>c.id===id);
  if(s.contexteMini||!comptes.length)return null;
  if(comptes.length===1&&courant)return discret?<View testID="f4-compte-unique" accessible accessibilityLabel={'Compte : '+courant.nom} style={{height:38,flexShrink:1,maxWidth:'50%',paddingHorizontal:4,flexDirection:'row',alignItems:'center',gap:6}}><Icone nom={nature==='gestion'?'finances':'epargne'} taille={16}/><Text numberOfLines={1} style={{fontSize:13,lineHeight:19,color:Colors.inkSoft,flexShrink:1}}>{courant.nom}</Text></View>:null;
  const label=(nature==='gestion'?'Compte : ':'Épargne : ')+(courant?.nom||'À choisir')+' ⌄';
