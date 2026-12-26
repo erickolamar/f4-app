@@ -1,0 +1,48 @@
+import React,{useState} from 'react';
+import {StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {Ionicons} from '@expo/vector-icons';
+import FeuilleSuivi from './FeuilleSuivi';
+import {useAppStore} from '../store/useAppStore';
+import {Colors} from '../constants/theme';
+import {montantLisible} from '../domain/montants';
+import {monArgent,type LigneArgent} from '../domain/monArgent';
+import {formaterDate} from '../domain/diagnostic';
+
+type Cle='courants'|'epargnes'|'cotisations';
+const LIBRE='#6fb6e8';
+export default function MonArgent({onClose}:{onClose:()=>void}){
+ const store=useAppStore(),a=monArgent(store),[ouvert,setOuvert]=useState<Cle>();
+ const pluriel=(n:number,mot:string)=>n+' '+mot+(n>1?'s':'');
+ const rubriques:{cle:Cle;icone:keyof typeof Ionicons.glyphMap;nom:string;detail:string;valeur:string}[]=[
+  {cle:'courants',icone:'wallet-outline',nom:'Comptes courants',detail:pluriel(a.courants.length,'compte'),valeur:montantLisible(a.disponible)},
+  ...(a.reserves.length?[{cle:'epargnes' as Cle,icone:'shield-outline' as const,nom:'Épargnes',detail:pluriel(a.reserves.length,'compte'),valeur:montantLisible(a.epargne)}]:[]),
+  ...(a.cotisations.length?[{cle:'cotisations' as Cle,icone:'sync-outline' as const,nom:'Cotisations',detail:a.cotisations.length+' en cours',valeur:'Non compté'}]:[]),
+ ];
+ const parts=[{nom:'Disponible',montant:a.disponible,couleur:Colors.positive},...(a.epargne?[{nom:'Épargne libre',montant:a.epargne,couleur:LIBRE}]:[])];
+ const lignes=(l:LigneArgent[],total:number)=><>{l.map((x,i)=><View key={i} style={s.lg}><Text style={s.lgNom}>{x.nom}{x.note?' · '+x.note:''}</Text><Text style={s.lgValeur}>{montantLisible(x.montant)}</Text></View>)}<View style={s.lg}><Text style={s.lgNom}>Total</Text><Text style={[s.lgValeur,{color:Colors.accent}]}>{montantLisible(total)}</Text></View></>;
+ return <><FeuilleSuivi titre="Mon argent" testID="f4-mon-argent" plein onClose={onClose} onRetour={onClose}>
+   <View style={s.contenu}>
+    <View style={s.total}><Text style={s.petit}>Tout mon argent</Text><Text testID="f4-mon-argent-total" style={s.gros}>{montantLisible(a.total)} <Text style={s.unite}>FCFA</Text></Text>
+     {a.total>0?<View style={s.barre}>{parts.filter(p=>p.montant>0).map(p=><View key={p.nom} style={{flex:p.montant,backgroundColor:p.couleur}}/>)}</View>:null}
+     <View style={s.grille}>{parts.map(p=><View key={p.nom} style={s.part}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><View style={[s.point,{backgroundColor:p.couleur}]}/><Text style={s.partNom}>{p.nom}</Text></View><Text style={s.partValeur}>{montantLisible(p.montant)}</Text></View>)}</View>
+    </View>
+    <Text style={s.section}>Où se trouve mon argent</Text>
+    <View style={s.grille}>{rubriques.map((r,i)=>{const large=rubriques.length%2===1&&i===rubriques.length-1;return <TouchableOpacity key={r.cle} testID={'f4-mon-argent-'+r.cle} accessibilityRole="button" accessibilityLabel={r.nom+', '+r.valeur} onPress={()=>setOuvert(r.cle)} style={[s.case,large&&s.large]}>
+     <View style={s.icone}><Ionicons name={r.icone} size={21} color={Colors.accent}/></View><View style={{flex:1,minWidth:0}}><Text style={s.caseNom}>{r.nom}</Text><Text style={s.partNom}>{r.detail}</Text></View><Text style={r.cle==='cotisations'?s.partNom:s.caseValeur}>{r.valeur}</Text></TouchableOpacity>;})}</View>
+   </View>
+  </FeuilleSuivi>
+  {ouvert?<FeuilleSuivi titre={rubriques.find(r=>r.cle===ouvert)!.nom} testID="f4-mon-argent-detail" onClose={()=>setOuvert(undefined)}>
+   {ouvert==='courants'?<>{lignes(a.courants,a.disponible)}<Text style={s.note}>Ce solde est celui du Focus.</Text></>:ouvert==='epargnes'?<>{lignes(a.reserves,a.epargne)}{a.confie?<Text style={s.note}>{montantLisible(a.confie)} confiés par d’autres ne sont pas comptés.</Text>:null}</>:<>
+    {a.cotisations.map(c=><View key={c.id} style={s.lg}><View style={{flex:1,minWidth:0}}><Text style={s.lgValeur}>{c.libelle}</Text><Text style={s.partNom}>{montantLisible(c.montantPeriodique)} · {c.frequence}{c.retourMontant?' · tour attendu '+montantLisible(c.retourMontant)+(c.retourDate?' le '+formaterDate(c.retourDate.slice(0,10)):''):''}</Text></View></View>)}
+    <Text style={s.note}>Vos versements ne sont pas encore suivis : ils ne sont pas comptés dans le total.</Text></>}
+   <View style={{height:8}}/></FeuilleSuivi>:null}
+ </>;
+}
+const chiffres={fontVariant:['tabular-nums' as const]};
+const s=StyleSheet.create({
+ contenu:{paddingTop:6,paddingBottom:12},total:{borderWidth:1,borderColor:'#8a7446',borderRadius:20,backgroundColor:Colors.darkSoft,padding:18},petit:{fontSize:15,color:Colors.inkMuted},gros:{fontSize:40,lineHeight:50,fontWeight:'700',color:Colors.accent,marginBottom:12,...chiffres},unite:{fontSize:15},
+ barre:{flexDirection:'row',height:8,borderRadius:4,overflow:'hidden',gap:2,marginBottom:12},grille:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:8},part:{width:'48.7%',borderWidth:1,borderColor:Colors.gray200,borderRadius:13,paddingHorizontal:11,paddingVertical:9},point:{width:8,height:8,borderRadius:2},partNom:{fontSize:13,lineHeight:18,color:Colors.inkMuted},partValeur:{fontSize:19,fontWeight:'700',color:Colors.ink,marginTop:2,...chiffres},
+ section:{fontSize:13,fontWeight:'700',letterSpacing:1,textTransform:'uppercase',color:Colors.accent,marginTop:22,marginBottom:8},
+ case:{width:'48.7%',minHeight:150,padding:13,gap:8,alignItems:'flex-start',borderWidth:1,borderColor:Colors.gray200,borderRadius:16,backgroundColor:Colors.darkSoft},large:{width:'100%',minHeight:72,flexDirection:'row',alignItems:'center',gap:12},icone:{width:40,height:40,borderRadius:13,backgroundColor:Colors.canvas,alignItems:'center',justifyContent:'center'},caseNom:{fontSize:15.5,lineHeight:21,fontWeight:'600',color:Colors.ink},caseValeur:{fontSize:19,fontWeight:'700',color:Colors.ink,...chiffres},
+ lg:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10,paddingVertical:11,borderTopWidth:1,borderColor:Colors.gray200},lgNom:{flex:1,fontSize:15,color:Colors.inkMuted},lgValeur:{fontSize:15,fontWeight:'600',color:Colors.ink,...chiffres},note:{fontSize:13,lineHeight:19,color:Colors.inkMuted,paddingTop:8},
+});
