@@ -55,7 +55,6 @@ export function listeAPointer(root:AppStore,contexte:string,sources:CibleListe['
   if(!l.pointage){try{useAppStore.getState().ecrireListe({...l,pointage:true},'liste-pointer-'+uid());}catch{continue;}}
   return{source};}
 }
-export function ListeAOuvrir({contexte,cible,onClose}:{contexte:string;cible:CibleListe;onClose:()=>void}){return <Modal visible animationType="slide" onRequestClose={onClose}><CadreListe><ListeEnregistree contexte={contexte} cible={cible} onClose={onClose}/></CadreListe></Modal>;}
 export function CadreListe({children}:{children:React.ReactNode}){const {height}=useWindowDimensions();return <View testID="f4-liste-cadre" style={{height,width:'100%',backgroundColor:Colors.canvas}}>{children}</View>;}
 
 /** Dépenses déjà connues, dans l’ordre utile de Saisir. */

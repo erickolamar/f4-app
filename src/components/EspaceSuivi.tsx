@@ -1,4 +1,4 @@
-import {AccesListe,ListeAOuvrir,listeAPointer,type CibleListe} from './ListeDepenses';
+import {AccesListe,type CibleListe} from './ListeDepenses';
 import useTirage from './useTirage';
 import React,{useEffect,useMemo,useState} from 'react';
 import {ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
@@ -42,7 +42,7 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
  const [onglet,setOnglet]=useState<OngletSuivi>(memoire.onglet==='prevision'?'prevision':'historique'),[filtre,setFiltre]=useState<FiltreSuivi>(filtresSuivi.some(f=>f[0]===memoire.filtre)?memoire.filtre!:'tous'),[cal,setCal]=useState<BornesSuivi[]|undefined>(Array.isArray(memoire.cal)&&memoire.cal.length?memoire.cal:undefined);
  const [periodes,setPeriodes]=useState<Record<OngletSuivi,BornesSuivi>>(memoire.periodes?.historique&&memoire.periodes.prevision?memoire.periodes:{historique:{debutISO:r.referenceISO.slice(0,8)+'01',finISO:r.referenceISO},prevision:{debutISO:r.referenceISO,finISO:r.finISO}});
  const [criteres,setCriteres]=useState<Criteres>(()=>({...criteresVides(),...memoire.criteres})),[limite,setLimite]=useState(PAS),[calendrier,setCalendrier]=useState(false),[filtrage,setFiltrage]=useState(false),[detail,setDetail]=useState(false);
- const tirage=useTirage(),[liste,setListe]=useState<CibleListe>();
+ const tirage=useTirage();
  const [activite,setActivite]=useState<ActiviteF4>(),[flux,setFlux]=useState<string>(),[tout,setTout]=useState<OngletSuivi>();
  useEffect(()=>{try{globalThis.localStorage?.setItem(cleVue,JSON.stringify({onglet,filtre,cal,periodes,criteres}))}catch{}},[cleVue,onglet,filtre,cal,periodes,criteres]);
  const passe=onglet==='historique',periode=periodes[onglet],bornes=cal?undefined:bornesSuivi(filtre,r.referenceISO,periode);
@@ -57,12 +57,12 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
    const cibleListe=a.sens==='sortie'&&a.operationId?{operationId:a.operationId}:undefined,l=cibleListe?liee(cibleListe,a.operationId):undefined;
    return{cle:a.id,dateISO:a.dateISO,titre:categorie||a.libelle,nom:a.libelle,categorie,commentaire:meta?.commentaire,imprevu:a.type==='imprevu',horsDepense:['epargne','transfert','solde','perimetre'].includes(a.type||''),neutre:/^Annulation · /.test(a.libelle)||!!a.operationId&&annulees.has(a.operationId),correction:/^Correction/.test(a.libelle),
     detail:[categorie&&categorie.toLowerCase()!==a.libelle.toLowerCase()?a.libelle:'',a.type==='imprevu'?'Imprévu':typesLabels[a.type||'']||'',a.dejaRapprochee?'Déjà inclus dans le solde':a.destinationEpargne?'Reçu en épargne':''].filter(Boolean).join(' · '),montant:a.sens==='entree'?a.montant:-a.montant,valeur:a.effetSolde,solde:a.soldeApres,
-    ...(cibleListe?{cibleListe,liste:l!.liste||!!meta?.details.length,listeTitre:l!.listeTitre,liees:l!.liste?l!.liees:meta?.details.flatMap(d=>d.lien?[{libelle:d.lien,categorie:d.categorie,montant:d.montant}]:[])}:{}),cible:a.sens==='sortie'?a.source:undefined,onPress:()=>{const l=a.source&&a.sens==='sortie'&&listeAPointer(root,ctx,[a.source]);if(l)setListe(l);else setActivite(a);}};
+    ...(cibleListe?{cibleListe,liste:l!.liste||!!meta?.details.length,listeTitre:l!.listeTitre,liees:l!.liste?l!.liees:meta?.details.flatMap(d=>d.lien?[{libelle:d.lien,categorie:d.categorie,montant:d.montant}]:[])}:{}),cible:a.sens==='sortie'?a.source:undefined,onPress:()=>setActivite(a)};
   });
  },[activites,root,ctx]);
  const lignesPrevues=useMemo<Ligne[]>(()=>projection.flatMap(j=>j.lignes.map(f=>{
   const meta=f.source?root.detailsOperations?.[ctx+'|'+f.source.id]:undefined,cibleListe=f.sens==='sortie'&&f.source?{source:f.source as CibleListe['source']}:undefined,montant=f.sens==='entree'?f.montant:-f.montant;
-  return{cle:f.cle,dateISO:j.dateISO,titre:f.libelle,nom:f.libelle,categorie:meta?.categorie||f.categorie,commentaire:meta?.commentaire,detail:f.categorie!==f.libelle?f.categorie:'',montant,valeur:montant,solde:f.soldeApres,...(cibleListe?{cibleListe,...liee(cibleListe)}:{}),cible:f.sens==='sortie'?f.source:undefined,onPress:()=>{const l=cibleListe&&listeAPointer(root,ctx,[cibleListe.source!]);if(l)setListe(l);else setFlux(f.cle);}};
+  return{cle:f.cle,dateISO:j.dateISO,titre:f.libelle,nom:f.libelle,categorie:meta?.categorie||f.categorie,commentaire:meta?.commentaire,detail:f.categorie!==f.libelle?f.categorie:'',montant,valeur:montant,solde:f.soldeApres,...(cibleListe?{cibleListe,...liee(cibleListe)}:{}),cible:f.sens==='sortie'?f.source:undefined,onPress:()=>setFlux(f.cle)};
  })),[projection,root,ctx]);
  const toutes=passe?lignesPassees:lignesPrevues,dansVue=cal?toutes.filter(l=>dansDates(l.dateISO,cal)):bornes===null?[]:toutes.filter(l=>dansBornes(l.dateISO,bornes));
  const filtrees=filtrerSuivi(dansVue,criteres),actifs=nombreCriteres(criteres),top=criteres.rac.includes(GROSSES),total=totalSuivi(filtrees,criteres,onglet);
@@ -114,7 +114,6 @@ export default function EspaceSuivi({r,onAnalyser}:{r:ResultatsFinanciers;onAnal
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={passe?'Explorer tout l’historique':'Explorer toute la prévision'} onPress={()=>setTout(onglet)} style={s.suite}><Text style={s.explorer}>{passe?'Autres filtres et catégories':'Comprendre la prévision'} ›</Text></TouchableOpacity>
   </ScrollView></View>
  </View>
-  {liste?<ListeAOuvrir contexte={ctx} cible={liste} onClose={()=>setListe(undefined)}/>:null}
   {calendrier?<CalendrierSuivi r={r} futurInitial={!passe} initiales={cal} passees={lignesPassees} prevues={lignesPrevues} ecrire={court} onClose={()=>setCalendrier(false)} onChoisir={(d,futur)=>{setOnglet(futur?'prevision':'historique');setCal(d?unirDates(d):undefined);revenir();setCalendrier(false);}}/>:null}
   {filtrage?<CriteresSuivi initial={criteres} ici={dansVue} partout={toutes} onglet={onglet} ecrire={montrer} onClose={()=>setFiltrage(false)} onVoir={(k,toutesDates)=>{setCriteres(k);if(toutesDates){setFiltre('tous');setCal(undefined);}revenir();setFiltrage(false);}}/>:null}
   {detail?<FeuilleSuivi titre={total.nom} testID="f4-suivi-total-detail" onClose={()=>setDetail(false)}>{([[total.nom,montrer(total.montant,total.signe)||'0'],...(total.en&&total.so?[[passe?'Entrées':'À recevoir',court(total.en)],[passe?'Sorties':'À payer',court(-total.so)]]:[]),['Opérations',String(filtrees.length)]] as [string,string][]).map(([a,b],i)=><View key={i} style={s.resume}><Text style={s.resumeNom}>{a}</Text><Text style={s.resumeValeur}>{b}</Text></View>)}<Text style={s.horizon}>{filtrees.length?'Du '+formaterDate(filtrees.reduce((x,l)=>l.dateISO<x?l.dateISO:x,filtrees[0].dateISO))+' au '+formaterDate(filtrees.reduce((x,l)=>l.dateISO>x?l.dateISO:x,filtrees[0].dateISO)):'Aucune opération'}{actifs?' · avec vos filtres':''}.</Text></FeuilleSuivi>:null}

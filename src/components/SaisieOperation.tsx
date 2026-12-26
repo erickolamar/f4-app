@@ -36,7 +36,7 @@ import {ChargeForm,EntreeForm} from './ConsultationScreen';
 import {BottomSheet} from '../shared/UI';
 import ReglagesSaisie from './ReglagesSaisie';
 import ListeSaisieFenetre from './ListeSaisieFenetre';
-import {AccesListe,ListeEnregistree,NouvelleListe,type CibleListe} from './ListeDepenses';
+import {AccesListe,ListeEnregistree,NouvelleListe,listeAPointer,type CibleListe} from './ListeDepenses';
 import type {BrouillonListe} from '../domain/listes';
 import HistoriqueOperations from './HistoriqueOperations';
 import {preferencesSaisieDefaut} from '../domain/saisieTypes';
@@ -181,7 +181,8 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
  const categorieAutomatique=()=>{preparerSaisie();const a=apprise.current;if(a&&a.operation===numero.current&&pref.associations.some(x=>x.id===a.id&&x.expression===analyse.libelle)){root.setPreferencesSaisie({associations:[...pref.associations.filter(x=>x.id!==a.id),...(a.avant?[a.avant]:[])]});apprise.current=undefined;}setCategorie('');setMenu(undefined);finirRecherche();};
  // Une phrase écrite est protégée ; d’une carte à l’autre, on change directement.
  const proteger=(libelle:string,action:()=>void)=>{if((texte.trim()||saisie)&&!selection&&!source)setRemplacement({libelle,action});else action();};
- const raccourci=(r:ChoixPoste)=>proteger(r.libelle,()=>choisirCarte(r));
+ // Opération rapide avec liste : la liste s’ouvre pour pointer, et seul le montant validé est payé.
+ const raccourci=(r:ChoixPoste)=>proteger(r.libelle,()=>{const l=nature==='sortie'&&r.source?listeAPointer(root,ctx,[r.source]):undefined;if(l){Keyboard.dismiss();setListeOuverte({cible:l});return;}choisirCarte(r);});
  const choisirEpingle=(p:PosteEpinglable)=>{const carte=p.posteId?raccourcis.find(r=>r.posteId===p.posteId):undefined;if(carte){raccourci(carte);return;}proteger(p.libelle,()=>{
   preparerSaisie();avantEtat.current=undefined;setSource(undefined);setCategorie(p.categorie||'');setNature(p.nature);setNatureForcee(p.nature==='entree');
   if(!p.montant){setSaisie('');setSelection(undefined);setTexteLitteral(false);setTexte(p.libelle+' ');champNaturel.current?.focus();return;}

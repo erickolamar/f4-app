@@ -22,7 +22,7 @@ import Modal from '../jyo/FinancialModal';
 import FeuilleSuivi from './FeuilleSuivi';
 import {LienFiche} from './NavigationFiche';
 import {Action} from '../programmes/ui';
-import {ListeAOuvrir,listeAPointer,type CibleListe} from './ListeDepenses';
+import {AccesListe} from './ListeDepenses';
 /**
  * Planning des dépenses prévues : filtre jour / semaine / mois / période libre,
  * lignes groupées par libellé, paramétrage en filigrane, et fenêtre d'action
@@ -37,7 +37,7 @@ import { depensesPrevues, bornesPeriode, type PeriodeVue, type PrevuItem } from 
 import { descriptionParametrage } from '../domain/charges';
 import { formaterDate } from '../domain/diagnostic';
 import { formatMontant } from '../utils/finance';
-import { useAppStore, useRacineF4 } from '../store/useAppStore';
+import { useAppStore } from '../store/useAppStore';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 import FicheInfo from './FicheInfo';
 import StudioAjustement from './StudioAjustement';
@@ -71,7 +71,6 @@ export default function PrevuPeriode({
   const store = useAppStore();
   const jourCourant=useJourCourant();
   const [budgetOuvert,setBudgetOuvert]=useState<ReferenceBudget>();
-  const racine=useRacineF4(),contexteListe=store.contexteMini?.id||'personnel',[liste,setListe]=useState<CibleListe>();
   const {proposer,confirmation}=useValidationFinanciere(true,undefined,undefined,{pulse:true});
   const navProgrammes=useProgrammesNavigation();
   const grand = estGrandEcran(useBreakpoint());
@@ -330,8 +329,6 @@ export default function PrevuPeriode({
                 activeOpacity={0.8}                onPress={() => {
                   if(groupe.budget){setBudgetOuvert(groupe.budget);return;}if(groupe.chargeId?.startsWith('@programme:')){navProgrammes.ouvrir(groupe.chargeId.slice(11));return;}
                   setPlusActions(false);setDatesVisibles(false);
-                  const source=groupe.source||(groupe.chargeId?{type:'charge' as const,id:groupe.chargeId}:undefined),aPointer=source&&listeAPointer(racine.getState(),contexteListe,groupe.items.map(i=>({type:source.type,id:source.id,dateISO:i.dateISO})) as CibleListe['source'][]);
-                  if(aPointer){setListe(aPointer);return;}
                   setGroupeActif({
                     libelle: groupe.libelle,
                     total: groupe.total,
@@ -455,6 +452,7 @@ export default function PrevuPeriode({
             ) : null}
 
             <View style={{marginTop:10,marginBottom:4}}><Action label={groupeActif.items.length>1&&!datesVisibles?'Choisir les échéances':'Payer maintenant'} onPress={()=>{if(groupeActif.items.length>1&&!datesVisibles)setDatesVisibles(true);else payerGroupe();}}/></View>
+            {(()=>{const src=groupeActif.source||(groupeActif.chargeId?{type:'charge' as const,id:groupeActif.chargeId}:undefined);return src&&groupeActif.items.length===1?<AccesListe lien cible={{source:{type:src.type,id:src.id,dateISO:groupeActif.items[0].dateISO} as any}}/>:src?<AccesListe lien cible={{posteId:src.id}}/>:null;})()}
             {!store.contexteMini&&groupeActif.source?<LienFiche label="Payer une partie ou reporter" detail="Autre montant ou autre date" onPress={()=>{const g=groupeActif;const dates=g.items.map(i=>i.dateISO).sort();setCompositionGroupe(enumererEcheances(store,dates[0],dates[dates.length-1]).filter(e=>e.source.id===g.source!.id&&e.source.type===g.source!.type));setGroupeActif(null);}}/>:null}
             {groupeActif.source||groupeActif.chargeId?<LienFiche label="Ajuster cette dépense" detail="Changer ce qui est prévu" onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setAjusterCible({type:source.type,id:source.id,dateISO:g.items.length===1?g.items[0].dateISO:undefined});setGroupeActif(null);}}/>:null}
             {groupeActif.source||groupeActif.chargeId?<LienFiche label="Comprendre cette dépense" detail="D’où elle vient, son effet" onPress={()=>{const g=groupeActif!,source=g.source||{type:'charge' as const,id:g.chargeId!};setFichePoste({cible:{type:source.type,id:source.id},groupe:g});setGroupeActif(null);}}/>:null}
@@ -516,7 +514,6 @@ export default function PrevuPeriode({
             ) : null}
             </>:null}
       </FeuilleSuivi>:null}
-      {liste?<ListeAOuvrir contexte={contexteListe} cible={liste} onClose={()=>setListe(undefined)}/>:null}
 
       <FicheInfo
         visible={echeanceActive !== null}

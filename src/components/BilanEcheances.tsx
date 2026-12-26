@@ -1,3 +1,4 @@
+import {AccesListe} from './ListeDepenses';
 import {usePulseActif} from './BnkPulse';
 import FicheBudget from './FicheBudget';
 import {compteSourcePourDate} from '../domain/affectationComptes';
@@ -43,6 +44,7 @@ export default function BilanEcheances({visible,onClose,echeances,initialCle,per
 
    {e.reste>0&&!store.contexteMini?<Action label="Payer maintenant" onPress={()=>choisir('payer')}/>:null}
    {store.contexteMini&&e.reste>0?<Action label="Ouvrir l’opération du projet" onPress={()=>{fermer();store.ouvrirOperationMini?.(e.source.id,e.source.dateISO);}}/>:null}
+   <AccesListe lien cible={{source:e.source}}/>
    {!store.contexteMini&&e.reste>0?<LienFiche label="Reporter cette échéance" detail="Autre date" onPress={()=>choisir('reporter')}/>:null}
    <LienFiche label="Ajuster cette dépense" detail="Changer ce qui est prévu" onPress={()=>setAjusterOuvert({type:e.source.type,id:e.source.id,dateISO:e.reste>0&&e.paye===0?e.source.dateISO:undefined})}/>
    <LienFiche label="Comprendre cette dépense" detail="D’où elle vient, son effet" onPress={()=>onPoste?onPoste({type:e.source.type,id:e.source.id}):setPosteOuvert({type:e.source.type,id:e.source.id})}/>

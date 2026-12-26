@@ -1,3 +1,4 @@
+import {AccesListe} from './ListeDepenses';
 import React,{useMemo,useState} from 'react';
 import {Text,View} from 'react-native';
 import {chronologieProjection} from '../domain/chronologie';
@@ -32,6 +33,7 @@ export default function ProjectionChronologique({visible,flux,soldes,initial,deb
   {ecran==='detail'&&selection?<>
    {selection.soldeApres!==null?<Text style={u.texte}>Solde après ce mouvement : {formatMontant(selection.soldeApres)}</Text>:null}
    {!archive&&selection.cleEcheance?<Action label="Voir l’échéance et ses actions" onPress={()=>onEcheance(selection.cleEcheance!)}/>:!archive&&selection.source?.type==='programme'?<Action label="Ouvrir la Mini F4" onPress={()=>onProgramme(selection.source!.id)}/>:null}
+   {!archive&&selection.source&&['charge','besoin','engagement'].includes(selection.source.type)?<AccesListe lien cible={{source:selection.source as any}}/>:null}
    {!archive&&selection.source&&['charge','besoin','engagement'].includes(selection.source.type)?<Action secondaire label="Ajuster cette dépense" onPress={()=>onAjuster(selection)}/>:null}
    <LienFiche label="Pourquoi ce montant ?" onPress={()=>setPlus(!plus)}/>
    {plus?<><Text style={u.texte}>{selection.explication}</Text><Text style={u.meta}>{selection.categorie} · Ordre indicatif dans la journée, sans horaire déclaré.{archive?' Rapport conservé, sans modification des finances actuelles.':''}</Text>{!archive&&!['charge','besoin','engagement'].includes(selection.source?.type||'')?<LienFiche label="Tester un ajustement" onPress={()=>onAjuster(selection)}/>:null}</>:null}
