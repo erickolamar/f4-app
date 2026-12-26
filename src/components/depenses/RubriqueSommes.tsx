@@ -1,6 +1,6 @@
 /** Dettes et engagements, besoins et projets : le principe de la maquette de consultation
  * (saisie flottante, résumé en texte, modification au toucher, simulation). */
-import React,{useState} from 'react';
+import React,{useEffect,useState} from 'react';
 import {KeyboardAvoidingView,Modal,Platform,ScrollView,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {useAppStore,type Besoin,type Charge,type Engagement} from '../../store/useAppStore';
@@ -51,6 +51,8 @@ export default function RubriqueSommes({type,etape,onRetour,onAncienne,onAncienn
  const [texte,setTexte]=useState(''),[date,setDate]=useState<string>(),[choix,setChoix]=useState<'position'|'periode'|'date'>(),[message,setMessage]=useState(''),[fermee,setFermee]=useState(false),[hauteur,setHauteur]=useState(190);
  const [finPeriode,setFinPeriode]=useState(P.plusJours(aujourdhui,31)),[ouverte,setOuverte]=useState<string>(),[detail,setDetail]=useState<{id:string;vue:VueListe}>();
  const haut=s.preferencesSaisie?.positionZone==='haut';
+ // La révision confirmée, le message d’attente n’a plus lieu d’être.
+ useEffect(()=>setMessage(m=>m.includes('confirmez')?'':m),[s.engagements,s.besoins]);
  const actifs=(type==='besoin'?besoinsActifs(s,resultat):engagementsActifs(s,resultat)) as (Engagement|Besoin)[];
  const tous=(type==='besoin'?s.besoins:s.engagements) as (Engagement|Besoin)[];
  const totaux=[['Semaine',P.plusJours(aujourdhui,6)],['Mois',P.plusJours(aujourdhui,29)],['Année',P.plusJours(aujourdhui,364)],['Période',finPeriode]].map(([nom,fin])=>[nom,enumererEcheances(s,aujourdhui,fin,aujourdhui).reduce((n,e)=>n+(e.source.type===type?e.reste:0),0)] as const);

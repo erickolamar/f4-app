@@ -20,13 +20,15 @@ import {EtapePeriode} from '../screens/ParcoursScreen';
 
 type Etape='choix'|'orientation'|'consultation'|'impact'|'diagnostic'|'ajustement'|'risque'|'termine'|'route'|'quitter'|'recommencer';
 type Session={demande:DemandeRevision;base:AppStore;copie:StoreApi<AppStore>;commenceISO:string};
+/** Copie des arguments qui garde les champs effacés (JSON les perdrait). */
+const cloner=(v:any):any=>Array.isArray(v)?v.map(cloner):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,cloner(x)])):v;
 /** Toutes les portes du planning rejoignent une copie isolée, le diagnostic et la confirmation finale. */
 export default function RevisionPlanProvider({children}:{children:React.ReactNode}){
  const [session,setSession]=useState<Session>(),[etape,setEtape]=useState<Etape>('choix'),[format,setFormat]=useState<'rapide'|'complet'>('rapide'),[consultation,setConsultation]=useState<0|1|2>(0),[erreur,setErreur]=useState(''),[tick,setTick]=useState(0);
  const actif=useRef<Session|undefined>(undefined),file=useRef<DemandeRevision[]>([]),[finalContexte,setFinalContexte]=useState('personnel');
  const commencer=(d:DemandeRevision)=>{try{
   const root=useAppStore.getState(),base=copieF4(root).getState(),copie=copieF4(root);copie.setState({contexteRevision:true});
-  if(d.methode!=='revoir'){const fn=(copie.getState() as any)[d.methode];if(typeof fn!=='function')throw Error('Cette mise à jour n’est pas disponible.');fn(...JSON.parse(JSON.stringify(d.args)));}
+  if(d.methode!=='revoir'){const fn=(copie.getState() as any)[d.methode];if(typeof fn!=='function')throw Error('Cette mise à jour n’est pas disponible.');fn(...cloner(d.args));}
   const n={demande:d,base,copie,commenceISO:jourISO()};actif.current=n;setSession(n);setFormat(d.format||'rapide');setConsultation(0);setErreur('');setTick(t=>t+1);setEtape(d.methode==='revoir'?(d.format==='complet'?'consultation':d.format==='rapide'?'impact':'choix'):d.methode==='setHorizonResultats'||d.methode==='setHorizonMini'?'orientation':'impact');
  }catch(e){setErreur((e as Error).message);}};
  useEffect(()=>installerRevisionPlan(d=>{if(actif.current){if(JSON.stringify(actif.current.demande)!==JSON.stringify(d))file.current.push(d);return;}commencer(d);}),[]);

@@ -7,6 +7,7 @@ import type {TypePoste} from '../domain/listesPostes';
 import TextInputIntelligent from './TextInputIntelligent';
 import DepensesHabituelles from './depenses/DepensesHabituelles';
 import RubriqueSommes from './depenses/RubriqueSommes';
+import RubriqueRythmes from './depenses/RubriqueRythmes';
 import ApercuRangement from './depenses/ApercuRangement';
 import {classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
 import RegleSuiviEcheance from './RegleSuiviEcheance';
@@ -976,8 +977,8 @@ function getChargeDate(c: Charge): string | undefined {
 }
 
 // ---- Main Component ----
-function EpargneConsultation(){
- const s=useAppStore(),[vue,setVue]=useState<'choix'|'regles'|'reserve'>(s.contexteRevision?'regles':'choix'),[page,setPage]=useState(0),[regle,setRegle]=useState<string>(),[form,setForm]=useState(false),[sens,setSens]=useState<'vers_epargne'|'vers_solde'>(),[retrait,setRetrait]=useState(false);
+function EpargneConsultation({depart}:{depart?:'reserve'}){
+ const s=useAppStore(),[vue,setVue]=useState<'choix'|'regles'|'reserve'>(depart||(s.contexteRevision?'regles':'choix')),[page,setPage]=useState(0),[regle,setRegle]=useState<string>(),[form,setForm]=useState(false),[sens,setSens]=useState<'vers_epargne'|'vers_solde'>(),[retrait,setRetrait]=useState(false);
  const selection=s.epargnesRegulieres.find(r=>r.id===regle),fermer=()=>{setForm(false);setSens(undefined);setRegle(undefined);setRetrait(false);};
  return <View style={{padding:16,gap:12}}>{vue==='choix'?<><LienFiche label="Mon épargne programmée" detail={s.epargnesRegulieres.length+' règle(s) de contribution'} onPress={()=>setVue('regles')}/><LienFiche label="Ma réserve et ses mouvements" detail={formatMontant(s.epargne.solde)+' disponibles dans la réserve'} onPress={()=>setVue('reserve')}/></>:vue==='regles'?<><Text style={u.section}>Mon épargne programmée</Text><Text style={u.meta}>Prévisions de mise de côté · réserve réelle : {formatMontant(s.epargne.solde)}</Text>{s.epargnesRegulieres.slice(page*3,page*3+3).map(r=><LienFiche key={r.id} label={r.libelle} detail={formatMontant(r.montant)+' · '+r.frequence} onPress={()=>setRegle(r.id)}/>)}{page>0?<LienFiche label="Règles précédentes" onPress={()=>setPage(p=>p-1)}/>:null}{s.epargnesRegulieres.length>(page+1)*3?<LienFiche label="Autres règles d’épargne" onPress={()=>setPage(p=>p+1)}/>:null}<Action label="Programmer une mise de côté" onPress={()=>{setRegle(undefined);setForm(true);}}/>{!s.contexteRevision?<LienFiche label="Consulter ma réserve réelle" onPress={()=>{setPage(0);setVue('reserve');}}/>:null}</>:<><Text style={u.section}>{formatMontant(s.epargne.solde)} dans la réserve</Text><View style={u.wrap}><Action label="Vers l’épargne" onPress={()=>setSens('vers_epargne')}/><Action secondaire label="Vers mon solde" onPress={()=>setSens('vers_solde')}/></View>{s.epargne.transferts.slice().reverse().slice(page*3,page*3+3).map(t=><View key={t.id}><Text style={u.texte}>{t.sens==='vers_solde'?'Vers le disponible':'Vers l’épargne'} · {formatMontant(t.montant)}</Text><Text style={u.meta}>{formatDateDisplay(t.date)}</Text></View>)}{s.epargne.transferts.length>(page+1)*3?<LienFiche label="Autres transferts" onPress={()=>setPage(p=>p+1)}/>:null}<LienFiche label="Revenir à l’épargne programmée" onPress={()=>{setPage(0);setVue('regles');}}/></>}
  <FicheInfo visible={!!selection&&!form} onClose={fermer} titre={selection?.libelle||'Épargne programmée'} valeur={selection?formatMontant(selection.montant):''} unite="" explication={selection?.frequence||''} contenuApres={<View style={{gap:12}}>{retrait?<><Text style={u.texte}>Ce retrait arrête la programmation. Les transferts passés restent conservés.</Text><Action label="Confirmer le retrait de la règle" onPress={()=>{if(selection)s.deleteEpargneReguliere(selection.id);fermer();}}/></>:<><Action label="Modifier cette programmation" onPress={()=>setForm(true)}/><LienFiche label="Retirer cette programmation" onPress={()=>setRetrait(true)}/></>}</View>}/>
@@ -1012,7 +1013,7 @@ export default function ConsultationScreen({
   };
   const mini=!!store.contexteMini;
   const [mainTab, setMainTab] = useState<MainTab>(initialTab);
-  const [etapeSorties,setEtapeSorties]=useState(0);
+  const [etapeSorties,setEtapeSorties]=useState(0),[reserve,setReserve]=useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>(parcours?'CHARGES':initialRubrique);
   const [activeSheet, setActiveSheet] = useState<null | 'charge' | 'engagement' | 'besoin' | 'entree' | 'epargne_in' | 'epargne_out' | 'investissement'>(initialObjet?.type as 'charge'||null);
   const [editItem, setEditItem] = useState<any>(()=>initialObjet?[...store.charges,...store.besoins,...store.engagements].find(x=>x.id===initialObjet.id):null);
@@ -1172,6 +1173,23 @@ export default function ConsultationScreen({
 
   // Les rubriques de la maquette : depuis « Mes informations » comme dans le parcours de départ.
   const rubrique=parcours?(mainTab==='SORTIES'?(['CHARGES','ENGAGEMENT','BESOINS'] as const)[etapeSorties]:undefined):ciblee&&mainTab==='SORTIES'&&(activeTab==='CHARGES'||activeTab==='ENGAGEMENT'||activeTab==='BESOINS')?activeTab:undefined;
+  const rythmes=parcours?(mainTab==='ENTREES'?'entree' as const:undefined):ciblee?(mainTab==='ENTREES'?'entree' as const:activeTab==='EPARGNE'?'epargne' as const:activeTab==='INVESTISSEMENT'?'investissement' as const:undefined):undefined;
+  if(rythmes){
+    return <View style={{flex:1}}>
+      {receptionHistorique?<EntreesReelles initialOuvert historiqueSeul initialEncaissementId={receptionHistorique} onClose={()=>setReceptionHistorique(undefined)}/>:null}
+      <RubriqueRythmes key={rythmes} type={rythmes} etape={parcours?{rang:1,total:1,sur:'MES ENTRÉES',bouton:mini?'Lancer le diagnostic':'Terminer',suite:onTerminer}:undefined} onRetour={parcours?()=>setMainTab('SORTIES'):onTerminer}
+        onRetourRecu={rythmes==='investissement'&&!store.contexteRevision?setRetourARecevoir:undefined}
+        onAncienne={x=>openEdit(rythmes==='entree'?'entree':'investissement',x)}
+        tete={rythmes==='entree'&&mini?<View style={{padding:12,gap:4}}><Text style={s.groupLabel}>SOLDE DISPONIBLE DU PROJET</Text><Text style={s.itemAmount}>{formatMontant(store.soldeActuel)}</Text></View>
+          :rythmes==='epargne'?<View style={{borderWidth:1,borderColor:'#f1c77759',borderRadius:14,padding:12,marginBottom:8}}><Text style={s.groupLabel}>MA RÉSERVE</Text><Text style={{color:Colors.accent,fontSize:26,fontWeight:'700'}}>{formatMontant(store.epargne.solde)}</Text><LienFiche label="Transférer (solde réel)" onPress={()=>setReserve(true)}/></View>:undefined}
+        pied={rythmes==='entree'&&!mini?<View style={{paddingTop:8}}><EntreesReelles/></View>:undefined}/>
+      {activeSheet==='entree'||activeSheet==='investissement'?<BottomSheet visible onClose={closeSheet} title={getSheetTitle()} fullScreen>
+        {activeSheet==='entree'?<EntreeForm initial={editItem} onSave={e=>store.updateEntree(editItem.id,e)} onClose={closeSheet}/>:<InvestissementForm initial={editItem} onSave={v=>store.updateInvestissement(editItem.id,v)} onClose={closeSheet}/>}
+      </BottomSheet>:null}
+      <BottomSheet visible={reserve} fullScreen title="Ma réserve" onClose={()=>setReserve(false)}>{reserve?<EpargneConsultation depart="reserve"/>:null}</BottomSheet>
+      {retourARecevoir?<RecevoirRetourCotisation id={retourARecevoir} onClose={()=>setRetourARecevoir(undefined)}/>:null}
+    </View>;
+  }
   if(rubrique){
     const etape=parcours?{rang:etapeSorties+1,total:3,suite:()=>etapeSorties<2?setEtapeSorties(etapeSorties+1):setMainTab('ENTREES')}:undefined;
     const retour=parcours?(etapeSorties?()=>setEtapeSorties(etapeSorties-1):undefined):onTerminer;

@@ -159,6 +159,8 @@ export interface Besoin {
 }
 
 export interface EntreeFinanciere {
+  /** Plusieurs fréquences d’un même poste partagent `serie` ; chacune reste une ligne calculée normalement. */
+  serie?:string;groupe?:string;
   compteDefaut?:string;
   financement?:import('../domain/ressourcesCorrection').FinancementPrevu;
   categorie?:string;commentaire?:string;
@@ -184,6 +186,9 @@ export interface EntreeFinanciere {
  * comptée comme une dépense de consommation.
  */
 export interface EpargneReguliere {
+  /** Plusieurs fréquences d’un même poste partagent `serie` ; chacune reste une ligne calculée normalement. */
+  serie?:string;groupe?:string;
+  categorie?:string;commentaire?:string;
   id: string;
   libelle: string;
   montant: number;
@@ -216,6 +221,9 @@ export interface Epargne {
 export type TypeInvestissement = 'cotisation' | 'epargne_programmee';
 
 export interface Investissement {
+  /** Plusieurs fréquences d’un même poste partagent `serie` ; chacune reste une ligne calculée normalement. */
+  serie?:string;groupe?:string;
+  categorie?:string;
   id: string;
   libelle: string;
   type: TypeInvestissement;
@@ -365,6 +373,8 @@ export interface AppStore {
   suiviFinancier:RegistreResultats;
   executerFinancier:(commande:CommandeFinanciere)=>void;
   executerFinanciers:(commandes:CommandeFinanciere[])=>void;
+  /** Ajoute, modifie et retire les lignes d’un poste en une seule révision du plan. */
+  ecrireSerie:(cle:'entrees'|'epargnesRegulieres'|'investissements',ecritures:{ajouts?:any[];modifications?:any[];retraits?:string[]})=>void;
   contexteMini?: {id:string;titre:string;debutISO:string;finISO:string};
   diagnosticMini?: Diagnostic;
   simulerMini?: (charges:Charge[])=>Diagnostic;
@@ -954,6 +964,14 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
         }));
       },
 
+      ecrireSerie:(cle,{ajouts=[],modifications=[],retraits=[]})=>{
+        const s=get();
+        const [ajouter,modifier,retirer]=cle==='entrees'?[s.addEntree,s.updateEntree,s.deleteEntree]:cle==='epargnesRegulieres'?[s.addEpargneReguliere,s.updateEpargneReguliere,s.deleteEpargneReguliere]:[s.addInvestissement,s.updateInvestissement,s.deleteInvestissement];
+        for(const x of modifications)(modifier as (id:string,v:any)=>void)(x.id,x);
+        for(const id of retraits)retirer(id);
+        for(const x of ajouts)(ajouter as (v:any)=>void)(x);
+      },
+
       // ── Épargne (section 3) ──
       transfererVersEpargne: (montant,type,commentaire,options) => set(s=>appliquerTransfertEpargne(s,{...options,id:options?.id||uid(),sens:'vers_epargne',montant,type,commentaire})),
       transfererVersDisponible: (montant,commentaire,options) => set(s=>appliquerTransfertEpargne(s,{...options,id:options?.id||uid(),sens:'vers_solde',montant,commentaire})),
@@ -1028,7 +1046,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       setPhase: (phase) => set({ phaseActuelle: phase }),
     });
 };
-const methodesPlan=['addCharge','updateCharge','deleteCharge','addEngagement','updateEngagement','deleteEngagement','addBesoin','updateBesoin','deleteBesoin','marquerBesoinRealise','addEntree','updateEntree','deleteEntree','addEpargneReguliere','updateEpargneReguliere','deleteEpargneReguliere','addInvestissement','updateInvestissement','deleteInvestissement','addEcheanceCharge','removeEcheanceCharge','addEcheanceEngagement','removeEcheanceEngagement','setTranchesHebdo','addPeriodeException','removePeriodeException','addPeriodeExclusion','removePeriodeExclusion','setHorizonResultats','setHorizonMini','integrerPrevision','convertirImprevuEnCharge','executerFinancier','executerFinanciers','executerProgramme'] as const;
+const methodesPlan=['addCharge','updateCharge','deleteCharge','addEngagement','updateEngagement','deleteEngagement','addBesoin','updateBesoin','deleteBesoin','marquerBesoinRealise','addEntree','updateEntree','deleteEntree','addEpargneReguliere','updateEpargneReguliere','deleteEpargneReguliere','addInvestissement','updateInvestissement','deleteInvestissement','addEcheanceCharge','removeEcheanceCharge','addEcheanceEngagement','removeEcheanceEngagement','setTranchesHebdo','addPeriodeException','removePeriodeException','addPeriodeExclusion','removePeriodeExclusion','setHorizonResultats','setHorizonMini','integrerPrevision','convertirImprevuEnCharge','executerFinancier','executerFinanciers','executerProgramme','ecrireSerie'] as const;
 /** Un besoin ou un engagement sans date, ou encore sans montant, ne change rien au plan : pas de révision à confirmer. */
 function horsDuPlan(courant:AppStore,methode:string,args:any[]):boolean{
  const type=methode==='addBesoin'||methode==='updateBesoin'?'besoin':methode==='addEngagement'||methode==='updateEngagement'?'engagement':null;
