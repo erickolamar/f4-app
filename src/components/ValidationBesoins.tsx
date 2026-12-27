@@ -3,12 +3,12 @@ import {Platform,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-n
 import {Ionicons} from '@expo/vector-icons';
 import {Colors} from '../constants/theme';
 import {useAppStore,useRacineF4} from '../store/useAppStore';
-import {connectEnabled} from '../connect/trial';
-import {send} from '../connect/service';
 import {Action,u} from '../programmes/ui';
 import Modal from '../jyo/FinancialModal';
-import {CadreListe,FeuilleValidation,ListeEnregistree,PiedPointage,RapportExecution} from './ListeDepenses';
-import {PartagerLien,Rapport} from './ValidationListe';
+import {EnTete,Totaux,stylesListe as ls,CadreListe,FeuilleValidation,ListeEnregistree,PiedPointage,RapportExecution} from './ListeDepenses';
+import {CollerReponse,PartagerLien,Rapport} from './ValidationListe';
+import {journaliser} from '../domain/lienListe';
+import FondListe from './FondListe';
 import FeuilleSuivi from './FeuilleSuivi';
 import {attendGroupe,empechement,groupes,lignesAEnvoyer,listeDuBesoin,prefixeGroupe} from '../domain/validationGroupe';
 import {titreGroupe,totalValidation,type LigneValidation} from '../domain/validationListe';
@@ -23,7 +23,6 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 export default function ValidationBesoins(){
  const root=useRacineF4().getState();useAppStore();
  const [ouvert,setOuvert]=useState<string>(),liste=groupes(root),libre=root.besoins.some(b=>!empechement(root,b));
- if(!connectEnabled)return null;
  return <View style={{gap:8,marginBottom:10}}>
   {liste.map(([cle,v])=>{const payes=Object.entries(v.cibles||{}).filter(([,c])=>{const x=listeDuBesoin(root,c.besoin)?.lignes.find(x=>x.id===c.ligne);return !!x&&payeLigne(x)>=x.montant;}).length,total=Object.keys(v.cibles||{}).length;
    return <TouchableOpacity key={cle} testID="f4-groupe" accessibilityRole="button" onPress={()=>setOuvert(cle)} style={s.carte}><View style={{flex:1}}><Text style={s.nom}>Liste de {v.envoyees.length} ligne{v.envoyees.length>1?'s':''} · {nombre(totalValidation(v.envoyees))}</Text><Text style={s.petit}>{v.etat==='attente'?'En attente de validation':v.etat==='recue'?'Réponse reçue : lire le rapport':'Validée · '+payes+' / '+total+' payée'+(payes>1?'s':'')}</Text></View><Ionicons name="chevron-forward" size={18} color={Colors.accent}/></TouchableOpacity>;})}
@@ -31,23 +30,20 @@ export default function ValidationBesoins(){
   {ouvert!==undefined?<Modal visible animationType="slide" onRequestClose={()=>setOuvert(undefined)}><CadreListe>{ouvert?<Groupe cle={ouvert} onClose={()=>setOuvert(undefined)}/>:<Choisir onClose={()=>setOuvert(undefined)} onCree={setOuvert}/>}</CadreListe></Modal>:null}
  </View>;
 }
-function Barre({titre,onClose,onOptions}:{titre:string;onClose:()=>void;onOptions?:()=>void}){
- return <View style={s.barre}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour" onPress={onClose} style={s.bouton}><Ionicons name="chevron-back" size={24} color={Colors.ink}/></TouchableOpacity><Text style={[u.section,{flex:1}]}>{titre}</Text>{onOptions?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Options de la liste" onPress={onOptions} style={s.bouton}><Ionicons name="ellipsis-horizontal" size={22} color={Colors.inkSoft}/></TouchableOpacity>:null}</View>;
-}
 function Lignes({lignes,envoyees,rendu}:{lignes:LigneValidation[];envoyees:LigneValidation[];rendu:(l:LigneValidation,i:number)=>React.ReactNode}){
  return <>{lignes.map((l,i)=>{const g=titreGroupe(lignes,i,envoyees);return <React.Fragment key={l.id}>{g?<Text style={s.groupe}>{g}</Text>:null}{rendu(l,i)}</React.Fragment>;})}</>;
 }
-const numerotee=(l:LigneValidation,i:number)=><View style={s.rang}><Text style={s.petit}>{i+1}</Text><View style={{flex:1}}><Text style={s.nom}>{l.label}</Text>{l.q!==1?<Text style={s.petit}>{nombre(l.q)} × {nombre(l.pu)}</Text>:null}</View><Text style={s.nom}>{nombre(l.n)}</Text></View>;
+const numerotee=(x:LigneValidation,i:number)=><View style={ls.rang}><View style={ls.ligne}><Text style={ls.numero}>{i+1}</Text><View style={{flex:1,minWidth:0}}><Text numberOfLines={1} style={ls.nom}>{x.label}</Text>{x.q!==1?<Text style={ls.petit}>{nombre(x.q)} × {nombre(x.pu)}</Text>:null}</View></View><Text style={ls.montant}>{nombre(x.n)}</Text></View>;
 function Choisir({onClose,onCree}:{onClose:()=>void;onCree:(cle:string)=>void}){
  const root=useRacineF4().getState();useAppStore();
  const [choix,setChoix]=useState<string[]>([]),[apercu,setApercu]=useState(false),[envoi,setEnvoi]=useState(false),[cle]=useState(()=>prefixeGroupe+uid());
  const lignes=lignesAEnvoyer(root,choix),cree=!!root.validationsListes?.[cle];
  // Le lien créé, la liste s’ouvre sur son suivi ; la fenêtre de partage reste à l’écran.
  if(cree&&!envoi)return <Groupe cle={cle} onClose={onClose}/>;
- return <View style={s.page}><Barre titre={apercu?'Liste à faire valider':'Choisir les besoins'} onClose={apercu?()=>setApercu(false):onClose}/>
+ return <View style={s.page}><FondListe/><EnTete titre={apercu?'Liste à faire valider':'Choisir les besoins'} onClose={apercu?()=>setApercu(false):onClose}/>
   <ScrollView contentContainerStyle={s.contenu}>{apercu?<Lignes lignes={lignes} envoyees={lignes} rendu={numerotee}/>:<><Text style={s.petit}>Cochez ce que vous voulez faire valider.</Text>
-   {root.besoins.map(b=>{const non=cree?undefined:empechement(root,b),on=choix.includes(b.id),detail=listeDuBesoin(root,b.id)?.lignes.length||0;return <TouchableOpacity key={b.id} testID="f4-choix-besoin" accessibilityRole="checkbox" accessibilityLabel={b.libelle} accessibilityState={{checked:on,disabled:!!non}} aria-checked={on} disabled={!!non} onPress={()=>setChoix(on?choix.filter(x=>x!==b.id):[...choix,b.id])} style={[s.rang,!!non&&{opacity:.45}]}>
-    <View style={[s.cercle,on&&s.cercleOr]}>{on?<Ionicons name="checkmark" size={17} color={Colors.canvas}/>:null}</View><View style={{flex:1}}><Text style={s.nom}>{b.libelle}</Text><Text style={s.petit}>{non||(detail>1?'Détaillé · '+detail+' lignes':b.datePrevue?'Prévu le '+b.datePrevue.slice(0,10).split('-').reverse().join('/'):'À planifier')}</Text></View><Text style={s.nom}>{nombre(b.montant)}</Text></TouchableOpacity>;})}</>}</ScrollView>
+   {root.besoins.map(b=>{const non=cree?undefined:empechement(root,b),on=choix.includes(b.id),detail=listeDuBesoin(root,b.id)?.lignes.length||0;return <TouchableOpacity key={b.id} testID="f4-choix-besoin" accessibilityRole="checkbox" accessibilityLabel={b.libelle} accessibilityState={{checked:on,disabled:!!non}} aria-checked={on} disabled={!!non} onPress={()=>setChoix(on?choix.filter(x=>x!==b.id):[...choix,b.id])} style={[ls.rang,!!non&&{opacity:.45}]}>
+    <View style={ls.cercleZone}><View style={[ls.cercle,on&&ls.cercleFini]}>{on?<Ionicons name="checkmark" size={18} color={Colors.canvas}/>:null}</View></View><View style={{flex:1,minWidth:0}}><Text numberOfLines={1} style={ls.nom}>{b.libelle}</Text><Text style={ls.petit}>{non||(detail>1?'Détaillé · '+detail+' lignes':b.datePrevue?'Prévu le '+b.datePrevue.slice(0,10).split('-').reverse().join('/'):'À planifier')}</Text></View><Text style={ls.montant}>{nombre(b.montant)}</Text></TouchableOpacity>;})}</>}</ScrollView>
   <View style={s.pied}><View style={s.total}><Text style={s.petit}>{apercu?lignes.length+' ligne(s)':choix.length+' besoin(s)'}</Text><Text style={s.gros}>{nombre(totalValidation(lignes))}</Text></View>
    {lignes.length>50?<Text style={[s.petit,{color:Colors.negative}]}>Une liste compte 50 lignes au plus. Décochez des besoins.</Text>:null}
    <Action label={apercu?'Envoyer le lien':'Préparer la liste'} disabled={!lignes.length||lignes.length>50} onPress={()=>apercu?setEnvoi(true):setApercu(true)}/></View>
@@ -56,16 +52,16 @@ function Choisir({onClose,onCree}:{onClose:()=>void;onCree:(cle:string)=>void}){
 }
 function Groupe({cle,onClose}:{cle:string;onClose:()=>void}){
  const api=useRacineF4(),root=api.getState();useAppStore();
- const v=root.validationsListes?.[cle],[feuille,setFeuille]=useState<'lien'|'rapport'|'options'|'journal'>(),[avis,setAvis]=useState('');
+ const v=root.validationsListes?.[cle],[feuille,setFeuille]=useState<'lien'|'coller'|'rapport'|'options'|'journal'>(),[avis,setAvis]=useState('');
  const [choisies,setChoisies]=useState<string[]>([]),[rapport,setRapport]=useState<{liste:ListeDepense;operations:string[]}[]>(),[ouverte,setOuverte]=useState<string>(),parGeste=useRef<string[]>([]),entree=useRef<()=>boolean>(()=>false),aLaFermeture=useRef<()=>void>(()=>{});
  useEffect(()=>{if(Platform.OS!=='web')return;const touche=(e:KeyboardEvent)=>{if(e.key==='Enter'&&!e.repeat&&entree.current()){e.preventDefault();e.stopPropagation();}};window.addEventListener('keydown',touche,true);return()=>window.removeEventListener('keydown',touche,true);},[]);
  useEffect(()=>()=>aLaFermeture.current(),[]);
  const listeDe=(id:string)=>{const c=v?.cibles?.[id],l=c&&listeDuBesoin(api.getState(),c.besoin),x=l?.lignes.find(x=>x.id===c!.ligne);return l&&x?{l,x}:undefined;};
  const paye=JSON.stringify(Object.keys(v?.cibles||{}).map(id=>{const t=listeDe(id);return{id,n:t?payeLigne(t.x):0};}));
- useEffect(()=>{if(v?.etat==='attente')void send({type:'sync'});if(v?.etat==='recue')setFeuille('rapport');},[v?.etat]);
- // Chaque paiement rejoint le journal partagé.
- useEffect(()=>{if(v?.etat!=='execution'||!v.id||paye===v.partage||(!v.partage&&!JSON.parse(paye).some((x:{n:number})=>x.n)))return;void send({type:'valpaid',id:v.id,paid:JSON.parse(paye)}).then(ok=>{const s=api.getState(),a=s.validationsListes?.[cle];if(ok&&a)s.suivreValidation(cle,{...a,partage:paye});});},[paye,v?.etat]);
- if(!v)return <View style={s.page}><Barre titre="Liste" onClose={onClose}/><Text style={[s.petit,{padding:18}]}>Cette demande a été annulée.</Text></View>;
+ useEffect(()=>{if(v?.etat==='recue')setFeuille('rapport');},[v?.etat]);
+ // Chaque paiement rejoint le journal de la liste.
+ useEffect(()=>{if(v?.etat!=='execution')return;const x=api.getState().validationsListes?.[cle],n=x&&journaliser(x,JSON.parse(paye),new Date().toISOString());if(n)api.getState().suivreValidation(cle,n);},[paye,v?.etat]);
+ if(!v)return <View style={s.page}><EnTete titre="Liste" onClose={onClose}/><Text style={[s.petit,{padding:18}]}>Cette demande a été annulée.</Text></View>;
  const execution=v.etat==='execution',lignes:LigneValidation[]=execution?v.reponse!:v.envoyees;
  const ok=(id:string)=>!!v.cibles?.[id];
  // Même pointage que dans les listes : cocher prépare, Enregistrer garde « en cours », Valider fige.
@@ -85,21 +81,22 @@ function Groupe({cle,onClose}:{cle:string;onClose:()=>void}){
  const fermer=()=>{aLaFermeture.current();aLaFermeture.current=()=>{};onClose();};
  const restants=Object.keys(v.cibles||{}).flatMap(id=>{const t=listeDe(id);return t&&payeLigne(t.x)<t.x.montant?[{id,n:t.x.montant-payeLigne(t.x)}]:[];}),reste=restants.reduce((n,x)=>n+x.n,0),total=Object.keys(v.cibles||{}).reduce((n,id)=>n+(listeDe(id)?.x.montant||0),0);
  const executer=()=>{try{api.getState().executerValidationGroupe(cle);setFeuille(undefined);setAvis('');}catch(e){setFeuille(undefined);setAvis((e as Error).message);}};
- const annuler=async()=>{if(v.id&&!await send({type:'valcancel',id:v.id})){setAvis('La demande n’a pas pu être annulée. Vérifiez la connexion.');return;}api.getState().suivreValidation(cle);onClose();};
- return <View testID="f4-groupe-ecran" style={s.page}><Barre titre={execution?'Liste validée':'Liste à faire valider'} onClose={fermer} onOptions={execution?()=>setFeuille('options'):undefined}/>
+ const annuler=()=>{api.getState().suivreValidation(cle);onClose();};
+ return <View testID="f4-groupe-ecran" style={s.page}><FondListe/><EnTete titre={execution?'Liste validée':'Liste à faire valider'} onClose={fermer} onOptions={execution?()=>setFeuille('options'):undefined}/>
   <ScrollView contentContainerStyle={s.contenu}>
    {v.etat==='attente'?<Text style={s.petit}>En attente de validation</Text>:null}
-   {execution?<View style={s.total}><View><Text style={s.petit}>Payé</Text><Text style={s.gros}>{nombre(total-reste)} <Text style={{fontSize:14}}>/ {nombre(total)}</Text></Text></View><Text style={s.nom}>{reste?'Reste '+nombre(reste):'Tout est payé'}</Text></View>:null}
+   {execution?<Totaux court={false} gauche="Payé" montant={total-reste} sur={total} droite={<>{Object.keys(v.cibles||{}).length-restants.length} / {Object.keys(v.cibles||{}).length} payée</>} fort={reste?'Reste '+nombre(reste):'Tout est payé'} part={total?(total-reste)/total:0} ton={reste?undefined:'fini'}/>:null}
    {v.ignores?.length?<Text style={[s.petit,{color:'#f0a35e'}]}>Changé depuis l’envoi, laissé tel quel : {v.ignores.join(', ')}.</Text>:null}
    <Lignes lignes={lignes} envoyees={v.envoyees} rendu={(l,i)=>{if(!execution)return numerotee(l,i);const t=listeDe(l.id),fini=!!t&&payeLigne(t.x)>=t.x.montant,part=t?payeLigne(t.x):0,n=t?.x.montant??l.n,prete=!fini&&choisies.includes(l.id),enCours=!!t&&t.x.versements.some(w=>t.l.enCours?.includes(w.operationId)),fige=!!t&&ligneValidee(t.l,t.x);
-    return <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={(fini?fige&&!enCours?'Validé : ':'Décocher ':prete?'Ne pas payer cette fois ':'Payer ')+l.label} accessibilityState={{checked:fini||prete,disabled:!ok(l.id)}} aria-checked={fini||prete} disabled={!ok(l.id)} delayLongPress={450} onLongPress={toutCocher} {...(Platform.OS==='web'?{onContextMenu:(e:{preventDefault:()=>void})=>e.preventDefault()} as object:{})} onPress={()=>toucher(l.id)} style={s.rang}>
-     <View style={[s.cercle,(fini||prete)&&s.cercleOui,!fini&&!prete&&part>0&&{borderColor:PARTIEL},!ok(l.id)&&{opacity:.35}]}>{fini||prete?<Ionicons name="checkmark" size={17} color={Colors.canvas}/>:part>0?<Text style={{color:PARTIEL,fontWeight:'700'}}>!</Text>:null}</View><View style={{flex:1}}><Text style={s.nom}>{l.label}</Text><Text style={[s.petit,!fini&&!prete&&part>0&&{color:PARTIEL}]}>{!ok(l.id)?'Non validée':prete?'Pas encore enregistré':!fini&&part>0?nombre(part)+' sur '+nombre(n)+' · reste '+nombre(n-part):<><Text style={{color:Colors.accentDark}}>Validé</Text> · {fini?enCours?'Enregistré':'Payé':'À payer'}</>}</Text></View><Text style={s.nom}>{nombre(n)}</Text></TouchableOpacity>;}}/>
+    return <TouchableOpacity accessibilityRole="checkbox" accessibilityLabel={(fini?fige&&!enCours?'Validé : ':'Décocher ':prete?'Ne pas payer cette fois ':'Payer ')+l.label} accessibilityState={{checked:fini||prete,disabled:!ok(l.id)}} aria-checked={fini||prete} disabled={!ok(l.id)} delayLongPress={450} onLongPress={toutCocher} {...(Platform.OS==='web'?{onContextMenu:(e:{preventDefault:()=>void})=>e.preventDefault()} as object:{})} onPress={()=>toucher(l.id)} style={ls.rang}>
+     <View style={ls.cercleZone}><View style={[ls.cercle,(fini||prete)&&ls.cercleFini,!fini&&!prete&&part>0&&ls.cerclePartiel,!ok(l.id)&&{opacity:.35}]}>{fini||prete?<Ionicons name="checkmark" size={17} color={Colors.canvas}/>:part>0?<Text style={{color:PARTIEL,fontWeight:'700'}}>!</Text>:null}</View></View><View style={{flex:1,minWidth:0}}><Text style={ls.nom}>{l.label}</Text><Text style={[ls.petit,!fini&&!prete&&part>0&&{color:PARTIEL}]}>{!ok(l.id)?'Non validée':prete?'Pas encore enregistré':!fini&&part>0?nombre(part)+' sur '+nombre(n)+' · reste '+nombre(n-part):<><Text style={{color:Colors.accentDark}}>Validé</Text> · {fini?enCours?'Enregistré':'Payé':'À payer'}</>}</Text></View><Text style={s.nom}>{nombre(n)}</Text></TouchableOpacity>;}}/>
   </ScrollView>
   <View style={s.pied}>{avis?<Text style={[s.petit,{color:Colors.negative}]}>{avis}</Text>:null}
-   {v.etat==='attente'?<><Action label="Envoyer le lien" onPress={()=>setFeuille('lien')}/><Action secondaire label="Annuler la demande" onPress={annuler}/></>:v.etat==='recue'?<><Action label="Lire le rapport des écarts" onPress={()=>setFeuille('rapport')}/><Action secondaire label="Abandonner cette liste" onPress={()=>{api.getState().suivreValidation(cle);onClose();}}/></>:<PiedPointage reste={reste} cetteFois={cetteFois} aValider={aValider} onEnregistrer={enregistrer} onValider={valider}/>}</View>
+   {v.etat==='attente'?<><Action label="Coller la réponse" onPress={()=>setFeuille('coller')}/><Action secondaire label="Envoyer le lien" onPress={()=>setFeuille('lien')}/><Action secondaire label="Annuler la demande" onPress={annuler}/></>:v.etat==='recue'?<><Action label="Lire le rapport des écarts" onPress={()=>setFeuille('rapport')}/><Action secondaire label="Abandonner cette liste" onPress={()=>{api.getState().suivreValidation(cle);onClose();}}/></>:<PiedPointage reste={reste} cetteFois={cetteFois} aValider={aValider} onEnregistrer={enregistrer} onValider={valider}/>}</View>
   {rapport?<RapportExecution parts={rapport} onClose={()=>setRapport(undefined)}/>:null}
   {ouverte&&v.cibles?.[ouverte]&&listeDe(ouverte)?<Modal visible animationType="slide" onRequestClose={()=>setOuverte(undefined)}><CadreListe><ListeEnregistree contexte="personnel" cible={{posteId:v.cibles[ouverte].besoin}} onClose={()=>setOuverte(undefined)}/></CadreListe></Modal>:null}
-  {feuille==='lien'?<FeuilleSuivi titre="Faire valider" testID="f4-groupe-lien" onClose={()=>setFeuille(undefined)}><PartagerLien token={v.token} titre="Mes besoins"/><View style={{height:8}}/></FeuilleSuivi>:null}
+  {feuille==='coller'?<CollerReponse cle={cle} onClose={()=>setFeuille(undefined)}/>:null}
+  {feuille==='lien'?<FeuilleSuivi titre="Faire valider" testID="f4-groupe-lien" onClose={()=>setFeuille(undefined)}><PartagerLien token={v.token} titre="Mes besoins" lignes={v.envoyees}/><View style={{height:8}}/></FeuilleSuivi>:null}
   {feuille==='rapport'&&v.reponse?<FeuilleSuivi titre="Rapport des écarts" testID="f4-groupe-rapport" onClose={()=>setFeuille(undefined)}><Text style={[s.petit,{marginBottom:10}]}>Réponse de {v.par||'votre proche'}</Text><Rapport envoyees={v.envoyees} reponse={v.reponse} mot={v.mot} besoins/>{v.etat==='recue'?<Action label="Exécuter" onPress={executer}/>:<Action label="Retour à la liste" onPress={()=>setFeuille(undefined)}/>}<View style={{height:8}}/></FeuilleSuivi>:null}
   {feuille==='options'?<FeuilleSuivi titre="Options de la liste" testID="f4-groupe-options" onClose={()=>setFeuille(undefined)}><View style={{gap:8,paddingBottom:8}}><Action secondaire label="Rapport des écarts" onPress={()=>setFeuille('rapport')}/><Action secondaire label="Journal" onPress={()=>setFeuille('journal')}/><Action secondaire label="Retirer cette liste du suivi" onPress={()=>{api.getState().suivreValidation(cle);onClose();}}/></View></FeuilleSuivi>:null}
   {feuille==='journal'?<FeuilleSuivi titre="Journal" testID="f4-groupe-journal" onClose={()=>setFeuille(undefined)}>{v.journal?.length?v.journal.map((j,i)=><View key={i} style={s.rang}><View style={{flex:1}}><Text style={s.nom}>{j.label}</Text><Text style={s.petit}>{new Date(j.date).toLocaleDateString('fr-FR')} · {j.n<0?'paiement retiré':'payé'}</Text></View><Text style={s.nom}>{nombre(j.n)}</Text></View>):<Text style={[s.petit,{marginBottom:12}]}>Rien pour le moment.</Text>}<Action label="Ouvrir la liste" onPress={()=>setFeuille(undefined)}/><View style={{height:8}}/></FeuilleSuivi>:null}

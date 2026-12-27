@@ -17,7 +17,8 @@ import ApercuMiniF4 from './src/programmes/ApercuMiniF4';
 import ProgrammesScreen from './src/programmes/ProgrammesScreen';
 import {trial,connectEnabled,startConnect} from './src/connect/trial';
 import {useConnectSync} from './src/connect/service';
-import ValidationRecue,{jetonValidation} from './src/components/ValidationListe';
+import ValidationRecue,{ReponseRecue} from './src/components/ValidationRecue';
+import {jetonReponse,jetonValidation} from './src/components/ValidationListe';
 import CoffreRecu from './src/components/coffre/CoffreRecu';
 import {hashCoffre} from './src/domain/partageCoffre';
 import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
@@ -430,6 +431,8 @@ export default function App() {
   if(coffreRecu)return <SafeAreaProvider><CoffreRecu hash={coffreRecu}/></SafeAreaProvider>;
   const jeton=jetonValidation();
   if(jeton)return <SafeAreaProvider><ValidationRecue token={jeton}/></SafeAreaProvider>;
+  const reponse=jetonReponse();
+  if(reponse)return <SafeAreaProvider><ReponseRecue message={reponse}/></SafeAreaProvider>;
   return (
     <SafeAreaProvider>
       <JyoFrame><AppContent /></JyoFrame>
