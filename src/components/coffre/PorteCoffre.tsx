@@ -9,8 +9,8 @@ export default function PorteCoffre(p:PorteProps){
  const texte=(t:string,i?:number)=><Text key={i} style={{color:Colors.ink,textAlign:'center',paddingVertical:4}}>{t}</Text>;
  return <ScrollView style={{backgroundColor:Colors.canvas}} contentContainerStyle={{padding:22,paddingTop:60}}>
   {texte(p.nom)}{ouvert?<>{texte(p.montant+' FCFA')}{texte(p.preservation+' j de préservation · '+p.niveau)}{p.alerte?texte(p.alerte):null}
-   {p.emplacements.map((x,i)=>texte(x.nom+' · '+x.montant,i))}{p.carnet.map((x,i)=>texte(x.libelle+' · '+x.valeur,i))}
-   {bouton('Alimenter',p.onAlimenter)}{p.vide?bouton('Archiver ce coffre vide',p.onArchiver):bouton('Retirer',p.onRetirer)}{bouton('Refermer le coffre',()=>setOuvert(false))}</>:bouton('Ouvrir le coffre',()=>setOuvert(true))}
+   {p.emplacements.map((x,i)=>texte(x.nom+' · '+x.valeur,i))}{p.carnet.map((x,i)=>texte(x.libelle+' · '+x.valeur,i))}
+   {p.vide&&!p.invite?bouton('Archiver ce coffre vide',()=>{p.onCommande({type:'coffre_archiver'});}):null}{bouton('Refermer le coffre',()=>setOuvert(false))}</>:bouton('Ouvrir le coffre',()=>setOuvert(true))}
   {bouton('Retour',p.onQuitter)}
  </ScrollView>;
 }

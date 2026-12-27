@@ -18,6 +18,8 @@ import ProgrammesScreen from './src/programmes/ProgrammesScreen';
 import {trial,connectEnabled,startConnect} from './src/connect/trial';
 import {useConnectSync} from './src/connect/service';
 import ValidationRecue,{jetonValidation} from './src/components/ValidationListe';
+import CoffreRecu from './src/components/coffre/CoffreRecu';
+import {hashCoffre} from './src/domain/partageCoffre';
 import {ProgrammesNavigation, type BrouillonProgramme} from './src/programmes/navigation';
 import {programmePourSource} from './src/programmes/finance';
 import JyoFrame from './src/jyo/JyoFrame';
@@ -424,6 +426,8 @@ const sb = StyleSheet.create({
 
 installerEffets();
 export default function App() {
+  const coffreRecu=hashCoffre();
+  if(coffreRecu)return <SafeAreaProvider><CoffreRecu hash={coffreRecu}/></SafeAreaProvider>;
   const jeton=jetonValidation();
   if(jeton)return <SafeAreaProvider><ValidationRecue token={jeton}/></SafeAreaProvider>;
   return (

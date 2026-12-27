@@ -38,3 +38,27 @@ assert.equal(protegeSur(root.comptabilite,'principal'),0);assert.equal(compteurs
 faire({type:'coffre_archiver',coffreId:id});assert.equal(monArgent(root).coffres.length,0);assert.equal(totauxComptes(root.comptabilite).gestion,100000);
 faire({type:'coffre_creer',nom:'Vide',modele:'royal',montant:0});assert.equal(monArgent(root).coffres.length,1);
 console.log('OK archivage et coffre créé vide');
+// Objectif, liste, ouverture et partage.
+const {payeObjectif,lireObjectif}=require(src+'coffre');
+const {lienCoffre,lireLienCoffre}=require(src+'partageCoffre');
+assert.deepEqual(lireObjectif('je veux 300 000 pour mon projet'),{montant:300000,libelle:'mon projet'});
+assert.throws(()=>faire({type:'coffre_creer',nom:'X',modele:'royal',montant:0,ouverture:'combinaison'}),/3 chiffres/);
+faire({type:'coffre_creer',nom:'Anniversaire',modele:'royal',compteId:'epargne-principale',montant:200000,ouverture:'combinaison',code:[3,7,1],objectif:{montant:300000,libelle:'l’anniversaire'}},'2026-06-02T10:00:00.000Z');
+const an=()=>root.comptabilite.coffres.find(c=>c.nom==='Anniversaire');
+faire({type:'coffre_ligne',coffreId:an().id,libelle:'Gâteau',montant:25000},'2026-06-02T10:00:00.000Z');
+faire({type:'coffre_ligne',coffreId:an().id,libelle:'Salle',montant:60000},'2026-06-02T10:00:00.000Z');
+const ids=an().liste.map(l=>l.id);
+faire({type:'coffre_payer',coffreId:an().id,compteId:'epargne-principale',lignes:[ids[0]]},'2026-07-01T10:00:00.000Z');
+assert.equal(montantCoffre(an()),175000);assert.equal(payeObjectif(an()),25000);
+assert.equal(compteursCoffre(an(),'2026-07-12').preservation,40,'un paiement pour l’objectif ne remet pas les jours à zéro');
+assert.throws(()=>faire({type:'coffre_payer',coffreId:an().id,compteId:'epargne-principale',lignes:[ids[0]]}),/Cochez/);
+faire({type:'coffre_retirer',coffreId:an().id,compteId:'epargne-principale',montant:5000,motif:'objectif'},'2026-07-13T10:00:00.000Z');
+assert.equal(compteursCoffre(an(),'2026-07-13').preservation,41);
+faire({type:'coffre_retirer',coffreId:an().id,compteId:'epargne-principale',montant:5000},'2026-07-14T10:00:00.000Z');
+assert.equal(compteursCoffre(an(),'2026-07-14').preservation,0);
+console.log('OK objectif et liste : payer pour l’objectif garde les jours');
+const lien=lienCoffre({nom:'<b>é</b>',modele:'titan',ouverture:'combinaison',code:[3,7,1],paye:25000,preservation:4,niveau:'N',emplacements:[{compteId:'secret-id',nom:'Banque',valeur:5}],liste:[{id:'zz',libelle:'Gâteau',montant:1,paye:false}]},'https://x');
+const lu=lireLienCoffre(lien.slice(lien.indexOf('#')));
+assert.equal(lu.nom,'<b>é</b>');assert.equal(lu.emplacements[0].compteId,'m0');assert.deepEqual(lu.code,[3,7,1]);
+assert.equal(lireLienCoffre('#coffre=abc'),null);assert.equal(lireLienCoffre('#coffre='+Buffer.from(JSON.stringify({v:1,modele:'x'})).toString('base64')),null);
+console.log('OK lien de partage : aller-retour, identifiants retirés, lien abîmé refusé');

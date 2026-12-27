@@ -2,7 +2,7 @@ import type {AppStore} from '../store/useAppStore';
 import {arrondi,dateValide,jourISO,reserveTotale} from '../programmes/finance';
 import {epargneDisponible,disponibleEpargneCompte,reserveEpargneCompte} from './ressourcesCorrection';
 import {appliquerRapprochement,type RapprochementCompte,type LigneRapprochement} from './rapprochementComptes';
-import {protegeSur,soldeLibre,montantCoffre,verifierCoffres,type CoffreF4,type ModeleCoffre} from './coffre';
+import {protegeSur,soldeLibre,montantCoffre,verifierCoffres,exigerOuverture,type CoffreF4,type ModeleCoffre,type OuvertureCoffre,type ObjectifCoffre} from './coffre';
 export interface CompteF4 {id:string;nom:string;nature:'gestion'|'epargne';inclus:boolean;solde:number;/** Réserve confiée : l’argent n’est pas à l’utilisateur, il n’est pas compté dans son épargne. */aAutrui?:boolean}
 export interface EcritureCompte {id:string;operationId:string;compteId:string;montant:number;dateISO:string;dateHeure:string;libelle:string;nature:'operation'|'transfert'|'rapprochement'}
 export interface ComptabiliteF4 {rapprochements?:RapprochementCompte[];version:1;comptes:CompteF4[];ecritures:EcritureCompte[];gestionDefaut:string;epargneDefaut:string;commandes:string[];coffres?:CoffreF4[]}
@@ -12,8 +12,10 @@ export type CommandeCompte={id:string;now?:string}&(
  |{type:'declarer';nom:string;nature:'gestion'|'epargne';solde:number}|{type:'nature';compteId:string;nature:'gestion'|'epargne'}|{type:'supprimer';compteId:string}
  |{type:'autrui';compteId:string;aAutrui:boolean}
  |{type:'renommer';compteId:string;nom:string}|{type:'inclure';compteId:string;inclus:boolean}
- |{type:'coffre_creer';nom:string;modele:ModeleCoffre;compteId?:string;montant:number}|{type:'coffre_alimenter';coffreId:string;compteId:string;montant:number}|{type:'coffre_retirer';coffreId:string;compteId:string;montant:number}
+ |{type:'coffre_creer';nom:string;modele:ModeleCoffre;compteId?:string;montant:number;ouverture?:OuvertureCoffre;code?:number[];lieux?:string[];objectif?:ObjectifCoffre}|{type:'coffre_alimenter';coffreId:string;compteId:string;montant:number}|{type:'coffre_retirer';coffreId:string;compteId:string;montant:number;motif?:'objectif'}
  |{type:'coffre_modele';coffreId:string;modele:ModeleCoffre}|{type:'coffre_archiver';coffreId:string}
+ |{type:'coffre_objectif';coffreId:string;objectif:ObjectifCoffre}|{type:'coffre_ouverture';coffreId:string;ouverture:OuvertureCoffre;code?:number[];lieux?:string[]}
+ |{type:'coffre_ligne';coffreId:string;libelle:string;montant:number}|{type:'coffre_payer';coffreId:string;compteId:string;lignes:string[]}
  |{type:'defaut';compteId:string}|{type:'transfert';de:string;vers:string;montant:number;dateISO:string;note?:string}
  |{type:'rapprocher';compteId:string;solde:number;motif:string;dateISO:string;lignes?:LigneRapprochement[];remplaceRapprochementId?:string}
  |{type:'justifier_rapprochement';rapprochementId:string;motif:string;lignes:LigneRapprochement[]});
@@ -43,6 +45,7 @@ export function synchroniserComptes(root:AppStore,patch:Partial<AppStore>,option
  return {...patch,comptabilite,soldeActuel:totaux.gestion,...(patch.journal?{journal:patch.journal.map(j=>j.id===id?{...j,differenceEstimee:difference}:j)}:{})};
 }
 /** Protéger ou libérer une somme : le solde du compte ne change pas, seul l'argent utilisable change. */
+const estCoffre=(c:CommandeCompte):c is Extract<CommandeCompte,{type:`coffre_${string}`}>=>c.type.startsWith('coffre_');
 function commandeCoffre(root:AppStore,b:ComptabiliteF4,c:Extract<CommandeCompte,{type:`coffre_${string}`}>,date:string):string{
  const liste=b.coffres!;
  const proteger=(coffre:CoffreF4,compteId:string,montant:number,type:'creation'|'depot')=>{
@@ -56,18 +59,30 @@ function commandeCoffre(root:AppStore,b:ComptabiliteF4,c:Extract<CommandeCompte,
  if(c.type==='coffre_creer'){
   exige(c.nom.trim(),'Donnez un nom au coffre.');
   const coffre:CoffreF4={id:'coffre-'+c.id,nom:c.nom.trim(),modele:c.modele,creeLe:date,affectations:[],mouvements:[]};
+  if(c.ouverture){exigerOuverture(c.ouverture,c.code,c.lieux);coffre.ouverture=c.ouverture;if(c.ouverture==='combinaison')coffre.code=[...c.code!];if(c.ouverture==='secrets')coffre.lieux=[...c.lieux!];}
+  if(c.objectif)coffre.objectif={montant:valide(c.objectif.montant),libelle:c.objectif.libelle.trim()};
   if(c.montant){exige(c.compteId,'Choisissez le compte où se trouve cet argent.');proteger(coffre,c.compteId!,valide(c.montant),'creation');}
   else coffre.mouvements.push({id:c.id,type:'creation',dateISO:date,montant:0,solde:0});
   liste.push(coffre);return 'Coffre-fort créé · '+coffre.nom;
  }
  const coffre=liste.find(x=>x.id===c.coffreId&&!x.archive);exige(coffre,'Coffre introuvable.');if(!coffre)return '';
+ if(c.type==='coffre_objectif'){coffre.objectif={montant:valide(c.objectif.montant),libelle:c.objectif.libelle.trim()};return 'Objectif du coffre · '+coffre.nom;}
+ if(c.type==='coffre_ouverture'){exigerOuverture(c.ouverture,c.code,c.lieux);coffre.ouverture=c.ouverture;coffre.code=c.ouverture==='combinaison'?[...c.code!]:undefined;coffre.lieux=c.ouverture==='secrets'?[...c.lieux!]:undefined;return 'Ouverture du coffre · '+coffre.nom;}
+ if(c.type==='coffre_ligne'){exige(coffre.objectif,'Donnez d’abord un objectif au coffre.');exige(c.libelle.trim(),'Nommez la ligne.');(coffre.liste||=[]).push({id:c.id,libelle:c.libelle.trim(),montant:valide(c.montant)});return 'Liste du coffre · '+coffre.nom;}
+ if(c.type==='coffre_payer'){
+  const l=(coffre.liste||[]).filter(x=>c.lignes.includes(x.id)&&!x.payeLe);exige(l.length,'Cochez au moins une ligne.');
+  const total=arrondi(l.reduce((n,x)=>n+x.montant,0)),x=coffre.affectations.find(x=>x.compteId===c.compteId);exige(x&&total<=x.montant,'Ce mini coffre ne contient pas assez.');
+  x!.montant=arrondi(x!.montant-total);coffre.affectations=coffre.affectations.filter(x=>x.montant>0);
+  coffre.liste=coffre.liste!.map(y=>l.some(z=>z.id===y.id)?{...y,payeLe:date}:y);
+  coffre.mouvements.push({id:c.id,type:'retrait',motif:'objectif',dateISO:date,compteId:c.compteId,montant:total,solde:montantCoffre(coffre)});return 'Payé pour l’objectif · '+coffre.nom;
+ }
  if(c.type==='coffre_modele'){coffre.modele=c.modele;return 'Modèle de porte · '+coffre.nom;}
  if(c.type==='coffre_archiver'){exige(!montantCoffre(coffre),'Videz le coffre avant de l’archiver.');coffre.archive=true;return 'Coffre archivé · '+coffre.nom;}
  const montant=valide(c.montant);
  if(c.type==='coffre_alimenter'){proteger(coffre,c.compteId,montant,'depot');return 'Au coffre · '+coffre.nom;}
  const x=coffre.affectations.find(x=>x.compteId===c.compteId);exige(x&&montant<=x.montant,'Le coffre ne contient pas ce montant sur ce compte.');
  x!.montant=arrondi(x!.montant-montant);coffre.affectations=coffre.affectations.filter(x=>x.montant>0);
- coffre.mouvements.push({id:c.id,type:'retrait',dateISO:date,compteId:c.compteId,montant,solde:montantCoffre(coffre)});
+ coffre.mouvements.push({id:c.id,type:'retrait',dateISO:date,compteId:c.compteId,montant,solde:montantCoffre(coffre),...(c.motif==='objectif'&&coffre.objectif?{motif:'objectif' as const}:{})});
  return 'Retiré du coffre · '+coffre.nom;
 }
 /** Les virements internes ne sont ni des revenus ni des dépenses de consommation. */
@@ -121,8 +136,8 @@ export function appliquerCommandeCompteSimple(root:AppStore,c:Exclude<CommandeCo
   if(c.aAutrui&&b.epargneDefaut===a.id){let suivant=b.comptes.find(x=>x.nature==='epargne'&&!x.aAutrui);if(!suivant){suivant={id:'epargne-principale',nom:'Épargne',nature:'epargne',inclus:false,solde:0};b.comptes.push(suivant);}b.epargneDefaut=suivant.id;}
   libelle=(c.aAutrui?'Argent confié, hors épargne · ':'Argent personnel · ')+a.nom;
  }
- else if(c.type==='coffre_creer'||c.type==='coffre_alimenter'||c.type==='coffre_retirer'||c.type==='coffre_modele'||c.type==='coffre_archiver'){
-  b.coffres=(b.coffres||[]).map(x=>({...x,affectations:x.affectations.map(a=>({...a})),mouvements:[...x.mouvements]}));
+ else if(estCoffre(c)){
+  b.coffres=(b.coffres||[]).map(x=>({...x,affectations:x.affectations.map(a=>({...a})),mouvements:[...x.mouvements],liste:x.liste?.map(l=>({...l}))}));
   libelle=commandeCoffre(root,b,c,date);
  }
  else if(c.type==='renommer'){exige(c.nom.trim(),'Donnez un nom au compte.');compte(c.compteId).nom=c.nom.trim();}
