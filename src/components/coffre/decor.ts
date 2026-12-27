@@ -86,6 +86,10 @@ export const CSS_DECOR=`.f4c,.f4c *{box-sizing:border-box;margin:0;padding:0;-we
 .f4c .ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin-bottom:8px;padding:8px 14px;border:1px solid var(--trait);border-radius:13px;background:var(--carte);text-align:left;font-weight:700}.f4c .deux .ligne{display:block;margin:0}.f4c .ligne>span{flex:1;min-width:0}.f4c .ligne em{font-style:normal;color:var(--or)}.f4c .ligne.sel{border-color:var(--or);box-shadow:inset 0 0 0 1px var(--or)}
 .f4c .champ{display:block;width:100%;min-height:50px;margin-bottom:8px;padding:0 14px;border:1px solid var(--trait);border-radius:13px;background:var(--saisie);outline:none}.f4c .champ:focus{border-color:var(--or)}
 .f4c .plein{display:block;width:100%;min-height:52px;margin-top:6px;border-radius:14px;background:linear-gradient(135deg,var(--m1),var(--or) 55%,var(--m2));color:var(--b);font-weight:800}.f4c .plein:disabled{opacity:.4}
+.champ.replie{height:0;min-height:0;margin:0;padding:0;border:0;opacity:0}
+.f4c .plus-liste{display:block;width:54px;height:54px;margin:6px 0 0 auto;border-radius:50%;background:var(--or);color:var(--b);font-size:30px;line-height:1}
+.f4c .plus-liste[hidden]{display:none}
+.champ[data-aj]:focus~.plein{width:auto;min-height:36px;margin-left:auto;padding:0 14px;background:none;border:1px solid var(--trait);color:var(--or);font-size:13px}
 .f4c .note{font-size:12px;color:var(--doux);margin:2px 2px 10px}.f4c .erreur{font-size:13px;color:var(--or);margin:6px 2px;font-weight:700}
 .f4c .chiffres{display:flex;gap:14px;justify-content:center;margin:10px 0}.f4c .chiffres button{width:68px;height:68px;border-radius:50%;border:3px solid var(--or);font-size:27px;font-weight:800}
 .f4c .tourne{transform-box:fill-box;transform-origin:center;transition:transform .42s cubic-bezier(.3,1.5,.5,1)}.f4c .tige{transition:transform .4s cubic-bezier(.6,0,.3,1.3)}

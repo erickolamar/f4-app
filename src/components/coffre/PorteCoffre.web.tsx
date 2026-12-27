@@ -215,7 +215,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   const somme=p.liste.reduce((n,x)=>n+(coches.has(x.id)?x.montant:0),0);
   const w=feuille(ecran,'Ma liste',p.liste.map(x=>`<button class="ligne${x.paye?' fait':coches.has(x.id)?' sel':''}" data-l="${esc(x.id)}"><i class="case"></i><span>${esc(x.libelle)}${x.paye?'<small>Payé</small>':''}</span><em>${F(x.montant)}</em></button>`).join('')
    +(p.liste.length?`<div class="total"><span>Total${paye?'<small>payé '+F(paye)+' · reste '+F(total-paye)+'</small>':''}</span><b>${F(total)}</b></div>`:'')
-   +(invite?'':'<input class="champ" data-aj placeholder="Ajouter : boissons 15000, puis Entrée" aria-label="Ajouter à la liste" enterkeyhint="enter"><div class="erreur" role="alert"></div><button class="plein" data-ok'+(coches.size?'':' disabled')+'>Valider'+(somme?' · '+F(somme):'')+'</button>'));
+   +(invite?'':'<input class="champ'+(p.liste.length?' replie':'')+'" data-aj placeholder="Ajouter : boissons 15000, puis Entrée" aria-label="Ajouter à la liste" enterkeyhint="enter">'+(p.liste.length?'<button class="plus-liste" data-plus aria-label="Ajouter une ligne à la liste">+</button>':'')+'<div class="erreur" role="alert"></div>'+(coches.size?'<button class="plein" data-ok>Valider · '+F(somme)+'</button>':'')));
   if(invite)return;
   let appui:any,long=false;
   w.tous('[data-l]').forEach(b=>{
@@ -226,13 +226,19 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
    b.oncontextmenu=e=>e.preventDefault();
    b.onclick=()=>{if(long){long=false;return;}if(!libre())return;coches.has(id)?coches.delete(id):coches.add(id);voirListe();};
   });
+  // La zone reste fermée pendant la lecture ; le « + » l’ouvre avec le clavier. Une liste vide s’ouvre prête à écrire.
+  const champ=w.q('[data-aj]') as unknown as HTMLInputElement,plus=ecran.querySelector('[data-plus]') as HTMLElement|null;
+  const ouvrir=()=>{champ.classList.remove('replie');if(plus)plus.hidden=true;champ.focus();};
+  if(plus){plus.onclick=ouvrir;champ.onblur=()=>setTimeout(()=>{if(!champ.value.trim()&&document.activeElement!==champ){champ.classList.add('replie');plus.hidden=false;}},160);}
+  else champ.focus();
   w.q('[data-aj]').onkeydown=(e:KeyboardEvent)=>{
    if(e.key!=='Enter')return;const m=String(w.q('[data-aj]').value).trim().match(/^(.*?)[\s:]+(\d[\d\s.]*)$/);
    if(!m){w.q('.erreur').textContent='Écrivez le nom puis le montant.';return;}
    const err=props.current.onCommande({type:'coffre_ligne',libelle:m[1],montant:Number(m[2].replace(/[\s.]/g,''))});
-   if(err){w.q('.erreur').textContent=err;return;}setTimeout(()=>{maj();voirListe();(ecran.querySelector('[data-aj]') as HTMLInputElement|null)?.focus();},60);
+   if(err){w.q('.erreur').textContent=err;return;}setTimeout(()=>{maj();voirListe();{const a=ecran.querySelector('[data-aj]') as HTMLInputElement|null;a?.classList.remove('replie');const b=ecran.querySelector('[data-plus]') as HTMLElement|null;if(b)b.hidden=true;a?.focus();}},60);
   };
-  w.q('[data-ok]').onclick=()=>{
+  const valider=ecran.querySelector('[data-ok]') as HTMLElement|null;
+  if(valider)valider.onclick=()=>{
    const q2=props.current,l=q2.emplacements;
    const payer=(compteId:string,f:ReturnType<typeof feuille>)=>executer(f,{type:'coffre_payer',compteId,lignes:Array.from(coches)},()=>{coches.clear();animer(compteId,false);});
    if(!l.length){w.q('.erreur').textContent='Le coffre est vide.';return;}
