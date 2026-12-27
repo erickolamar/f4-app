@@ -1,3 +1,4 @@
+import {soldeLibre} from '../domain/coffre';
 import {rangementPonctuel} from '../domain/rangement';
 import {LIBELLE_MAX,resumerLibelle} from '../domain/resumeLibelle';
 import TextInputIntelligent from './TextInputIntelligent';
@@ -308,7 +309,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
  const operations=p?root.programmes.operations.filter(o=>o.programmeId===p.id&&!o.annulationDe&&!root.programmes.operations.some(a=>a.annulationDe===o.id)).map(o=>({type:'mini' as const,id:o.id,date:o.dateISO,libelle:o.libelle,montant:o.nature==='entree'?o.montant:-o.montant})).sort((a,b)=>b.date.localeCompare(a.date)):[...store.validations.filter(v=>!v.annulePar&&!v.annulationDe).map(v=>({type:'paiement' as const,id:v.id,date:v.date,libelle:v.libelle,montant:-v.montantReel})),...store.suiviFinancier.encaissements.filter(e=>!e.annulePar&&!e.annulationDe).map(e=>({type:'reception' as const,id:e.id,date:e.dateISO,libelle:e.libelle,montant:e.montant}))].sort((a,b)=>b.date.localeCompare(a.date));
  const ecrit=!!texte.trim()||montant>0,valeurChamp=texteLitteral&&saisie?texte+' '+saisie:texte;
  // Dans Saisir seulement, on choisit le solde affiché ; Focus et Plan montrent toujours le solde global.
- const comptesAffichables=ctx==='personnel'?(root.comptabilite?.comptes||[]).filter(c=>c.nature==='gestion'&&c.inclus):[],compteVu=comptesAffichables.find(c=>c.id===pref.soldeSaisie),soldeVu=compteVu?compteVu.solde:store.soldeActuel;
+ const comptesAffichables=ctx==='personnel'?(root.comptabilite?.comptes||[]).filter(c=>c.nature==='gestion'&&c.inclus):[],compteVu=comptesAffichables.find(c=>c.id===pref.soldeSaisie),soldeVu=compteVu?soldeLibre(root.comptabilite,compteVu):store.soldeActuel;
  const compteDepense=compteGestion||compteSourcePourDate(store,source?.source)||root.comptabilite?.gestionDefaut;
  const voirSolde=()=>{Keyboard.dismiss();if(comptesAffichables.length>1)setChoixSolde(true);else setSoldeOuvert(true);};
  /** Clavier levé : une ligne fine reste en haut, avec le logo au milieu. */
@@ -374,7 +375,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
     onSens={()=>changerNature(nature==='entree'?'sortie':'entree')} onEtat={changerEtat}
     onListe={liste?()=>{revenirFiche.current=true;ouvrirListe();}:undefined} onClose={()=>setMenu(undefined)}/>;
   })():null}
-  {choixSolde?<FeuilleSuivi titre="Solde affiché dans Saisir" testID="f4-saisie-choix-solde" onClose={()=>setChoixSolde(false)}><View style={{gap:8}}><Choix label={'Solde global · '+formatMontant(store.soldeActuel)} actif={!compteVu} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:undefined});setChoixSolde(false);}}/>{comptesAffichables.map(c=><Choix key={c.id} label={c.nom+' · '+formatMontant(c.solde)} actif={compteVu?.id===c.id} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:c.id});setChoixSolde(false);}}/>)}{compteVu?<LienFiche label="✎ Changer le montant" detail={compteVu.nom+' · à justifier ensuite dans les rappels'} onPress={()=>{setChoixSolde(false);setMontantCompte(compteVu.id);}}/>:null}<LienFiche label="Détail du solde et des comptes" onPress={()=>{setChoixSolde(false);setSoldeOuvert(true);}}/></View></FeuilleSuivi>:null}
+  {choixSolde?<FeuilleSuivi titre="Solde affiché dans Saisir" testID="f4-saisie-choix-solde" onClose={()=>setChoixSolde(false)}><View style={{gap:8}}><Choix label={'Solde global · '+formatMontant(store.soldeActuel)} actif={!compteVu} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:undefined});setChoixSolde(false);}}/>{comptesAffichables.map(c=><Choix key={c.id} label={c.nom+' · '+formatMontant(soldeLibre(root.comptabilite,c))} actif={compteVu?.id===c.id} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:c.id});setChoixSolde(false);}}/>)}{compteVu?<LienFiche label="✎ Changer le montant" detail={compteVu.nom+' · à justifier ensuite dans les rappels'} onPress={()=>{setChoixSolde(false);setMontantCompte(compteVu.id);}}/>:null}<LienFiche label="Détail du solde et des comptes" onPress={()=>{setChoixSolde(false);setSoldeOuvert(true);}}/></View></FeuilleSuivi>:null}
   {montantCompte?<RapprochementCompteFenetre compteId={montantCompte} onClose={()=>setMontantCompte(undefined)}/>:null}
   {reglageValidation?<FenetreValidation onClose={()=>setReglageValidation(false)}/>:null}
   {manqueCompte?<OrigineArgent {...manqueCompte} onClose={()=>setManqueCompte(undefined)} onRegle={()=>{origineReglee.current=numero.current;setManqueCompte(undefined);validerApres.current=true;setTour(k=>k+1);}}/>:null}

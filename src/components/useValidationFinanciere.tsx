@@ -1,3 +1,4 @@
+import {soldeLibre} from '../domain/coffre';
 import {formaterDate} from '../domain/diagnostic';
 import BnkPulse,{usePulseActif} from './BnkPulse';
 import ModaleCorrection,{ActionCorrection,OptionCorrection,mc} from './ModaleCorrection';
@@ -40,7 +41,7 @@ export default function useValidationFinanciere(afficherErreur=true,identite?:Id
    setDetails(false);const fin=resoudreHorizon(store.horizonResultats,undefined,store.contexteMini?.finISO);
    const avant=calculerResultats(store,fin),copie=commandes.reduce((s,c)=>({...s,...appliquerCommandeFinanciere(s,c)}),store),apres=calculerResultats(copie,fin);
    const significative=impactSignificatif(avant,apres);
-   const negatif=copie.comptabilite?.comptes.find(c=>c.nature==='gestion'&&c.inclus&&c.solde<0&&c.solde<(store.comptabilite?.comptes.find(a=>a.id===c.id)?.solde||0)),compteAlerte=negatif?{nom:negatif.nom,solde:negatif.solde}:undefined;
+   const negatif=copie.comptabilite?.comptes.find(c=>c.nature==='gestion'&&c.inclus&&soldeLibre(copie.comptabilite,c)<0&&c.solde<(store.comptabilite?.comptes.find(a=>a.id===c.id)?.solde||0)),compteAlerte=negatif?{nom:negatif.nom,solde:soldeLibre(copie.comptabilite,negatif)}:undefined;
    const budgets=alertesDepassementBudgets(store,copie);
    // Faite : on ne peut plus l’empêcher. Prévue dans le plan : aucune alerte.
    if(commandes.every(c=>c.type==='payer')){
@@ -56,7 +57,7 @@ export default function useValidationFinanciere(afficherErreur=true,identite?:Id
   if(store.contexteRevision&&['operation','corriger_operation','annuler_operation','confirmer_mouvement'].includes(commande.type))throw Error('Cette fenêtre prépare des prévisions. Enregistrez les opérations réelles depuis le projet.');
   setDetails(false);const root=api.getState(),p=root.programmes.items.find(p=>p.id===commande.programmeId);if(!p)throw Error('Projet introuvable.');
   const vue=creerVueF4(root,p,()=>{},()=>{}),fin=resoudreHorizon(vue.horizonResultats,undefined,p.finISO),avant=calculerResultats(vue,fin),copie={...root,...appliquerCommandeProgramme(root,commande)},apres=calculerResultats(creerVueF4(copie,copie.programmes.items.find(x=>x.id===p.id)!,()=>{},()=>{}),fin);
-  const negatif=copie.comptabilite?.comptes.find(c=>c.nature==='gestion'&&c.inclus&&c.solde<0&&c.solde<(root.comptabilite?.comptes.find(a=>a.id===c.id)?.solde||0)),compteAlerte=negatif?{nom:negatif.nom,solde:negatif.solde}:undefined;
+  const negatif=copie.comptabilite?.comptes.find(c=>c.nature==='gestion'&&c.inclus&&soldeLibre(copie.comptabilite,c)<0&&c.solde<(root.comptabilite?.comptes.find(a=>a.id===c.id)?.solde||0)),compteAlerte=negatif?{nom:negatif.nom,solde:soldeLibre(copie.comptabilite,negatif)}:undefined;
   if(impactSignificatif(avant,apres)||compteAlerte)setAttente({base:signatureEtat(),commandes:[],programme:commande,done,compteAlerte,avant:avant.analyse.soldeMinimum,apres:apres.analyse.soldeMinimum,conclusion:apres.analyse.conclusion,dateRisque:apres.analyse.dateRisqueISO,manqueAvant:avant.analyse.manque,manqueApres:apres.analyse.manque});else executerProgramme(commande,done);
  }catch(e){setErreur((e as Error).message);}};
  const confirmer=()=>{

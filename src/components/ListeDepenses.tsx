@@ -1,3 +1,4 @@
+import {soldeLibre} from '../domain/coffre';
 import {eclats,sauter} from '../ui/effets';
 import OrigineArgent from './OrigineArgent';
 import EspaceExplication from './EspaceExplication';
@@ -241,7 +242,7 @@ export function ListeEnregistree({contexte:ctx,cible,pointer,onClose}:{contexte:
  const toutCocher=()=>{const restantes=l.lignes.filter(x=>payeLigne(x)<x.montant&&validee(x)).map(x=>x.id),ajout=restantes.filter(id=>!choisies.includes(id));setAvis(undefined);
   if(ajout.length){parGeste.current=ajout;setChoisies(c=>[...c,...ajout]);}else{const retire=parGeste.current.length?parGeste.current:restantes;parGeste.current=[];setChoisies(c=>c.filter(id=>!retire.includes(id)));}};
  // Même question que dans Saisir quand le compte n’a pas assez.
- const suffit=(montant:number)=>{const b=api.getState().comptabilite,c=b?.comptes.find(c=>c.id===(l.compteId||b?.gestionDefaut));return ctx!=='personnel'||!c||montant<=c.solde+.005;};
+ const suffit=(montant:number)=>{const b=api.getState().comptabilite,c=b?.comptes.find(c=>c.id===(l.compteId||b?.gestionDefaut));return ctx!=='personnel'||!c||montant<=soldeLibre(b,c)+.005;};
  const avecArgent=(montant:number,payer:()=>void)=>{const b=api.getState().comptabilite,id=l.compteId||b?.gestionDefaut;if(!suffit(montant)){setManque({compteId:id!,montant,payer});return;}payer();};
  const ids=new Set(aPayer.map(x=>x.id)),avecCoches=(x:ListeDepense)=>cetteFois?enCours(x,y=>ids.has(y.id)?y.montant:payeLigne(y)):x;
  const enregistrer=(apres?:()=>void)=>{if(!cetteFois){apres?.();return;}avecArgent(cetteFois,()=>{if(ecrire(avecCoches(l),nombre(cetteFois)+' enregistrés.')){setChoisies([]);apres?.();}});};

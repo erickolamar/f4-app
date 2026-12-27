@@ -1,3 +1,4 @@
+import {protegeSur} from './coffre';
 import type {AppStore,EntreeFinanciere} from '../store/useAppStore';
 import {arrondi,dateValide,montantValide} from '../programmes/finance';
 import {configurationEntreePourDate} from './versionsFinancieres';
@@ -15,7 +16,9 @@ export function resteRessource(e:EntreeFinanciere){
 /** L'épargne est un compte distinct du solde. Ses mobilisations prévues
  * réservent une capacité, sans créer de transfert ni d'encaissement. */
 export function epargneReservee(root:Pick<AppStore,'entrees'>){return arrondi(root.entrees.filter(e=>e.financement?.nature==='epargne').reduce((n,e)=>n+resteRessource(e),0));}
-export function epargneDisponible(root:Pick<AppStore,'entrees'|'epargne'>){return Math.max(0,arrondi((root.epargne?.solde||0)-epargneReservee(root)));}
+/** L'épargne placée au coffre-fort n'est plus mobilisable tant qu'elle n'en est pas retirée. */
+const epargneAuCoffre=(root:{comptabilite?:AppStore['comptabilite']})=>(root.comptabilite?.comptes||[]).filter(c=>c.nature==='epargne').reduce((n,c)=>n+protegeSur(root.comptabilite,c.id),0);
+export function epargneDisponible(root:Pick<AppStore,'entrees'|'epargne'>&{comptabilite?:AppStore['comptabilite']}){return Math.max(0,arrondi((root.epargne?.solde||0)-epargneReservee(root)-epargneAuCoffre(root)));}
 type EpargneComptes=Pick<AppStore,'entrees'|'epargne'>&Partial<Pick<AppStore,'comptabilite'|'journal'>>;
 /** Les anciennes mobilisations non affectées restent dans l'épargne existante à répartir. */
 export function compteEpargneMobilisation(root:EpargneComptes,e:EntreeFinanciere){const cfg=e.dateSpecifique?configurationEntreePourDate({journal:root.journal||[]},e,e.dateSpecifique.slice(0,10)):e;return cfg.financement?.compteEpargneId||(root.comptabilite?.comptes.some(c=>c.id==='epargne-principale')?'epargne-principale':root.comptabilite?.epargneDefaut);}
@@ -23,7 +26,7 @@ export function reserveEpargneCompte(root:EpargneComptes,id:string,ignorerEntree
 export function disponibleEpargneCompte(root:EpargneComptes,id?:string,ignorerEntreeId?:string){
  if(!root.comptabilite)return Math.max(0,arrondi(root.epargne.solde-root.entrees.filter(e=>e.id!==ignorerEntreeId&&e.financement?.nature==='epargne').reduce((n,e)=>n+resteRessource(e),0)));
  const compte=root.comptabilite.comptes.find(c=>c.id===(id||root.comptabilite!.epargneDefaut)&&c.nature==='epargne');
- return compte?Math.max(0,arrondi(compte.solde-reserveEpargneCompte(root,compte.id,ignorerEntreeId))):0;
+ return compte?Math.max(0,arrondi(compte.solde-reserveEpargneCompte(root,compte.id,ignorerEntreeId)-protegeSur(root.comptabilite,compte.id))):0;
 }
 /** Capture les comptes choisis pour la prévision, sans déplacer d'argent. */
 export function affecterComptesRessource(root:AppStore,r:RessourceCorrection,montant:number):RessourceCorrection{

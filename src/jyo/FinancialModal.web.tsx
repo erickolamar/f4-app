@@ -2,7 +2,7 @@ import React, { Children, isValidElement, cloneElement, useEffect,createContext,
 import { createPortal } from 'react-dom';
 import { Pressable, StyleSheet, type ModalProps } from 'react-native';
 import ReadingDialog from './ReadingDialog.web';
-const NiveauModal=createContext(0);
+export const NiveauModal=createContext(0);
 
 // The original JYO dialog supplies focus trapping, Escape, focus restoration,
 // backdrop dismissal and its touch handle. F4 children retain their own actions.
