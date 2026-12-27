@@ -166,6 +166,8 @@ export interface EntreeFinanciere {
   categorie?:string;commentaire?:string;
   planification?:Planification;
   dejaRecue?:boolean; imprevuOrigine?:boolean;
+  /** Argent prêté : le retour attendu de cette personne, lié à la sortie qui l’a créé. */
+  pret?:{nom:string;operationId:string};
   receptions?:{id:string;occurrenceISO:string;montant:number;soldee:boolean}[];
   origineProgramme?: string; mouvementProgrammeId?:string;
   id: string;
@@ -281,6 +283,8 @@ export interface AjustementSolde {
 }
 
 export interface ValidationSuivi {
+  /** Nom de la personne : cette sortie est un prêt, pas une consommation. */
+  pret?:string;
   rapprochementId?:string;
   affectationBudget?:{chargeId:string;debutISO:string;finISO:string;plafond:number};
   effetSoldeGestion?:number;

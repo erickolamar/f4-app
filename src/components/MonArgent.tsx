@@ -8,23 +8,25 @@ import {montantLisible} from '../domain/montants';
 import {monArgent,type LigneArgent} from '../domain/monArgent';
 import {formaterDate} from '../domain/diagnostic';
 
-type Cle='courants'|'epargnes'|'cotisations';
-const LIBRE='#6fb6e8';
+type Cle='courants'|'epargnes'|'recuperer'|'cotisations';
+const LIBRE='#6fb6e8',PRETE='#b9a0ee';
 export default function MonArgent({onClose}:{onClose:()=>void}){
  const store=useAppStore(),a=monArgent(store),[ouvert,setOuvert]=useState<Cle>();
  const pluriel=(n:number,mot:string)=>n+' '+mot+(n>1?'s':'');
  const rubriques:{cle:Cle;icone:keyof typeof Ionicons.glyphMap;nom:string;detail:string;valeur:string}[]=[
-  {cle:'courants',icone:'wallet-outline',nom:'Comptes courants',detail:pluriel(a.courants.length,'compte'),valeur:montantLisible(a.disponible)},
+  ...(a.courants.length?[{cle:'courants' as Cle,icone:'wallet-outline' as const,nom:'Comptes courants',detail:pluriel(a.courants.length,'compte'),valeur:montantLisible(a.disponible)}]:[]),
   ...(a.reserves.length?[{cle:'epargnes' as Cle,icone:'shield-outline' as const,nom:'Épargnes',detail:pluriel(a.reserves.length,'compte'),valeur:montantLisible(a.epargne)}]:[]),
+  ...(a.prets.length?[{cle:'recuperer' as Cle,icone:'return-down-back-outline' as const,nom:'Argent à récupérer',detail:pluriel(new Set(a.prets.map(p=>p.nom.toLowerCase())).size,'personne'),valeur:montantLisible(a.aRecuperer)}]:[]),
   ...(a.cotisations.length?[{cle:'cotisations' as Cle,icone:'sync-outline' as const,nom:'Cotisations',detail:a.cotisations.length+' en cours',valeur:'Non compté'}]:[]),
  ];
- const parts=[{nom:'Disponible',montant:a.disponible,couleur:Colors.positive},...(a.epargne?[{nom:'Épargne libre',montant:a.epargne,couleur:LIBRE}]:[])];
+ const parts=[{nom:'Disponible',montant:a.disponible,couleur:Colors.positive},...(a.epargne?[{nom:'Épargne libre',montant:a.epargne,couleur:LIBRE}]:[]),...(a.recuperable?[{nom:'À récupérer',montant:a.recuperable,couleur:PRETE}]:[])];
  const lignes=(l:LigneArgent[],total:number)=><>{l.map((x,i)=><View key={i} style={s.lg}><Text style={s.lgNom}>{x.nom}{x.note?' · '+x.note:''}</Text><Text style={s.lgValeur}>{montantLisible(x.montant)}</Text></View>)}<View style={s.lg}><Text style={s.lgNom}>Total</Text><Text style={[s.lgValeur,{color:Colors.accent}]}>{montantLisible(total)}</Text></View></>;
  return <><FeuilleSuivi titre="Mon argent" testID="f4-mon-argent" plein onClose={onClose} onRetour={onClose}>
    <View style={s.contenu}>
     <View style={s.total}><Text style={s.petit}>Tout mon argent</Text><Text testID="f4-mon-argent-total" style={s.gros}>{montantLisible(a.total)} <Text style={s.unite}>FCFA</Text></Text>
      {a.total>0?<View style={s.barre}>{parts.filter(p=>p.montant>0).map(p=><View key={p.nom} style={{flex:p.montant,backgroundColor:p.couleur}}/>)}</View>:null}
      <View style={s.grille}>{parts.map(p=><View key={p.nom} style={s.part}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><View style={[s.point,{backgroundColor:p.couleur}]}/><Text style={s.partNom}>{p.nom}</Text></View><Text style={s.partValeur}>{montantLisible(p.montant)}</Text></View>)}</View>
+     {a.incertain?<Text testID="f4-mon-argent-incertain" style={[s.note,{paddingTop:9}]}>Incertain, non compté : {montantLisible(a.incertain)}</Text>:null}
     </View>
     <Text style={s.section}>Où se trouve mon argent</Text>
     <View style={s.grille}>{rubriques.map((r,i)=>{const large=rubriques.length%2===1&&i===rubriques.length-1;return <TouchableOpacity key={r.cle} testID={'f4-mon-argent-'+r.cle} accessibilityRole="button" accessibilityLabel={r.nom+', '+r.valeur} onPress={()=>setOuvert(r.cle)} style={[s.case,large&&s.large]}>
@@ -32,7 +34,7 @@ export default function MonArgent({onClose}:{onClose:()=>void}){
    </View>
   </FeuilleSuivi>
   {ouvert?<FeuilleSuivi titre={rubriques.find(r=>r.cle===ouvert)!.nom} testID="f4-mon-argent-detail" onClose={()=>setOuvert(undefined)}>
-   {ouvert==='courants'?<>{lignes(a.courants,a.disponible)}<Text style={s.note}>Ce solde est celui du Focus.</Text></>:ouvert==='epargnes'?<>{lignes(a.reserves,a.epargne)}{a.confie?<Text style={s.note}>{montantLisible(a.confie)} confiés par d’autres ne sont pas comptés.</Text>:null}</>:<>
+   {ouvert==='courants'?<>{lignes(a.courants,a.disponible)}<Text style={s.note}>Ce solde est celui du Focus.</Text></>:ouvert==='recuperer'?<>{a.prets.map(p=><View key={p.id} style={s.lg}><View style={{flex:1,minWidth:0}}><View style={{flexDirection:'row',justifyContent:'space-between',gap:10}}><Text style={s.lgValeur}>{p.nom}</Text><Text style={s.lgValeur}>{montantLisible(p.montant)}</Text></View><Text style={s.partNom}>{p.certain?'Certain':'Incertain'} · {p.dateISO?'prévu le '+formaterDate(p.dateISO):'à planifier'}{p.recu?' · déjà reçu '+montantLisible(p.recu):''}</Text>{p.motif?<Text style={s.partNom}>Motif : {p.motif}</Text>:null}</View></View>)}</>:ouvert==='epargnes'?<>{lignes(a.reserves,a.epargne)}{a.confie?<Text style={s.note}>{montantLisible(a.confie)} confiés par d’autres ne sont pas comptés.</Text>:null}</>:<>
     {a.cotisations.map(c=><View key={c.id} style={s.lg}><View style={{flex:1,minWidth:0}}><Text style={s.lgValeur}>{c.libelle}</Text><Text style={s.partNom}>{montantLisible(c.montantPeriodique)} · {c.frequence}{c.retourMontant?' · tour attendu '+montantLisible(c.retourMontant)+(c.retourDate?' le '+formaterDate(c.retourDate.slice(0,10)):''):''}</Text></View></View>)}
     <Text style={s.note}>Vos versements ne sont pas encore suivis : ils ne sont pas comptés dans le total.</Text></>}
    <View style={{height:8}}/></FeuilleSuivi>:null}

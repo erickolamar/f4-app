@@ -10,7 +10,7 @@ test('ARG-01 Sans comptes séparés : solde principal et épargne, rien d’autr
 test('ARG-02 Courant, réserve, hors solde et argent confié : chacun compté une seule fois ou pas du tout',()=>{
  const a=monArgent(racine({soldeActuel:999,comptabilite:{comptes:[compte('Poche','gestion',100000),compte('Banque','gestion',50000,{inclus:false}),compte('Tontine','epargne',200000),compte('Vide','epargne',0),compte('Caisse amie','epargne',70000,{aAutrui:true})]}}));
  assert.deepEqual([a.disponible,a.epargne,a.total,a.confie],[100000,250000,350000,70000]);
- assert.deepEqual(a.reserves.map(x=>[x.nom,x.note]),[['Banque','hors solde F4'],['Tontine',undefined]]);
+ assert.deepEqual(a.reserves.map(x=>[x.nom,x.note]),[['Banque','hors solde F4'],['Tontine',undefined],['Vide',undefined]]);
 });
 test('ARG-03 Cotisations en cours montrées, jamais ajoutées au total',()=>{
  const c=(id,x={})=>({id,libelle:id,type:'cotisation',statut:'actif',montantPeriodique:5000,...x});

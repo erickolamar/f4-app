@@ -44,7 +44,7 @@ export default function useValidationFinanciere(afficherErreur=true,identite?:Id
    const budgets=alertesDepassementBudgets(store,copie);
    // Faite : on ne peut plus l’empêcher. Prévue dans le plan : aucune alerte.
    if(commandes.every(c=>c.type==='payer')){
-    const horsPlan=commandes.some(c=>c.type==='payer'&&!c.source),alerte=horsPlan&&(significative||compteAlerte||budgets.length);
+    const horsPlan=commandes.some(c=>c.type==='payer'&&!c.source&&!c.pret),alerte=horsPlan&&(significative||compteAlerte||budgets.length);
     executer(commandes,()=>{if(alerte)setBilan({id:commandes[0].id,manque:apres.analyse.manque,date:apres.analyse.dateRisqueISO,budget:budgets[0],compte:compteAlerte});done?.();});return;
    }
    const seule=commandes.length===1&&commandes[0].type==='planifier'&&commandes[0].nature==='sortie'?commandes[0]:undefined;

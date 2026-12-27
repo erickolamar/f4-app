@@ -1,5 +1,6 @@
 import {AccesListe} from './ListeDepenses';
 import ObservationOperation from './ObservationOperation';
+import MotifOperation from './MotifOperation';
 import CompteSelecteur from './CompteSelecteur';
 import {effetCorrectionGestion} from '../domain/affectationComptes';
 import EspaceExplication from './EspaceExplication';
@@ -70,6 +71,7 @@ export default function FichePaiement({id,visible=true,onClose,onAjuster,onPoste
   contenuApres={<View style={{gap:12}}>{erreur?<Message erreur texte={erreur}/>:null}{!v?<Text style={u.texte}>Ce paiement a été corrigé. Revenez à la composition pour consulter sa nouvelle version.</Text>:<>
    {mode==='repartition'?<>{affectations.slice(limiteRepartition-5,limiteRepartition).map(a=><Action secondaire key={a.source.id+'|'+a.source.dateISO} label={formaterDate(a.source.dateISO)+' · '+formatMontant(a.montant)+' réglés'} onPress={()=>setEcheance(a.source)}/>)}<>{limiteRepartition>5?<Action secondaire label="Échéances précédentes" onPress={()=>setLimiteRepartition(n=>n-5)}/>:null}</>{affectations.length>limiteRepartition?<Action secondaire label="Voir les échéances suivantes" onPress={()=>setLimiteRepartition(n=>n+5)}/>:null}</>:mode==='lecture'?<>
     {corrigeable?<Action label="Modifier le paiement" onPress={()=>{setEditionEtape('montant');setMode('edition');}}/>:<Text style={u.meta}>{store.contexteRevision?'Préparation du plan · les paiements réels se modifient depuis leur historique.':'Cette ancienne écriture n’a pas de preuve de débit suffisante pour une correction automatique du solde.'}</Text>}
+    <MotifOperation id={id}/>
     <Action secondaire label="Ajuster cette dépense" onPress={ajuster}/>
     <Action secondaire label={plus?"Réduire les actions":"Plus d’actions sur ce paiement"} onPress={()=>setPlus(!plus)}/>{plus?<>
     <AccesListe lien cible={{operationId:id}}/><ObservationOperation id={id} libelle={v.libelle}/>{origine?.source?<Action secondaire label="Comprendre cette dépense" onPress={()=>{const c={type:origine.source!.type,id:origine.source!.id};onPoste?onPoste(c):setPosteOuvert(c);}}/>:null}
