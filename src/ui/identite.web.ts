@@ -47,7 +47,7 @@ function voiler(){
    if(l<90||h<36){if(uni&&r<=5&&v<=20&&b<=33&&!parseFloat(st.borderTopWidth))choix.push([e,'fond']);continue;}
    // Un onglet arrondi et bas n’est pas un cadre.
    const cadre=parseFloat(st.borderLeftWidth)>0||(h>=50&&parseFloat(st.borderTopLeftRadius)>=8);
-   if(cadre){if(uni)choix.push([e,'ligne']);}
+   if(cadre){if(uni||parseFloat(st.borderLeftWidth)>0)choix.push([e,'ligne']);}
    else if(uni&&h>130&&l>=largeur-20)choix.push([e,'fond']);
    else if(l>=270&&h<=130&&(uni||parseFloat(st.borderTopWidth)>0))choix.push([e,'ligne']);
    // Un aplat de la couleur du fond, sans bord (onglet, bouton discret), ne doit pas masquer le décor.
