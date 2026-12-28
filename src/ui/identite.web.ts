@@ -1,0 +1,31 @@
+/** Identité visuelle F4, validée sur les maquettes 1 à 4 : fond des écrans, fenêtres, grands cadres et petit repère.
+ * Décor seul : il ne reçoit aucun toucher et ne déplace rien. Les listes gardent leur propre fond (FondListe). */
+import {LOGO_4,LOGO_F} from '../components/coffre/logoTraces';
+
+const OR='#F1C777',IVOIRE='#F6F5F1';
+// La taille écrite dans l’image donne ses proportions : sans elle, « 100% auto » l’étirerait sur toute la hauteur.
+const image=(boite:string,contenu:string,garder='none')=>{const [,,l,h]=boite.split(' ');return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${l}' height='${h}' viewBox='${boite}' preserveAspectRatio='${garder}'>${contenu}</svg>`)}")`;};
+const marque=(x:number,y:number,largeur:number,opacite:number)=>`<g transform='translate(${x} ${y}) scale(${largeur/778}) translate(-172 -223)' opacity='${opacite}' fill-rule='evenodd'><path d='${LOGO_F}' fill='${IVOIRE}'/><path d='${LOGO_4}' fill='${OR}'/></g>`;
+const vague=(L:number,H:number,h:number)=>`<path d='M0 ${H}C${L*.32} ${H-h*.12} ${L*.58} ${H-h*.2} ${L*.75} ${H-h*.42}C${L*.9} ${H-h*.6} ${L*.97} ${H-h*.8} ${L} ${H-h}V${H}Z' fill='${OR}' opacity='.11'/><path d='M0 ${H-h*.1}C${L*.31} ${H-h*.22} ${L*.57} ${H-h*.3} ${L*.73} ${H-h*.51}C${L*.87} ${H-h*.69} ${L*.95} ${H-h*.87} ${L} ${H-h*1.1}' fill='none' stroke='${IVOIRE}' stroke-width='1' opacity='.18'/>`;
+
+const haut=image('0 50 390 72',`<path d='M0 118C140 112 280 92 390 56' fill='none' stroke='${OR}' opacity='.16' stroke-width='1'/>`);
+const bas=image('0 498 390 278',marque(70,500,400,.042)+vague(390,775,170));
+const fenetreHaut=image('0 0 390 46',`<path d='M0 0H390V4C270 8 130 16 0 40Z' fill='${OR}' opacity='.08'/><path d='M0 44C130 20 270 11 390 7' fill='none' stroke='${OR}' opacity='.45' stroke-width='1.2'/>`);
+const fenetreBas=image('0 0 390 300',marque(120,95,330,.05)+vague(390,300,130));
+const cadre=image('0 0 340 220',marque(178,104,190,.075)+`<path d='M0 214C120 208 250 176 340 118' fill='none' stroke='${OR}' stroke-width='1.1' opacity='.34'/><path d='M0 220C130 214 255 190 340 140V220Z' fill='${OR}' opacity='.055'/>`,'xMaxYMax slice');
+const coin=image('0 0 60 60',`<path d='M0 0C1 34 14 56 60 60H0Z' fill='${OR}' opacity='.55'/>`);
+
+const CSS=`
+.book-reader.f4-immersive::after{content:'';position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));bottom:calc(73px + max(8px,env(safe-area-inset-bottom)));pointer-events:none;z-index:19;mix-blend-mode:screen;background:${haut} top center/100% 72px no-repeat,${bas} bottom center/100% auto no-repeat}
+.book-reader.f4-immersive:has(input:focus,textarea:focus)::after{background:${haut} top center/100% 72px no-repeat}
+.f4-modal-host .book-share-dialog:not(:has([data-f4fond],.f4c))::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:9;mix-blend-mode:screen;background:${fenetreHaut} top center/100% 46px no-repeat,${fenetreBas} bottom right/100% auto no-repeat}
+.f4-modal-host .book-share-dialog:has(input:focus,textarea:focus):not(:has([data-f4fond],.f4c))::after{background:${fenetreHaut} top center/100% 46px no-repeat}
+[data-f4cadre]{background-image:${cadre};background-size:100% 100%;background-repeat:no-repeat;overflow:hidden}
+[data-f4repere='carte']::after{content:'';position:absolute;left:0;bottom:0;width:15px;height:min(30px,55%);pointer-events:none;background:${coin} left bottom/100% 100% no-repeat;border-bottom-left-radius:13px}
+[data-f4repere='jour']::before{content:'';position:absolute;left:-9px;top:0;bottom:0;width:6px;pointer-events:none;background:${coin} left bottom/100% 100% no-repeat}`;
+
+let installe=false;
+export function installerIdentite(){
+ if(installe||typeof document==='undefined')return;installe=true;
+ const style=document.createElement('style');style.textContent=CSS;document.head.appendChild(style);
+}

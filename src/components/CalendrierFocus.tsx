@@ -54,7 +54,7 @@ export default function CalendrierFocus({r,futurInitial=false,onChoisir}:{r:Resu
   {label:'Imprévus payés',valeur:formatMontant(historique.imprevu),onPress:()=>setDestination('imprevus')},
   {label:'Taux d’imprévu',valeur:pct(historique.taux),onPress:()=>setDestination('imprevus')}
  ]:critique?[{label:'Disponible à cette date',valeur:formatMontant(critique.disponible),onPress:()=>setDestination('projection')},{label:'À couvrir ce jour',valeur:formatMontant(critique.sorties),onPress:()=>setDestination('projection')},{label:critique.manque?'Manque ce jour':'Solde restant',valeur:formatMontant(critique.manque||critique.solde),couleur:critique.manque?Colors.negative:undefined,onPress:()=>setDestination('projection')}]:[];
- return <View testID="f4-calendrier-focus" style={[s.carte,onChoisir&&s.nu,!onChoisir&&width<=360&&{marginHorizontal:-12,paddingHorizontal:4}]}>
+ return <View testID="f4-calendrier-focus" {...((onChoisir?{}:{dataSet:{f4cadre:'oui'}}) as object)} style={[s.carte,onChoisir&&s.nu,!onChoisir&&width<=360&&{marginHorizontal:-12,paddingHorizontal:4}]}>
   <View style={s.commandes}>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Basculer entre historique et futur" onPress={()=>{setFutur(v=>!v);fermer();}} style={s.mode}><Text style={s.modeTexte}>{futur?'Futur':'Historique'} ⇄</Text></TouchableOpacity>
    <View style={s.filtres}>{vues.map(v=><TouchableOpacity key={v} accessibilityRole="button" accessibilityLabel={'Calendrier '+noms[v]} accessibilityState={{selected:vue===v}} onPress={()=>setVue(v)} style={[s.filtre,vue===v&&s.actif]}><Text style={[s.petit,vue===v&&{color:Colors.accent}]}>{noms[v]}</Text></TouchableOpacity>)}</View>

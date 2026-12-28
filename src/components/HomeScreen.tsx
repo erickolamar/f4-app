@@ -39,8 +39,8 @@ const GRAY_700 = '#404040';
 const GRAY_800 = '#262626';
 const GRAY_900 = '#171717';
 
-const GREEN = '#22C55E';
-const GREEN_DIM = '#16A34A';
+const GREEN = '#F1C777';
+const GREEN_DIM = '#F1C777';
 const ORANGE = '#F97316';
 const RED = '#EF4444';
 
@@ -317,7 +317,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
         valeur={projectionMois.toLocaleString('fr-FR')}
         explication={mini?'Différence entre l’enveloppe fixée et les dépenses réellement enregistrées. La disponibilité de l’argent est évaluée séparément.':'Différence entre ce que vous encaisserez et ce que vous dépenserez sur l’horizon choisi, selon votre plan actuel.'}
         details={[
-          { label: mini?'Enveloppe fixée':'Entrées prévues', valeur: formatMontant(dm?.budgetMini??totalEntrees), couleur: '#12805C' },
+          { label: mini?'Enveloppe fixée':'Entrées prévues', valeur: formatMontant(dm?.budgetMini??totalEntrees), couleur: '#F1C777' },
           { label: mini?'Dépenses réalisées':'Sorties prévues', valeur: formatMontant(dm?.depensesMini??totalSorties), couleur: '#C2334D' },
           { label: 'Minimum jusqu’au '+formaterDate(capacite.horizonISO), valeur: formatMontant(capacite.soldeMin) },
         ]}
@@ -335,7 +335,7 @@ export default function HomeScreen({ onGoConsultation, onGoDeclaration, onGoAjus
           {
             label: 'Solde minimum projeté',
             valeur: formatMontant(capacite.soldeMin),
-            couleur: capacite.soldeMin < 0 ? '#C2334D' : '#12805C',
+            couleur: capacite.soldeMin < 0 ? '#C2334D' : '#F1C777',
           },
           { label: 'Horizon de tenue', valeur: formaterDate(capacite.horizonISO) },
           { label: 'Indice de sécurité', valeur: `${isf.toFixed(1)} %` },

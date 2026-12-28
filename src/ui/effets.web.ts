@@ -1,6 +1,7 @@
 /** Effets visuels validés sur maquette. Base : bouton qui s’enfonce, lumière qui tourne sur la saisie,
  * fenêtre en fondu, montant qui s’envole, coche qui saute. Moments particuliers : éclats, rouleaux,
  * options en cascade, étoiles, balayage, halo. Tout est coupé si le téléphone demande moins de mouvement. */
+import {installerIdentite} from './identite.web';
 const calme=()=>typeof matchMedia!=='function'||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const noeud=(el:unknown)=>el instanceof HTMLElement&&el.isConnected&&typeof el.animate==='function'?el:undefined;
 
@@ -19,6 +20,7 @@ const CSS=`
 
 let installe=false;
 export function installerEffets(){
+ installerIdentite();
  if(installe||typeof document==='undefined')return;installe=true;
  const style=document.createElement('style');style.textContent=CSS;document.head.appendChild(style);
  // Enfoncement : un seul comportement pour tous les boutons de l’application.
@@ -36,7 +38,7 @@ function voler(x:number,y:number,css:Partial<CSSStyleDeclaration>,images:Keyfram
 const vu=(n:HTMLElement)=>{const r=n.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!h&&(h===n||n.contains(h)||h.contains(n));};
 export function envol(el:unknown,ecart:number,bon:boolean,texte:string){
  const n=noeud(el);if(!n||calme()||!ecart||!vu(n))return;const r=n.getBoundingClientRect();if(!r.width)return;
- voler(Math.max(8,Math.min(innerWidth-130,r.left+r.width/2-30)),r.top,{color:bon?'#6fdca8':'#ff8095',font:'800 24px system-ui,sans-serif'},[{transform:'translateY(14px)',opacity:0},{transform:'translateY(-8px)',opacity:1,offset:.25},{transform:'translateY(-52px)',opacity:0}],1500,texte);
+ voler(Math.max(8,Math.min(innerWidth-130,r.left+r.width/2-30)),r.top,{color:bon?'#f1c777':'#ff8095',font:'800 24px system-ui,sans-serif'},[{transform:'translateY(14px)',opacity:0},{transform:'translateY(-8px)',opacity:1,offset:.25},{transform:'translateY(-52px)',opacity:0}],1500,texte);
  n.animate([{scale:'1'},{scale:'1.14'},{scale:'1'}],{duration:450});
 }
 /** Compteur à rouleaux à l’ouverture : une copie défile par-dessus, le vrai texte n’est pas modifié. */
@@ -60,12 +62,12 @@ export function etoiles(el:unknown){
 }
 export function eclats(el:unknown){
  const n=noeud(el);if(!n||calme())return;const r=n.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
- for(let i=0;i<60;i++){const g=Math.random()*6.283,d=50+Math.random()*170;voler(x,y,{width:'9px',height:'9px',borderRadius:'2px',background:['#6fdca8','#ffd76a','#fff'][i%3]},[{transform:'none',opacity:1},{transform:`translate(${Math.cos(g)*d}px,${Math.sin(g)*d+40}px) rotate(300deg)`,opacity:0}],900+Math.random()*600);}
+ for(let i=0;i<60;i++){const g=Math.random()*6.283,d=50+Math.random()*170;voler(x,y,{width:'9px',height:'9px',borderRadius:'2px',background:['#f1c777','#ffd76a','#fff'][i%3]},[{transform:'none',opacity:1},{transform:`translate(${Math.cos(g)*d}px,${Math.sin(g)*d+40}px) rotate(300deg)`,opacity:0}],900+Math.random()*600);}
 }
 export function balayage(el:unknown){
  const n=noeud(el);if(!n||calme())return;const r=n.getBoundingClientRect();
- voler(r.left,r.top,{width:r.width+'px',height:r.height+'px',background:'linear-gradient(90deg,transparent,#6fdca877,transparent)'},[{clipPath:'inset(0 100% 0 0)',transform:'translateX(0)'},{clipPath:'inset(0 0 0 0)',offset:.5},{clipPath:'inset(0 0 0 100%)',transform:'translateX(0)'}],900);
+ voler(r.left,r.top,{width:r.width+'px',height:r.height+'px',background:'linear-gradient(90deg,transparent,#f1c77777,transparent)'},[{clipPath:'inset(0 100% 0 0)',transform:'translateX(0)'},{clipPath:'inset(0 0 0 0)',offset:.5},{clipPath:'inset(0 0 0 100%)',transform:'translateX(0)'}],900);
 }
 export function sauter(el:unknown){
- const n=noeud(el);if(!n||calme())return;n.animate([{scale:'.3'},{scale:'1.45',filter:'drop-shadow(0 0 10px #6fdca8)'},{scale:'1'}],{duration:500});
+ const n=noeud(el);if(!n||calme())return;n.animate([{scale:'.3'},{scale:'1.45',filter:'drop-shadow(0 0 10px #f1c777)'},{scale:'1'}],{duration:500});
 }

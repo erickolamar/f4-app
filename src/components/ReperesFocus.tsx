@@ -12,7 +12,7 @@ export default function ReperesFocus({r,onPlan,onProjection,onImprevus,onEconomi
  const serie=r.diagnostic.serie,valeurs=serie.map(j=>j.solde),min=Math.min(0,...valeurs),max=Math.max(0,...valeurs),amplitude=Math.max(1,max-min),y=(v:number)=>74-(v-min)/amplitude*64;
  const trace=serie.map((j,i)=>(i?'L':'M')+(8+i/Math.max(1,serie.length-1)*304).toFixed(1)+','+y(j.solde).toFixed(1)).join(' ');
  return <View style={s.corps}>
-  <View><LienFiche label="Tenue du plan" accessibilityLabel="Consulter la tenue du plan" detail={r.plan.conclusion} onPress={onPlan}/>
+  <View><View {...({dataSet:{f4repere:'carte'}} as object)}><LienFiche label="Tenue du plan" accessibilityLabel="Consulter la tenue du plan" detail={r.plan.conclusion} onPress={onPlan}/></View>
    <CalendrierFocus r={r}/>
    {serie.length>1?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Voir la trajectoire de mon solde" onPress={onProjection} style={s.trajectoire}>
     <Svg width="100%" height={84} viewBox="0 0 320 84" accessibilityLabel="Projection calculée du solde sur la période sélectionnée"><Line x1={8} x2={312} y1={y(0)} y2={y(0)} stroke={Colors.hairline} strokeWidth={1} strokeDasharray="3 4"/><Path d={trace} stroke={Colors.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round"/></Svg>

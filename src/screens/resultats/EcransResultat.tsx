@@ -14,7 +14,7 @@ import { formatMontant, formaterDate, type Diagnostic } from '../../domain/diagn
 
 const ORANGE = '#E8853D';
 const BLEU = '#3B6FE0';
-const VERT = '#2E9E63';
+const VERT = '#F1C777';
 const ROUGE = '#D64545';
 const JAUNE = '#E8B23D';
 
@@ -302,7 +302,7 @@ export function EcranISF({
             { label: 'Insuffisant', sousLabel: '0-20', couleur: ORANGE },
             { label: 'Acceptable', sousLabel: '20-40', couleur: JAUNE },
             { label: 'Bon', sousLabel: '40-60', couleur: VERT },
-            { label: 'Excellent', sousLabel: '> 60', couleur: '#1F7A4D' },
+            { label: 'Excellent', sousLabel: '> 60', couleur: '#F1C777' },
           ]}
         />
       </View>

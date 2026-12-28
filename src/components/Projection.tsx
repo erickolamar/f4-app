@@ -32,7 +32,7 @@ function ProjectionFinanciereScreen({
   const dernierJour = projection.length > 0 ? projection[projection.length - 1] : null;
   const premierJourNegatif = projection.find(j => j.solde < 0);
 
-  const isfColor = isf >= 20 ? '#16A34A' : isf >= 0 ? '#D97706' : '#DC2626';
+  const isfColor = isf >= 20 ? '#F1C777' : isf >= 0 ? '#D97706' : '#DC2626';
   const isfLabel = isf >= 20 ? 'BON ✅' : isf >= 0 ? 'FAIBLE ⚠️' : 'INSUFFISANT ❌';
 
   const soldeInitial = store.soldeActuel;

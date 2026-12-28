@@ -36,8 +36,8 @@ export const Colors = {
   accentDark: Jyo.goldBright,
 
   // Indicateurs
-  positive: '#69d6a6',
-  positiveSoft: '#12362e',
+  positive: Jyo.gold,
+  positiveSoft: Jyo.goldSoft,
   caution: Jyo.gold,
   cautionSoft: Jyo.goldSoft,
   negative: '#ff929e',
@@ -52,7 +52,7 @@ export const Colors = {
   surface: Jyo.card,
   danger: '#ff929e',
   warning: Jyo.gold,
-  success: '#69d6a6',
+  success: Jyo.gold,
   blue: Jyo.gold,
   blueDark: Jyo.goldBright,
   blueLight: Jyo.goldSoft,
