@@ -15,25 +15,53 @@ const fenetreBas=image('0 0 390 300',marque(120,95,330,.05)+vague(390,300,130));
 const cadre=image('0 0 340 220',marque(178,104,190,.075)+`<path d='M0 214C120 208 250 176 340 118' fill='none' stroke='${OR}' stroke-width='1.1' opacity='.34'/><path d='M0 220C130 214 255 190 340 140V220Z' fill='${OR}' opacity='.055'/>`,'xMaxYMax slice');
 const coin=image('0 0 60 60',`<path d='M0 0C1 34 14 56 60 60H0Z' fill='${OR}' opacity='.55'/>`);
 
-// Suivi : chaque ligne de données repose sur un voile léger, et le décor passe derrière ; il se devine sans gêner la lecture.
-const SUIVI='.book-reader.f4-immersive:has([data-testid="f4-suivi-jour"])';
-const LIGNES=['[data-testid="f4-suivi-operation"]','[data-testid^="f4-suivi-plie-"]','[data-testid^="f4-suivi-groupe-"]',"[data-f4repere='jour']","[data-f4voile]"].map(l=>'.book-reader.f4-immersive '+l+':not(:has([data-testid="f4-suivi-en-cours"]))').join(',');
+// Partout, les cadres et les lignes de données reposent sur un voile léger ; le décor passe derrière et se devine sans gêner la lecture.
+const LIGNES=['[data-testid="f4-suivi-operation"]','[data-testid^="f4-suivi-plie-"]','[data-testid^="f4-suivi-groupe-"]',"[data-f4repere='jour']","[data-f4voile='oui']"].map(l=>'.book-reader.f4-immersive '+l+':not(:has([data-testid="f4-suivi-en-cours"]))').join(',');
 
 const CSS=`
-.book-reader.f4-immersive::after{content:'';position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));bottom:calc(73px + max(8px,env(safe-area-inset-bottom)));pointer-events:none;z-index:19;mix-blend-mode:screen;background:${haut} top center/100% 72px no-repeat,${bas} bottom center/100% auto no-repeat}
+.book-reader.f4-immersive{isolation:isolate}
+.book-reader.f4-immersive::after{content:'';position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));bottom:calc(73px + max(8px,env(safe-area-inset-bottom)));pointer-events:none;z-index:-1;background:${haut} top center/100% 72px no-repeat,${bas} bottom center/100% auto no-repeat}
 .book-reader.f4-immersive:has(input:focus,textarea:focus)::after{background:${haut} top center/100% 72px no-repeat}
-.f4-modal-host .book-share-dialog:not(:has([data-f4fond],.f4c))::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:9;mix-blend-mode:screen;background:${fenetreHaut} top center/100% 46px no-repeat,${fenetreBas} bottom right/100% auto no-repeat}
+.f4-modal-host .book-share-dialog:not(:has([data-f4fond],.f4c)){isolation:isolate}
+.f4-modal-host .book-share-dialog:not(:has([data-f4fond],.f4c))::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:${fenetreHaut} top center/100% 46px no-repeat,${fenetreBas} bottom right/100% auto no-repeat}
 .f4-modal-host .book-share-dialog:has(input:focus,textarea:focus):not(:has([data-f4fond],.f4c))::after{background:${fenetreHaut} top center/100% 46px no-repeat}
 [data-f4cadre]{background-image:${cadre};background-size:100% 100%;background-repeat:no-repeat;overflow:hidden}
 [data-f4repere='carte']::after{content:'';position:absolute;left:0;bottom:0;width:15px;height:min(30px,55%);pointer-events:none;background:${coin} left bottom/100% 100% no-repeat;border-bottom-left-radius:13px}
 [data-f4repere='jour']::before{content:'';position:absolute;left:-9px;top:0;bottom:0;width:6px;pointer-events:none;background:${coin} left bottom/100% 100% no-repeat}
 ${LIGNES}{background-color:rgba(38,78,108,.26)!important;border-top-width:0!important;border-radius:10px;margin-top:4px;padding:4px 9px!important;box-sizing:border-box}
-${SUIVI}{isolation:isolate}
-${SUIVI}::after{z-index:-1;mix-blend-mode:normal}
-${SUIVI} div:has([data-testid="f4-suivi-jour"]){background-color:transparent!important}`;
+[data-f4voile='ligne']{background-color:rgba(38,78,108,.26)!important}
+[data-f4voile='fond']{background-color:transparent!important}`;
+
+// Cadres et lignes des écrans et des fenêtres. Seuls les fonds bleus neutres changent : les boutons or, les alertes et les
+// zones posées par-dessus (position fixe ou absolue) gardent le leur.
+const tous=(racine:any,selecteur:string):any[]=>Array.from(racine.querySelectorAll(selecteur));
+function voiler(){
+ for(const zone of tous(document,'.book-reader.f4-immersive,.f4-modal-host .book-share-dialog')){
+  tous(zone,"[data-f4voile='ligne'],[data-f4voile='fond']").forEach(e=>e.removeAttribute('data-f4voile'));
+  const largeur=zone.clientWidth,choix:[any,string][]=[];
+  for(const e of tous(zone,'div,button')){
+   const l=e.offsetWidth,h=e.offsetHeight;if(l<90||h<36||e.closest('#f4-bottom-nav,.f4c,[role=tab],[data-testid="f4-suivi-jour"]'))continue;
+   const st=getComputedStyle(e);if(st.position==='sticky'||st.position==='fixed'||st.position==='absolute')continue;
+   const [r=0,v=0,b=0,a=1]=(st.backgroundColor.match(/[\d.]+/g)||[]).map(Number),uni=st.backgroundColor!=='transparent'&&a>0;
+   if(uni&&!(r<60&&v<80&&b<110&&b>=r))continue;
+   // Un onglet arrondi et bas n’est pas un cadre.
+   const cadre=parseFloat(st.borderLeftWidth)>0||(h>=50&&parseFloat(st.borderTopLeftRadius)>=8);
+   if(cadre){if(uni)choix.push([e,'ligne']);}
+   else if(uni&&h>130&&l>=largeur-20)choix.push([e,'fond']);
+   else if(l>=270&&h<=130&&(uni||parseFloat(st.borderTopWidth)>0))choix.push([e,'ligne']);
+  }
+  // La première ligne d’une liste n’a pas de filet : elle reçoit le même voile que ses voisines.
+  const pris=new Set(choix.map(c=>c[0]));
+  for(const [e,genre] of choix.slice()){const p=e.previousElementSibling;
+   if(genre==='ligne'&&p&&!pris.has(p)&&e.offsetWidth>=270&&p.tagName===e.tagName&&p.offsetWidth===e.offsetWidth&&Math.abs(p.offsetHeight-e.offsetHeight)<=3&&getComputedStyle(p).backgroundColor===getComputedStyle(e).backgroundColor){pris.add(p);choix.push([p,'ligne']);}}
+  choix.forEach(([e,genre])=>e.setAttribute('data-f4voile',genre));
+ }
+}
 
 let installe=false;
 export function installerIdentite(){
  if(installe||typeof document==='undefined')return;installe=true;
  const style=document.createElement('style');style.textContent=CSS;document.head.appendChild(style);
+ let prevu=false;const prevoir=()=>{if(prevu)return;prevu=true;setTimeout(()=>{prevu=false;voiler();},60);};
+ new MutationObserver(prevoir).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});prevoir();
 }
