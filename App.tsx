@@ -7,6 +7,7 @@ import DonneesF4 from './src/components/DonneesF4';
 import {LienFiche} from './src/components/NavigationFiche';
 import {ActionsDepenseProvider} from './src/components/ActionsDepense';
 import EcranOuverture from './src/components/EcranOuverture';
+import OuvertureConseil from './src/components/OuvertureConseil';
 import {diagnosticDuPlan} from './src/domain/revisionPlan';
 import SuiviMonPlan from './src/screens/SuiviMonPlan';
 import RevisionPlanProvider from './src/components/RevisionPlanProvider';
@@ -322,6 +323,7 @@ function AppContent() {
       )}
     </View>
     {guide&&!showSuiviFullScreen?<GuidePrise onAller={setPhase} bas={grand?24:Math.max(8,insets.bottom)+84} onFin={()=>setGuide(false)}/>:null}
+    <OuvertureConseil/>
     {bulle?<BulleSaisie onClose={()=>setBulle(false)} onSaisir={()=>setShowSuiviFullScreen(true)}/>:null}
     {entreeRecue?<EntreesReelles initialOuvert onClose={()=>setEntreeRecue(false)}/>:null}
     <BottomSheet visible={diagnosticOuvert} fullScreen contenuFixe title="Mon diagnostic" onClose={()=>setDiagnosticOuvert(false)}><DiagnosticSynthese onCompleter={()=>{setDiagnosticOuvert(false);ouvrirDossier();}} onTerminer={()=>setDiagnosticOuvert(false)} onAjuster={()=>{setDiagnosticOuvert(false);setStudioOuvert(true);}}/></BottomSheet>
