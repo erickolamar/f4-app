@@ -15,6 +15,10 @@ const fenetreBas=image('0 0 390 300',marque(120,95,330,.05)+vague(390,300,130));
 const cadre=image('0 0 340 220',marque(178,104,190,.075)+`<path d='M0 214C120 208 250 176 340 118' fill='none' stroke='${OR}' stroke-width='1.1' opacity='.34'/><path d='M0 220C130 214 255 190 340 140V220Z' fill='${OR}' opacity='.055'/>`,'xMaxYMax slice');
 const coin=image('0 0 60 60',`<path d='M0 0C1 34 14 56 60 60H0Z' fill='${OR}' opacity='.55'/>`);
 
+// Suivi : chaque ligne de données repose sur un voile léger, et le décor passe derrière ; il se devine sans gêner la lecture.
+const SUIVI='.book-reader.f4-immersive:has([data-testid="f4-suivi-jour"])';
+const LIGNES=['[data-testid="f4-suivi-operation"]','[data-testid^="f4-suivi-plie-"]','[data-testid^="f4-suivi-groupe-"]',"[data-f4repere='jour']","[data-f4voile]"].map(l=>'.book-reader.f4-immersive '+l+':not(:has([data-testid="f4-suivi-en-cours"]))').join(',');
+
 const CSS=`
 .book-reader.f4-immersive::after{content:'';position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top));bottom:calc(73px + max(8px,env(safe-area-inset-bottom)));pointer-events:none;z-index:19;mix-blend-mode:screen;background:${haut} top center/100% 72px no-repeat,${bas} bottom center/100% auto no-repeat}
 .book-reader.f4-immersive:has(input:focus,textarea:focus)::after{background:${haut} top center/100% 72px no-repeat}
@@ -22,7 +26,11 @@ const CSS=`
 .f4-modal-host .book-share-dialog:has(input:focus,textarea:focus):not(:has([data-f4fond],.f4c))::after{background:${fenetreHaut} top center/100% 46px no-repeat}
 [data-f4cadre]{background-image:${cadre};background-size:100% 100%;background-repeat:no-repeat;overflow:hidden}
 [data-f4repere='carte']::after{content:'';position:absolute;left:0;bottom:0;width:15px;height:min(30px,55%);pointer-events:none;background:${coin} left bottom/100% 100% no-repeat;border-bottom-left-radius:13px}
-[data-f4repere='jour']::before{content:'';position:absolute;left:-9px;top:0;bottom:0;width:6px;pointer-events:none;background:${coin} left bottom/100% 100% no-repeat}`;
+[data-f4repere='jour']::before{content:'';position:absolute;left:-9px;top:0;bottom:0;width:6px;pointer-events:none;background:${coin} left bottom/100% 100% no-repeat}
+${LIGNES}{background-color:rgba(38,78,108,.26)!important;border-top-width:0!important;border-radius:10px;margin-top:4px;padding:4px 9px!important;box-sizing:border-box}
+${SUIVI}{isolation:isolate}
+${SUIVI}::after{z-index:-1;mix-blend-mode:normal}
+${SUIVI} div:has([data-testid="f4-suivi-jour"]){background-color:transparent!important}`;
 
 let installe=false;
 export function installerIdentite(){
