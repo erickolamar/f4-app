@@ -49,6 +49,8 @@ function voiler(){
    if(cadre){if(uni)choix.push([e,'ligne']);}
    else if(uni&&h>130&&l>=largeur-20)choix.push([e,'fond']);
    else if(l>=270&&h<=130&&(uni||parseFloat(st.borderTopWidth)>0))choix.push([e,'ligne']);
+   // Un aplat de la couleur du fond, sans bord (onglet, bouton discret), ne doit pas masquer le décor.
+   else if(uni&&r<=5&&v<=20&&b<=33)choix.push([e,'fond']);
   }
   // La première ligne d’une liste n’a pas de filet : elle reçoit le même voile que ses voisines.
   const pris=new Set(choix.map(c=>c[0]));
