@@ -24,6 +24,7 @@ import CompteSelecteur from '../CompteSelecteur';
 import RestesEngagements from '../RestesEngagements';
 import ValidationBesoins from '../ValidationBesoins';
 import BesoinsPayes from '../BesoinsPayes';
+import LignesCoffre from '../LignesCoffre';
 import EspaceExplication from '../EspaceExplication';
 import ApercuRangement from './ApercuRangement';
 import EnteteRubrique,{type Etape} from './EnteteRubrique';
@@ -87,6 +88,7 @@ export default function RubriqueSommes({type,etape,onRetour,onAncienne,onAncienn
       <IconeCategorie categorie={x.categorie||x.libelle}/>{s.listesModeles?.[cleModele(s.contexteMini?.id||'personnel',x.id)]?<Ionicons name="list" size={16} color={or}/>:<AccesListe cible={{posteId:x.id}}/>}<View style={{flex:1,minWidth:0}}><Text style={{color:encre,fontSize:16,fontWeight:'700'}}>{x.libelle}</Text><Text style={st.note}>{attente?'En attente de validation':description(brut)}</Text></View><Text style={{color:or,fontSize:15,fontWeight:'700'}}>{f(x.montant)} FCFA ›</Text></TouchableOpacity>;}):<Text style={[st.note,{textAlign:'center',padding:24}]}>Rien pour l’instant.</Text>}
     {ponctuelles.map(c=><TouchableOpacity key={c.id} accessibilityRole="button" accessibilityLabel={'Consulter '+c.libelle} onPress={()=>onAncienneCharge?.(c)} style={ligne}><IconeCategorie categorie={c.categorie||c.libelle}/><View style={{flex:1,minWidth:0}}><Text style={{color:encre,fontSize:16,fontWeight:'700'}}>{c.libelle}</Text><Text style={st.note}>Dépense ponctuelle prévue</Text></View><Text style={{color:or,fontSize:15,fontWeight:'700'}}>{f(c.montant)} FCFA ›</Text></TouchableOpacity>)}
     {type==='engagement'?<RestesEngagements echeances={resultat.plan.echeances}/>:null}
+    {!mini&&!etape?<LignesCoffre type={type}/>:null}
     {type==='besoin'&&!mini&&!etape?<><ValidationBesoins/><BesoinsPayes/></>:null}
    </ScrollView>
    {zone}

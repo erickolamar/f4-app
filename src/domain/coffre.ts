@@ -7,12 +7,35 @@ export type OuvertureCoffre='points'|'combinaison'|'secrets'|'sans';
 export const OUVERTURES:Record<OuvertureCoffre,[string,string]>={points:['Trois points','toucher la porte'],combinaison:['Combinaison','mon code'],secrets:['Endroits secrets','mes 3 endroits'],sans:['Sans code','un toucher']};
 export const LIEUX:Record<string,string>={hg:'Roue haut gauche',hd:'Roue haut droite',haut:'Point du haut',centre:'Centre',bg:'Roue bas gauche',bd:'Roue bas droite'};
 export interface ObjectifCoffre{montant:number;libelle:string}
-export interface LigneCoffre{id:string;libelle:string;montant:number;payeLe?:string}
+export type NatureLigne='besoin'|'engagement';
+/** Un paiement confirmé après règlement hors de F4. `enCours` : enregistré, encore annulable ; `validation` : l'exécution qui l'a figé. */
+export interface PaiementLigne{id:string;montant:number;dateISO:string;compteId:string;enCours?:boolean;validation?:string;valideLe?:string}
+/** Une ligne ne quitte jamais la liste : `payeLe` dit seulement qu'elle est réglée en entier. */
+export interface LigneCoffre{id:string;libelle:string;montant:number;payeLe?:string;nature?:NatureLigne;dateISO?:string;paiements?:PaiementLigne[]}
 /** Un retrait « pour l'objectif » n'est pas une faute : la préservation continue. */
 export interface MouvementCoffre{id:string;type:'creation'|'depot'|'retrait';dateISO:string;compteId?:string;montant:number;solde:number;motif?:'objectif'}
-export interface CoffreF4{id:string;nom:string;modele:ModeleCoffre;creeLe:string;archive?:boolean;ouverture?:OuvertureCoffre;code?:number[];lieux?:string[];objectif?:ObjectifCoffre;liste?:LigneCoffre[];affectations:{compteId:string;montant:number}[];mouvements:MouvementCoffre[]}
+export interface CoffreF4{id:string;nom:string;modele:ModeleCoffre;creeLe:string;archive?:boolean;ouverture?:OuvertureCoffre;code?:number[];lieux?:string[];objectif?:ObjectifCoffre;liste?:LigneCoffre[];affectations:{compteId:string;montant:number;/** Où se trouve vraiment cet argent, dit par l'utilisateur. */lieu?:string}[];mouvements:MouvementCoffre[]}
 type Registre={comptes:CompteF4[];coffres?:CoffreF4[]}|undefined;
 
+export const payeLigne=(l:LigneCoffre)=>l.paiements?.length?arrondi(l.paiements.reduce((n,p)=>n+p.montant,0)):l.payeLe?l.montant:0;
+export const resteLigne=(l:LigneCoffre)=>arrondi(Math.max(0,l.montant-payeLigne(l)));
+/** Ce que la liste attend encore, et ce que le coffre ne couvre pas. */
+export const resteListe=(c:CoffreF4)=>arrondi((c.liste||[]).reduce((n,l)=>n+resteLigne(l),0));
+export const manqueListe=(c:CoffreF4)=>arrondi(Math.max(0,resteListe(c)-montantCoffre(c)));
+export interface ExecutionListe{id:string;dateISO:string;total:number;lignes:{ligneId:string;libelle:string;paye:number;reste:number;dateISO:string}[]}
+/** Les rapports : une exécution par validation, la plus récente d'abord. */
+export function executionsListe(c:CoffreF4):ExecutionListe[]{
+ const r=new Map<string,ExecutionListe>();
+ for(const l of c.liste||[]){let cumul=0;
+  for(const p of l.paiements||[]){cumul=arrondi(cumul+p.montant);if(!p.validation)continue;
+   const e=r.get(p.validation)||{id:p.validation,dateISO:p.valideLe||p.dateISO,total:0,lignes:[]};
+   const x=e.lignes.find(x=>x.ligneId===l.id);
+   if(x){x.paye=arrondi(x.paye+p.montant);x.reste=arrondi(Math.max(0,l.montant-cumul));}
+   else e.lignes.push({ligneId:l.id,libelle:l.libelle,paye:p.montant,reste:arrondi(Math.max(0,l.montant-cumul)),dateISO:p.dateISO});
+   e.total=arrondi(e.total+p.montant);r.set(p.validation,e);}
+ }
+ return Array.from(r.values()).sort((a,b)=>b.dateISO.localeCompare(a.dateISO)||b.id.localeCompare(a.id));
+}
 export const montantCoffre=(c:CoffreF4)=>arrondi(c.affectations.reduce((n,a)=>n+a.montant,0));
 export const payeObjectif=(c:CoffreF4)=>arrondi(c.mouvements.reduce((n,m)=>n+(m.motif==='objectif'?m.montant:0),0));
 /** « 300000 pour mon projet » : le montant et ce qu'il vise. */
@@ -48,7 +71,7 @@ export function compteursCoffre(c:CoffreF4,aujourdhui:string){
 export function verifierCoffres(b:{comptes:CompteF4[];coffres?:CoffreF4[]}){
  const l=b.coffres;if(l===undefined)return;
  const ok=Array.isArray(l)&&new Set(l.map(c=>c.id)).size===l.length&&l.every(c=>c.id&&c.nom?.trim()&&['royal','titan'].includes(c.modele)&&Array.isArray(c.affectations)&&Array.isArray(c.mouvements)
-  &&(c.ouverture===undefined||c.ouverture in OUVERTURES)&&(c.objectif===undefined||c.objectif.montant>0)&&(c.liste===undefined||Array.isArray(c.liste)&&c.liste.every(l=>l.id&&l.montant>0))
+  &&(c.ouverture===undefined||c.ouverture in OUVERTURES)&&(c.objectif===undefined||c.objectif.montant>0)&&(c.liste===undefined||Array.isArray(c.liste)&&c.liste.every(l=>l.id&&l.montant>0&&(l.nature===undefined||l.nature==='besoin'||l.nature==='engagement')&&(l.paiements===undefined||l.paiements.every(p=>p.id&&p.montant>0)&&payeLigne(l)<=l.montant)))
   &&c.affectations.every(a=>Number.isFinite(a.montant)&&a.montant>0&&b.comptes.some(x=>x.id===a.compteId&&!x.aAutrui))&&(!c.archive||!c.affectations.length));
  if(!ok)throw Error('Coffre-fort invalide.');
 }

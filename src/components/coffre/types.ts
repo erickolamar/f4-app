@@ -1,9 +1,11 @@
-import type {ModeleCoffre,ObjectifCoffre,OuvertureCoffre} from '../../domain/coffre';
+import type {ExecutionListe,ModeleCoffre,NatureLigne,ObjectifCoffre,OuvertureCoffre} from '../../domain/coffre';
+export interface LigneVue{id:string;libelle:string;montant:number;paye:boolean;reste?:number;nature?:NatureLigne;dateISO?:string;paiements?:{montant:number;dateISO:string;enCours?:boolean}[]}
 export interface PorteProps{
  nom:string;modele:ModeleCoffre;montant:string;montantBrut:number;preservation:number;niveau:string;record:number;alerte?:string;vide:boolean;
  ouverture:OuvertureCoffre;code?:number[];lieux?:string[];objectif?:ObjectifCoffre;paye:number;
- emplacements:{compteId:string;nom:string;valeur:number}[];carnet:{libelle:string;valeur:string}[];
- liste:{id:string;libelle:string;montant:number;paye:boolean}[];
+ creeLe?:string;depuis?:string;suivant?:string;palier?:string;
+ emplacements:{compteId:string;nom:string;valeur:number;depuis?:string;lieu?:string}[];carnet:{libelle:string;valeur:string;execution?:string}[];
+ liste:LigneVue[];executions?:ExecutionListe[];
  /** Comptes dont l'argent libre peut entrer au coffre. */
  sources:{id:string;nom:string;max:number}[];
  /** Vue reçue par lien : on regarde, on ne change rien. */

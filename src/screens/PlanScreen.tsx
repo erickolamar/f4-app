@@ -1,4 +1,7 @@
 import PrevisionsAIntegrer from '../components/PrevisionsAIntegrer';
+import LignesCoffre from '../components/LignesCoffre';
+import {bornesPeriode} from '../domain/periode';
+import {jourISO} from '../programmes/finance';
 import Modal from '../jyo/FinancialModal';
 /**
  * Plan — le plan du jour (et de la semaine, du mois, d'une période).
@@ -48,7 +51,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
         onPeriodeChange={setPeriodeLibre}
         rapportRequest={rapportRequest}
         surligne={neuf}
-        envelopper={regle=><BasDuPlan vue={vue} periodeLibre={periodeLibre}>{regle}</BasDuPlan>}
+        envelopper={regle=><><LignesCoffre debut={jourISO((periodeLibre??bornesPeriode(vue,new Date())).debut)} fin={jourISO((periodeLibre??bornesPeriode(vue,new Date())).fin)}/><BasDuPlan vue={vue} periodeLibre={periodeLibre}>{regle}</BasDuPlan></>}
       />
       <View style={{paddingHorizontal:16}}><PrevisionsAIntegrer/></View>
     </ScrollView>

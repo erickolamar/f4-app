@@ -19,7 +19,7 @@ export default function APlanifier(){
  const [ouvert,setOuvert]=useState(false),[texte,setTexte]=useState(''),[note,setNote]=useState(''),[choisi,setChoisi]=useState<Element>();
  const [montant,setMontant]=useState(''),[date,setDate]=useState(''),[liste,setListe]=useState(false);
  if(store.contexteMini)return null;
- const elements=aPlanifier(root),total=elements.reduce((n,e)=>n+(e.type==='entree'?0:e.montant),0),retours=elements.filter(e=>e.type==='entree').length,nus=elements.filter(e=>!e.montant).length;
+ const elements=aPlanifier(root),total=elements.reduce((n,e)=>n+(e.type==='entree'||e.type==='coffre'?0:e.montant),0),retours=elements.filter(e=>e.type==='entree').length,nus=elements.filter(e=>!e.montant).length;
  const fermer=()=>{setOuvert(false);setChoisi(undefined);setNote('');setTexte('');};
  const ouvrirElement=(e:Element)=>{setChoisi(e);setMontant(e.montant?String(e.montant):'');setDate(e.dateISO||'');setNote('');};
  const ajouter=()=>{
@@ -41,6 +41,11 @@ export default function APlanifier(){
  };
  const garder=()=>{
   if(!choisi)return;
+  if(choisi.coffre){
+   try{store.executerCompte({id:'aplanifier-'+Date.now().toString(36),type:'coffre_ligne_modifier',coffreId:choisi.coffre.coffreId,ligneId:choisi.coffre.ligneId,nature:choisi.coffre.nature,dateISO:date});setNote('');setChoisi(undefined);}
+   catch(e){setNote(e instanceof Error?e.message:'Modification impossible.');}
+   return;
+  }
   const n=Number(montant.replace(/\s/g,'').replace(',','.'))||0;
   if(n<0){setNote('Le montant ne peut pas être négatif.');return;}
   try{
@@ -65,16 +70,18 @@ export default function APlanifier(){
      {!choisi?<Text style={s.resume}>{elements.length?elements.length+(retours?' élément':' dépense')+(elements.length>1?'s':'')+' à compléter'+(total?' · '+formatMontant(total):'')+(nus?' · '+nus+' sans montant':''):'Rien à planifier.'}</Text>:null}
      {note?<Text accessibilityRole="alert" style={s.note}>{note}</Text>:null}
      {choisi?<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{gap:12}}>
-      {choisi.type==='entree'?<Text style={s.libelle}>Retour attendu : {formatMontant(choisi.montant)}</Text>:<><Text style={s.libelle}>Montant (FCFA)</Text>
+      {choisi.coffre?<><Text style={s.libelle}>Reste à payer : {formatMontant(choisi.montant)} · financé par le coffre « {choisi.coffre.nom} »</Text>
+       <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Nature : '+choisi.coffre.nature} onPress={()=>setChoisi({...choisi,coffre:{...choisi.coffre!,nature:choisi.coffre!.nature==='besoin'?'engagement':'besoin'}})} style={s.secondaire}><Text style={{color:Colors.ink,fontWeight:'600'}}>{choisi.coffre.nature==='besoin'?'Besoin':'Engagement'}  ⇄</Text></TouchableOpacity></>
+      :choisi.type==='entree'?<Text style={s.libelle}>Retour attendu : {formatMontant(choisi.montant)}</Text>:<><Text style={s.libelle}>Montant (FCFA)</Text>
       <TextInput accessibilityLabel="Montant à planifier" value={montant} onChangeText={setMontant} keyboardType="numeric" placeholder="Pas encore connu" placeholderTextColor={Colors.inkMuted} style={s.champ}/></>}
       <DateProgramme label="Date prévue (facultative)" value={date} onChange={setDate} minISO={jourISO()} raccourcis="prevision"/>
       {date?<TouchableOpacity accessibilityRole="button" onPress={()=>setDate('')} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:Colors.accent}}>Retirer la date</Text></TouchableOpacity>:null}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Garder" onPress={garder} style={s.bouton}><Text style={s.boutonTexte}>Garder</Text></TouchableOpacity>
-      {choisi.type==='entree'?null:choisi.type==='besoin'&&choisi.montant>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Faire la liste" onPress={()=>setListe(true)} style={s.secondaire}><Text style={{color:Colors.ink,fontWeight:'600'}}>Faire la liste, payer</Text></TouchableOpacity>:<AccesListe cible={{posteId:choisi.id}} style={{alignSelf:'center'}}/>}
+      {choisi.coffre?<Text style={s.libelle}>Une fois réglé, confirmez le paiement dans la liste du coffre.</Text>:choisi.type==='entree'?null:choisi.type==='besoin'&&choisi.montant>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Faire la liste" onPress={()=>setListe(true)} style={s.secondaire}><Text style={{color:Colors.ink,fontWeight:'600'}}>Faire la liste, payer</Text></TouchableOpacity>:<AccesListe cible={{posteId:choisi.id}} style={{alignSelf:'center'}}/>}
      </ScrollView>:<>
       <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:8}} keyboardShouldPersistTaps="handled">
        {elements.map(e=><TouchableOpacity key={e.type+e.id} testID="f4-a-planifier-ligne" accessibilityRole="button" accessibilityLabel={'Planifier '+e.libelle} onPress={()=>ouvrirElement(e)} style={s.ligne}>
-        <View style={{flex:1,minWidth:0}}><Text numberOfLines={1} style={s.nom}>{e.libelle}</Text><Text style={s.libelle}>{e.type==='besoin'?'Besoin':e.type==='entree'?'Argent prêté':'Engagement'}{e.dateISO?' · le '+e.dateISO.split('-').reverse().join('/'):''}</Text></View>
+        <View style={{flex:1,minWidth:0}}><Text numberOfLines={1} style={s.nom}>{e.libelle}</Text><Text style={s.libelle}>{e.coffre?(e.coffre.nature==='besoin'?'Besoin':'Engagement')+' · financé par le coffre':e.type==='besoin'?'Besoin':e.type==='entree'?'Argent prêté':'Engagement'}{e.dateISO?' · le '+e.dateISO.split('-').reverse().join('/'):''}</Text></View>
         <View style={{alignItems:'flex-end'}}><Text style={e.montant?s.montant:s.libelle}>{e.montant?formatMontant(e.montant):'Montant ?'}</Text><Text style={{color:Colors.accent,fontSize:12}}>Planifier ›</Text></View>
        </TouchableOpacity>)}
       </ScrollView>

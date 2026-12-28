@@ -5,8 +5,9 @@ import {lireObjectif,OUVERTURES,type ModeleCoffre,type OuvertureCoffre} from '..
 import {montantLisible} from '../../domain/montants';
 import {choisirOuverture,CSS_DECOR,esc,feuille,habiller,logo,P,porteSVG,THEMES} from './decor';
 import type {PorteProps} from './types';
+import {CSS_INTERIEUR,monterInterieur} from './interieur';
 
-const CSS=CSS_DECOR+`.f4c .dedans{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;padding:68px 16px 18px;text-align:center;background:radial-gradient(circle at 50% 18%,var(--a),var(--b) 74%);opacity:0;pointer-events:none;transform:scale(.74);transition:opacity .4s,transform 1.2s cubic-bezier(.2,.8,.2,1)}
+const CSS_BASE=CSS_DECOR+`.f4c .dedans{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;padding:68px 16px 18px;text-align:center;background:radial-gradient(circle at 50% 18%,var(--a),var(--b) 74%);opacity:0;pointer-events:none;transform:scale(.74);transition:opacity .4s,transform 1.2s cubic-bezier(.2,.8,.2,1)}
 .f4c.ouvert .dedans{opacity:1;pointer-events:auto;transform:none;transition-delay:.3s}
 .f4c .cadre{position:absolute;inset:56px 4px 4px;border-radius:26px;border:7px solid var(--m2);box-shadow:inset 0 0 0 3px var(--m3),inset 0 0 34px 8px #000a;pointer-events:none;z-index:2;opacity:0;transition:opacity .4s .5s}.f4c.ouvert .cadre{opacity:1}
 .f4c .dedans>*{position:relative;z-index:1;flex:none}
@@ -53,7 +54,8 @@ const CSS=CSS_DECOR+`.f4c .dedans{position:absolute;inset:0;display:flex;flex-di
 .f4c .porte.faux{animation:f4cfaux .7s}@keyframes f4cfaux{15%,45%,75%{transform:translateX(-14px) rotate(-1deg)}30%,60%{transform:translateX(14px) rotate(1deg)}}
 .f4c .onde{animation:f4conde .65s ease-out forwards}@keyframes f4conde{from{transform:scale(.6);opacity:1}to{transform:scale(2.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.f4c .tourne,.f4c .tige,.f4c .porte,.f4c .dedans{transition:none}.f4c.ouvert .porte{transform:none}.f4c .point.actif .halo{animation:none}}`;
-const HTML='<section class="dedans" aria-live="polite" data-i="dedans"></section><div class="cadre"></div><div class="porte" data-i="porte"></div><div class="haut"><button class="pil" data-i="retour" aria-label="Retour">‹</button><span class="nom" data-i="nom"></span><button class="pil" data-i="modele"></button></div><div class="bas"><div class="etat" data-i="etat" role="status"></div><div class="options"><button class="pil" data-i="rapide" aria-pressed="false">Sans code</button><button class="pil" data-i="son" aria-pressed="true">Son</button></div></div>';
+const CSS=CSS_BASE+CSS_INTERIEUR;
+const HTML='<section class="dedans" aria-live="polite" data-i="dedans"></section><div class="cadre"></div><div class="porte" data-i="porte"></div><div class="haut"><button class="pil" data-i="retour" aria-label="Retour">‹</button><span class="nom" data-i="nom"></span><button class="coffre-i" data-i="modele" aria-label="Modifier ou partager le coffre (appui long)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="12" r="4"/><path d="M12 8v-1M12 17v-1M8 12H7M17 12h-1"/></svg></button></div><div class="bas"><div class="etat" data-i="etat" role="status"></div><div class="options"><button class="pil" data-i="rapide" aria-pressed="false">Sans code</button><button class="pil" data-i="son" aria-pressed="true">Son</button></div></div>';
 const lire=(cle:string,defaut:boolean)=>{try{const v=localStorage.getItem(cle);return v===null?defaut:v==='1';}catch{return defaut;}};
 const garder=(cle:string,v:boolean)=>{try{localStorage.setItem(cle,v?'1':'0');}catch{/* préférence non retenue */}};
 /** Endroits secrets, dans le repère de la porte. */
@@ -67,7 +69,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
  let modele:ModeleCoffre=p0.modele,cle='',pas=0,occupe=false,tour=0,son=lire('f4-coffre-son',true),ac:any;
  // « Sans code » est retenu pour la porte à trois points ; un code choisi se redemande à chaque fois.
  let rapide=!p0.invite&&p0.ouverture==='points'&&lire('f4-coffre-rapide',false);
- let essais=3,carnetOuvert=false,tiroirs=new Set(['emplacements']);
+ let essais=3;
  const type=():OuvertureCoffre=>rapide?'sans':props.current.ouverture;
  const pause=(ms:number)=>new Promise(r=>setTimeout(r,ms));
  function bruit(f:number,d:number,v:number,forme:OscillatorType='square'){if(!son)return;try{ac=ac||new((window as any).AudioContext||(window as any).webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=forme;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f/3,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);}catch{/* son indisponible */}}
@@ -105,7 +107,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   dire(t==='sans'?'Touchez le médaillon F4':t==='points'?['Touchez le point lumineux du haut','Premier verrou libéré. Touchez le bas','Deuxième verrou libéré. Touchez le médaillon',''][pas]:t==='combinaison'?'Faites tourner le cadran, lâchez sur le bon chiffre':'Touchez vos 3 endroits secrets');
  }
  function dessiner(){
-  habiller(ecran,modele);q('modele').textContent='Modèle : '+THEMES[modele].nom;q('porte').innerHTML=porteSVG(modele);q('porte').style.pointerEvents='';
+  habiller(ecran,modele);q('porte').innerHTML=porteSVG(modele);q('porte').style.pointerEvents='';
   const t=type(),toucher=(n:number)=>{const e=q('p'+n),f=()=>{if(occupe||pas>=3)return;if(t==='sans'){if(n===3)void reussir();}else if(t==='points'){if(n===pas+1){if(n===3)void reussir(2);else{occupe=true;const moi=tour;void verrou(n).then(()=>{if(moi===tour)occupe=false;});}}else if(n>pas+1||n===3)void faux();}else if(t==='secrets'&&n!==2&&n!==1)secret('centre');else if(t==='secrets')secret(n===1?'haut':'bas');};e.onclick=f;e.onkeydown=(k:KeyboardEvent)=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f();}};};
   [1,2,3].forEach(toucher);
   if(t==='combinaison')cadran();if(t==='secrets')secrets();
@@ -145,38 +147,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   trouve=0;q('p1').style.display='';
   for(const k of ['hg','hd','bg','bd']){const [x,y]=PLACES[k],z=ajouter('circle',{cx:x,cy:y,r:44,fill:'transparent',role:'button','data-lieu':k,'aria-label':'Endroit '+k});z.style.cursor='pointer';z.onclick=()=>void secret(k);}
  }
- /* L'intérieur : étagères, casiers ou tiroirs selon la porte. */
- const mini=(e:{compteId:string;nom:string;valeur:number},ouverts:Set<string>)=>`<button class="mini${ouverts.has(e.compteId)?' on':''}" data-mini="${esc(e.compteId)}" aria-label="Mini coffre ${esc(e.nom)}"><span class="trou"><b>${F(e.valeur)}</b><i></i></span><span class="pm"><u></u><em>${esc(e.nom)}</em></span></button>`;
- const pagesCarnet=()=>'<div class="pages">'+(props.current.carnet.length?props.current.carnet.map(x=>`<p><span>${esc(x.libelle)}</span><b>${esc(x.valeur)}</b></p>`).join(''):'<p>Rien pour l’instant</p>')+'</div>';
  const lingots=()=>{let h='';for(const [y,xs] of [[50,[86,150,214]],[28,[118,182]],[6,[150]]] as [number,number[]][])for(const x of xs)h+=`<g transform="translate(${x} ${y})"><path d="M8 0H52L60 21H0Z" style="fill:var(--or)" stroke="#0006"/><path d="M12 4H48" stroke="#fff8" stroke-width="2"/>${logo(30,13,18,'var(--m3)',false)}</g>`;return '<svg class="lingots" viewBox="0 0 360 74">'+h+'</svg>';};
- function interieur(){
-  const p=props.current,d=q('dedans'),haut=d.scrollTop,invite=!!p.invite;
-  const ouverts=new Set<string>((Array.from(d.querySelectorAll('.mini.on')) as HTMLElement[]).map(x=>x.dataset.mini!));
-  const vue=p.ouverture==='combinaison'?'casiers':p.ouverture==='secrets'?'tiroirs':'etageres';
-  const jours=p.preservation+(p.preservation>1?' jours':' jour');
-  let h=`<div class="plaque"><h2>${esc(p.nom)}</h2><div class="montant">${esc(p.montant)}</div><div class="dev">FCFA</div></div>`;
-  if(p.objectif){const fait=p.montantBrut+p.paye;h+=`<div class="jauge"><b>${F(fait)}</b> sur ${F(p.objectif.montant)}${p.objectif.libelle?' · '+esc(p.objectif.libelle):''}<div class="barre"><i style="width:${Math.min(100,fait*100/p.objectif.montant)}%"></i></div>${p.paye?'<small>dont '+F(p.paye)+' déjà payés</small>':''}</div>`;}
-  h+=`<div class="jours"><b>${jours}</b> de préservation · ${esc(p.niveau)}${p.record>p.preservation?' · record '+p.record+' j':''}</div>`;
-  if(p.alerte)h+=`<div class="alerte">⚠ ${esc(p.alerte)}</div>`;
-  const minis=p.emplacements.map(e=>mini(e,ouverts));
-  const liste=p.objectif&&(!invite||p.liste.length)?'<button class="livre" data-a="liste">Ma liste</button>':'';
-  const carnet=invite?'':'<button class="livre" data-a="carnet">Carnet</button>';
-  if(vue==='etageres')h+=lingots()+'<div class="planche"></div>'+(minis.length?'<div class="rang">'+minis.join('')+'</div><div class="planche"></div>':'')+(liste||carnet?'<div class="objets">'+liste+carnet+'</div><div class="planche"></div>':'')+(carnetOuvert?pagesCarnet():'');
-  else if(vue==='casiers'){const cases=[...minis];const total=Math.max(6,Math.ceil((cases.length+3)/3)*3);for(let i=cases.length;i<total;i++)cases.splice(i%2?0:cases.length,0,'<div class="casier"><u></u></div>');h+='<div class="rang mur">'+cases.join('')+'</div>'+(liste||carnet?'<div class="objets">'+liste+carnet+'</div>':'')+(carnetOuvert?pagesCarnet():'');}
-  else{const tir=(k:string,titre:string,contenu:string)=>`<div class="tir${tiroirs.has(k)?' ouv':''}"><div class="fond">${contenu}</div><button class="face" data-t="${k}"><u></u>${titre}</button></div>`;
-   h+=tir('pieces','Mes pièces','<div class="pieces">'+'<u></u>'.repeat(11)+'</div>')+tir('emplacements','Emplacements',minis.length?'<div class="rang">'+minis.join('')+'</div>':'<small>Vide</small>')+(invite?'':tir('carnet','Carnet',pagesCarnet()))+(liste?'<div class="objets">'+liste+'</div>':'');}
-  if(!invite){
-   h+='<div class="actions"><button data-a="alimenter">Alimenter</button>'+(p.vide?'':'<button data-a="retirer">Retirer</button>')+'</div>';
-   h+='<div class="discret"><button data-a="partager">Partager</button><button data-a="ouverture">Ouverture</button>'+(p.objectif?'<button data-a="objectif">Objectif</button>':'<button data-a="objectif">Ajouter un objectif</button>')+(p.vide?'<button data-a="archiver">Archiver ce coffre vide</button>':'')+'</div>';
-  }else h+='<p class="note pousse">Vous pouvez regarder, pas retirer.</p>';
-  h+='<button class="plein refermer" data-a="refermer">Refermer le coffre</button>';
-  h+='<svg class="filigrane" viewBox="0 0 778 507">'+logo(389,253,778,'var(--or)',false)+'</svg>';
-  d.innerHTML=h;d.scrollTop=haut;
-  (Array.from(d.querySelectorAll('.mini')) as HTMLElement[]).forEach(b=>b.onclick=()=>{const o=b.classList.toggle('on');bruit(o?700:240,.06,.15);setTimeout(()=>bruit(130,.2,.25),300);navigator.vibrate?.(15);});
-  (Array.from(d.querySelectorAll('[data-t]')) as HTMLElement[]).forEach(b=>b.onclick=()=>{const k=b.dataset.t!;tiroirs.has(k)?tiroirs.delete(k):tiroirs.add(k);b.parentElement!.classList.toggle('ouv');bruit(220,.15,.2);});
-  const actions:Record<string,()=>void>={liste:voirListe,carnet:()=>{carnetOuvert=!carnetOuvert;bruit(1200,.05,.1);interieur();},alimenter:()=>mouvement(true),retirer:()=>mouvement(false),partager,ouverture:changerOuverture,objectif:changerObjectif,archiver,refermer:()=>fermer(false)};
-  (Array.from(d.querySelectorAll('[data-a]')) as HTMLElement[]).forEach(b=>b.onclick=()=>actions[b.dataset.a!]());
- }
  /** La petite porte s'ouvre, les pièces entrent ou sortent, puis elle se referme. */
  function animer(compteId:string,entre:boolean){
   const m=(Array.from(ecran.querySelectorAll('.mini')) as HTMLElement[]).find(x=>x.dataset.mini===compteId);
@@ -208,51 +179,6 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
    executer(w,{type:entre?'coffre_alimenter':'coffre_retirer',compteId:choisi,montant:nombre(w.q('[data-m]').value),...(motif==='objectif'?{motif}:{})},()=>animer(choisi,entre));
   };
  }
- const coches=new Set<string>();
- function voirListe(){
-  const p=props.current,invite=!!p.invite,total=p.liste.reduce((n,x)=>n+x.montant,0),paye=p.liste.reduce((n,x)=>n+(x.paye?x.montant:0),0);
-  for(const id of Array.from(coches))if(!p.liste.some(x=>x.id===id&&!x.paye))coches.delete(id);
-  const somme=p.liste.reduce((n,x)=>n+(coches.has(x.id)?x.montant:0),0);
-  const w=feuille(ecran,'Ma liste',p.liste.map(x=>`<button class="ligne${x.paye?' fait':coches.has(x.id)?' sel':''}" data-l="${esc(x.id)}"><i class="case"></i><span>${esc(x.libelle)}${x.paye?'<small>Payé</small>':''}</span><em>${F(x.montant)}</em></button>`).join('')
-   +(p.liste.length?`<div class="total"><span>Total${paye?'<small>payé '+F(paye)+' · reste '+F(total-paye)+'</small>':''}</span><b>${F(total)}</b></div>`:'')
-   +(invite?'':'<input class="champ'+(p.liste.length?' replie':'')+'" data-aj placeholder="Ajouter : boissons 15000, puis Entrée" aria-label="Ajouter à la liste" enterkeyhint="enter">'+(p.liste.length?'<button class="plus-liste" data-plus aria-label="Ajouter une ligne à la liste">+</button>':'')+'<div class="erreur" role="alert"></div>'+(coches.size?'<button class="plein" data-ok>Valider · '+F(somme)+'</button>':'')));
-  if(invite)return;
-  let appui:any,long=false;
-  w.tous('[data-l]').forEach(b=>{
-   const id=b.dataset.l!,libre=()=>!!props.current.liste.find(x=>x.id===id&&!x.paye);
-   // Comme dans les autres listes de F4 : un appui long coche ou décoche tout.
-   b.onpointerdown=()=>{long=false;appui=setTimeout(()=>{long=true;const l=props.current.liste.filter(x=>!x.paye),tout=l.every(x=>coches.has(x.id));l.forEach(x=>tout?coches.delete(x.id):coches.add(x.id));navigator.vibrate?.(25);voirListe();},550);};
-   b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(appui);
-   b.oncontextmenu=e=>e.preventDefault();
-   b.onclick=()=>{if(long){long=false;return;}if(!libre())return;coches.has(id)?coches.delete(id):coches.add(id);voirListe();};
-  });
-  // La zone reste fermée pendant la lecture ; le « + » l’ouvre avec le clavier. Une liste vide s’ouvre prête à écrire.
-  const champ=w.q('[data-aj]') as unknown as HTMLInputElement,plus=ecran.querySelector('[data-plus]') as HTMLElement|null;
-  const ouvrir=()=>{champ.classList.remove('replie');if(plus)plus.hidden=true;champ.focus();};
-  if(plus){plus.onclick=ouvrir;champ.onblur=()=>setTimeout(()=>{if(!champ.value.trim()&&document.activeElement!==champ){champ.classList.add('replie');plus.hidden=false;}},160);}
-  else champ.focus();
-  w.q('[data-aj]').onkeydown=(e:KeyboardEvent)=>{
-   if(e.key!=='Enter')return;const m=String(w.q('[data-aj]').value).trim().match(/^(.*?)[\s:]+(\d[\d\s.]*)$/);
-   if(!m){w.q('.erreur').textContent='Écrivez le nom puis le montant.';return;}
-   const err=props.current.onCommande({type:'coffre_ligne',libelle:m[1],montant:Number(m[2].replace(/[\s.]/g,''))});
-   if(err){w.q('.erreur').textContent=err;return;}setTimeout(()=>{maj();voirListe();{const a=ecran.querySelector('[data-aj]') as HTMLInputElement|null;a?.classList.remove('replie');const b=ecran.querySelector('[data-plus]') as HTMLElement|null;if(b)b.hidden=true;a?.focus();}},60);
-  };
-  const valider=ecran.querySelector('[data-ok]') as HTMLElement|null;
-  if(valider)valider.onclick=()=>{
-   const q2=props.current,l=q2.emplacements;
-   const payer=(compteId:string,f:ReturnType<typeof feuille>)=>executer(f,{type:'coffre_payer',compteId,lignes:Array.from(coches)},()=>{coches.clear();animer(compteId,false);});
-   if(!l.length){w.q('.erreur').textContent='Le coffre est vide.';return;}
-   if(l.length===1){payer(l[0].compteId,w);return;}
-   const c=feuille(ecran,'Depuis quel mini coffre ?',`<p class="note">${F(somme)} pour l’objectif. Les jours continuent.</p>`+l.map(x=>`<button class="ligne" data-c="${esc(x.compteId)}"><span>${esc(x.nom)}<small>${F(x.valeur)}</small></span><em>›</em></button>`).join('')+'<div class="erreur" role="alert"></div>');
-   c.tous('[data-c]').forEach(b=>b.onclick=()=>payer(b.dataset.c!,c));
-  };
- }
- function changerObjectif(){
-  const o=props.current.objectif;
-  const w=feuille(ecran,'Objectif du coffre',`<input class="champ" data-o aria-label="Objectif" placeholder="300000 pour mon projet" maxlength="80" value="${o?esc(o.montant+(o.libelle?' pour '+o.libelle:'')):''}"><div class="erreur" role="alert"></div><button class="plein" data-ok>Garder</button>`);
-  const garderO=()=>{const v=lireObjectif(w.q('[data-o]').value);if(!v){w.q('.erreur').textContent='Écrivez le montant, puis ce qu’il vise.';return;}executer(w,{type:'coffre_objectif',objectif:v});};
-  w.q('[data-ok]').onclick=garderO;w.q('[data-o]').onkeydown=(e:KeyboardEvent)=>{if(e.key==='Enter')garderO();};
- }
  function changerOuverture(permis?:OuvertureCoffre[],apres?:()=>void){
   choisirOuverture(ecran,props.current.ouverture,props.current.code,(ouverture,code,lieux)=>{rapide=false;garder('f4-coffre-rapide',false);const e=props.current.onCommande({type:'coffre_ouverture',ouverture,code,lieux});if(!e)setTimeout(()=>{maj();apres?.();},60);},permis);
  }
@@ -282,11 +208,14 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   else if(t==='secrets'){for(const k of Object.keys(PLACES)){if(moi!==tour)return;onde(k);bruit(1000,.05,.08);await pause(90);}dire('Vos endroits sont de nouveau cachés');}
   else{tourner('molette',-360);bruit(70,.5,.4);dire('Coffre fermé');}
  }
+ const interieurC=monterInterieur({ecran,props,dedans:()=>q('dedans'),maj:()=>maj(),bruit,executer:(w,c,a)=>executer(w,c,a),animer,mouvement,partager,ouverture:()=>changerOuverture(),archiver,fermer:()=>fermer(false),lingots,
+  modele:()=>{props.current.onCommande({type:'coffre_modele',modele:modele==='royal'?'titan':'royal'});setTimeout(maj,60);}});
+ const interieur=()=>interieurC.rendre();
  function fermer(sec:boolean){
-  const etait=ecran.classList.contains('ouvert');tour++;occupe=false;pas=0;carnetOuvert=false;tiroirs=new Set(['emplacements']);coches.clear();
+  const etait=ecran.classList.contains('ouvert');tour++;occupe=false;pas=0;interieurC.oublier();
   ecran.querySelectorAll('.voile,.vole,.eclat,.alarme').forEach(x=>x.remove());const porte=q('porte');porte.classList.remove('faux');
   if(sec){porte.style.transition='none';ecran.classList.remove('ouvert');void porte.offsetWidth;porte.style.transition='';}else ecran.classList.remove('ouvert');
-  q('dedans').innerHTML='';dessiner();
+  q('dedans').innerHTML='';dessiner();interieurC.oublier();
   if(!sec&&etait){bruit(110,.35,.3);occupe=true;const moi=tour;void effet(type(),moi).then(()=>{if(moi===tour){occupe=false;setTimeout(()=>{if(moi===tour&&pas===0){dessiner();}},900);}});}
  }
  /** Le montant n’est écrit dans la page qu’une fois la porte ouverte. */
@@ -294,12 +223,17 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   const p=props.current;q('nom').textContent=p.nom;
   const nouvelle=p.ouverture+(p.code||[]).join('')+(p.lieux||[]).join('');
   const change=nouvelle!==cle||p.modele!==modele;cle=nouvelle;modele=p.modele;
-  if(ecran.classList.contains('ouvert')){habiller(ecran,modele);q('modele').textContent='Modèle : '+THEMES[modele].nom;if(change)q('porte').innerHTML=porteSVG(modele);interieur();}
+  if(ecran.classList.contains('ouvert')){habiller(ecran,modele);if(change)q('porte').innerHTML=porteSVG(modele);interieur();}
   else if(change){dessiner();}
  }
  q('retour').onclick=()=>{if(ecran.classList.contains('ouvert'))fermer(false);else props.current.onQuitter();};
- q('modele').onclick=()=>{if(!props.current.invite)props.current.onCommande({type:'coffre_modele',modele:modele==='royal'?'titan':'royal'});setTimeout(maj,60);};
- if(p0.invite){q('modele').style.display='none';q('rapide').style.display='none';}
+ // L'icône du coffre : un appui long ouvre « Modifier » et « Partager », une fois le coffre ouvert.
+ let appuiCoffre:any,menuOuvert=false;const icone=q('modele') as HTMLElement;
+ icone.onpointerdown=()=>{menuOuvert=false;appuiCoffre=setTimeout(()=>{if(!ecran.classList.contains('ouvert'))return;menuOuvert=true;navigator.vibrate?.(25);interieurC.menu();},500);};
+ icone.onpointerup=icone.onpointerleave=icone.onpointercancel=()=>clearTimeout(appuiCoffre);icone.oncontextmenu=e=>e.preventDefault();
+ icone.onclick=()=>{if(menuOuvert){menuOuvert=false;return;}if(ecran.classList.contains('ouvert'))dire('Maintenez l’icône pour modifier ou partager');};
+ icone.onkeydown=(e:KeyboardEvent)=>{if((e.key==='Enter'||e.key===' ')&&ecran.classList.contains('ouvert')){e.preventDefault();interieurC.menu();}};
+ if(p0.invite){q('modele').style.visibility='hidden';q('rapide').style.display='none';}
  const boutonRapide=()=>{q('rapide').setAttribute('aria-pressed',String(rapide));q('rapide').style.display=p0.invite||props.current.ouverture==='sans'?'none':'';};
  q('son').setAttribute('aria-pressed',String(son));
  q('rapide').onclick=()=>{rapide=!rapide;if(props.current.ouverture==='points')garder('f4-coffre-rapide',rapide);boutonRapide();fermer(true);};

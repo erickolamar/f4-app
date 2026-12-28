@@ -1,0 +1,9 @@
+# Coffre gravé et liste (branche evolution/coffre-grave, depuis 439d6a1)
+
+- Intérieur du coffre : `src/components/coffre/interieur.ts` (gravure, mini coffres, liste sur or sablé, carnet, appui long).
+- Liste : paiement partiel, « en cours » annulable, validation, rapports. Ligne : besoin ou engagement, date facultative.
+- Les lignes non soldées figurent dans « À planifier » ; datées, aussi dans le Plan et les rubriques. Elles ne pèsent pas sur le solde.
+- Changement de calcul : confirmer un paiement retire désormais l'argent du compte (avant, il revenait dans le disponible).
+- Données : champs ajoutés seulement (nature, dateISO, paiements, lieu) ; aucune migration.
+- Contrôles : `tsc --noEmit`, `scripts/recette-coffre.cjs` et recettes existantes.
+- Retour arrière : revenir à 439d6a1. Les paiements déjà confirmés restent dans les écritures.
