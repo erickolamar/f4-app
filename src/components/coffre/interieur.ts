@@ -1,6 +1,6 @@
 /** L'intérieur du coffre : gravure, mini coffres en profondeur, liste sur or sablé et carnet. */
 import {lireObjectif,type ModeleCoffre} from '../../domain/coffre';
-import {montantLisible} from '../../domain/montants';
+import {montantLisible,montantPetit} from '../../domain/montants';
 import {esc,feuille,logo} from './decor';
 import type {LigneVue,PorteProps} from './types';
 
@@ -39,6 +39,8 @@ export const CSS_INTERIEUR=`
 .f4c .creux span{font:700 12px Georgia,serif;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.f4c .creux strong{font-size:28px;font-weight:900;line-height:1.2;white-space:nowrap}.f4c .creux small{color:var(--enc);font-size:9.5px;font-weight:800;white-space:nowrap;letter-spacing:-.2px}
 .f4c .creux::before{content:'';position:absolute;inset:-40%;background:repeating-conic-gradient(var(--trait) 0 8deg,transparent 8deg 24deg);-webkit-mask:radial-gradient(circle,#000 10%,transparent 62%);mask:radial-gradient(circle,#000 10%,transparent 62%);opacity:0;pointer-events:none}
 .f4c .mini.on .creux::before{animation:f4crayons 2.2s ease-out}@keyframes f4crayons{20%{opacity:1}100%{opacity:0;transform:rotate(70deg)}}
+.f4c .jauge.grave>b,.f4c .jauge.grave>span,.f4c .suivi>.grave>b,.f4c .suivi>.grave>span,.f4c .cad .rond>strong,.f4c .cad .rond>small,.f4c .creux>span,.f4c .creux>strong,.f4c .creux>small{display:block;color:transparent;text-shadow:none;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(180deg,var(--h0) 0,var(--h1) 30%,var(--h2) 52%,var(--h3) 100%);filter:drop-shadow(0 -.8px 0 #000c) drop-shadow(0 .8px 0 color-mix(in srgb,var(--lum) 40%,transparent))}
+.f4c .jauge.grave>b,.f4c .suivi>.grave>b,.f4c .cad .rond>strong,.f4c .creux>strong{color:transparent;background-image:linear-gradient(180deg,var(--f0) 0,var(--f1) 35%,var(--f2) 60%,var(--f3) 100%)}
 .f4c .volet{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:11px;border:4px solid var(--m3);background:linear-gradient(135deg,var(--m1),var(--m2) 55%,var(--or));box-shadow:inset 0 0 0 2px var(--m1),inset 0 0 0 5px var(--m2),inset 0 0 18px var(--m3);color:#07121d;transform-origin:left center;transition:transform .9s cubic-bezier(.3,.8,.2,1);font-weight:700;font-size:12px}
 .f4c .volet svg{width:74px;height:74px;overflow:visible;filter:drop-shadow(0 3px 3px #0009)}.f4c .volet em{font-style:normal;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .f4c .volet>*{transition:opacity .15s}.f4c .volet s{position:absolute;right:2px;width:15px;height:8px;border-radius:2px;background:linear-gradient(var(--m1),var(--m2) 75%);box-shadow:0 1px 2px #000a;transition:transform .35s .55s}
@@ -92,8 +94,8 @@ const F=(n:number)=>montantLisible(n);
 const jour=(d:string)=>new Date(d.slice(0,10)+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace(/^1 /,'1er ');
 /** Les matières de l'intérieur, propres à chaque modèle : plaques, creux, cadre et sable des fenêtres. */
 const MATIERES:Record<ModeleCoffre,Record<string,string>&{grain:string}>={
- royal:{o1:'#1d3a5c',o2:'#07121d',po1:'#16304d',po2:'#0a1a2c',p1:'#2b5080',p2:'#203f68',p3:'#173256',lum:'#82a7d4',enc:'#f0cd85',k1:'#03090f',k2:'#1c3656',k3:'#4d729c',k4:'#0a1a2e',c1:'#3f2908',c2:'#7a5620',c3:'#f7dc9d',c4:'#654516',c5:'#c2963f',c6:'#5a3d13',encre:'#2b1a03',clair:'#fff0c4',grain:'#d9b465'},
- titan:{o1:'#343a42',o2:'#0c0d0f',po1:'#2a2f36',po2:'#121418',p1:'#5a626c',p2:'#434a53',p3:'#2f353d',lum:'#a9b4bf',enc:'#f2f6fa',k1:'#050607',k2:'#2b3036',k3:'#7b848f',k4:'#15181c',c1:'#24272c',c2:'#5b636d',c3:'#e6ebf0',c4:'#474e57',c5:'#9aa3ad',c6:'#3a4048',encre:'#14171b',clair:'#f4f7fa',grain:'#c3ccd4'},
+ royal:{o1:'#1d3a5c',o2:'#07121d',po1:'#16304d',po2:'#0a1a2c',p1:'#2b5080',p2:'#203f68',p3:'#173256',lum:'#82a7d4',enc:'#f0cd85',k1:'#03090f',k2:'#1c3656',k3:'#4d729c',k4:'#0a1a2e',c1:'#3f2908',c2:'#7a5620',c3:'#f7dc9d',c4:'#654516',c5:'#c2963f',c6:'#5a3d13',encre:'#2b1a03',clair:'#fff0c4',grain:'#d9b465',h0:'#a67c31',h1:'#b58c3f',h2:'#f0cd85',h3:'#f7da99',f0:'#b9883a',f1:'#c8953f',f2:'#d6a34b',f3:'#dcab55'},
+ titan:{o1:'#343a42',o2:'#0c0d0f',po1:'#2a2f36',po2:'#121418',p1:'#5a626c',p2:'#434a53',p3:'#2f353d',lum:'#a9b4bf',enc:'#f2f6fa',k1:'#050607',k2:'#2b3036',k3:'#7b848f',k4:'#15181c',c1:'#24272c',c2:'#5b636d',c3:'#e6ebf0',c4:'#474e57',c5:'#9aa3ad',c6:'#3a4048',encre:'#14171b',clair:'#f4f7fa',grain:'#c3ccd4',h0:'#8f9aa6',h1:'#9fa9b4',h2:'#f2f6fa',h3:'#ffffff',f0:'#8793a0',f1:'#96a1ad',f2:'#a7b2bd',f3:'#b2bcc7'},
 };
 /** Sablé uni marqué F4 : le grain et le monogramme sont dessinés sur place, sans image à charger. */
 const sables:Partial<Record<ModeleCoffre,string>>={};
@@ -118,9 +120,9 @@ const engrenage=()=>`<svg viewBox="-40 -40 80 80" aria-hidden="true"><defs><line
 const cadran=()=>{let t='';for(let i=0;i<30;i++)t+=`<path d="M64 14v7" data-cran="${i}" transform="rotate(${i*12} 64 64)" stroke-width="2" style="stroke:var(--k3)"/>`;
  return `<svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="61" style="fill:var(--m2)"/><circle cx="64" cy="64" r="53" style="fill:var(--o2);stroke:var(--m3)" stroke-width="3"/>${t}<g class="aig"><path d="M64 13l5 13h-10z" style="fill:var(--m1)"/></g></svg>`;};
 /** Les chiffres montent jusqu'à leur valeur. */
-function monter(e:HTMLElement,de:number,a:number,duree=900){
- const signe=e.dataset.s||'';if(de===a){e.textContent=signe+F(a);return;}
- const t0=performance.now();(function f(t:number){const q=Math.min(1,Math.max(0,(t-t0)/duree));e.textContent=signe+F(q<1?Math.round(de+(a-de)*(1-Math.pow(1-q,3))):a);if(q<1)requestAnimationFrame(f);})(t0);
+function monter(e:HTMLElement,de:number,a:number,duree=900,ecrire:(n:number)=>string=F){
+ const signe=e.dataset.s||'';if(de===a){e.textContent=signe+ecrire(a);return;}
+ const t0=performance.now();(function f(t:number){const q=Math.min(1,Math.max(0,(t-t0)/duree));e.textContent=signe+ecrire(q<1?Math.round(de+(a-de)*(1-Math.pow(1-q,3))):a);if(q<1)requestAnimationFrame(f);})(t0);
 }
 export interface Contexte{
  ecran:HTMLElement;props:{current:PorteProps};dedans:()=>HTMLElement;maj:()=>void;bruit:(f:number,d:number,v:number,forme?:OscillatorType)=>void;
@@ -145,12 +147,12 @@ export function monterInterieur(ctx:Contexte){
   const reste=p.liste.reduce((n,x)=>n+(x.reste??(x.paye?0:x.montant)),0),manque=Math.max(0,reste-p.montantBrut);
   const fait=p.objectif?p.montantBrut+p.paye:0,part=p.objectif?Math.min(100,fait*100/p.objectif.montant):0,lit=Math.min(30,p.preservation);
   let h=`<div class="plaque or"><i class="reflet"></i><h2>${esc(p.nom)}</h2><div class="montant" data-total>${esc(p.montant)}</div><div class="cree">FCFA${p.creeLe?' · créé le '+esc(p.creeLe):''}</div></div>`;
-  if(p.objectif)h+=`<div class="jauge grave"><b>${F(fait)} sur ${F(p.objectif.montant)}</b>${esc(p.objectif.libelle)}${p.paye?' · dont '+F(p.paye)+' déjà payés':''}<div class="barre"><i style="width:${avant.jauge}%"></i></div>${manque?`<span class="manque">Il manque ${F(manque)} pour toute la liste</span>`:''}</div>`;
+  if(p.objectif)h+=`<div class="jauge grave"><b>${F(fait)} sur ${F(p.objectif.montant)}</b><span>${esc(p.objectif.libelle)}${p.paye?' · dont '+F(p.paye)+' déjà payés':''}</span><div class="barre"><i style="width:${avant.jauge}%"></i></div>${manque?`<span class="manque">Il manque ${F(manque)} pour toute la liste</span>`:''}</div>`;
   h+=`<div class="suivi"><div class="cad">${cadran()}<div class="grave rond"><strong data-jours>${p.preservation}</strong><small>${p.preservation>1?'JOURS':'JOUR'}</small></div></div><div class="grave"><b>Sans mouvement</b>${p.depuis?`<span>depuis le ${esc(p.depuis)}</span>`:''}<span>Niveau ${esc(p.palier||p.niveau)}</span>${p.suivant?`<span>${esc(p.suivant)}</span>`:''}${p.record>p.preservation?`<span>record ${p.record} j</span>`:''}</div></div>`;
   if(p.alerte)h+=`<div class="alerte">⚠ ${esc(p.alerte)}</div>`;
   h+=`<div class="lingots-l${neuf?' neuf':''}">`+[1,2,3].map((n,r)=>'<div>'+Array.from({length:n},(_,i)=>`<span class="lingot" style="animation-delay:${(.5+(3-r)*.2+i*.07).toFixed(2)}s">F4</span>`).join('')+'</div>').join('')+'</div><div class="planche"></div>';
   if(p.emplacements.length){
-   h+='<div class="cases">'+p.emplacements.map(e=>`<div class="case-c" data-case="${esc(e.compteId)}"><button class="mini${ouverts.has(e.compteId)?' on':''}" data-mini="${esc(e.compteId)}" aria-label="Mini coffre ${esc(e.nom)}"><span class="creux"><span>${esc(e.nom)}</span><strong>${F(e.valeur)}</strong>${e.depuis?`<small>depuis le ${esc(e.depuis)}</small>`:''}</span><span class="volet"><s style="top:20px"></s><s style="top:52px"></s><s style="top:84px"></s>${engrenage()}<em>${esc(e.nom)}</em></span></button>${invite?'':`<button class="info" data-info="${esc(e.compteId)}" aria-label="Où se trouve cet argent : ${esc(e.nom)}">i</button>`}</div>`).join('')+'</div>';
+   h+='<div class="cases">'+p.emplacements.map(e=>`<div class="case-c" data-case="${esc(e.compteId)}"><button class="mini${ouverts.has(e.compteId)?' on':''}" data-mini="${esc(e.compteId)}" aria-label="Mini coffre ${esc(e.nom)}"><span class="creux"><span>${esc(e.nom)}</span><strong>${montantPetit(e.valeur)}</strong>${e.depuis?`<small>depuis le ${esc(e.depuis)}</small>`:''}</span><span class="volet"><s style="top:20px"></s><s style="top:52px"></s><s style="top:84px"></s>${engrenage()}<em>${esc(e.nom)}</em></span></button>${invite?'':`<button class="info" data-info="${esc(e.compteId)}" aria-label="Où se trouve cet argent : ${esc(e.nom)}">i</button>`}</div>`).join('')+'</div>';
    if(p.emplacements.length>2)h+='<div class="points-c">'+p.emplacements.map(()=>'<i></i>').join('')+'</div>';
    h+='<div class="planche bas-p"></div>';
   }
@@ -187,13 +189,13 @@ export function monterInterieur(ctx:Contexte){
   (Array.from(rang.querySelectorAll('.case-c')) as HTMLElement[]).forEach((boite,k)=>{
    const id=boite.dataset.case!,m=boite.querySelector('.mini') as HTMLElement,valeur=props.current.emplacements[k].valeur,chiffre=m.querySelector('strong') as HTMLElement;
    // À l'ouverture du coffre, les portes s'ouvrent l'une après l'autre et les montants montent.
-   if(!vus.has(id)){vus.add(id);ouverts.add(id);chiffre.textContent=F(0);minuteries.push(setTimeout(()=>{m.classList.add('tourne');ctx.bruit(500,.08,.12);},1200+k*700),setTimeout(()=>{m.classList.add('on');monter(chiffre,0,valeur);},2150+k*700));}
+   if(!vus.has(id)){vus.add(id);ouverts.add(id);chiffre.textContent=montantPetit(0);minuteries.push(setTimeout(()=>{m.classList.add('tourne');ctx.bruit(500,.08,.12);},1200+k*700),setTimeout(()=>{m.classList.add('on');monter(chiffre,0,valeur,900,montantPetit);},2150+k*700));}
    let attente:any,x0=0,pris=false,bouge=false;
    m.onpointerdown=e=>{x0=e.clientX;pris=false;bouge=false;if(invite)return;attente=setTimeout(()=>{pris=true;boite.classList.add('leve');rang.style.touchAction='none';try{m.setPointerCapture(e.pointerId);}catch{/* pointeur déjà relâché */}navigator.vibrate?.(25);},450);};
    m.onpointermove=e=>{if(pris)boite.style.transform=`translateX(${e.clientX-x0}px) scale(1.08) rotate(-2deg)`;else if(Math.abs(e.clientX-x0)>10){bouge=true;clearTimeout(attente);}};
    m.onpointercancel=()=>{clearTimeout(attente);boite.classList.remove('leve');boite.style.transform='';rang.style.touchAction='';pris=false;};
    m.onpointerup=e=>{clearTimeout(attente);if(!pris)return;const pas=Math.round((e.clientX-x0)/160),ordre=props.current.emplacements.map(x=>x.compteId),vers=Math.max(0,Math.min(ordre.length-1,k+pas));rang.style.touchAction='';boite.classList.remove('leve');boite.style.transform='';if(vers!==k){ordre.splice(vers,0,ordre.splice(k,1)[0]);apresCommande({type:'coffre_ordre',ordre});}};
-   m.onclick=()=>{if(pris||bouge){pris=false;return;}const o=m.classList.toggle('on');if(!o)m.classList.remove('tourne');o?ouverts.add(id):ouverts.delete(id);chiffre.textContent=F(valeur);ctx.bruit(o?700:240,.06,.15);navigator.vibrate?.(15);};
+   m.onclick=()=>{if(pris||bouge){pris=false;return;}const o=m.classList.toggle('on');if(!o)m.classList.remove('tourne');o?ouverts.add(id):ouverts.delete(id);chiffre.textContent=montantPetit(valeur);ctx.bruit(o?700:240,.06,.15);navigator.vibrate?.(15);};
    m.oncontextmenu=e=>e.preventDefault();
   });
  }

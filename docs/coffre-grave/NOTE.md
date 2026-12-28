@@ -12,3 +12,6 @@
 Intérieur bleu nuit à plaques rivetées, cadre or en profondeur, fenêtres depuis le bas sur sable marqué F4
 (argent pour Titan), valeurs qui montent. Styles et matières : `src/components/coffre/interieur.ts`.
 Aucune donnée ni règle de calcul changée. Retour arrière : `git revert` de ce commit.
+
+## Gravure et montants (28 déc. 2026)
+Textes des cadres gravés en dégradé ; information principale en vieil or (argent foncé pour Titan). Mini coffres : K à partir de 10 000 (montantPetit), M à partir du million. Retour arrière : git revert de ce commit.
