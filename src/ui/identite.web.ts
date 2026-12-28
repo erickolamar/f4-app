@@ -40,10 +40,11 @@ function voiler(){
   tous(zone,"[data-f4voile='ligne'],[data-f4voile='fond']").forEach(e=>e.removeAttribute('data-f4voile'));
   const largeur=zone.clientWidth,choix:[any,string][]=[];
   for(const e of tous(zone,'div,button')){
-   const l=e.offsetWidth,h=e.offsetHeight;if(l<90||h<36||e.closest('#f4-bottom-nav,.f4c,[role=tab],[data-testid="f4-suivi-jour"]'))continue;
+   const l=e.offsetWidth,h=e.offsetHeight;if(l<20||h<20||e.closest('#f4-bottom-nav,.f4c,[role=tab],[data-testid="f4-suivi-jour"]'))continue;
    const st=getComputedStyle(e);if(st.position==='sticky'||st.position==='fixed'||st.position==='absolute')continue;
    const [r=0,v=0,b=0,a=1]=(st.backgroundColor.match(/[\d.]+/g)||[]).map(Number),uni=st.backgroundColor!=='transparent'&&a>0;
    if(uni&&!(r<60&&v<80&&b<110&&b>=r))continue;
+   if(l<90||h<36){if(uni&&r<=5&&v<=20&&b<=33&&!parseFloat(st.borderTopWidth))choix.push([e,'fond']);continue;}
    // Un onglet arrondi et bas n’est pas un cadre.
    const cadre=parseFloat(st.borderLeftWidth)>0||(h>=50&&parseFloat(st.borderTopLeftRadius)>=8);
    if(cadre){if(uni)choix.push([e,'ligne']);}
