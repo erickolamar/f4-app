@@ -5,7 +5,7 @@ import {lireObjectif,OUVERTURES,type ModeleCoffre,type OuvertureCoffre} from '..
 import {montantLisible} from '../../domain/montants';
 import {choisirOuverture,CSS_DECOR,esc,feuille,habiller,logo,P,porteSVG,THEMES} from './decor';
 import type {PorteProps} from './types';
-import {CSS_INTERIEUR,monterInterieur} from './interieur';
+import {CSS_INTERIEUR,monterInterieur,teinter} from './interieur';
 
 const CSS_BASE=CSS_DECOR+`.f4c .dedans{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;padding:68px 16px 18px;text-align:center;background:radial-gradient(circle at 50% 18%,var(--a),var(--b) 74%);opacity:0;pointer-events:none;transform:scale(.74);transition:opacity .4s,transform 1.2s cubic-bezier(.2,.8,.2,1)}
 .f4c.ouvert .dedans{opacity:1;pointer-events:auto;transform:none;transition-delay:.3s}
@@ -107,7 +107,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   dire(t==='sans'?'Touchez le médaillon F4':t==='points'?['Touchez le point lumineux du haut','Premier verrou libéré. Touchez le bas','Deuxième verrou libéré. Touchez le médaillon',''][pas]:t==='combinaison'?'Faites tourner le cadran, lâchez sur le bon chiffre':'Touchez vos 3 endroits secrets');
  }
  function dessiner(){
-  habiller(ecran,modele);q('porte').innerHTML=porteSVG(modele);q('porte').style.pointerEvents='';
+  habiller(ecran,modele);teinter(ecran,modele);q('porte').innerHTML=porteSVG(modele);q('porte').style.pointerEvents='';
   const t=type(),toucher=(n:number)=>{const e=q('p'+n),f=()=>{if(occupe||pas>=3)return;if(t==='sans'){if(n===3)void reussir();}else if(t==='points'){if(n===pas+1){if(n===3)void reussir(2);else{occupe=true;const moi=tour;void verrou(n).then(()=>{if(moi===tour)occupe=false;});}}else if(n>pas+1||n===3)void faux();}else if(t==='secrets'&&n!==2&&n!==1)secret('centre');else if(t==='secrets')secret(n===1?'haut':'bas');};e.onclick=f;e.onkeydown=(k:KeyboardEvent)=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f();}};};
   [1,2,3].forEach(toucher);
   if(t==='combinaison')cadran();if(t==='secrets')secrets();
@@ -147,7 +147,6 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   trouve=0;q('p1').style.display='';
   for(const k of ['hg','hd','bg','bd']){const [x,y]=PLACES[k],z=ajouter('circle',{cx:x,cy:y,r:44,fill:'transparent',role:'button','data-lieu':k,'aria-label':'Endroit '+k});z.style.cursor='pointer';z.onclick=()=>void secret(k);}
  }
- const lingots=()=>{let h='';for(const [y,xs] of [[50,[86,150,214]],[28,[118,182]],[6,[150]]] as [number,number[]][])for(const x of xs)h+=`<g transform="translate(${x} ${y})"><path d="M8 0H52L60 21H0Z" style="fill:var(--or)" stroke="#0006"/><path d="M12 4H48" stroke="#fff8" stroke-width="2"/>${logo(30,13,18,'var(--m3)',false)}</g>`;return '<svg class="lingots" viewBox="0 0 360 74">'+h+'</svg>';};
  /** La petite porte s'ouvre, les pièces entrent ou sortent, puis elle se referme. */
  function animer(compteId:string,entre:boolean){
   const m=(Array.from(ecran.querySelectorAll('.mini')) as HTMLElement[]).find(x=>x.dataset.mini===compteId);
@@ -157,7 +156,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
    for(let i=0;i<12;i++){const c=document.createElement('i');c.className='vole';c.style.left=x+'px';c.style.top=y+'px';ecran.appendChild(c);const dx=(Math.random()-.5)*260,bas=e.height-y-40,k=[{transform:`translate(${dx}px,${bas}px)`,opacity:1},{transform:`translate(${dx*.3}px,-70px)`,opacity:1,offset:.7},{transform:'translate(0,0) scale(.5)',opacity:.2}];
     const a=c.animate?.(entre?k:k.slice().reverse(),{duration:800,delay:i*55,fill:'both',easing:'ease-in-out'});if(a)a.onfinish=()=>c.remove();else c.remove();setTimeout(()=>bruit(1200+i*60,.04,.08),500+i*55);}
   },600);
-  setTimeout(()=>{ecran.querySelectorAll('.mini.on').forEach(x=>x.classList.remove('on'));bruit(120,.2,.25);},2600);
+  setTimeout(()=>{ecran.querySelectorAll('.mini.on').forEach(x=>x.classList.remove('on','tourne'));bruit(120,.2,.25);},2600);
  }
  const nombre=(t:string)=>Number(String(t).replace(/\s/g,'').replace(',','.'));
  /** La fenêtre reste ouverte et dit pourquoi, tant que la commande n'est pas faite. */
@@ -208,7 +207,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   else if(t==='secrets'){for(const k of Object.keys(PLACES)){if(moi!==tour)return;onde(k);bruit(1000,.05,.08);await pause(90);}dire('Vos endroits sont de nouveau cachés');}
   else{tourner('molette',-360);bruit(70,.5,.4);dire('Coffre fermé');}
  }
- const interieurC=monterInterieur({ecran,props,dedans:()=>q('dedans'),maj:()=>maj(),bruit,executer:(w,c,a)=>executer(w,c,a),animer,mouvement,partager,ouverture:()=>changerOuverture(),archiver,fermer:()=>fermer(false),lingots,
+ const interieurC=monterInterieur({ecran,props,dedans:()=>q('dedans'),maj:()=>maj(),bruit,executer:(w,c,a)=>executer(w,c,a),mouvement,partager,ouverture:()=>changerOuverture(),archiver,fermer:()=>fermer(false),
   modele:()=>{props.current.onCommande({type:'coffre_modele',modele:modele==='royal'?'titan':'royal'});setTimeout(maj,60);}});
  const interieur=()=>interieurC.rendre();
  function fermer(sec:boolean){
@@ -223,7 +222,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   const p=props.current;q('nom').textContent=p.nom;
   const nouvelle=p.ouverture+(p.code||[]).join('')+(p.lieux||[]).join('');
   const change=nouvelle!==cle||p.modele!==modele;cle=nouvelle;modele=p.modele;
-  if(ecran.classList.contains('ouvert')){habiller(ecran,modele);if(change)q('porte').innerHTML=porteSVG(modele);interieur();}
+  if(ecran.classList.contains('ouvert')){habiller(ecran,modele);teinter(ecran,modele);if(change)q('porte').innerHTML=porteSVG(modele);interieur();}
   else if(change){dessiner();}
  }
  q('retour').onclick=()=>{if(ecran.classList.contains('ouvert'))fermer(false);else props.current.onQuitter();};

@@ -7,3 +7,8 @@
 - Données : champs ajoutés seulement (nature, dateISO, paiements, lieu) ; aucune migration.
 - Contrôles : `tsc --noEmit`, `scripts/recette-coffre.cjs` et recettes existantes.
 - Retour arrière : revenir à 439d6a1. Les paiements déjà confirmés restent dans les écritures.
+
+## Design final (28 déc. 2026, validé)
+Intérieur bleu nuit à plaques rivetées, cadre or en profondeur, fenêtres depuis le bas sur sable marqué F4
+(argent pour Titan), valeurs qui montent. Styles et matières : `src/components/coffre/interieur.ts`.
+Aucune donnée ni règle de calcul changée. Retour arrière : `git revert` de ce commit.
