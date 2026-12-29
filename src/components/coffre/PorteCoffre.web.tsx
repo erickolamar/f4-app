@@ -164,17 +164,19 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
  function mouvement(entre:boolean){
   const p=props.current,l=entre?p.sources:p.emplacements.map(e=>({id:e.compteId,nom:e.nom,max:e.valeur}));
   let choisi=l.length===1?l[0].id:'',motif='';
-  const w=feuille(ecran,entre?'Mettre au coffre':'Retirer du coffre',(l.length?'':'<p class="note">Aucun compte n’a d’argent libre.</p>')
-   +'<p class="note">'+(entre?'Depuis quel compte ? L’argent y reste, mais sort de votre disponible.':'De quel mini coffre ? La somme redevient disponible.')+'</p><div class="'+(l.length>1?'deux':'')+'" style="margin-bottom:10px">'+l.map(x=>`<button class="ligne${x.id===choisi?' sel':''}" data-c="${esc(x.id)}"><span>${esc(x.nom)}<small>${F(x.max)}</small></span></button>`).join('')+'</div>'
+  const neuf=entre?'<button class="ligne" data-c="neuf"><span>+ Nouvel emplacement</span></button><div data-neuf hidden><input class="champ" data-nom maxlength="30" placeholder="Nom : Orange Money, maison…" aria-label="Nom de l’emplacement"><input class="champ" data-lieu maxlength="80" placeholder="Où exactement (facultatif)" aria-label="Où exactement"><p class="note">Un nouveau compte est créé avec ce montant, et placé dans le coffre.</p></div>':'';
+  const w=feuille(ecran,entre?'Mettre au coffre':'Retirer du coffre',(l.length||entre?'':'<p class="note">Aucun compte n’a d’argent libre.</p>')
+   +'<p class="note">'+(entre?'Depuis quel compte ? L’argent y reste, mais sort de votre disponible.':'De quel mini coffre ? La somme redevient disponible.')+'</p><div class="'+(l.length>1?'deux':'')+'" style="margin-bottom:10px">'+l.map(x=>`<button class="ligne${x.id===choisi?' sel':''}" data-c="${esc(x.id)}"><span>${esc(x.nom)}<small>${F(x.max)}</small></span></button>`).join('')+'</div>'+neuf
    +'<input class="champ" data-m placeholder="Montant" aria-label="Montant" inputmode="numeric">'
    +(!entre&&p.objectif?`<button class="ligne" data-p="objectif"><i class="case"></i><span>Pour ${esc(p.objectif.libelle||'mon objectif')}<small>Les jours continuent</small></span></button><button class="ligne" data-p="autre"><i class="case"></i><span>Autre chose<small>Les jours repartent à 0</small></span></button>`:'')
    +'<div class="erreur" role="alert"></div><button class="plein" data-ok>'+(entre?'Mettre au coffre':'Retirer')+'</button>');
   const marquer=(s:string,b:HTMLElement)=>w.tous(s).forEach(x=>x.classList.toggle('sel',x===b));
-  w.tous('[data-c]').forEach(b=>b.onclick=()=>{choisi=b.dataset.c!;marquer('[data-c]',b);});
+  w.tous('[data-c]').forEach(b=>b.onclick=()=>{choisi=b.dataset.c!;marquer('[data-c]',b);const z=w.q('[data-neuf]') as HTMLElement|null;if(z)z.hidden=choisi!=='neuf';});
   w.tous('[data-p]').forEach(b=>b.onclick=()=>{motif=b.dataset.p!;marquer('[data-p]',b);});
   w.q('[data-ok]').onclick=()=>{
    if(!choisi){w.q('.erreur').textContent='Choisissez un compte.';return;}
    if(!entre&&p.objectif&&!motif){w.q('.erreur').textContent='Dites pourquoi vous retirez.';return;}
+   if(choisi==='neuf'){executer(w,{type:'coffre_emplacement',nom:String(w.q('[data-nom]').value),lieu:String(w.q('[data-lieu]').value),montant:nombre(w.q('[data-m]').value)});return;}
    executer(w,{type:entre?'coffre_alimenter':'coffre_retirer',compteId:choisi,montant:nombre(w.q('[data-m]').value),...(motif==='objectif'?{motif}:{})},()=>animer(choisi,entre));
   };
  }
@@ -195,10 +197,6 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   w.q('[data-s=autre]').onclick=async()=>{if(!navigator.share)return copier();try{await navigator.share({text:texte});}catch{/* envoi annulé */}};
   w.q('[data-s=copier]').onclick=copier;
  }
- function archiver(){
-  const w=feuille(ecran,'Archiver ce coffre ?','<p class="note">Il disparaît de vos coffres. Ses mouvements restent dans votre historique.</p><div class="erreur" role="alert"></div><button class="plein" data-ok>Archiver</button>');
-  w.q('[data-ok]').onclick=()=>{const e=props.current.onCommande({type:'coffre_archiver'});if(e)w.q('.erreur').textContent=e;else props.current.onQuitter();};
- }
  /** Effet de fermeture, propre à chaque porte. */
  async function effet(t:OuvertureCoffre,moi:number){
   tiges(['t1','t2','t3','t4']);await pause(900);if(moi!==tour)return;
@@ -207,7 +205,7 @@ function monter(racine:HTMLElement,props:{current:PorteProps}){
   else if(t==='secrets'){for(const k of Object.keys(PLACES)){if(moi!==tour)return;onde(k);bruit(1000,.05,.08);await pause(90);}dire('Vos endroits sont de nouveau cachés');}
   else{tourner('molette',-360);bruit(70,.5,.4);dire('Coffre fermé');}
  }
- const interieurC=monterInterieur({ecran,props,dedans:()=>q('dedans'),maj:()=>maj(),bruit,executer:(w,c,a)=>executer(w,c,a),mouvement,partager,ouverture:()=>changerOuverture(),archiver,fermer:()=>fermer(false),
+ const interieurC=monterInterieur({ecran,props,dedans:()=>q('dedans'),maj:()=>maj(),bruit,executer:(w,c,a)=>executer(w,c,a),mouvement,partager,ouverture:permis=>changerOuverture(permis),fermer:()=>fermer(false),
   modele:()=>{props.current.onCommande({type:'coffre_modele',modele:modele==='royal'?'titan':'royal'});setTimeout(maj,60);}});
  const interieur=()=>interieurC.rendre();
  function fermer(sec:boolean){

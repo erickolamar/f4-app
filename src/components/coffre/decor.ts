@@ -71,6 +71,8 @@ export function choisirOuverture(ecran:HTMLElement,actuel:OuvertureCoffre,codeAc
    c.tous('[data-l]').forEach(x=>x.onclick=()=>{const k=x.dataset.l!;if(choisis.includes(k))return;choisis.push(k);x.classList.add('sel');x.textContent=choisis.length+' · '+LIEUX[k];if(choisis.length===3)setTimeout(()=>{c.fermer();fin('secrets',undefined,choisis);},350);});
   }else{w.fermer();fin(o);}
  });
+ // Un seul choix permis : il est déjà fait, on demande directement le code.
+ if(permis.length===1)w.tous('[data-o]')[0]?.click();
 }
 /** Style commun. Toutes les couleurs viennent du modèle de porte. */
 export const CSS_DECOR=`.f4c,.f4c *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}

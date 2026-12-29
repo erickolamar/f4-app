@@ -6,7 +6,7 @@ export type ModeleCoffre='royal'|'titan';
 export type OuvertureCoffre='points'|'combinaison'|'secrets'|'sans';
 export const OUVERTURES:Record<OuvertureCoffre,[string,string]>={points:['Trois points','toucher la porte'],combinaison:['Combinaison','mon code'],secrets:['Endroits secrets','mes 3 endroits'],sans:['Sans code','un toucher']};
 export const LIEUX:Record<string,string>={hg:'Roue haut gauche',hd:'Roue haut droite',haut:'Point du haut',centre:'Centre',bg:'Roue bas gauche',bd:'Roue bas droite'};
-export interface ObjectifCoffre{montant:number;libelle:string}
+export interface ObjectifCoffre{montant:number;libelle:string;/** Jour où cet objectif a été fixé (absent sur les anciens coffres). */depuis?:string}
 export type NatureLigne='besoin'|'engagement';
 /** Un paiement confirmé après règlement hors de F4. `enCours` : enregistré, encore annulable ; `validation` : l'exécution qui l'a figé. */
 export interface PaiementLigne{id:string;montant:number;dateISO:string;compteId:string;enCours?:boolean;validation?:string;valideLe?:string}

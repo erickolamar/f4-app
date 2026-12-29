@@ -6,6 +6,10 @@ export interface PorteProps{
  creeLe?:string;depuis?:string;suivant?:string;palier?:string;
  emplacements:{compteId:string;nom:string;valeur:number;depuis?:string;lieu?:string}[];carnet:{libelle:string;valeur:string;execution?:string}[];
  liste:LigneVue[];executions?:ExecutionListe[];
+ /** Les autres coffres et les comptes courants, pour verser le reliquat d’un coffre supprimé. */
+ autresCoffres?:{id:string;nom:string}[];comptes?:{id:string;nom:string}[];
+ /** Renvoie le message d’erreur, ou null : supprime le coffre et garde les lignes non payées dans le plan. */
+ onSupprimer?:(vers:{coffre?:string;compte?:string})=>string|null;
  /** Comptes dont l'argent libre peut entrer au coffre. */
  sources:{id:string;nom:string;max:number}[];
  /** Vue reçue par lien : on regarde, on ne change rien. */

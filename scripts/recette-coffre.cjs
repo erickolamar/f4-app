@@ -104,3 +104,22 @@ assert.equal(total(),av-25000);assert.equal(montantCoffre(de()),5000);assert.dee
 faire({type:'coffre_annuler',coffreId:de().id,ligneId:de().liste[0].id},'2026-09-02T11:00:00.000Z');
 assert.equal(total(),av);assert.equal(montantCoffre(de()),30000);
 console.log('OK liste : paiement réparti entre mini coffres et annulable');
+
+// Nouvel emplacement et suppression d’un coffre.
+{
+ const n=root.comptabilite.comptes.length,soldeAvant=root.soldeActuel;
+ faire({type:'coffre_creer',nom:'A',modele:'royal',montant:0,objectif:{montant:50000,libelle:'x'}});const a=root.comptabilite.coffres.at(-1).id;
+ faire({type:'coffre_creer',nom:'B',modele:'royal',montant:0});const b=root.comptabilite.coffres.at(-1).id;
+ const c=()=>root.comptabilite.coffres.find(x=>x.id===a);
+ assert.ok(c().objectif.depuis);
+ faire({type:'coffre_emplacement',coffreId:a,nom:'Boîte maison',montant:15000,lieu:'Armoire'});
+ assert.equal(montantCoffre(c()),15000);assert.equal(c().affectations[0].lieu,'Armoire');assert.equal(root.comptabilite.comptes.length,n+1);
+ assert.equal(root.soldeActuel,soldeAvant,'l’argent entre au coffre, pas dans le disponible');
+ assert.throws(()=>faire({type:'coffre_emplacement',coffreId:a,nom:'boîte maison',montant:1}),/existe déjà/);
+ faire({type:'coffre_supprimer',coffreId:a,versCoffre:b});
+ assert.ok(c().archive);assert.equal(c().affectations.length,0);assert.equal(montantCoffre(root.comptabilite.coffres.find(x=>x.id===b)),15000);assert.equal(root.soldeActuel,soldeAvant);
+ root.comptabilite.coffres.find(x=>x.id===b).liste=[{id:'z',libelle:'Repas',montant:700,nature:'besoin'}];
+ const besoins=root.besoins.length;faire({type:'coffre_supprimer',coffreId:b});assert.equal(root.besoins.length,besoins+1);assert.equal(root.besoins.at(-1).montant,700);
+ assert.equal(root.soldeActuel,soldeAvant+15000);
+ console.log('OK nouvel emplacement et suppression avec reliquat');
+}
