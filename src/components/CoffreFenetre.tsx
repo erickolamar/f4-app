@@ -5,7 +5,7 @@ import PorteCoffre from './coffre/PorteCoffre';
 import {formatMontant} from '../utils/finance';
 import {montantLisible} from '../domain/montants';
 import {disponibleEpargneCompte} from '../domain/ressourcesCorrection';
-import {lignesPlanDisponibles} from '../domain/coffrePlan';
+import {lignesPlanDisponibles,ligneAJour} from '../domain/coffrePlan';
 import {avanceLigne,compteursCoffre,executionsListe,montantCoffre,payeObjectif,protegeSur,resteLigne,soldeLibre} from '../domain/coffre';
 import {lienCoffre} from '../domain/partageCoffre';
 import {jourISO} from '../programmes/finance';
@@ -24,7 +24,7 @@ export default function CoffreFenetre({coffreId,onClose}:{coffreId:string;onClos
  // Un mini coffre date de la première somme posée après sa dernière mise à vide.
  const depuisDe=(id:string)=>{let t=0,d:string|undefined;for(const m of c.mouvements){if(m.compteId!==id)continue;if(m.type==='retrait')t-=m.montant;else{if(t<=0)d=m.dateISO;t+=m.montant;}}return d?jour(d):undefined;};
  const emplacements=c.affectations.map(a=>({compteId:a.compteId,nom:nom(a.compteId),valeur:a.montant,depuis:depuisDe(a.compteId),lieu:a.lieu}));
- const liste=(c.liste||[]).map(l=>({id:l.id,libelle:l.libelle,montant:l.montant,paye:!resteLigne(l),reste:resteLigne(l),nature:l.nature||'besoin' as const,dateISO:l.dateISO,total:l.source&&l.source.total>l.montant?l.source.total:undefined,avance:avanceLigne(l),
+ const liste=(c.liste||[]).map(x=>ligneAJour(s,x)).map(l=>({id:l.id,libelle:l.libelle,montant:l.montant,paye:!resteLigne(l),reste:resteLigne(l),nature:l.nature||'besoin' as const,dateISO:l.dateISO,total:l.source&&l.source.total>l.montant?l.source.total:undefined,avance:avanceLigne(l),
   paiements:(l.paiements||(l.payeLe?[{montant:l.montant,dateISO:l.payeLe}]:[])).map(p=>({montant:p.montant,dateISO:p.dateISO,enCours:'enCours' in p?p.enCours:undefined,mode:'mode' in p?p.mode:undefined}))}));
  const debut=new Date(jourISO()+'T12:00:00');debut.setDate(debut.getDate()-k.preservation);
  const commande=(x:Record<string,unknown>)=>{try{const st=useAppStore.getState();st.executerCompte({...(x.type==='coffre_ligne_payee'&&x.mode==='courant'?{compteId:st.comptabilite?.gestionDefaut}:{}),...x,id:uid(),coffreId} as CommandeCompte);return null;}catch(e){return (e as Error).message;}};

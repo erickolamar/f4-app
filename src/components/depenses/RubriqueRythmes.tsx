@@ -5,6 +5,7 @@ import ZoneSaisie from '../ZoneSaisie';
 import React,{useEffect,useState} from 'react';
 import {KeyboardAvoidingView,Modal,Platform,ScrollView,Switch,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import LignesCoffre from '../LignesCoffre';
+import {mentionCoffre} from '../../domain/coffrePlan';
 import {useAppStore,type EntreeFinanciere,type EpargneReguliere,type Investissement} from '../../store/useAppStore';
 import {Colors} from '../../constants/theme';
 import {jourISO,dateLocale} from '../../programmes/finance';
@@ -139,7 +140,7 @@ export default function RubriqueRythmes({type,etape,onRetour,onAncienne,onRetour
    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:12,paddingTop:haut&&!fermee?hauteur+20:12,paddingBottom:!haut&&!fermee?hauteur+20:90}}>
     {tete}
     {postes.length?postes.map(({p})=><TouchableOpacity key={p.cle} accessibilityRole="button" accessibilityLabel={'Consulter '+p.libelle} onPress={()=>setOuverte(p.cle)} style={{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:14,borderWidth:1,borderColor:'#f1c77726',backgroundColor:Colors.card,marginBottom:8}}>
-      <IconeCategorie categorie={p.categorie||p.libelle}/><View style={{flex:1,minWidth:0}}><Text style={{color:encre,fontSize:16,fontWeight:'700'}}>{p.libelle}</Text><Text style={st.note}>{p.lignes.map(l=>texteLigne(l,aujourdhui)).join(' et ')}{type==='entree'&&!p.certain?' · incertaine':''}{type==='investissement'?' · '+(p.cotisation?'cotisation':'épargne programmée'):''}</Text></View><Text style={{color:or,fontSize:15,fontWeight:'700'}}>{f(p.lignes[0].montant)} FCFA ›</Text></TouchableOpacity>):<Text style={[st.note,{textAlign:'center',padding:24}]}>Rien pour l’instant.</Text>}
+      <IconeCategorie categorie={p.categorie||p.libelle}/><View style={{flex:1,minWidth:0}}><Text style={{color:encre,fontSize:16,fontWeight:'700'}}>{p.libelle}</Text><Text style={st.note}>{p.lignes.map(l=>texteLigne(l,aujourdhui)).join(' et ')}{type==='entree'&&!p.certain?' · incertaine':''}{type==='investissement'?' · '+(p.cotisation?'cotisation':'épargne programmée'):''}{type==='investissement'&&mentionCoffre(s.comptabilite,'investissement',p.cle,p.lignes[0].montant)?' · '+mentionCoffre(s.comptabilite,'investissement',p.cle,p.lignes[0].montant):''}</Text></View><Text style={{color:or,fontSize:15,fontWeight:'700'}}>{f(p.lignes[0].montant)} FCFA ›</Text></TouchableOpacity>):<Text style={[st.note,{textAlign:'center',padding:24}]}>Rien pour l’instant.</Text>}
     {type==='investissement'?<LignesCoffre type="investissement"/>:null}
     {pied}
    </ScrollView>

@@ -1,7 +1,9 @@
+import {registreVide} from './resultatsTypes';
 import type {AppStore} from '../store/useAppStore';
 import {arrondi,dateValide,jourISO,reserveTotale} from '../programmes/finance';
 import {epargneDisponible,disponibleEpargneCompte,reserveEpargneCompte} from './ressourcesCorrection';
-import {prendreDuPlan,rendreAuPlan,type PlanF4} from './coffrePlan';
+import {enregistrerDepensesCoffre} from './coffreDepense';
+import {prendreDuPlan,ajouterAuPlan,modifierDansPlan,verserAuPlan,type PlanF4} from './coffrePlan';
 import {appliquerRapprochement,type RapprochementCompte,type LigneRapprochement} from './rapprochementComptes';
 import {protegeSur,soldeLibre,montantCoffre,payeLigne,resteLigne,avanceLigne,type NatureLigne,type PaiementLigne,verifierCoffres,exigerOuverture,type CoffreF4,type ModeleCoffre,type OuvertureCoffre,type ObjectifCoffre} from './coffre';
 export interface CompteF4 {id:string;nom:string;nature:'gestion'|'epargne';inclus:boolean;solde:number;/** Réserve confiée : l’argent n’est pas à l’utilisateur, il n’est pas compté dans son épargne. */aAutrui?:boolean}
@@ -91,7 +93,7 @@ function commandeCoffre(root:AppStore,b:ComptabiliteF4,c:Extract<CommandeCompte,
  }
  if(c.type==='coffre_objectif'){const avant=coffre.objectif,montant=valide(c.objectif.montant),libelle=c.objectif.libelle.trim();coffre.objectif={montant,libelle,depuis:avant&&avant.montant===montant&&avant.libelle===libelle?avant.depuis:date};return 'Objectif du coffre · '+coffre.nom;}
  if(c.type==='coffre_ouverture'){exigerOuverture(c.ouverture,c.code,c.lieux);coffre.ouverture=c.ouverture;coffre.code=c.ouverture==='combinaison'?[...c.code!]:undefined;coffre.lieux=c.ouverture==='secrets'?[...c.lieux!]:undefined;return 'Ouverture du coffre · '+coffre.nom;}
- if(c.type==='coffre_ligne'){exige(coffre.objectif,'Donnez d’abord un objectif au coffre.');exige(c.libelle.trim(),'Nommez la ligne.');(coffre.liste||=[]).push({id:c.id,libelle:c.libelle.trim(),montant:valide(c.montant),nature:'investissement'});return 'Liste du coffre · '+coffre.nom;}
+ if(c.type==='coffre_ligne'){exige(coffre.objectif,'Donnez d’abord un objectif au coffre.');exige(c.libelle.trim(),'Nommez la ligne.');const m=valide(c.montant);(coffre.liste||=[]).push({id:c.id,libelle:c.libelle.trim(),montant:m,nature:'investissement',source:{id:'coffre-ligne-'+c.id,total:m,objet:{}}});return 'Liste du coffre · '+coffre.nom;}
  // La prise sur le plan et le retour au plan touchent aussi le plan : ils sont terminés par l’appelant.
  if(c.type==='coffre_prendre'){exige(coffre.objectif,'Donnez d’abord un objectif au coffre.');return 'Liste du coffre · '+coffre.nom;}
  if(c.type==='coffre_ligne_retirer'){const l=coffre.liste?.find(l=>l.id===c.ligneId);exige(l,'Ligne introuvable.');exige(!avanceLigne(l!),'Régularisez d’abord la somme avancée.');coffre.liste=coffre.liste!.filter(x=>x.id!==c.ligneId);return 'Retiré de la liste · '+l!.libelle;}
@@ -109,11 +111,11 @@ function commandeCoffre(root:AppStore,b:ComptabiliteF4,c:Extract<CommandeCompte,
  };
  if(c.type==='coffre_ligne_payee'){
   const l=coffre.liste?.find(l=>l.id===c.ligneId);exige(l,'Ligne introuvable.');const m=valide(c.montant);exige(m<=resteLigne(l!),'Le paiement dépasse ce qui reste sur « '+l!.libelle+' ».');
-  exige(c.mode==='hors'||c.compteId,'Choisissez le compte qui a payé.');
+  exige(c.mode==='courant'&&c.compteId,'Choisissez le compte qui a payé.');
   if(c.compteId){const a=b.comptes.find(a=>a.id===c.compteId);exige(a&&!a.aAutrui,'Choisissez un compte à vous.');exige(m<=a!.solde&&m<=soldeLibre(b,a!),'Ce compte ne couvre pas ce montant.');bouger(c.compteId,-m,'Payé · '+l!.libelle);}
   const n={...l!,paiements:[...(l!.paiements||(l!.payeLe?[{id:'ancien-'+l!.id,montant:l!.montant,dateISO:l!.payeLe,compteId:''}]:[])),{id:c.id,montant:m,dateISO:date,compteId:c.compteId||'',mode:c.mode,enCours:true}]};
   coffre.liste=coffre.liste!.map(x=>x.id!==n.id?x:{...n,payeLe:payeLigne(n)>=n.montant?date:undefined});
-  return (c.mode==='courant'?'Avancé par le compte courant · ':'Payé hors coffre · ')+l!.libelle;
+  return 'Avancé par le compte courant · '+l!.libelle;
  }
  if(c.type==='coffre_regulariser'){
   const l=coffre.liste?.find(l=>l.id===c.ligneId),du=l?avanceLigne(l):0;exige(du,'Rien à régulariser sur cette ligne.');
@@ -131,7 +133,7 @@ function commandeCoffre(root:AppStore,b:ComptabiliteF4,c:Extract<CommandeCompte,
    if(recu)bouger(dest,recu,'Remboursement · '+l!.libelle);
   }
   coffre.liste=coffre.liste!.map(y=>y.id!==c.ligneId?y:{...y,paiements:y.paiements!.map(p=>p.mode!=='courant'?p:c.rembourser?{...p,mode:undefined,enCours:undefined,valideLe:date}:{...p,mode:'hors' as const})});
-  return (c.rembourser?'Compte courant remboursé · ':'Payé hors coffre · ')+l!.libelle;
+  return (c.rembourser?'Compte courant remboursé · ':'Laissé au compte courant · ')+l!.libelle;
  }
  if(c.type==='coffre_payer'){
   const figer=c.valider!==false;
@@ -209,7 +211,7 @@ export function appliquerCommandeCompteSimple(root:AppStore,c:Exclude<CommandeCo
  exige(b,'Activez les comptes avant de les gérer.');if(!b)return {};
  verifierComptabilite(b);b={...b,comptes:b.comptes.map(c=>({...c})),ecritures:[...b.ecritures],commandes:[...b.commandes,c.id]};
  const compte=(id:string)=>{const a=b!.comptes.find(a=>a.id===id);exige(a,'Compte introuvable.');return a!;};
- let libelle='Paramétrage des comptes';const epargne={...root.epargne,transferts:[...root.epargne.transferts]};let engagements=root.engagements,besoins=root.besoins,investissements=root.investissements;
+ let libelle='Paramétrage des comptes';const epargne={...root.epargne,transferts:[...root.epargne.transferts]};let engagements=root.engagements,besoins=root.besoins,investissements=root.investissements,depenses:Partial<AppStore>={};
  if(c.type==='creer'){exige(c.nom.trim(),'Donnez un nom au compte.');b.comptes.push({id:'compte-'+c.id,nom:c.nom.trim(),nature:c.nature,inclus:c.nature==='gestion',solde:0});libelle='Création du compte · '+c.nom.trim();}
  else if(c.type==='declarer'){
   exige(c.nom.trim()&&Number.isFinite(c.solde)&&c.solde>=0&&c.solde<=1e12,'Un nom et un montant sont nécessaires.');
@@ -245,14 +247,20 @@ export function appliquerCommandeCompteSimple(root:AppStore,c:Exclude<CommandeCo
  else if(estCoffre(c)){
   b.coffres=(b.coffres||[]).map(x=>({...x,affectations:x.affectations.map(a=>({...a})),mouvements:[...x.mouvements],liste:x.liste?.map(l=>({...l}))}));
   libelle=commandeCoffre(root,b,c,date);
-  // Liste et plan ne font qu’un : ce que le coffre prend ou rend s’enregistre avec la même commande.
+  // Le plan reste le maître : le coffre ne retire rien ; il peut seulement y ajouter ou y renommer une ligne.
   const plan:PlanF4={besoins,engagements,investissements};let suite=plan;
   const cid=(c as {coffreId:string}).coffreId,avant=root.comptabilite?.coffres?.find(x=>x.id===cid);
-  if(c.type==='coffre_supprimer')for(const l of avant?.liste||[])suite=rendreAuPlan(suite,l);
-  if(c.type==='coffre_ligne_retirer')suite=rendreAuPlan(suite,avant!.liste!.find(l=>l.id===c.ligneId)!);
   if(c.type==='coffre_prendre'){
-   const coffre=b.coffres!.find(x=>x.id===cid)!,pris=prendreDuPlan(suite,c.sourceType,c.sourceId,c.montant);
-   suite=pris.plan;(coffre.liste||=[]).push({id:c.id,...pris.ligne});
+   const coffre=b.coffres!.find(x=>x.id===cid)!;
+   (coffre.liste||=[]).push({id:c.id,...prendreDuPlan(plan,root.comptabilite,c.sourceType,c.sourceId,c.montant)});
+  }
+  if(c.type==='coffre_supprimer')for(const l of avant?.liste||[])suite=verserAuPlan(suite,l);
+  if(c.type==='coffre_ligne_retirer')suite=verserAuPlan(suite,avant!.liste!.find(l=>l.id===c.ligneId)!);
+  if(c.type==='coffre_ligne')suite=ajouterAuPlan(suite,'coffre-ligne-'+c.id,c.libelle.trim(),c.montant);
+  if(c.type==='coffre_ligne_modifier'){const l=avant!.liste!.find(l=>l.id===c.ligneId)!;suite=modifierDansPlan(suite,l,c.libelle?.trim(),c.dateISO);}
+  if(c.type==='coffre_payer'||c.type==='coffre_ligne_payee'||c.type==='coffre_annuler'){
+   const r=enregistrerDepensesCoffre(root,suite,avant,b.coffres!.find(x=>x.id===cid)!,c.id,now,date);suite=r.plan;
+   if(r.ids.length){const registre=root.suiviFinancier||registreVide();depenses={validations:r.validations,reglements:r.reglements,suiviFinancier:{...registre,commandes:[...registre.commandes,...r.ids]}};}
   }
   besoins=suite.besoins;engagements=suite.engagements;investissements=suite.investissements;
 
@@ -283,5 +291,5 @@ export function appliquerCommandeCompteSimple(root:AppStore,c:Exclude<CommandeCo
  // Les fonds réservés des projets et les mobilisations prévues ne sont jamais libérés par un virement.
  if(c.type!=='rapprocher'&&totaux.gestion<root.soldeActuel)exige(totaux.gestion>=Math.min(root.soldeActuel,Math.max(0,reserveTotale(root.programmes))),'Des fonds sont réservés aux Mini F4 : libérez leur réserve avant ce transfert.');
  if(c.type!=='rapprocher'&&!c.type.startsWith('coffre_')&&c.type!=='autrui'&&c.type!=='nature'&&c.type!=='supprimer'&&totaux.epargne<root.epargne.solde)exige(root.epargne.solde-totaux.epargne<=epargneDisponible(root),'Une part de l’épargne finance déjà une entrée prévue.');
- return{...(engagements!==root.engagements?{engagements}:{}),...(besoins!==root.besoins?{besoins}:{}),...(investissements!==root.investissements?{investissements}:{}),comptabilite:b,soldeActuel:totaux.gestion,epargne:{...epargne,solde:totaux.epargne},journal:[...root.journal,{id:c.id,dateHeure:now,typeObjet:'solde',libelle,ancienneValeur:{comptes:root.comptabilite?.comptes,gestionDefaut:root.comptabilite?.gestionDefaut,epargneDefaut:root.comptabilite?.epargneDefaut},nouvelleValeur:c,differenceEstimee:arrondi(totaux.gestion-root.soldeActuel)}]};
+ return{...depenses,...(engagements!==root.engagements?{engagements}:{}),...(besoins!==root.besoins?{besoins}:{}),...(investissements!==root.investissements?{investissements}:{}),comptabilite:b,soldeActuel:totaux.gestion,epargne:{...epargne,solde:totaux.epargne},journal:[...root.journal,{id:c.id,dateHeure:now,typeObjet:'solde',libelle,ancienneValeur:{comptes:root.comptabilite?.comptes,gestionDefaut:root.comptabilite?.gestionDefaut,epargneDefaut:root.comptabilite?.epargneDefaut},nouvelleValeur:c,differenceEstimee:arrondi(totaux.gestion-root.soldeActuel)}]};
 }

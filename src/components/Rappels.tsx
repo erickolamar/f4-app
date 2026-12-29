@@ -64,7 +64,7 @@ function FenetreRappels({onClose}:{onClose:()=>void}){
   {erreur?<Text accessibilityRole="alert" style={s.erreur}>{erreur}</Text>:null}
   {regulariser.length?titre('À RÉGULARISER'):null}
   {regulariser.map(x=><View key={x.coffreId+x.id}><LienFiche label={x.libelle+' · '+formatMontant(x.montant)} detail={'Avancé par le courant · coffre « '+x.coffre+' »'} onPress={()=>{setRegler(regler===x.id?'':x.id);setErreur('');}}/>
-   {regler===x.id?<View style={s.choix}><LienFiche label="Rembourser le compte courant" detail="Faites le transfert hors de F4, puis confirmez" onPress={()=>rembourser(x,true)}/><LienFiche label="Ne pas rembourser" detail="La ligne devient « payée hors coffre »" onPress={()=>rembourser(x,false)}/></View>:null}</View>)}
+   {regler===x.id?<View style={s.choix}><LienFiche label="Rembourser le compte courant" detail="Faites le transfert hors de F4, puis confirmez" onPress={()=>rembourser(x,true)}/><LienFiche label="Laisser payé par le courant" detail="Rien à rembourser, l’argent reste au coffre" onPress={()=>rembourser(x,false)}/></View>:null}</View>)}
   {soldes.length?titre('À JUSTIFIER'):null}
   {soldes.map(e=><LienFiche key={e.id} label={'Justifier le solde de '+nom(e.compteId)} detail={'Écart à justifier : '+formatMontant(Math.abs(e.montant))} onPress={()=>setJustifier({compteId:e.compteId!,rapprochementId:e.rapprochementId!})}/>)}
   {emprunts.length+perso.length||manque?titre('PROGRAMMÉS'):null}

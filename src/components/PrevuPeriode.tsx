@@ -1,4 +1,5 @@
 import {montantLisible} from '../domain/montants';
+import {mentionCoffre} from '../domain/coffrePlan';
 import FicheBudget from './FicheBudget';
 import {periodesBudgets,type ReferenceBudget} from '../domain/budgetsFinanciers';
 import {configurationChargePourDate} from '../domain/versionsCharges';
@@ -102,6 +103,7 @@ export default function PrevuPeriode({
   const [decalageOuvert, setDecalageOuvert] = useState(false);
 
   // Échéances réglées sur la période affichée (section repliée par défaut).
+  const coffreDe=(id:string)=>store.validations.find(v=>v.id===id)?.coffre?.nom;
   const regles = useMemo(() => {
     const bornes = bornesPeriode(vue, new Date());
     const debutISO = `${bornes.debut.getFullYear()}-${String(bornes.debut.getMonth() + 1).padStart(2, '0')}-${String(bornes.debut.getDate()).padStart(2, '0')}`;
@@ -243,14 +245,14 @@ export default function PrevuPeriode({
                     </Text>
                     <Text style={s.regleSous}>
                       échéance {formaterDate(reglement.dateISO)} · payé le{' '}
-                      {formaterDate(reglement.regleLe.slice(0, 10))}
+                      {formaterDate(reglement.regleLe.slice(0, 10))}{coffreDe(reglement.id)?' · coffre « '+coffreDe(reglement.id)+' »':''}
                     </Text>
                   </View>
                   <Text style={s.regleMontant}>{formatMontant(reglement.montant)}</Text>
-                  {store.validations.some(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Modifier le paiement '+reglement.libelle} style={{minHeight:48,paddingHorizontal:8,justifyContent:'center'}} onPress={()=>setPaiementAModifier(store.validations.find(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?.id)}><Text style={{fontSize:14,color:Colors.accent}}>Modifier</Text></TouchableOpacity>:null}
-                  <TouchableOpacity onPress={()=>{if(store.ouvrirOperationMini){store.ouvrirOperationMini(reglement.chargeId,reglement.dateISO);return;}const p=store.programmes.items.find(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId)&&p.source.dateISO===reglement.dateISO);if(p)navProgrammes.ouvrir(p.id);else store.annulerReglement(reglement.id);}}>
+                  {!coffreDe(reglement.id)&&store.validations.some(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Modifier le paiement '+reglement.libelle} style={{minHeight:48,paddingHorizontal:8,justifyContent:'center'}} onPress={()=>setPaiementAModifier(store.validations.find(v=>!v.annulePar&&!v.annulationDe&&(v.id===reglement.id||reglement.id.startsWith(v.id+'-avance-')))?.id)}><Text style={{fontSize:14,color:Colors.accent}}>Modifier</Text></TouchableOpacity>:null}
+                  {coffreDe(reglement.id)?null:<TouchableOpacity onPress={()=>{if(store.ouvrirOperationMini){store.ouvrirOperationMini(reglement.chargeId,reglement.dateISO);return;}const p=store.programmes.items.find(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId)&&p.source.dateISO===reglement.dateISO);if(p)navProgrammes.ouvrir(p.id);else store.annulerReglement(reglement.id);}}>
                     <Text style={s.regleAnnuler}>{store.contexteMini?'Détails':store.programmes.items.some(p=>p.source&&(p.source.id===reglement.chargeId||p.source.type+':'+p.source.id===reglement.chargeId))?'◈ Mini-F4':'Annuler'}</Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity>}
                 </View>
               ))
             : null}
@@ -320,7 +322,9 @@ export default function PrevuPeriode({
             const rythmes:Record<string,string>={'Tous les jours':'par jour','Mensuel':'par mois','Annuel':'par an','Hebdomadaire':'par semaine'};
             const unite=cfg&&rythmes[cfg.periode],baseIdentique=cfg&&groupe.items.every(i=>Math.abs(i.montant-cfg.montant)<.005);
             const filigraneCarte=cfg?.periode==='Ponctuel'?null:cfg?.echelonne?'Paiement échelonné':cfg?(uniforme&&baseIdentique&&unite?formatMontant(cfg.montant)+' '+unite:!uniforme?'Selon le planning':cfg.periode):null;
-            const sousTitre=groupe.budget?(groupe.budget.finISO<jourISO()?'Bilan à vérifier':'Solde de l’enveloppe'):cartes?filigraneCarte||(groupe.occurrences>1?'Selon le planning':'Ponctuel'):filigrane;
+            const coffre=!store.contexteMini&&(groupe.source?.type==='besoin'||groupe.source?.type==='engagement')?mentionCoffre(store.comptabilite,groupe.source.type,groupe.source.id,groupe.total):undefined;
+            const sousTitreBase=groupe.budget?(groupe.budget.finISO<jourISO()?'Bilan à vérifier':'Solde de l’enveloppe'):cartes?filigraneCarte||(groupe.occurrences>1?'Selon le planning':'Ponctuel'):filigrane;
+            const sousTitre=coffre&&sousTitreBase==='Ponctuel'?coffre:[sousTitreBase,coffre].filter(Boolean).join(' · ');
             return (
               <TouchableDepense cible={groupe.chargeId?.startsWith('@programme:')?undefined:groupe.source?{...groupe.source,dateISO:groupe.items.length===1?groupe.items[0].dateISO:undefined}:groupe.chargeId?{type:'charge',id:groupe.chargeId}:undefined}
                 key={groupe.budget?'budget|'+groupe.chargeId+'|'+groupe.budget.debutISO:groupe.chargeId ?? groupe.libelle}

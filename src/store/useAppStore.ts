@@ -286,6 +286,8 @@ export interface ValidationSuivi {
   /** Nom de la personne : cette sortie est un prêt, pas une consommation. */
   pret?:string;
   rapprochementId?:string;
+  /** Paiement de la liste d’un coffre : il se corrige depuis le coffre. */
+  coffre?:{nom:string;ligneId:string;commande:string;paiements:string[];plan?:{type:'besoin'|'engagement'|'investissement';id:string;montant?:number;statut?:string}};
   affectationBudget?:{chargeId:string;debutISO:string;finISO:string;plafond:number};
   effetSoldeGestion?:number;
   compteGestionId?:string;

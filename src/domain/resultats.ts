@@ -1,3 +1,4 @@
+import {couvertCoffre} from './coffrePlan';
 import {diagnosticProgramme} from '../programmes/projection';
 import {rapprochementsARevoir} from './rapprochementComptes';
 import {baseISFPersonnel,indicePlan} from './isfPlan';
@@ -23,14 +24,17 @@ export interface ResultatsFinanciers {restitutionsARevoir?:RetourProgrammeARevoi
 type Source=AppStore;
 const joursEntre=(a:string,b:string)=>Math.round((dateLocale(b).getTime()-dateLocale(a).getTime())/86400000)+1;
 const decaler=(iso:string,n:number)=>{const d=dateLocale(iso);d.setDate(d.getDate()+n);return jourISO(d);};
+const libre=(root:Source,type:'besoin'|'engagement'|'investissement',id:string,montant:number)=>arrondi(Math.max(0,montant-couvertCoffre(root.comptabilite,type,id)));
+const horsCoffre=(root:Source,e:EcheanceResultat)=>e.source.type==='besoin'||e.source.type==='engagement'?{...e,reste:libre(root,e.source.type,e.source.id,e.reste)}:e;
 export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string,referenceBudgetISO=jourISO()):EntreesDiagnostic {
  const budgets=root.charges.filter(c=>chargePossedeBudget(root,c.id));
  if(budgets.length&&(!debutISO||!finISO))return donneesDiagnostic(root,debutISO||jourISO(),finISO||decaler(debutISO||jourISO(),730),referenceBudgetISO);
- const es=debutISO&&finISO&&!root.contexteMini?enumererEcheances(root,debutISO,finISO,budgets.length?referenceBudgetISO:debutISO):[];
+ // Ce qu’un coffre couvre ne pèse plus sur le compte courant.
+ const es=(debutISO&&finISO&&!root.contexteMini?enumererEcheances(root,debutISO,finISO,budgets.length?referenceBudgetISO:debutISO):[]).map(e=>horsCoffre(root,e));
  const adapterEcheances=(liste:NonNullable<Charge['echeances']>,propres:EcheanceResultat[])=>{const cibles=new Map(propres.map(e=>[e.dateInitialeISO,e.reste]));return liste.map(x=>{const cle=x.date.slice(0,10),cible=cibles.get(cle);if(cible===undefined)return x;const montant=Math.min(x.payee?0:x.montant,cible);cibles.set(cle,arrondi(cible-montant));return {...x,montant,payee:montant<=0};});};
  const charges:ChargeDiagnostic[]=root.charges.flatMap<ChargeDiagnostic>(c=>{const propres=es.filter(e=>e.source.type==='charge'&&e.source.id===c.id);if(budgets.some(b=>b.id===c.id))return propres.filter(e=>e.reste>0).map(e=>({id:c.id,libelle:e.libelle,categorie:c.categorie,montant:e.reste,type:c.type,periode:'Ponctuel',dateSpecifique:e.dateISO,projectionBudget:e.budget}));if(c.echelonne)return [{...c,echeances:adapterEcheances(c.echeances||[],propres)}];const avances=[...(c.avances||[])];for(const e of propres){const residuel=getMontantChargePourDate(c,dateLocale(e.dateInitialeISO)),reduction=Math.max(0,arrondi(residuel-e.reste));if(reduction>0)avances.push({date:e.dateInitialeISO,montant:reduction});}return [{...c,avances}];});
- const engagements=root.engagements.map(x=>{const propres=es.filter(e=>e.source.type==='engagement'&&e.source.id===x.id);if(x.echelonne)return {...x,echeances:adapterEcheances(x.echeances||[],propres)};const e=propres[0];return e?{...x,montant:Math.min(x.montant,e.reste)}:x;});
- const besoins=root.besoins.map(x=>{const e=es.find(e=>e.source.type==='besoin'&&e.source.id===x.id);return e?{...x,montant:Math.min(x.montant,e.reste),realise:e.reste===0}:x;});
+ const engagements=root.engagements.map(x=>{const propres=es.filter(e=>e.source.type==='engagement'&&e.source.id===x.id);if(x.echelonne)return {...x,echeances:adapterEcheances(x.echeances||[],propres)};const e=propres[0];return e?{...x,montant:Math.min(x.montant,e.reste)}:{...x,montant:libre(root,'engagement',x.id,x.montant)};});
+ const besoins=root.besoins.map(x=>{const e=es.find(e=>e.source.type==='besoin'&&e.source.id===x.id);return e?{...x,montant:Math.min(x.montant,e.reste),realise:e.reste===0}:{...x,montant:libre(root,'besoin',x.id,x.montant)};});
  const references=referencesPlan(root);
  for(const e of es){const historique=e.source.type==='charge'?configurationChargePourDate(root,e.source.id,e.source.dateISO):undefined;if(e.reste<=0||!references.has(e.cle)&&(!historique||historique===root.charges.find(c=>c.id===e.source.id)))continue;
   if(e.source.type==='charge'&&budgets.some(b=>b.id===e.source.id))continue;
@@ -47,7 +51,7 @@ export function donneesDiagnostic(root:Source,debutISO?:string,finISO?:string,re
   }
   return jours;
  }):root.entrees;
- return {charges,...(budgets.length?{habitudesCharges:root.charges}:{}),entrees:bornerMobilisations(root,entrees),engagements,besoins,investissements:root.investissements,epargnesRegulieres:root.epargnesRegulieres,epargne:root.epargne,soldeInitial:root.soldeActuel,programmes:root.programmes};
+ return {charges,...(budgets.length?{habitudesCharges:root.charges}:{}),entrees:bornerMobilisations(root,entrees),engagements,besoins,investissements:root.investissements.map(i=>({...i,montantPeriodique:libre(root,'investissement',i.id,i.montantPeriodique)})),epargnesRegulieres:root.epargnesRegulieres,epargne:root.epargne,soldeInitial:root.soldeActuel,programmes:root.programmes};
 }
 
 export function prochaineEntreeCertaine(entrees:EntreeFinanciere[],referenceISO:string,maxISO:string,root?:Pick<AppStore,'journal'>&Partial<Pick<AppStore,'entrees'|'epargne'|'comptabilite'>>):string|null {
@@ -98,7 +102,7 @@ export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO
  const aVerifier=echeances.filter(e=>e.reste>0&&e.verification==='a_verifier');if(aVerifier.length)qualite.push(aVerifier.length+' échéance(s) à vérifier ; projection prudente tant que leur exécution n’est pas confirmée.');
  const impayes=echeances.filter(e=>!e.dateInactive&&e.reste>0&&(e.dateISO<referenceISO||e.persistante&&e.dateInitialeISO<referenceISO)&&e.statut!=='reportee'&&(clesTracees.has(e.cle)||references.has(e.cle)||e.source.type!=='charge'||[configurationChargePourDate(root,e.source.id,e.source.dateISO)].some(c=>c&&(c.echelonne||['Mensuel','Ponctuel'].includes(c.periode)))));
  // Les impayés connus sont reportés au point de départ de la projection, sans les transformer en paiement.
- const diagnostic=!mini&&impayes.length?construireDiagnostic({...data,charges:[...data.charges,...impayes.map(e=>({id:'impaye:'+e.cle,libelle:e.libelle+' · impayé',montant:e.reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:referenceISO}))]},dateLocale(referenceISO),dateLocale(finISO)):diag;
+ const diagnostic=!mini&&impayes.length?construireDiagnostic({...data,charges:[...data.charges,...impayes.map(e=>({id:'impaye:'+e.cle,libelle:e.libelle+' · impayé',montant:horsCoffre(root,e).reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:referenceISO}))]},dateLocale(referenceISO),dateLocale(finISO)):diag;
  if(!mini&&root.journal.some(j=>j.id.includes('-revision-'))){
   const h=construireDiagnostic({charges:root.charges.map(c=>configurationChargePourDate(root,c.id,referenceISO,c)||c),entrees:root.entrees.map(e=>configurationEntreePourDate(root,e,referenceISO)),engagements:[],besoins:[],soldeInitial:0},dateLocale(referenceISO),dateLocale(referenceISO));
   diagnostic.trainDeVie=h.trainDeVie;diagnostic.trainDeVieAppreciation=h.trainDeVieAppreciation;diagnostic.trainDeVieExplication=h.trainDeVieExplication;
@@ -124,7 +128,7 @@ export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO
  const complet=(mini?root.diagnosticMini?.projectionComplete!==false:nonDates.length===0)&&aDesDonnees&&!restitutionsARevoir.length;if(!aDesDonnees)qualite.push('Déclarez vos informations pour commencer le diagnostic.');
  const revenu=mini?null:prochaineEntreeCertaine(root.entrees,referenceISO,decaler(referenceISO,730),root);
  const horizon=mini?mini.finISO:revenu&&revenu<=decaler(referenceISO,92)?revenu:decaler(referenceISO,92);
- const dTenue=mini?(root.diagnosticMini||diagnostic):construireDiagnostic({...data,charges:[...data.charges,...impayes.map(e=>({id:'impaye:'+e.cle,libelle:e.libelle+' · impayé',montant:e.reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:referenceISO}))]},dateLocale(referenceISO),dateLocale(horizon));
+ const dTenue=mini?(root.diagnosticMini||diagnostic):construireDiagnostic({...data,charges:[...data.charges,...impayes.map(e=>({id:'impaye:'+e.cle,libelle:e.libelle+' · impayé',montant:horsCoffre(root,e).reste,type:'Fixe' as const,periode:'Ponctuel',dateSpecifique:referenceISO}))]},dateLocale(referenceISO),dateLocale(horizon));
  const risque=analyserImprevus(root,diagnostic,referenceISO,finISO);
  const risqueCourt=horizon===finISO?risque:analyserImprevus(root,dTenue,referenceISO,horizon);
  const prudent=risqueCourt.scenarios.find(s=>s.nom==='Prudent');
