@@ -2,7 +2,7 @@
  *  compte du plan ; ce qu’il rend y revient. Rien n’est recopié, rien n’est donc compté deux fois. */
 import type {AppStore} from '../store/useAppStore';
 import {arrondi} from '../programmes/finance';
-import {resteLigne,type LigneCoffre,type NatureLigne} from './coffre';
+import {coffresActifs,resteLigne,type LigneCoffre,type NatureLigne} from './coffre';
 
 export type PlanF4=Pick<AppStore,'besoins'|'engagements'|'investissements'>;
 export interface LignePlan{type:NatureLigne;id:string;libelle:string;montant:number;dateISO?:string}
@@ -41,4 +41,13 @@ export function rendreAuPlan(plan:PlanF4,l:LigneCoffre):PlanF4{
   :{type:'cotisation',...base,montantPeriodique:reste,frequence:'Ponctuel',dateDebut:l.dateISO||'',statut:l.dateISO?'actif':'en_attente'};
  if(!l.source||base.montantInitial!==undefined)neuf.montantInitial=type==='investissement'?undefined:reste;
  return{...plan,[listes[type]]:[...liste,neuf]};
+}
+
+const plat=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase();
+/** La dépense qu’on écrit est-elle une ligne d’un coffre ? Même nom, ou début du même nom, et rien au-delà du reste. */
+export function ligneCoffrePour(root:Pick<AppStore,'comptabilite'>,libelle:string,montant:number){
+ const lib=plat(libelle);if(lib.length<3||!(montant>0))return;
+ const debut=(a:string,b:string)=>a===b||a.startsWith(b+' ')||a.startsWith(b+',');
+ for(const c of coffresActifs(root.comptabilite))for(const l of c.liste||[]){const nom=plat(l.libelle);
+  if(montant<=resteLigne(l)&&(debut(nom,lib)||debut(lib,nom)))return{coffreId:c.id,coffre:c.nom,ligneId:l.id,ligne:l.libelle};}
 }
