@@ -164,6 +164,8 @@ function AppContent() {
   const [entreeRecue,setEntreeRecue]=useState(false);
   const ouvrirEntrees = () => setEntreeRecue(true);
   const [showSuiviFullScreen, setShowSuiviFullScreen] = useState(false);
+  // Ouvert depuis le « + » du Plan, Saisir s’ouvre sur « À prévoir ».
+  const [depuisPlan,setDepuisPlan]=useState(false);
   const insets = useSafeAreaInsets();
   const bp = useBreakpoint();
   const grand = estGrandEcran(bp);
@@ -192,7 +194,7 @@ function AppContent() {
 
   // Quand on ferme Saisir, on revient à l'écran d'où l'on a touché le « + ».
   const handleSuiviClose = () => {
-    setShowSuiviFullScreen(false);
+    setShowSuiviFullScreen(false);setDepuisPlan(false);
   };
 
   const renderScreen = () => {
@@ -210,7 +212,7 @@ function AppContent() {
           />
         );
       case 'consultation':
-        return <PlanScreen onGerer={() => ouvrirDossier()} />;
+        return <PlanScreen onGerer={() => ouvrirDossier()} saisieOuverte={showSuiviFullScreen} onSaisir={()=>{setDepuisPlan(true);setShowSuiviFullScreen(true);}} />;
       case 'declaration':
         // La déclaration des charges et revenus vit dans les réglages.
         return <DossierFinancier key={declarationInitiale||'dossier'} initial={declarationInitiale} onTerminer={() => setPhase('consultation')} />;
@@ -319,7 +321,7 @@ function AppContent() {
       {/* Suivi en plein écran (couvre tout, y compris la bottom bar) */}
       {showSuiviFullScreen && (
         <View style={styles.suiviFullScreen}>
-          <SuiviScreen ecoute onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />
+          <SuiviScreen prevoir={depuisPlan} ecoute onRetour={handleSuiviClose} onEntree={ouvrirEntrees} />
         </View>
       )}
     </View>

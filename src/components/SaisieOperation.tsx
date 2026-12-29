@@ -4,7 +4,7 @@ import {rangementPonctuel} from '../domain/rangement';
 import {LIBELLE_MAX,resumerLibelle} from '../domain/resumeLibelle';
 import TextInputIntelligent from './TextInputIntelligent';
 import {etoiles} from '../ui/effets';
-import {classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
+import {classerJoursNommes,classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
 import ApercuRangement from './depenses/ApercuRangement';
 import BnkPulse,{PulseEnLigne,usePulseActif,type MessagePulse} from './BnkPulse';
 import RecentesSaisies,{FenetreRecentes,LigneJour} from './RecentesSaisies';
@@ -79,7 +79,7 @@ const TEINTES=[['Bleu nuit','#1c4064'],['Vert profond','#1d5348'],['Bordeaux','#
 const nombre=(n:number)=>formatMontant(n).replace(/\s*FCFA$/,'');
 type OperationMini=Omit<OperationProgramme,'id'|'programmeId'|'createdAt'>;
 
-type PropsSaisie={/** Saisir ouvert depuis la barre : il exécute ce que la bulle du « + » demande. */ecoute?:boolean;onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme};
+type PropsSaisie={/** Ouvert depuis le Plan : la saisie commence sur « À prévoir ». */prevoir?:boolean;/** Saisir ouvert depuis la barre : il exécute ce que la bulle du « + » demande. */ecoute?:boolean;onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme};
 export default function SaisieOperation(props:PropsSaisie){
  const contexte=useAppStore(),root=useAppStore.getState(),initial=props.miniId||contexte.contexteMini?.id||'personnel',[compte,setCompte]=useState(initial),[choix,setChoix]=useState(false),[page,setPage]=useState(0);
  const p=root.programmes.items.find(p=>p.id===compte),vue=p?creerVueF4(root,p,()=>{},()=>{}):root,comptes=[{id:'personnel',titre:'Mon F4 personnel'},...root.programmes.items.filter(p=>p.statut!=='termine').map(p=>({id:p.id,titre:p.titre}))];
@@ -87,7 +87,7 @@ export default function SaisieOperation(props:PropsSaisie){
 }
 
 /** Une présentation commune, les commandes F4 et Mini existantes restent distinctes. */
-function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,plusieursF4,ecoute}:{ecoute?:boolean;plusieursF4:boolean;onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme;onChangerCompte:()=>void}){
+function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,plusieursF4,ecoute,prevoir}:{prevoir?:boolean;ecoute?:boolean;plusieursF4:boolean;onClose?:()=>void;miniId?:string;initialOccurrence?:OccurrenceProgramme;onChangerCompte:()=>void}){
  const pulseActif=usePulseActif();
  const clavierOuvert=useClavierLeve(),champNaturel=useRef<TextInput>(null);
  const contexte=useAppStore(),root=useAppStore.getState(),p=miniId?root.programmes.items.find(p=>p.id===miniId):undefined;
@@ -132,9 +132,13 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
  const nomPhrase=normaliserSaisie(phrase.libelle),associe=pref.associations.some(a=>normaliserSaisie(a.expression)===nomPhrase),memeNom=nomPhrase&&!associe?candidats.find(c=>normaliserSaisie(c.libelle)===nomPhrase):undefined,connu=memeNom||(nomPhrase&&!associe?candidats.find(c=>c.nature===(phrase.nature||'sortie')&&nomPhrase.startsWith(normaliserSaisie(c.libelle)+' ')):undefined);
  const lecture=connu?{...phrase,categorie:connu.categorie||phrase.categorie,nature:phrase.nature||(memeNom?.nature==='entree'?'entree' as const:undefined)}:phrase,analyseBrute=texteLitteral?{...lecture,libelle:texte,montant:undefined,calcul:undefined,regularisation:false,dateISO:undefined,frequence:undefined,prevue:false,erreur:undefined,nature:lecture.pretNom?'sortie' as const:lecture.retourNom?'entree' as const:undefined,categorie:source?.categorie||lecture.categorie}:lecture,montant=analyseBrute.montant??Number(saisie.replace(/\s/g,'').replace(',','.'));
  // Dépense à prévoir : même règle que partout (habitude, engagement ou besoin). Une opération faite n’est pas concernée.
- const [rangement,setRangement]=useState<ChoixRangement>(),aPrevoir=nature==='sortie'&&!p&&!root.contexteMini&&!source&&(prevue||!!analyseBrute.prevue||!!analyseBrute.frequence)&&!!texte.trim();
- const classe=aPrevoir?classerPhrase(pref.mode==='guide'?texte:extraireMotif(texte).texte,aujourdHui,{choix:rangement,dateDefaut:analyseBrute.dateISO||date,montant:montant>0?montant:undefined}):undefined;
- const analyseEntiere=classe?.limite&&!classe.erreur?{...analyseBrute,libelle:classe.nom}:analyseBrute;
+ // Venant du Plan, la saisie vide revient sur « À prévoir » ; un toucher change.
+ useEffect(()=>{if(prevoir&&!texte)setPrevue(true);},[texte]);
+ // « lundi et mardi » : une fois chacun, partout.
+ const joursNommes=!!texte.trim()&&nature==='sortie'&&!source&&!!classerJoursNommes(texte,aujourdHui,{});
+ const [rangement,setRangement]=useState<ChoixRangement>(),aPrevoir=nature==='sortie'&&!source&&(joursNommes||!p&&!root.contexteMini&&(prevue||!!analyseBrute.prevue||!!analyseBrute.frequence))&&!!texte.trim();
+ const classe=aPrevoir?((t:string,d:string,o:Parameters<typeof classerPhrase>[2])=>(joursNommes?classerJoursNommes(t,d,o):undefined)||classerPhrase(t,d,o))(pref.mode==='guide'?texte:extraireMotif(texte).texte,aujourdHui,{choix:rangement,dateDefaut:analyseBrute.dateISO||date,montant:montant>0?montant:undefined}):undefined;
+ const analyseEntiere=classe&&!classe.erreur&&joursNommes?{...analyseBrute,libelle:classe.nom,erreur:undefined,frequence:undefined}:classe?.limite&&!classe.erreur?{...analyseBrute,libelle:classe.nom}:analyseBrute;
  // Phrase très longue : le libellé est résumé, la phrase entière ira dans « Observation ».
  const complet=!texteLitteral&&analyseEntiere.libelle.trim().length>LIBELLE_MAX?analyseEntiere.libelle.trim():undefined,completGarde=useRef<string|undefined>(undefined);if(complet)completGarde.current=complet;
  const analyse=complet?{...analyseEntiere,libelle:resumerLibelle(complet)}:analyseEntiere;
@@ -268,6 +272,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
   if(prevue||a.prevue){
    if(d<aujourdHui)throw Error('Une nouvelle prévision doit commencer aujourd’hui ou plus tard.');if(nature==='entree'&&certain===null)throw Error('Précisez si cette entrée attendue est certaine ou incertaine.');
    const creer=()=>{try{
+  if(p&&joursNommes&&classe&&!classe.erreur){enregistrerClassement(classe,store,{unParDate:true});terminer('Prévision ajoutée · solde inchangé');return;}
     if(p){if(d<p.debutISO||d>p.finISO)throw Error('La date doit appartenir au projet.');const rubrique=nature==='entree'?'entree':rangementPonctuel(libelle);const configuration={planification:{etat:'a_integrer' as const},id:numero.current,libelle,montant:n,periode:'Ponctuel',type:'Variable',dateSpecifique:d,dateEffet:d,certain:certain!==false};validation.proposerProgramme({id:numero.current,programmeId:p.id,type:'ligne',ligne:{...ligneDepuisF4(p,rubrique,configuration),planification:{etat:'a_integrer'}}},()=>{setDernierePrevision(numero.current);terminer('Prévision ajoutée au calendrier · solde inchangé');});setDoublon(undefined);return;}
     else validation.proposer([{id:numero.current,type:'planifier',nature,libelle,montant:n,dateISO:d,certain:certain===true,categorie:categorie||a.categorie,...(nature==='sortie'?{rangement:rangementPonctuel(libelle)}:{})}],()=>{setDernierePrevision(numero.current);terminer('Prévision ajoutée au calendrier · solde inchangé');},false,retirer);
     setDoublon(undefined);

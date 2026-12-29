@@ -13,7 +13,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 
 import { Colors, Spacing, Weight } from '../constants/theme';
 import PrevuPeriode from '../components/PrevuPeriode';
 import BasDuPlan from '../components/BasDuPlan';
-import ComposerPlan from '../components/ComposerPlan';
+import PlusPlan from '../components/PlusPlan';
 import { ecouterOptionsPlan } from '../components/optionsPlan';
 import RapprochementSolde from '../components/RapprochementSolde';
 import useTirage from '../components/useTirage';
@@ -21,7 +21,7 @@ import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
 import { garderVuePlan, lireVuePlan } from '../hooks/vuePlan';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
-export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
+export default function PlanScreen({ onGerer, onSaisir, saisieOuverte }: { onGerer: () => void; onSaisir: () => void; saisieOuverte: boolean }) {
   // Une seule ligne par défaut ; la zone complète vient sur un tirage appuyé.
   const tirage=useTirage();
   const [neuf,setNeuf]=useState<string>();
@@ -58,7 +58,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
     </ScrollView>
     </View>
     <RapprochementSolde visible={rapprocher} onClose={()=>setRapprocher(false)}/>
-    <ComposerPlan vue={vue} onAjoute={nom=>{tirage.setOuvert(false);setNeuf(nom);}} />
+    <PlusPlan onSaisir={onSaisir} saisieOuverte={saisieOuverte} onAjoute={nom=>{tirage.setOuvert(false);setNeuf(nom);}} />
     </View>
   );
 }

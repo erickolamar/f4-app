@@ -45,10 +45,11 @@ export default function EspaceMiniF4({p,onShare,configuration=false,onClose,onBi
  const vue=useMemo(()=>creerVueF4(root,p,setErreur,ouvrirOperation),[root,p]);
  vue.gererFondsMini=()=>setFenetre('fonds');
  const allerParcours=(depart:'consultation'|'isf'|'ajustement')=>{setRevision(n=>n+1);setParcours(depart);setErreur('');};
- const fermer=()=>{setFenetre(null);setAjoutFonds(false);setHistoriqueFonds(false);setParametresVisibles(false);setErreur('');};
+ const [depuisPlan,setDepuisPlan]=useState(false);
+ const fermer=()=>{setDepuisPlan(false);setFenetre(null);setAjoutFonds(false);setHistoriqueFonds(false);setParametresVisibles(false);setErreur('');};
  const titre=fenetre==='operation'?'Enregistrer une opération':fenetre==='fonds'?'Entrées et fonds du projet':fenetre==='cloture'?'Clôturer le projet':fenetre==='historique'?'Historique du projet':fenetre==='source'?'Affectation depuis mon F4':fenetre==='parametres'?'Paramètres du projet':fenetre==='gestion'?'Gérer le projet':'Options du projet';
  const actif=p.statut!=='termine';
- if(fenetre==='operation')return <F4StoreContext.Provider value={vue}><SaisieOperation miniId={p.id} initialOccurrence={occurrence} onClose={fermer}/></F4StoreContext.Provider>;
+ if(fenetre==='operation')return <F4StoreContext.Provider value={vue}><SaisieOperation prevoir={depuisPlan} miniId={p.id} initialOccurrence={occurrence} onClose={fermer}/></F4StoreContext.Provider>;
  return <View style={u.racine} nativeID="f4-mini-espace">
   <JyoHeader onLogo={onBibliotheque} onSettings={()=>setFenetre('options')} contexte={{titre:p.titre,onRetour:onClose,onChoisir:onBibliotheque}}/>
   <View nativeID="f4-mini-context-desktop" style={[u.ligne,{paddingHorizontal:16,borderBottomWidth:1,borderColor:Colors.hairline}]}>
@@ -61,7 +62,7 @@ export default function EspaceMiniF4({p,onShare,configuration=false,onClose,onBi
    <View style={{flex:phase==='ajustement'&&!parcours?0:1,minHeight:0}}>
     {parcours?<ParcoursScreen key={revision} departMini={parcours} onTermine={()=>{setParcours(null);setPhase('home');}}/>:
      phase==='home'?<HomeScreen onGoConsultation={()=>setPhase('consultation')} onGoDeclaration={()=>setPhase('declaration')} onGoAnalyse={()=>setDiagnosticPlan(true)} onGoAjustement={()=>allerParcours('ajustement')} onGoSuivi={()=>ouvrirOperation()} onRefaireParcours={()=>reevaluerPlan(p.id,'complet')}/>:
-     phase==='consultation'?<PlanScreen onGerer={()=>setPhase('declaration')}/>:
+     phase==='consultation'?<PlanScreen onGerer={()=>setPhase('declaration')} saisieOuverte={false} onSaisir={()=>{setDepuisPlan(true);ouvrirOperation();}}/>:
      phase==='declaration'?<DossierFinancier onTerminer={()=>setPhase('consultation')}/>:
      phase==='analyse'?<SuiviMonPlan key={instanceSuivi}/>:null}
    </View>
