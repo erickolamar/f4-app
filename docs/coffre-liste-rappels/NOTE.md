@@ -16,4 +16,5 @@ validation-besoins, validation-liste ; `node scripts/recette.cjs` (41 scénarios
 ## Retour arrière
 Avant publication : ne pas pousser la branche. Après publication : annuler (`git revert`) les commits
 de la branche, puis publier. Les données ajoutées (lignes de coffre, dépenses prises au plan) restent
-enregistrées : retirer d'abord les lignes des listes de coffre pour les rendre au plan.
+enregistrées : retirer d'abord les lignes des listes de coffre pour les rendre au plan : l'ancienne version ne
+connaît pas les lignes d'investissement.
