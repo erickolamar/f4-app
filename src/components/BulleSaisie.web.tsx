@@ -60,7 +60,7 @@ export default function BulleSaisie({onClose,onSaisir}:{onClose:()=>void;onSaisi
   </Touche>;};
  return createPortal(<>
   <div className="f4-bulle-voile" data-testid="f4-bulle-voile" style={{bottom:place.voile}} onClick={onClose}/>
-  <View ref={racine} style={{position:'fixed',left:0,right:0,top:0,bottom:0,zIndex:901,pointerEvents:'box-none'} as object}>
+  <View ref={racine} pointerEvents="box-none" style={{position:'fixed',left:0,right:0,top:0,bottom:0,zIndex:901} as object}>
    <div className="f4-bulle" data-testid="f4-bulle" role="dialog" aria-label="Saisie rapide" style={{bottom:place.bas}}>
     <div className="f4-bulle-tete"><h2>Saisie rapide</h2><p>{cartes.length?'Prévues aujourd’hui':'Rien de prévu aujourd’hui'}</p></div>
     <div className="f4-bulle-grille" onScroll={e=>{const g=e.currentTarget;setPage(Math.round(g.scrollLeft/Math.max(1,g.clientWidth)));}}>

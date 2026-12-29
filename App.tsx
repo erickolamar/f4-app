@@ -188,10 +188,9 @@ function AppContent() {
     setShowSuiviFullScreen(true);
   };
 
-  // Quand on ferme Suivi, on revient à l'écran précédent
+  // Quand on ferme Saisir, on revient à l'écran d'où l'on a touché le « + ».
   const handleSuiviClose = () => {
     setShowSuiviFullScreen(false);
-    setPhase('home');
   };
 
   const renderScreen = () => {
