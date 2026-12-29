@@ -26,3 +26,9 @@ Avant publication : ne pas pousser la branche. Après publication : annuler (`gi
 de la branche, puis publier. Les données ajoutées (lignes de coffre, paiements, mentions) restent enregistrées.
 L'ancienne version ne connaît pas les lignes de coffre de nature « investissement » : les retirer des listes avant
 le retour arrière.
+
+## Mon argent et carnet par compte
+
+- Mon argent : « + Ajouter un compte » ouvre la création existante (`ComptesFenetre ajout`) et revient ensuite.
+- Coffre : avec un ou plusieurs mini coffres ouverts, le Carnet ne montre que leurs comptes ; « Tout voir » montre tout.
+- Retour arrière : annuler le commit qui ajoute cette section.

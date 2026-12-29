@@ -4,7 +4,7 @@ export interface PorteProps{
  nom:string;modele:ModeleCoffre;montant:string;montantBrut:number;preservation:number;niveau:string;record:number;alerte?:string;vide:boolean;
  ouverture:OuvertureCoffre;code?:number[];lieux?:string[];objectif?:ObjectifCoffre;paye:number;
  creeLe?:string;depuis?:string;suivant?:string;palier?:string;
- emplacements:{compteId:string;nom:string;valeur:number;depuis?:string;lieu?:string}[];carnet:{libelle:string;valeur:string;execution?:string}[];
+ emplacements:{compteId:string;nom:string;valeur:number;depuis?:string;lieu?:string}[];carnet:{libelle:string;valeur:string;execution?:string;compteId?:string}[];
  liste:LigneVue[];executions?:ExecutionListe[];
  /** Les autres coffres et les comptes courants, pour verser le reliquat d’un coffre supprimé. */
  autresCoffres?:{id:string;nom:string}[];comptes?:{id:string;nom:string}[];

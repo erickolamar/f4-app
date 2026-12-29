@@ -337,10 +337,13 @@ export function monterInterieur(ctx:Contexte){
   const w=fenetre('Rapports',(props.current.executions||[]).map(e=>`<button class="ligne" data-e="${esc(e.id)}"><span>${jour(e.dateISO)}<small>${e.lignes.length} ligne${e.lignes.length>1?'s':''}</small></span><em>${F(e.total)} ›</em></button>`).join(''));
   w.tous('[data-e]').forEach(b=>b.onclick=()=>rapport(b.dataset.e!));
  }
- function voirCarnet(){
-  const c=props.current.carnet;
+ /* Mini coffres ouverts : le carnet ne montre que leurs comptes. « Tout voir » montre tout. */
+ function voirCarnet(tout=false){
+  const p=props.current,choisis=tout?[]:p.emplacements.filter(e=>ouverts.has(e.compteId)),seul=choisis.length===1?choisis[0]:undefined;
+  const c=choisis.length?p.carnet.filter(x=>choisis.some(e=>e.compteId===x.compteId)).map(x=>seul?{...x,libelle:x.libelle.replace(' · '+seul.nom,'')}:x):p.carnet;
   const montant=(t:string)=>{const signe=t.match(/^[+−] /)?.[0]||'';return `<b data-v="${Number(t.replace(/\D/g,''))}" data-s="${signe}">${esc(t)}</b>`;};
-  const w=fenetre('Carnet',c.length?c.map((x,k)=>x.execution?`<button class="mvt" data-e="${esc(x.execution)}"><span>${esc(x.libelle)} ›</span>${montant(x.valeur)}</button>`:`<div class="mvt"><span>${esc(x.libelle)}</span>${montant(x.valeur)}</div>`).join(''):'<p class="note">Rien pour l’instant</p>');
+  const w=fenetre(seul?seul.nom:'Carnet',(choisis.length?`<p class="note">Au coffre sur ${seul?'ce compte':'ces comptes'} : ${F(choisis.reduce((n,e)=>n+e.valeur,0))} FCFA</p>`:'')+(c.length?c.map((x,k)=>x.execution?`<button class="mvt" data-e="${esc(x.execution)}"><span>${esc(x.libelle)} ›</span>${montant(x.valeur)}</button>`:`<div class="mvt"><span>${esc(x.libelle)}</span>${montant(x.valeur)}</div>`).join(''):'<p class="note">Rien pour l’instant</p>')+(choisis.length?'<button class="plein" data-tout>Tout voir</button>':''));
+  const t=w.q('[data-tout]');if(t)t.onclick=()=>{w.fermer();voirCarnet(true);};
   w.tous('[data-e]').forEach(b=>b.onclick=()=>rapport(b.dataset.e!));
  }
  /** Modifier ou partager : seulement par un appui long sur l'icône du coffre. */
