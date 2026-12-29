@@ -1,6 +1,7 @@
 // Lecture d'une phrase de dépense habituelle (portée depuis la maquette validée).
 import {montantNaturel} from './langageSaisie';
 import {analyserSaisie} from './saisieAvancee';
+import {deplier} from './tournures';
 let AUJ='2000-01-01';
 const D=s=>new Date(s+'T12:00:00Z'), iso=d=>d.toISOString().slice(0,10), plus=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
 const JN=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
@@ -28,7 +29,7 @@ const finDuMois=k=>{const y=+AUJ.slice(0,4),f=finMois(mk(y,k,1));return f<AUJ?fi
 
 export function lirePhrase(texte,reference){
  AUJ=reference;const zone='habitude';
- const orig=texte.normalize('NFC').replace(/\s+/g,' ').trim(), t=sansAccent(orig);
+ const orig=deplier(texte.normalize('NFC').replace(/\s+/g,' ').trim()), t=sansAccent(orig);
  const masque=Array(t.length).fill(false), passe=zone==='saisir';
  const r={excl:[],lignes:[],freq:null,jours:null,date:null,dates:null,periode:null,hors:null,fin:null,fois:null,budget:null,corrige:[],q:null,pas:1,we:null,erreur:null};
  const vue=()=>Array.from(t,(c,i)=>masque[i]?'·':c).join('');

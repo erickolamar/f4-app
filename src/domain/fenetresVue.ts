@@ -1,4 +1,5 @@
 /** Ce que les fenêtres Épargne et Tontine montrent : uniquement des données enregistrées. */
+import {libelleCadence} from './charges';
 import type {AppStore,Investissement} from '../store/useAppStore';
 import {arrondi,jourISO} from '../programmes/finance';
 import {protegeSur} from './coffre';
@@ -52,7 +53,7 @@ export function vueTontine(root:AppStore,id:string,aujourdhui=jourISO()):VueTont
  const mouvements=[...(t.versements||[]).map(v=>({dateISO:v.dateISO,libelle:'Versement du '+jourCourt(v.echeanceISO),montant:-v.montant})),
   ...(t.recus||[]).map(r=>({dateISO:r.dateISO,libelle:'Mon tour reçu',montant:r.montant})),
   ...(t.sorties||[]).map(s=>({dateISO:s.dateISO,libelle:s.type==='courant'?'Vers le courant':'Payé sur la liste',montant:-s.montant}))];
- return {type:'tontine',id,nom:i.libelle,dispo:t.dispo||1,teinte:t.teinte||0,infos:t.infos||[],montant:i.montantPeriodique,frequence:FREQUENCES[i.frequence]||'',noms:t.noms||[],tour:i.retourDate?.slice(0,10),debut:i.dateDebut?.slice(0,10),fin:i.dateFin?.slice(0,10),
+ return {type:'tontine',id,nom:i.libelle,dispo:t.dispo||1,teinte:t.teinte||0,infos:t.infos||[],montant:i.montantPeriodique,frequence:(i.planning?.cadence?libelleCadence(i.planning):FREQUENCES[i.frequence])||'',noms:t.noms||[],tour:i.retourDate?.slice(0,10),debut:i.dateDebut?.slice(0,10),fin:i.dateFin?.slice(0,10),
   etat,objectif:t.objectif,liste:t.liste||[],mouvements:mouvements.map((m,n)=>({m,n})).sort((a,b)=>b.m.dateISO.localeCompare(a.m.dateISO)||b.n-a.n).slice(0,3).map(x=>x.m),arretee:!!t.arretee,recuLe:t.recus?.length?t.recus[t.recus.length-1].dateISO:undefined};
 }
 

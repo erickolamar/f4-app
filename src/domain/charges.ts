@@ -9,7 +9,17 @@ import type { Charge, TrancheHebdo } from '../store/useAppStore';
 import {etatBudget,type ChargeBudget} from './budgets';
 
 const JOURS_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-export function libelleRegleMensuelle(c:Pick<Charge,'regleMensuelle'|'jourDuMois'>){return c.regleMensuelle?.type==='fin_mois'?'Fin du mois':c.regleMensuelle?.type==='jour_classe'?(c.regleMensuelle.rang===1?'1er':'2e')+' '+JOURS_FR[c.regleMensuelle.jour].toLowerCase()+' du mois':c.jourDuMois?'Le '+c.jourDuMois+' du mois':'Jour à préciser';}
+const RANGS={1:'1er',2:'2e',3:'3e',dernier:'Dernier'} as const;
+export function libelleCadence(c:Pick<Charge,'cadence'>){const k=c.cadence;return !k?'':k.semaines?'une semaine sur '+k.semaines:k.mois?'tous les '+k.mois+' mois':'tous les '+k.jours+' jours';}
+/** La date est-elle dans le bon cycle (un sur N) ? */
+export function dansCadence(c:Pick<Charge,'cadence'>,date:Date){
+  const k=c.cadence;if(!k)return true;const a=parseJourLocal(k.ancre);if(!a||toISODate(date)<k.ancre)return false;
+  const jours=(x:Date)=>Math.round(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/86400000),lundi=(x:Date)=>jours(x)-(x.getDay()+6)%7;
+  if(k.semaines)return (lundi(date)-lundi(a))/7%k.semaines===0;
+  if(k.mois)return ((date.getFullYear()-a.getFullYear())*12+date.getMonth()-a.getMonth())%k.mois===0;
+  return (jours(date)-jours(a))%(k.jours||1)===0;
+}
+export function libelleRegleMensuelle(c:Pick<Charge,'regleMensuelle'|'jourDuMois'>){return c.regleMensuelle?.type==='fin_mois'?'Fin du mois':c.regleMensuelle?.type==='jour_classe'?RANGS[c.regleMensuelle.rang]+' '+JOURS_FR[c.regleMensuelle.jour].toLowerCase()+' du mois':c.jourDuMois?'Le '+c.jourDuMois+' du mois':'Jour à préciser';}
 
 /**
  * Parse une date « AAAA-MM-JJ » à minuit **local**.
@@ -109,6 +119,7 @@ function montantBrutCharge(charge: Charge, date: Date): number {
 
   if (charge.dateFin && toISODate(date) > charge.dateFin) return 0;
   if (!dansSaison(charge,date)) return 0;
+  if (!dansCadence(charge,date)) return 0;
   const regle = regleDuJour(charge, date);
   if (regle?.type === 'exclusion') return 0;
   const exception = regle?.type === 'exception' ? regle.regle : undefined;
@@ -136,6 +147,7 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
   if(charge.dateEffet&&toISODate(date)<charge.dateEffet.slice(0,10))return false;
   if(charge.dateFin&&toISODate(date)>charge.dateFin)return false;
   if(!dansSaison(charge,date))return false;
+  if(!dansCadence(charge,date))return false;
   const regle=regleDuJour(charge,date);
   if(regle?.type==='exclusion')return false;
   const exception=regle?.type==='exception'?regle.regle:undefined;
@@ -164,7 +176,7 @@ export function chargeEstApplicableLeJour(charge: Charge, date: Date): boolean {
       return dow === 0 || dow === 6;
     case 'Mensuel':
       if(charge.regleMensuelle?.type==='fin_mois')return date.getDate()===new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
-      if(charge.regleMensuelle?.type==='jour_classe')return dow===charge.regleMensuelle.jour&&Math.ceil(date.getDate()/7)===charge.regleMensuelle.rang;
+      if(charge.regleMensuelle?.type==='jour_classe')return dow===charge.regleMensuelle.jour&&(charge.regleMensuelle.rang==='dernier'?date.getDate()+7>new Date(date.getFullYear(),date.getMonth()+1,0).getDate():Math.ceil(date.getDate()/7)===charge.regleMensuelle.rang);
       if(charge.joursMois?.length)return charge.joursMois.some(j=>jourDuMoisAtteint(j.jour,date));
       return charge.jourDuMois === date.getDate();
     case 'Hebdomadaire': {
@@ -200,7 +212,7 @@ export function toISODate(date: Date): string {
 export function descriptionParametrage(charge: Charge): string {
   const fin=charge.dateFin?` · jusqu’au ${charge.dateFin.slice(8,10)}/${charge.dateFin.slice(5,7)}/${charge.dateFin.slice(0,4)}`:'';
   const jm=(x:string)=>x.slice(3)+'/'+x.slice(0,2);
-  return rythmeDeCharge(charge)+fin+(charge.saison?` · chaque année du ${jm(charge.saison.debut)} au ${jm(charge.saison.fin)}`:'');
+  return rythmeDeCharge(charge)+(charge.cadence?' · '+libelleCadence(charge):'')+fin+(charge.saison?` · chaque année du ${jm(charge.saison.debut)} au ${jm(charge.saison.fin)}`:'');
 }
 function rythmeDeCharge(charge: Charge): string {
   const montant = (valeur: number) => `${montantLisible(valeur)} FCFA`;
@@ -237,7 +249,7 @@ function rythmeDeCharge(charge: Charge): string {
       return `${montant(charge.montant)} le sam-dim`;
     case 'Mensuel':
       if(charge.regleMensuelle?.type==='fin_mois')return `${montant(charge.montant)} en fin de mois`;
-      if(charge.regleMensuelle?.type==='jour_classe')return `${montant(charge.montant)} · ${charge.regleMensuelle.rang===1?'1er':'2e'} ${JOURS_FR[charge.regleMensuelle.jour].toLowerCase()} du mois`;
+      if(charge.regleMensuelle?.type==='jour_classe')return `${montant(charge.montant)} · ${RANGS[charge.regleMensuelle.rang]} ${JOURS_FR[charge.regleMensuelle.jour].toLowerCase()} du mois`;
       return `${montant(charge.montant)}${charge.jourDuMois ? ` le ${charge.jourDuMois}` : ''} de chaque mois`;
     case 'Ponctuel':
       return `${montant(charge.montant)} une fois${charge.dateSpecifique ? ` le ${charge.dateSpecifique}` : ''}`;
@@ -248,7 +260,7 @@ function rythmeDeCharge(charge: Charge): string {
 
 /** Total d'une charge sur un mois donné, tranches/exceptions/exclusions incluses. */
 export function calculerTotalMensuelCharge(charge: Charge, moisRef: Date): number {
-  if (charge.periode === 'Mensuel'&&!charge.regleMensuelle&&!charge.joursMois?.length&&!charge.saison&&!charge.periodesException?.some(p=>p.priorite!==undefined)) {
+  if (charge.periode === 'Mensuel'&&!charge.regleMensuelle&&!charge.cadence&&!charge.joursMois?.length&&!charge.saison&&!charge.periodesException?.some(p=>p.priorite!==undefined)) {
     if (!charge.jourDuMois) return 0;
     const occ = new Date(moisRef.getFullYear(), moisRef.getMonth(), charge.jourDuMois);
     if (occ.getMonth() !== moisRef.getMonth()) return 0;

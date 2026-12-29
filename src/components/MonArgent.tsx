@@ -1,3 +1,4 @@
+import CreationTontine from './fenetres/CreationTontine';
 import VignettePorte from './coffre/VignettePorte';
 import CoffreFenetre from './CoffreFenetre';
 import ComptesFenetre from './ComptesFenetre';
@@ -32,7 +33,7 @@ export default function MonArgent({onClose}:{onClose:()=>void}){
  ];
  const parts=[{nom:'Disponible',montant:a.disponible,couleur:Colors.positive},...(a.epargne?[{nom:'Épargne libre',montant:a.epargne,couleur:LIBRE}]:[]),...(a.recuperable?[{nom:'À récupérer',montant:a.recuperable,couleur:PRETE}]:[]),...(a.auCoffre?[{nom:'Au coffre',montant:a.auCoffre,couleur:COFFRE}]:[]),...(a.enTontine?[{nom:'En tontine',montant:a.enTontine,couleur:'#6aa8e8'}]:[])];
  const lignes=(l:LigneArgent[],total:number)=><>{l.map((x,i)=><View key={i} style={s.lg}><Text style={s.lgNom}>{x.nom}{x.note?' · '+x.note:''}</Text><Text style={s.lgValeur}>{montantLisible(x.montant)}</Text></View>)}<View style={s.lg}><Text style={s.lgNom}>Total</Text><Text style={[s.lgValeur,{color:Colors.accent}]}>{montantLisible(total)}</Text></View></>;
- return <><FeuilleSuivi titre="Mon argent" testID="f4-mon-argent" plein onClose={onClose} onRetour={onClose}>
+ return <><FeuilleSuivi titre="Mon argent" testID="f4-mon-argent" plein onClose={onClose} onRetour={onClose} pied={<CreationTontine onCreee={id=>setFenetre({type:'tontine',id})}/>}>
    <View style={s.contenu}>
     <View style={s.total}><View style={s.entete}><Text style={s.petit}>Tout mon argent</Text><TouchableOpacity testID="f4-mon-argent-ajouter" accessibilityRole="button" hitSlop={12} onPress={()=>setAjout(true)}><Text style={s.ajouter}>+ Ajouter un compte</Text></TouchableOpacity></View><Text testID="f4-mon-argent-total" style={s.gros}>{montantLisible(a.total)} <Text style={s.unite}>FCFA</Text></Text>
      {a.total>0?<View style={s.barre}>{parts.filter(p=>p.montant>0).map(p=><View key={p.nom} style={{flex:p.montant,backgroundColor:p.couleur}}/>)}</View>:null}

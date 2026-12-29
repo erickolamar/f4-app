@@ -51,6 +51,8 @@ function occurrences(periode: string | undefined, unite: Unite): number {
 export function montantNormalise(charge: Charge, unite: Unite): number {
   if(charge.budget){return charge.budget.periode==='semaine'?charge.montant*occurrences('Hebdomadaire',unite):charge.budget.periode==='mois'?charge.montant*occurrences('Mensuel',unite):0;}
   if (charge.periode === 'Ponctuel') return 0;
+  // Une fois sur deux, sur trois… : la moyenne suit.
+  if(charge.cadence){const{cadence,...reste}=charge;return montantNormalise(reste,unite)/(cadence.semaines||cadence.jours||cadence.mois||1);}
   // Un montant donné pour certains jours seulement (« marché 15 000 le samedi ») ne compte que ces jours-là.
   if(charge.tranchesHebdo?.length&&(charge.periode==='Tous les jours'||charge.periode==='Lun-Ven'||charge.periode==='Sam-Dim')){
     const jours=charge.periode==='Lun-Ven'?[1,2,3,4,5]:charge.periode==='Sam-Dim'?[6,0]:[1,2,3,4,5,6,0],semaine=jours.reduce((n,j)=>n+montantDepuisTranches(charge.tranchesHebdo!,new Date(2024,0,7+j)),0); // le 7 janvier 2024 est un dimanche
@@ -242,6 +244,10 @@ export function montantInvestissementJour(investissement: Investissement, date: 
     const fin = parseJourLocal(investissement.dateFin);
     if (fin && date > fin) return 0;
   }
+
+  const planning=investissement.planning;
+  // Le montant du poste reste la référence : le calendrier garde ses proportions.
+  if(planning)return Math.round(getMontantChargePourDate(planning,date)*(planning.montant?investissement.montantPeriodique/planning.montant:1)*100)/100;
 
   const memeJour = date.getDate() === debut.getDate();
   switch (investissement.frequence) {

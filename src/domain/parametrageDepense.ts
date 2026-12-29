@@ -1,6 +1,6 @@
 /** Réglages d'une dépense habituelle : lecture, écriture, texte et simulation. Fonctions pures. */
 import type {Charge,PeriodeException,PeriodeExclusion,TrancheHebdo} from '../store/useAppStore';
-import {chargeEstApplicableLeJour,getMontantChargePourDate,parseJourLocal,toISODate,repartitionPeriode,libelleRegleMensuelle} from './charges';
+import {chargeEstApplicableLeJour,getMontantChargePourDate,parseJourLocal,toISODate,repartitionPeriode,libelleRegleMensuelle,libelleCadence} from './charges';
 import {montantLisible as f} from './montants';
 
 export const JOURS_COURTS=['dim','lun','mar','mer','jeu','ven','sam'];
@@ -25,6 +25,7 @@ export function libelleJours(j:number[]){
 
 export function rythme(c:Charge):TypeRythme{
   if(c.periode==='Ponctuel')return'une';
+  if(c.cadence||c.regleMensuelle)return'autre';
   if(c.periode==='Hebdomadaire'&&!c.tranchesHebdo?.length)return'semaine';
   if(c.periode==='Mensuel'&&!c.regleMensuelle&&!c.tranchesHebdo?.length)return'mois';
   if(['Tous les jours','Lun-Ven','Sam-Dim'].includes(c.periode))return'jours';
@@ -43,13 +44,16 @@ export function lignes(c:Charge,reference:string):LigneFrequence[]{
   if(t==='jours')return c.tranchesHebdo?.length?lignesDesTranches(c.tranchesHebdo,reference):[ligne(c.montant,reference,{jours:c.periode==='Lun-Ven'?[1,2,3,4,5]:c.periode==='Sam-Dim'?[6,0]:TOUS_LES_JOURS})];
   if(t==='semaine')return[ligne(c.montant,reference,{jours:[d(date).getDay()],date})];
   if(t==='mois')return c.joursMois?.length?c.joursMois.map(j=>ligne(j.montant,reference,{jour:j.jour})):[ligne(c.montant,reference,{jour:c.jourDuMois||d(reference).getDate()})];
+  if(t==='autre'&&c.tranchesHebdo?.length)return lignesDesTranches(c.tranchesHebdo,reference);
   return[ligne(c.montant,reference,{date})];
 }
 const tranches=(l:LigneFrequence[],prefixe:string):TrancheHebdo[]=>l.flatMap((x,i):TrancheHebdo[]=>x.jours.length===7?[{id:prefixe+i,jours:'Tous les jours' as const,montant:x.montant}]:x.jours.map(j=>({id:prefixe+i+'-'+j,jours:JOURS_TRANCHE[j],montant:x.montant})));
 
 /** Écrit un rythme et ses lignes dans les champs que tout F4 sait déjà lire. */
 export function avecLignes(c:Charge,type:Exclude<TypeRythme,'autre'>,l:LigneFrequence[],reference:string):Charge{
-  const x:Charge={...c,montant:l[0].montant,tranchesHebdo:undefined,joursMois:undefined,jourDuMois:undefined,dateSpecifique:undefined,dateDebut:undefined,regleMensuelle:undefined,type:'Fixe'};
+  // Un rythme particulier (un sur deux, place dans le mois) garde sa forme : seul le montant change.
+  if((type as TypeRythme)==='autre')return{...c,montant:l[0].montant,tranchesHebdo:c.tranchesHebdo?.map(t=>({...t,montant:l[0].montant}))};
+  const x:Charge={...c,cadence:undefined,montant:l[0].montant,tranchesHebdo:undefined,joursMois:undefined,jourDuMois:undefined,dateSpecifique:undefined,dateDebut:undefined,regleMensuelle:undefined,type:'Fixe'};
   if(type==='une')return{...x,periode:'Ponctuel',dateSpecifique:l[0].date,dateFin:undefined};
   if(type==='semaine'){const j=l[0].jours[0],debut=c.dateEffet?.slice(0,10)||reference;return{...x,periode:'Hebdomadaire',dateDebut:plusJours(debut,(j-d(debut).getDay()+7)%7)};}
   if(type==='mois'){const tri=[...l].sort((a,b)=>a.jour-b.jour);return tri.length===1?{...x,periode:'Mensuel',montant:tri[0].montant,jourDuMois:tri[0].jour,...(tri[0].jour>28?{joursMois:[{jour:tri[0].jour,montant:tri[0].montant}]}:{})}:{...x,periode:'Mensuel',montant:tri[0].montant,jourDuMois:tri[0].jour,joursMois:tri.map(a=>({jour:a.jour,montant:a.montant}))};}
@@ -66,7 +70,8 @@ export function texteLigne(c:Charge,l:LigneFrequence,reference:string){
   if(t==='semaine')return m+' chaque '+JOURS_LONGS[l.jours[0]];
   if(t==='mois')return m+' chaque mois, le '+(l.jour===1?'1er':l.jour);
   if(t==='une')return m+' le '+dateCourte(l.date,reference);
-  return m+' '+(c.periode==='Mensuel'?libelleRegleMensuelle(c).toLowerCase():c.periode.toLowerCase());
+  const base=c.periode==='Hebdomadaire'&&!c.tranchesHebdo?.length?'chaque '+JOURS_LONGS[d(c.dateDebut?.slice(0,10)||reference).getDay()]:c.periode==='Mensuel'?(c.regleMensuelle?libelleRegleMensuelle(c).toLowerCase():'chaque mois, le '+(c.jourDuMois===1?'1er':c.jourDuMois)):libelleJours(l.jours);
+  return m+' '+base+(c.cadence?', '+libelleCadence(c):'');
 }
 export function texteDuree(c:Charge,reference:string){
   if(rythme(c)==='une')return'';

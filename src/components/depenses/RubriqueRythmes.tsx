@@ -166,7 +166,7 @@ function Fiche({type,bruts,aujourdhui,onFermer,onAncienne,onRetourRecu}:{type:Ty
  const changer=(x:Poste)=>{setBr(x);setPropre(false);setErreur('');};
  const serie=(x:Poste)=>bruts[0].serie||(x.lignes.length>1?'serie-'+bruts[0].id:undefined);
  const versEcritures=(x:Poste)=>x.lignes.map((l,i)=>ecrireLigne(type,x,l,i,initial.lignes.find(a=>a.id===l.id),initial.debut,aujourdhui,serie(x)));
- const enregistrer=(x:Poste)=>{try{const toutes=versEcritures(x);s.ecrireSerie(C.cle,{modifications:toutes.filter(y=>y.id),ajouts:toutes.filter(y=>!y.id),retraits:bruts.filter(b=>!x.lignes.some(l=>l.id===b.id)).map(b=>b.id)});return true;}catch(e){setErreur((e as Error).message);return false;}};
+ const enregistrer=(x:Poste)=>{try{const toutes=versEcritures(x);s.ecrireSerie(C.cle,{modifications:toutes.filter(y=>y.id).map(y=>{const b=bruts.find(b=>b.id===y.id) as any,z=y as any;return b?.planning&&(z.frequence!==b.frequence||z.dateDebut&&z.dateDebut!==b.dateDebut)?{...y,planning:undefined}:y;}),ajouts:toutes.filter(y=>!y.id),retraits:bruts.filter(b=>!x.lignes.some(l=>l.id===b.id)).map(b=>b.id)});return true;}catch(e){setErreur((e as Error).message);return false;}};
  const ouvrirMini=(section:Section)=>{if(br.fige){setErreur(br.fige);return;}setMini({section,avant:br,propre});setErreur('');};
  const annulerMini=()=>{setBr(mini!.avant);setPropre(mini!.propre);setMini(undefined);setErreur('');};
  const validerMini=()=>{if(mini!.propre&&!enregistrer(br))return;setPropre(mini!.propre);setMini(undefined);if(mini!.propre)onFermer();};

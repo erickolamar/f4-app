@@ -1,4 +1,5 @@
 import type {SuiviValidation} from '../domain/validationListe';
+import { suivreSalaire } from '../domain/reperesCalcul';
 import {appliquerFenetre} from '../domain/fenetresArgent';
 import type {LigneListe} from '../domain/listes';
 import {apprendreSuggestion,memoireSuggestionsVide,type MemoireSuggestions} from '../domain/suggestionsSaisie';
@@ -88,7 +89,11 @@ export interface Charge {
   suiviEcheance?:SuiviEcheance;
   budget?:import('../domain/budgets').ConfigurationBudget;
   compteDefaut?:string;
-  regleMensuelle?:{type:'fin_mois'}|{type:'jour_classe';rang:1|2;jour:0|1|2|3|4|5|6};
+  regleMensuelle?:{type:'fin_mois'}|{type:'jour_classe';rang:1|2|3|'dernier';jour:0|1|2|3|4|5|6};
+  /** Un sur N : semaines, jours ou mois comptés depuis l’ancre. Le reste du rythme s’applique tel quel. */
+  cadence?:{semaines?:number;jours?:number;mois?:number;ancre:string};
+  /** Dépense répétée à chaque salaire : son calendrier suit l’entrée. */
+  repere?:import('../domain/reperes').Repere;
   commentaire?:string;
   planification?:Planification;
   reportDe?:import('../domain/resultatsTypes').ReferenceEcheance;
@@ -133,6 +138,7 @@ export interface Engagement {
   sourceEcheance?:import('../domain/resultatsTypes').ReferenceEcheance;
   compteDefaut?:string;
   financementEntreeId?:string;preteur?:string;dateAlerte?:string;
+  repere?:import('../domain/reperes').Repere;
   planification?:Planification;
   montantInitial?:number;
   id: string;
@@ -144,6 +150,7 @@ export interface Engagement {
 }
 
 export interface Besoin {
+  repere?:import('../domain/reperes').Repere;
   /** Regroupement et note libre, facultatifs. */
   groupe?:string;commentaire?:string;
   categorie?:string;
@@ -233,6 +240,8 @@ export interface Investissement {
   type: TypeInvestissement;
   montantPeriodique: number;
   frequence: string; // 'Mensuel', 'Hebdomadaire', etc.
+  /** Calendrier écrit en toutes lettres (« un vendredi sur deux ») : il remplace la fréquence simple. */
+  planning?: Charge;
   dateDebut: string;
   dateFin?: string;
   // Pour cotisation à retour fixe
@@ -693,7 +702,8 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       },
 
       addCharge: (c) => {
-        const charge: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || jourISO() };
+        const saisie: Charge = { ...c, id: uid(), dateEffet: c.dateEffet || jourISO() };
+        const charge: Charge = saisie.repere ? suivreSalaire(get(), saisie, jourISO()) : saisie;
         verifierParametrageBudget(get(),charge);
         set((s) => ({
           charges: [...s.charges, charge],
@@ -707,6 +717,8 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
         const { charges, journal } = get();
         const old = charges.find(x => x.id === id);
         if(old)verifierParametrageBudget(get(),{...old,...c,dateEffet:c.dateEffet||jourISO()});
+        // Un rythme ou un montant réglé à la main ne suit plus le salaire.
+        if(old?.repere&&(['periode','jourDuMois','montant','dateDebut','dateSpecifique'] as const).some(k=>k in c&&c[k]!==old[k]))c={...c,repere:undefined};
         if(get().onboardingDone&&c.dateEffet&&c.dateEffet.slice(0,10)<jourISO()&&Object.keys(c).some(k=>!['dateEffet','planification'].includes(k)))throw Error('Le paramétrage s’applique seulement aujourd’hui ou dans le futur. Corrigez une saisie passée depuis son historique.');
         set((s) => ({
           // Non-rétroactivité : on ne touche jamais aux échéances déjà passées/payées,
@@ -922,7 +934,10 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
         const paye=s.validations.some(v=>!v.annulePar&&!v.annulationDe&&v.montantReel>0&&v.typeSource==='engagement'&&v.chargeId==='engagement:'+id);
         if(paye&&e.datePrevueRemb!==undefined&&e.datePrevueRemb!==ancien.datePrevueRemb)throw Error('Cet engagement a déjà des paiements. Reportez le reste depuis sa fiche d’échéance pour conserver les règlements passés.');
         const montantInitial=e.montant===undefined?ancien.montantInitial:Math.max(0,(ancien.montantInitial??ancien.montant)+e.montant-ancien.montant);
-        const nouveau={...ancien,...e,montantInitial};return{engagements:s.engagements.map(x=>x.id===id?nouveau:x),journal:[...s.journal,tracer('engagement',nouveau.libelle,ancien,nouveau)]};
+        const nouveau={...ancien,...e,montantInitial};
+        // Une date choisie à la main remplace le repère : F4 ne la déplace plus.
+        if(e.datePrevueRemb!==undefined&&e.datePrevueRemb!==ancien.datePrevueRemb)nouveau.repere=undefined;
+        return{engagements:s.engagements.map(x=>x.id===id?nouveau:x),journal:[...s.journal,tracer('engagement',nouveau.libelle,ancien,nouveau)]};
       }),
       deleteEngagement: (id) => {
         if(get().programmes.items.some(p=>p.source?.type==='engagement'&&p.source.id===id))throw Error('Cette source est liée à un programme et doit être conservée.');
@@ -945,7 +960,9 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
         const paye=s.validations.some(v=>!v.annulePar&&!v.annulationDe&&v.montantReel>0&&v.typeSource==='besoin'&&v.chargeId==='besoin:'+id);
         if(paye&&b.datePrevue!==undefined&&b.datePrevue!==ancien.datePrevue)throw Error('Ce besoin a déjà des paiements. Reportez le reste depuis sa fiche d’échéance pour conserver les règlements passés.');
         const montantInitial=b.montant===undefined?ancien.montantInitial:Math.max(0,(ancien.montantInitial??ancien.montant)+b.montant-ancien.montant);
-        const nouveau={...ancien,...b,montantInitial};return{besoins:s.besoins.map(x=>x.id===id?nouveau:x),journal:[...s.journal,tracer('besoin',nouveau.libelle,ancien,nouveau)]};
+        const nouveau={...ancien,...b,montantInitial};
+        if(b.datePrevue!==undefined&&b.datePrevue!==ancien.datePrevue)nouveau.repere=undefined;
+        return{besoins:s.besoins.map(x=>x.id===id?nouveau:x),journal:[...s.journal,tracer('besoin',nouveau.libelle,ancien,nouveau)]};
       }),
       marquerBesoinRealise: (id) => {
         const ancien = get().besoins.find((x) => x.id === id);

@@ -106,7 +106,7 @@ export function appliquerFenetre(root:AppStore,c:CommandeFenetre):Partial<AppSto
  if(c.type==='tontine_date_tour'){exige(dateValide(c.dateISO),'Indiquez une date valide.');return {investissements:ecrire({retourDate:c.dateISO})};}
  if(c.type==='tontine_verser'){
   const dus=c.echeances.filter(d=>e.aConfirmer.includes(d));exige(dus.length,'Aucun versement à confirmer.');
-  const neufs=dus.map((d,n)=>({id:c.id+'-'+n,echeanceISO:d,montant:inv.montantPeriodique,dateISO:jour,...(c.dejaCompte?{dejaCompte:true}:{})}));
+  const neufs=dus.map((d,n)=>({id:c.id+'-'+n,echeanceISO:d,montant:montantInvestissementJour({...inv,statut:'actif'},new Date(d+'T00:00:00'))||inv.montantPeriodique,dateISO:jour,...(c.dejaCompte?{dejaCompte:true}:{})}));
   const total=somme(neufs),investissements=ecrire({},{versements:[...(t.versements||[]),...neufs]});
   if(c.dejaCompte)return {investissements,journal:journal(root,c.id,now,inv.id,'Versement déjà compté · '+inv.libelle,0)};
   return {...courant(root,-total,c.id,now,'Versement · '+inv.libelle,inv.id),investissements};

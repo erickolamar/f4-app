@@ -4,7 +4,7 @@ import {rangementPonctuel} from '../domain/rangement';
 import {LIBELLE_MAX,resumerLibelle} from '../domain/resumeLibelle';
 import TextInputIntelligent from './TextInputIntelligent';
 import {etoiles} from '../ui/effets';
-import {classerPhrase,type ChoixRangement} from '../domain/rangement';
+import {classerPhrase,enregistrerClassement,type ChoixRangement} from '../domain/rangement';
 import ApercuRangement from './depenses/ApercuRangement';
 import BnkPulse,{PulseEnLigne,usePulseActif,type MessagePulse} from './BnkPulse';
 import RecentesSaisies,{FenetreRecentes,LigneJour} from './RecentesSaisies';
@@ -256,6 +256,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
    const parts=repartirRetour(useAppStore.getState(),a.retourNom,n);
    setVersement(undefined);validation.proposer(parts.map((x,i)=>({id:numero.current+(i?'~'+i:''),type:'encaisser' as const,libelle,montant:x.montant,dateISO:d,entreeId:x.pret.entree.id,occurrenceISO:x.pret.dateISO||d,soldeOccurrence:false})),()=>terminer('Remboursement enregistré'));return;
   }
+  if(classe&&!classe.erreur&&!p&&classe.reperes){enregistrerClassement(classe,store);setRangement(undefined);terminer(classe.rangement==='besoin'?'Besoin ajouté · solde inchangé':classe.rangement==='habitude'?'Habitude ajoutée':'Engagement ajouté · solde inchangé');return;}
   if(classe&&!classe.erreur&&!p){
    if(classe.rangement==='habitude'){if(!a.frequence){store.addCharge({...classe.charge!,libelle:resumerLibelle(classe.charge!.libelle),compteDefaut:compteGestion});terminer('Habitude ajoutée');return;}}
    else{

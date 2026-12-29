@@ -1,6 +1,7 @@
 import {installerEffets} from './src/ui/effets';
 import './src/components/selectionAuToucher';
 import BoutonRappels from './src/components/Rappels';
+import useReperes from './src/hooks/useReperes';
 import useSuiviEcheances from './src/hooks/useSuiviEcheances';
 import useCloturesBudgets from './src/hooks/useCloturesBudgets';
 import DonneesF4 from './src/components/DonneesF4';
@@ -130,6 +131,7 @@ type AppState = 'splash' | 'parcours' | 'main';
 function AppContent() {
   useCloturesBudgets();
   useSuiviEcheances();
+  useReperes();
   const store = useAppStore();
   const [donneesInitiales,setDonneesInitiales]=useState(false);
   const [entreeVue,setEntreeVue]=useState(entreeDejaVue);
