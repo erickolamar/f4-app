@@ -6,7 +6,7 @@ import type {LigneVue,PorteProps} from './types';
 
 export const CSS_INTERIEUR=`
 .f4c.ouvert{background:radial-gradient(circle at 50% 20%,var(--o1),var(--o2) 75%)}
-.f4c .dedans{top:calc(90px + env(safe-area-inset-top,0px));left:27px;right:27px;bottom:calc(29px + env(safe-area-inset-bottom,0px));padding:8px 6px 6px;background:linear-gradient(var(--po1),var(--po2))}
+.f4c .dedans{top:calc(90px + env(safe-area-inset-top,0px));left:27px;right:27px;bottom:calc(29px + env(safe-area-inset-bottom,0px));padding:8px 6px 6px;background:var(--filigrane) no-repeat 50% calc(100% - 40px)/64% auto,linear-gradient(var(--po1),var(--po2))}
 .f4c .cadre{inset:calc(70px + env(safe-area-inset-top,0px)) 13px calc(14px + env(safe-area-inset-bottom,0px));border-radius:5px;border-style:solid;border-width:20px 14px 15px;border-color:var(--c1) var(--c2) var(--c3) var(--c4);box-shadow:0 0 0 6px var(--c5),0 0 0 9px var(--c6),0 14px 22px #000a,inset 0 18px 22px -8px #000d,inset 13px 0 15px -9px #000c,inset -13px 0 15px -9px #000c}
 .f4c .haut{top:env(safe-area-inset-top,0px)}
 .f4c.ouvert .haut{padding:8px 12px;gap:10px}
@@ -64,7 +64,6 @@ export const CSS_INTERIEUR=`
 .f4c .tiroir{position:absolute;right:0;z-index:6;width:142px;height:46px;font-weight:700;opacity:0;pointer-events:none;transform:translateY(20px) scale(.6);transition:.35s}.f4c .tiroir.or{position:absolute}.f4c .molette.act .tiroir{opacity:1;pointer-events:auto;transform:none}
 .f4c .dedans>.refermer{margin:auto 0 0;width:100%;min-height:52px;flex:none;letter-spacing:1px;font-weight:700;color:#07121d}
 .f4c .dedans>.objets-c{margin-bottom:8px}
-.f4c .dedans>.filigrane{left:18%;width:64%;margin:0;bottom:40px;opacity:.07}
 
 /* Toutes les fenêtres du coffre montent du bas : une plaque sablée F4, les lignes en creux, les lettres gravées. */
 .f4c .voile{background:#02080fb8}
@@ -117,6 +116,7 @@ function fondSable(modele:ModeleCoffre){
 export function teinter(e:HTMLElement,modele:ModeleCoffre){
  for(const [k,v] of Object.entries(MATIERES[modele]))if(k!=='grain')e.style.setProperty('--'+k,v);
  e.style.setProperty('--sable',fondSable(modele));
+ e.style.setProperty('--filigrane',`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 778 507" width="778" height="507"><g opacity=".07">'+logo(389,253,778,'#f6f5f1',false)+'</g></svg>')}")`);
 }
 const roue=(r:number,n:number,creux:number)=>{let d='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n,p=(da:number,q:number)=>(q*Math.cos(a+da/n*6.283)).toFixed(1)+' '+(q*Math.sin(a+da/n*6.283)).toFixed(1);d+=(i?'L':'M')+p(0,creux)+'L'+p(.17,r)+'L'+p(.45,r)+'L'+p(.62,creux);}return d+'Z';};
 const engrenage=()=>`<svg viewBox="-40 -40 80 80" aria-hidden="true"><defs><linearGradient id="f4c-laiton" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--m1)"/><stop offset=".45" style="stop-color:var(--m2)"/><stop offset="1" style="stop-color:var(--m3)"/></linearGradient></defs><g class="g1"><path d="${roue(34,14,28)}" fill="url(#f4c-laiton)" style="stroke:var(--m3)" stroke-width="1.2"/><circle r="22" style="fill:var(--o2);stroke:var(--m2)" stroke-width="2"/>${[0,60,120,180,240,300].map(a=>`<path d="M-3 0L-2-21H2L3 0Z" fill="url(#f4c-laiton)" transform="rotate(${a})"/>`).join('')}<circle r="9" fill="url(#f4c-laiton)" style="stroke:var(--m3)"/><circle r="3.5" style="fill:var(--o2)"/></g><g transform="translate(29 27)"><g class="g2"><path d="${roue(13,8,9.5)}" fill="url(#f4c-laiton)" style="stroke:var(--m3)"/><circle r="4" style="fill:var(--o2);stroke:var(--m2)"/></g></g></svg>`;
@@ -168,7 +168,7 @@ export function monterInterieur(ctx:Contexte){
   h+='</div>';
   if(invite)h+='<p class="note">Vous pouvez regarder, pas retirer.</p>';
   h+='<button class="or refermer" data-a="refermer">Refermer le coffre</button>';
-  h+='<svg class="filigrane" viewBox="0 0 778 507">'+logo(389,253,778,'#f6f5f1',false)+'</svg>';
+  // Le filigrane F4 est peint sur le fond du coffre : il reste en place quand le contenu défile.
   d.innerHTML=h;d.scrollTop=haut;
   // Le grand total, les jours, la jauge et l'aiguille montent ensemble.
   const total=d.querySelector('[data-total]') as HTMLElement,jours=d.querySelector('[data-jours]') as HTMLElement,aig=d.querySelector('.aig') as SVGElement&{style:CSSStyleDeclaration};
