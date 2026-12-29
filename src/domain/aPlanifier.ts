@@ -11,15 +11,16 @@ const paye=(root:Pick<AppStore,'validations'>,type:'besoin'|'engagement',id:stri
 /** Jamais chiffré : ni réglé, ni à zéro parce qu'il a été payé. */
 export const sansMontant=(root:Pick<AppStore,'validations'>,type:'besoin'|'engagement',x:Besoin|Engagement)=>!(x.montant>0)&&!(x.montantInitial&&x.montantInitial>0)&&!paye(root,type,x.id);
 
-export function aPlanifier(root:Pick<AppStore,'besoins'|'engagements'|'validations'>&{entrees?:AppStore['entrees'];comptabilite?:AppStore['comptabilite'];investissements?:AppStore['investissements']}):APlanifier[]{
+/** `tout` : aussi les lignes datées, pour modifier depuis les rappels une date dépassée. */
+export function aPlanifier(root:Pick<AppStore,'besoins'|'engagements'|'validations'>&{entrees?:AppStore['entrees'];comptabilite?:AppStore['comptabilite'];investissements?:AppStore['investissements']},tout=false):APlanifier[]{
  const liste:APlanifier[]=[];
  for(const b of root.besoins){
   if(b.realise)continue;
-  if(b.montant>0?!b.datePrevue:sansMontant(root,'besoin',b))liste.push({type:'besoin',id:b.id,libelle:b.libelle,montant:Math.max(0,b.montant),dateISO:b.datePrevue?.slice(0,10)});
+  if(b.montant>0?tout||!b.datePrevue:sansMontant(root,'besoin',b))liste.push({type:'besoin',id:b.id,libelle:b.libelle,montant:Math.max(0,b.montant),dateISO:b.datePrevue?.slice(0,10)});
  }
  for(const e of root.engagements){
   if(e.echelonne)continue;
-  if(e.montant>0?!e.datePrevueRemb:sansMontant(root,'engagement',e))liste.push({type:'engagement',id:e.id,libelle:e.libelle,montant:Math.max(0,e.montant),dateISO:e.datePrevueRemb?.slice(0,10)});
+  if(e.montant>0?tout||!e.datePrevueRemb:sansMontant(root,'engagement',e))liste.push({type:'engagement',id:e.id,libelle:e.libelle,montant:Math.max(0,e.montant),dateISO:e.datePrevueRemb?.slice(0,10)});
  }
  // Un investissement ponctuel attend sa date comme le reste.
  for(const i of root.investissements||[])if(i.frequence==='Ponctuel'&&i.statut!=='termine'&&!i.dateDebut&&i.montantPeriodique>0)liste.push({type:'investissement',id:i.id,libelle:i.libelle,montant:i.montantPeriodique});

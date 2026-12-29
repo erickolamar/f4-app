@@ -15,13 +15,16 @@ import {AccesListe,CadreListe,ListeEnregistree} from './ListeDepenses';
 
 const NATURES={besoin:'Besoin',engagement:'Engagement',investissement:'Investissement'} as const;
 /** Icône de la première ligne du Plan et fenêtre « À planifier ». */
-export default function APlanifier(){
+/** `direct` : la même fenêtre de saisie, ouverte sur une seule ligne depuis les rappels. */
+export default function APlanifier({direct}:{direct?:{cle:string;onClose:()=>void}}={}){
  const root=useRacineF4().getState(),store=useAppStore();
- const [ouvert,setOuvert]=useState(false),[texte,setTexte]=useState(''),[note,setNote]=useState(''),[choisi,setChoisi]=useState<Element>();
- const [montant,setMontant]=useState(''),[date,setDate]=useState(''),[liste,setListe]=useState(false);
+ const vise=()=>direct?aPlanifier(useAppStore.getState(),true).find(e=>e.type+e.id===direct.cle):undefined;
+ const [ouvert,setOuvert]=useState(!!direct),[texte,setTexte]=useState(''),[note,setNote]=useState(''),[choisi,setChoisi]=useState<Element|undefined>(vise);
+ const [montant,setMontant]=useState(()=>vise()?.montant?String(vise()!.montant):''),[date,setDate]=useState(()=>vise()?.dateISO||''),[liste,setListe]=useState(false);
  if(store.contexteMini)return null;
  const elements=aPlanifier(root),total=elements.reduce((n,e)=>n+(e.type==='entree'||e.type==='coffre'?0:e.montant),0),retours=elements.filter(e=>e.type==='entree').length,nus=elements.filter(e=>!e.montant).length;
- const fermer=()=>{setOuvert(false);setChoisi(undefined);setNote('');setTexte('');};
+ const fermer=()=>{setOuvert(false);setChoisi(undefined);setNote('');setTexte('');direct?.onClose();};
+ const termine=()=>{setNote('');setChoisi(undefined);direct?.onClose();};
  const ouvrirElement=(e:Element)=>{setChoisi(e);setMontant(e.montant?String(e.montant):'');setDate(e.dateISO||'');setNote('');};
  const ajouter=()=>{
   const t=texte.trim();if(!t)return;
@@ -43,7 +46,7 @@ export default function APlanifier(){
  const garder=()=>{
   if(!choisi)return;
   if(choisi.coffre){
-   try{store.executerCompte({id:'aplanifier-'+Date.now().toString(36),type:'coffre_ligne_modifier',coffreId:choisi.coffre.coffreId,ligneId:choisi.coffre.ligneId,nature:choisi.coffre.nature,dateISO:date});setNote('');setChoisi(undefined);}
+   try{store.executerCompte({id:'aplanifier-'+Date.now().toString(36),type:'coffre_ligne_modifier',coffreId:choisi.coffre.coffreId,ligneId:choisi.coffre.ligneId,nature:choisi.coffre.nature,dateISO:date});termine();}
    catch(e){setNote(e instanceof Error?e.message:'Modification impossible.');}
    return;
   }
@@ -54,19 +57,19 @@ export default function APlanifier(){
    else if(choisi.type==='investissement')store.updateInvestissement(choisi.id,{montantPeriodique:n||choisi.montant,dateDebut:date,statut:date?'actif':'en_attente'});
    else if(choisi.type==='besoin')store.updateBesoin(choisi.id,{montant:n,datePrevue:date||undefined});
    else store.updateEngagement(choisi.id,{montant:n,datePrevueRemb:date||undefined});
-   setNote('');setChoisi(undefined);
+   termine();
   }catch(e){setNote(e instanceof Error?e.message:'Modification impossible.');}
  };
  return <>
-  <TouchableOpacity testID="f4-a-planifier" accessibilityRole="button" accessibilityLabel={'À planifier : '+elements.length} onPress={()=>setOuvert(true)} style={s.icone}>
+  {direct?null:<TouchableOpacity testID="f4-a-planifier" accessibilityRole="button" accessibilityLabel={'À planifier : '+elements.length} onPress={()=>setOuvert(true)} style={s.icone}>
    <Ionicons name="calendar-outline" size={21} color={Colors.accent}/>
    {elements.length?<View style={s.pastille}><Text style={s.compte}>{elements.length}</Text></View>:null}
-  </TouchableOpacity>
+  </TouchableOpacity>}
   {ouvert?<Modal visible transparent animationType="slide" onRequestClose={fermer}>
    <View style={s.voile}><Pressable accessibilityLabel="Fermer" style={StyleSheet.absoluteFill} onPress={fermer}/>
     <View testID="f4-a-planifier-fenetre" style={s.feuille}>
      <View style={s.poignee}/>
-     <View style={s.tete}>{choisi?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour à la liste à planifier" onPress={()=>{setChoisi(undefined);setNote('');}} style={s.rond}><Text style={{color:Colors.accent,fontSize:26}}>‹</Text></TouchableOpacity>:null}
+     <View style={s.tete}>{choisi&&!direct?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retour à la liste à planifier" onPress={()=>{setChoisi(undefined);setNote('');}} style={s.rond}><Text style={{color:Colors.accent,fontSize:26}}>‹</Text></TouchableOpacity>:null}
       <Text style={s.titre}>{choisi?choisi.libelle:'À planifier'}</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fermer À planifier" onPress={fermer} style={s.rond}><Text style={{color:Colors.accent,fontSize:20}}>✕</Text></TouchableOpacity></View>
      {!choisi?<Text style={s.resume}>{elements.length?elements.length+(retours?' élément':' dépense')+(elements.length>1?'s':'')+' à compléter'+(total?' · '+formatMontant(total):'')+(nus?' · '+nus+' sans montant':''):'Rien à planifier.'}</Text>:null}
