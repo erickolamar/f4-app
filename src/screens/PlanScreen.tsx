@@ -18,6 +18,7 @@ import { ecouterOptionsPlan } from '../components/optionsPlan';
 import RapprochementSolde from '../components/RapprochementSolde';
 import useTirage from '../components/useTirage';
 import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
+import { garderVuePlan, lireVuePlan } from '../hooks/vuePlan';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
 export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
@@ -27,7 +28,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
   useEffect(()=>{if(!neuf)return;const t=setTimeout(()=>setNeuf(undefined),2500);return()=>clearTimeout(t);},[neuf]);
   useEffect(()=>ecouterOptionsPlan(o=>{if(o==='rapport')setRapportRequest(v=>v+1);else setRapprocher(true);}),[]);
   const grand = estGrandEcran(useBreakpoint());
-  const [vue, setVue] = useState<'jour' | 'semaine' | 'mois'>('semaine');
+  const [vue, setVue] = useState<'jour' | 'semaine' | 'mois'>(()=>lireVuePlan().vue);
   const [rapprocher,setRapprocher]=useState(false);
   const [rapportRequest, setRapportRequest] = useState(0);
   const [periodeLibre, setPeriodeLibre] = useState<PeriodePlan | null>(null);
@@ -47,7 +48,7 @@ export default function PlanScreen({ onGerer }: { onGerer: () => void }) {
       <PrevuPeriode
         compact
         vue={vue}
-        onVueChange={(valeur) => { setVue(valeur); setPeriodeLibre(null); }}
+        onVueChange={(valeur) => { garderVuePlan({vue:valeur}); setVue(valeur); setPeriodeLibre(null); }}
         onPeriodeChange={setPeriodeLibre}
         rapportRequest={rapportRequest}
         surligne={neuf}

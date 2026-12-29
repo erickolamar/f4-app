@@ -36,6 +36,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, V
 import { Colors, Radius, Shadow, Spacing, Typography, Weight } from '../constants/theme';
 import { depensesPrevues, bornesPeriode, type PeriodeVue, type PrevuItem } from '../domain/periode';
 import { descriptionParametrage } from '../domain/charges';
+import { garderVuePlan, lireVuePlan } from '../hooks/vuePlan';
 import { formaterDate } from '../domain/diagnostic';
 import { formatMontant } from '../utils/finance';
 import { useAppStore } from '../store/useAppStore';
@@ -119,9 +120,11 @@ export default function PrevuPeriode({
     manqueAvant: number;
     manqueApres: number;
   } | null>(null);
-  const [liberte, setLiberte] = useState(false);
-  const [du, setDu] = useState('');
-  const [au, setAu] = useState('');
+  // Le Plan (vue réduite) rouvre aussi la période choisie.
+  const [liberte, setLiberte] = useState(()=>!!compact&&lireVuePlan().libre);
+  const [du, setDu] = useState(()=>compact?lireVuePlan().du:'');
+  const [au, setAu] = useState(()=>compact?lireVuePlan().au:'');
+  useEffect(()=>{if(compact)garderVuePlan({libre:liberte,du,au});},[compact,liberte,du,au]);
 
   const prevu = useMemo(() => {
     const bornes=bornesPeriode(vue,new Date());
