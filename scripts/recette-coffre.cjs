@@ -123,3 +123,36 @@ console.log('OK liste : paiement réparti entre mini coffres et annulable');
  assert.equal(root.soldeActuel,soldeAvant+15000);
  console.log('OK nouvel emplacement et suppression avec reliquat');
 }
+
+// Liste du coffre : une ligne n’est qu’à un endroit ; avance du courant et régularisation.
+{
+ const {avanceLigne,resteLigne:rl}=require(src+'coffre');
+ const faireA=(x)=>faire(x,'2026-06-10T10:00:00.000Z');
+ faireA({type:'declarer',nom:'Courant L',nature:'gestion',solde:100000});const cc=root.comptabilite.comptes.at(-1).id;
+ faireA({type:'defaut',compteId:cc});
+ root={...root,investissements:[{id:'inv1',libelle:'Frigo',type:'cotisation',montantPeriodique:150000,frequence:'Ponctuel',dateDebut:'2026-07-15',statut:'actif'}],besoins:[...root.besoins,{id:'bes1',libelle:'Cartable',montant:4000}]};
+ faireA({type:'coffre_creer',nom:'L',modele:'royal',montant:50000,compteId:cc,objectif:{montant:90000,libelle:'liste'}});const id=root.comptabilite.coffres.at(-1).id;
+ const c=()=>root.comptabilite.coffres.find(x=>x.id===id),L=n=>c().liste.find(l=>l.libelle===n),compte=()=>root.comptabilite.comptes.find(a=>a.id===cc);
+ faireA({type:'coffre_prendre',coffreId:id,sourceType:'investissement',sourceId:'inv1',montant:100000});
+ assert.equal(root.investissements[0].montantPeriodique,50000);assert.equal(L('Frigo').montant,100000);
+ faireA({type:'coffre_prendre',coffreId:id,sourceType:'besoin',sourceId:'bes1',montant:4000});
+ assert.ok(!root.besoins.some(b=>b.id==='bes1'),'prise entière : la ligne ne compte plus dans le plan');
+ assert.throws(()=>faireA({type:'coffre_prendre',coffreId:id,sourceType:'investissement',sourceId:'inv1',montant:60000}),/jusqu/);
+ const avant=compte().solde,jours=()=>root.comptabilite.coffres.find(x=>x.id===id).mouvements.filter(m=>m.type==='retrait'&&!m.motif).length;
+ faireA({type:'coffre_ligne_payee',coffreId:id,ligneId:L('Frigo').id,montant:30000,mode:'courant',compteId:cc});
+ assert.equal(compte().solde,avant-30000);assert.equal(avanceLigne(L('Frigo')),30000);assert.equal(montantCoffre(c()),50000);
+ assert.throws(()=>faireA({type:'coffre_ligne_retirer',coffreId:id,ligneId:L('Frigo').id}),/Régularisez/);
+ faireA({type:'coffre_regulariser',coffreId:id,ligneId:L('Frigo').id,rembourser:true});
+ assert.equal(compte().solde,avant-30000,'le coffre est sur ce compte : l’argent est seulement libéré');assert.equal(montantCoffre(c()),20000);assert.equal(avanceLigne(L('Frigo')),0);assert.equal(rl(L('Frigo')),70000);assert.equal(jours(),0,'les jours continuent');
+ faireA({type:'coffre_ligne_payee',coffreId:id,ligneId:L('Cartable').id,montant:4000,mode:'courant',compteId:cc});
+ faireA({type:'coffre_regulariser',coffreId:id,ligneId:L('Cartable').id,rembourser:false});
+ assert.equal(L('Cartable').paiements[0].mode,'hors');assert.equal(montantCoffre(c()),20000);
+ const s=compte().solde;faireA({type:'coffre_ligne_payee',coffreId:id,ligneId:L('Frigo').id,montant:1000,mode:'courant',compteId:cc});
+ faireA({type:'coffre_annuler',coffreId:id,ligneId:L('Frigo').id});assert.equal(compte().solde,s);assert.equal(montantCoffre(c()),20000);assert.equal(rl(L('Frigo')),70000);
+ faireA({type:'coffre_ligne_retirer',coffreId:id,ligneId:L('Frigo').id});
+ assert.equal(root.investissements[0].montantPeriodique,120000,'ce qui n’est pas payé revient dans le plan');
+ faireA({type:'coffre_ligne',coffreId:id,libelle:'Boissons',montant:15000});assert.equal(L('Boissons').nature,'investissement');
+ faireA({type:'coffre_ligne_retirer',coffreId:id,ligneId:L('Boissons').id});
+ assert.equal(root.investissements.at(-1).libelle,'Boissons');assert.equal(root.investissements.at(-1).frequence,'Ponctuel');
+ console.log('OK liste et plan : prise, avance, régularisation, annulation, retrait');
+}

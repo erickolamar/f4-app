@@ -43,6 +43,7 @@ export const CSS_INTERIEUR=`
 .f4c .jauge.grave>b,.f4c .suivi>.grave>b,.f4c .cad .rond>strong,.f4c .creux>strong{color:transparent;background-image:linear-gradient(180deg,var(--f0) 0,var(--f1) 35%,var(--f2) 60%,var(--f3) 100%)}
 .f4c .feuille .qr{margin-bottom:9px;padding:9px 11px;border-radius:12px;background:#fff1c24d;box-shadow:inset 0 2px 6px #3a2505b0,0 1.5px 0 var(--clair);text-align:left}.f4c .feuille .qr b{display:block;font:800 14px Georgia,serif}.f4c .feuille .qr span{font-size:13.5px;line-height:1.4}
 .f4c .feuille .det{display:flex;justify-content:space-between;padding:6px 12px;border-bottom:1px solid #4a300a66;font-size:14px}
+.f4c .feuille .nat.reg{border-color:#6b2a12;color:#6b2a12;font-weight:800}
 .f4c .volet{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:11px;border:4px solid var(--m3);background:linear-gradient(135deg,var(--m1),var(--m2) 55%,var(--or));box-shadow:inset 0 0 0 2px var(--m1),inset 0 0 0 5px var(--m2),inset 0 0 18px var(--m3);color:#07121d;transform-origin:left center;transition:transform .9s cubic-bezier(.3,.8,.2,1);font-weight:700;font-size:12px}
 .f4c .volet svg{width:74px;height:74px;overflow:visible;filter:drop-shadow(0 3px 3px #0009)}.f4c .volet em{font-style:normal;max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .f4c .volet>*{transition:opacity .15s}.f4c .volet s{position:absolute;right:2px;width:15px;height:8px;border-radius:2px;background:linear-gradient(var(--m1),var(--m2) 75%);box-shadow:0 1px 2px #000a;transition:transform .35s .55s}
@@ -93,6 +94,7 @@ export const CSS_INTERIEUR=`
 @media (prefers-reduced-motion:reduce){.f4c .feuille,.f4c .lg,.f4c .reflet,.f4c .lingot,.f4c .creux::before{animation:none!important}.f4c .volet,.f4c .g1,.f4c .g2,.f4c .aig,.f4c .barre i{transition:none!important}}
 `;
 const F=(n:number)=>montantLisible(n);
+const NATURES={besoin:'Besoin',engagement:'Engagement',investissement:'Investissement'} as const;
 const jour=(d:string)=>new Date(d.slice(0,10)+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}).replace(/^1 /,'1er ');
 /** Les matières de l'intérieur, propres à chaque modèle : plaques, creux, cadre et sable des fenêtres. */
 const MATIERES:Record<ModeleCoffre,Record<string,string>&{grain:string}>={
@@ -235,14 +237,14 @@ export function monterInterieur(ctx:Contexte){
  function voirListe(fixe=false){
   const p=props.current,invite=!!p.invite,defilement=(ecran.querySelector('.voile .feuille') as HTMLElement|null)?.scrollTop||0;
   for(const id of Array.from(coches.keys()))if(!p.liste.some(x=>x.id===id&&resteDe(x)>0))coches.delete(id);
-  const total=p.liste.reduce((n,x)=>n+x.montant,0),reste=p.liste.reduce((n,x)=>n+resteDe(x),0),manque=Math.max(0,reste-p.montantBrut),somme=Array.from(coches.values()).reduce((n,m)=>n+m,0),ouvert=p.liste.some(x=>enCours(x)>0);
+  const total=p.liste.reduce((n,x)=>n+x.montant,0),reste=p.liste.reduce((n,x)=>n+resteDe(x),0),aReg=p.liste.reduce((n,x)=>n+(x.avance||0),0),manque=Math.max(0,reste+aReg-p.montantBrut),somme=Array.from(coches.values()).reduce((n,m)=>n+m,0),ouvert=p.liste.some(x=>enCours(x)>0);
   const lignes=p.liste.map((x,k)=>{
-   const r=resteDe(x),sel=coches.has(x.id),ec=enCours(x),mention=r?'à planifier'+(x.dateISO?' · le '+jour(x.dateISO):''):'';
-   const faits=(x.paiements||[]).reduce((t,q)=>{const m=t.find(y=>y.dateISO===q.dateISO&&!y.enCours===!q.enCours);if(m)m.montant+=q.montant;else t.push({...q});return t;},[] as NonNullable<LigneVue['paiements']>).map((q,_,t)=>`<small>${r||t.length>1?F(q.montant)+' le ':'Payé le '}${jour(q.dateISO)}${q.enCours?' · en cours':''}</small>`).join('');
-   return `<div class="lg${r?sel?' sel':'':' fait'}" data-l="${esc(x.id)}" style="--k:${k}"><button class="coche" data-c aria-pressed="${sel||!r||ec>0}" aria-label="${esc((r?'Payer ':'Payé : ')+x.libelle)}">${sel||!r?'✓':ec?'◐':''}</button><div class="nomc"><span data-n>${esc(x.libelle)}</span>${mention?`<small>${mention}</small>`:''}${faits}${r&&r<x.montant?`<small>reste ${F(r)}</small>`:''}${sel&&coches.get(x.id)!<r?`<small>cette fois : ${F(coches.get(x.id)!)}</small>`:''}${x.paiements||x.nature?`<button class="nat" data-nat ${invite?'disabled':''}>${x.nature==='engagement'?'Engagement':'Besoin'}</button>`:''}</div><button class="mt" data-m aria-label="Ligne ${esc(x.libelle)} : payer une partie ou modifier" data-v="${x.montant}">${F(x.montant)}</button></div>`;}).join('');
+   const r=resteDe(x),sel=coches.has(x.id),ec=enCours(x),mention=NATURES[x.nature||'besoin']+(r&&x.dateISO?' · le '+jour(x.dateISO):'')+(x.total?' · '+F(x.montant)+' sur '+F(x.total):'');
+   const faits=(x.paiements||[]).reduce((t,q)=>{const m=t.find(y=>y.dateISO===q.dateISO&&!y.enCours===!q.enCours&&y.mode===q.mode);if(m)m.montant+=q.montant;else t.push({...q});return t;},[] as NonNullable<LigneVue['paiements']>).map((q,_,t)=>`<small>${r||t.length>1?F(q.montant)+' · ':''}${q.mode==='courant'?'Avancé par le courant':q.mode==='hors'?'Payé hors coffre':'Payé par le coffre'} le ${jour(q.dateISO)}${q.enCours?' · en cours':''}</small>`).join('');
+   return `<div class="lg${r?sel?' sel':'':x.avance?'':' fait'}" data-l="${esc(x.id)}" style="--k:${k}"><button class="coche" data-c aria-pressed="${sel||!r||ec>0}" aria-label="${esc((r?'Payer ':'Payé : ')+x.libelle)}">${sel||!r?'✓':ec?'◐':''}</button><div class="nomc"><span data-n>${esc(x.libelle)}</span>${mention?`<small>${mention}</small>`:''}${faits}${r&&r<x.montant?`<small>reste ${F(r)}</small>`:''}${sel&&coches.get(x.id)!<r?`<small>cette fois : ${F(coches.get(x.id)!)}</small>`:''}${x.avance?`<button class="nat reg" data-reg ${invite?'disabled':''}>à régulariser · ${F(x.avance)} ›</button>`:''}</div><button class="mt" data-m aria-label="Ligne ${esc(x.libelle)} : payer une partie ou modifier" data-v="${x.montant}">${F(x.montant)}</button></div>`;}).join('');
   const boutons=coches.size||ouvert?`<div class="deux-b">${coches.size?'<button class="plein" data-ok="garder">Enregistrer · '+F(somme)+'</button>':''}<button class="plein" data-ok="valider">Valider${somme?' · '+F(somme):''}</button></div>`:'';
-  const w=fenetre('Ma liste',lignes+(p.liste.length?`<div class="total"><span>Total<small>payé ${F(total-reste)} · reste ${F(reste)}</small>${manque?`<small>il manque ${F(manque)} au coffre</small>`:''}</span>${valeur(total,'','b')}</div>`:'')
-   +(invite?'':'<input class="champ'+(p.liste.length?' replie':'')+'" data-aj placeholder="Ajouter : boissons 15000, puis Entrée" aria-label="Ajouter à la liste" enterkeyhint="enter">'+(p.liste.length?'<button class="plus-liste" data-plus aria-label="Ajouter une ligne à la liste">+</button>':'')+'<div class="erreur" role="alert"></div>'+boutons+(p.executions?.length?'<button class="plein" data-rapports>Rapports</button>':'')),true);
+  const w=fenetre('Ma liste',lignes+(p.liste.length?`<div class="total"><span>Total<small>payé ${F(total-reste)} · reste ${F(reste)}</small>${aReg?`<small>à régulariser ${F(aReg)}</small>`:''}${manque?`<small>il manque ${F(manque)} au coffre</small>`:''}</span>${valeur(total,'','b')}</div>`:'')
+   +(invite?'':'<button class="plus-liste" data-plus aria-label="Ajouter une ligne à la liste">+</button>'+'<div class="erreur" role="alert"></div>'+boutons+(p.executions?.length?'<button class="plein" data-rapports>Rapports</button>':'')),true);
   w.f.scrollTop=defilement;
   if(invite)return;
   const dire=(m:string)=>{w.q('.erreur').textContent=m;};
@@ -258,27 +260,51 @@ export function monterInterieur(ctx:Contexte){
      if(enCours(x)>0&&z===coche){apresCommande({type:'coffre_annuler',ligneId:id},refaire,dire);return;}
      if(resteDe(x)>0){coches.set(id,resteDe(x));ctx.bruit(900,.05,.1);refaire();}};
    }
-   const nat=boite.querySelector('[data-nat]') as HTMLElement|null;
-   if(nat)nat.onclick=()=>apresCommande({type:'coffre_ligne_modifier',ligneId:id,nature:ligne().nature==='engagement'?'besoin':'engagement'},refaire,dire);
+   const reg=boite.querySelector('[data-reg]') as HTMLElement|null;if(reg)reg.onclick=()=>regulariser(ligne());
    (boite.querySelector('[data-m]') as HTMLElement).onclick=()=>fiche(ligne());
   });
-  // La zone reste fermée pendant la lecture ; le « + » l’ouvre avec le clavier. Une liste vide s’ouvre prête à écrire.
-  const champ=w.q('[data-aj]') as HTMLInputElement,plus=w.q('[data-plus]') as HTMLElement|null;
-  if(plus){plus.onclick=()=>{champ.classList.remove('replie');plus.hidden=true;champ.focus();};champ.onblur=()=>setTimeout(()=>{if(!champ.value.trim()&&document.activeElement!==champ){champ.classList.add('replie');plus.hidden=false;}},160);}
-  else champ.focus();
+  (w.q('[data-plus]') as HTMLElement).onclick=()=>ajouter();
+  w.tous('[data-ok]').forEach(b=>b.onclick=()=>payer(b.dataset.ok==='valider',dire));
+  const r=w.q('[data-rapports]') as HTMLElement|null;if(r)r.onclick=()=>rapports();
+ }
+ /** « + » : prendre une ligne déjà dans le plan, ou en écrire une, créée dans les investissements. */
+ function ajouter(garder=false){
+  const p=props.current,plan=p.planDisponible||[];
+  const w=fenetre('Ajouter',(plan.length?'<p class="note">Une ligne déjà dans le plan :</p>'+plan.map((x,i)=>`<button class="ligne" data-p="${i}"><span>${esc(x.libelle)}<small>${NATURES[x.type]}${x.dateISO?' · le '+jour(x.dateISO):''}</small></span><b>${F(x.montant)}</b></button>`).join(''):'')+`<p class="note">${plan.length?'Ou une':'Une'} nouvelle ligne, créée dans les investissements :</p><input class="champ" data-aj placeholder="Boissons 15000, puis Entrée" aria-label="Ajouter à la liste" enterkeyhint="enter"><div class="erreur" role="alert"></div><button class="plein" data-retour>Retour à la liste</button>`,true);
+  const dire=(m:string)=>{w.q('.erreur').textContent=m;},champ=w.q('[data-aj]') as HTMLInputElement;
+  (w.q('[data-retour]') as HTMLElement).onclick=()=>voirListe(true);
+  if(garder||!plan.length)champ.focus();
   champ.onkeydown=(e:KeyboardEvent)=>{
    if(e.key!=='Enter')return;const m=champ.value.trim().match(/^(.*?)[\s:]+(\d[\d\s.]*)$/);
    if(!m){dire('Écrivez le nom puis le montant.');return;}
-   apresCommande({type:'coffre_ligne',libelle:m[1],montant:Number(m[2].replace(/[\s.]/g,''))},()=>{voirListe(true);const a=ecran.querySelector('[data-aj]') as HTMLInputElement|null;a?.classList.remove('replie');const b=ecran.querySelector('[data-plus]') as HTMLElement|null;if(b)b.hidden=true;a?.focus();},dire);
+   apresCommande({type:'coffre_ligne',libelle:m[1],montant:Number(m[2].replace(/[\s.]/g,''))},()=>voirListe(true),dire);
   };
-  w.tous('[data-ok]').forEach(b=>b.onclick=()=>payer(b.dataset.ok==='valider',dire));
-  const r=w.q('[data-rapports]') as HTMLElement|null;if(r)r.onclick=()=>rapports();
+  w.tous('[data-p]').forEach(b=>b.onclick=()=>prendre(plan[Number(b.dataset.p)]));
+ }
+ function prendre(x:NonNullable<typeof props.current.planDisponible>[number]){
+  const w=fenetre(x.libelle,`<p class="note">Montant de la ligne : ${F(x.montant)}. Combien le coffre prend-il en charge ?</p><input class="champ" data-pc aria-label="Montant pris par le coffre" inputmode="numeric" value="${x.montant}"><p class="note">Ce montant ne compte plus dans l’argent du plan. Le reste y demeure.</p><div class="erreur" role="alert"></div><button class="plein" data-ok>Mettre dans la liste</button>`,true);
+  w.q('[data-ok]').onclick=()=>apresCommande({type:'coffre_prendre',sourceType:x.type,sourceId:x.id,montant:Number(String(w.q('[data-pc]').value).replace(/\s/g,''))},()=>voirListe(true),m=>{w.q('.erreur').textContent=m;});
+ }
+ function regulariser(x:LigneVue){
+  const w=fenetre('Régulariser',`<p class="note">${esc(x.libelle)} : le compte courant a avancé ${F(x.avance||0)}.</p><button class="ligne" data-r="oui"><span>Rembourser le compte courant<small>Faites le transfert hors de F4, puis confirmez. Les jours sans mouvement continuent.</small></span></button><button class="ligne" data-r="non"><span>Ne pas rembourser<small>La ligne devient « payée hors coffre ». L’argent reste au coffre.</small></span></button><div class="erreur" role="alert"></div>`,true);
+  w.tous('[data-r]').forEach(b=>b.onclick=()=>apresCommande({type:'coffre_regulariser',ligneId:x.id,rembourser:b.dataset.r==='oui'},()=>voirListe(true),m=>{w.q('.erreur').textContent=m;}));
+ }
+ function retirer(x:LigneVue){
+  const r=resteDe(x);
+  const w=fenetre('Retirer ?',`<p class="note">« ${esc(x.libelle)} » quitte la liste du coffre.${r?' Les '+F(r)+' non payés restent dans le plan et y comptent de nouveau.':''}${x.paiements?.length?' Les paiements faits restent dans l’historique.':''}</p>${x.avance?'<p class="note">Régularisez d’abord la somme avancée.</p>':'<button class="plein" data-oui>Retirer de la liste</button>'}<div class="erreur" role="alert"></div><button class="plein" data-non>Garder</button>`,true);
+  (w.q('[data-non]') as HTMLElement).onclick=()=>voirListe(true);
+  const oui=w.q('[data-oui]') as HTMLElement|null;if(oui)oui.onclick=()=>apresCommande({type:'coffre_ligne_retirer',ligneId:x.id},()=>{coches.delete(x.id);voirListe(true);},m=>{w.q('.erreur').textContent=m;});
  }
  /** Payer une partie, dater ou corriger une ligne. */
  function fiche(x:LigneVue){
   const r=resteDe(x);
-  const w=fenetre(x.libelle,(r?`<p class="note">Reste ${F(r)}. Montant réglé cette fois :</p><input class="champ" data-part aria-label="Montant réglé cette fois" inputmode="numeric" value="${coches.get(x.id)??r}">`:'')
+  const w=fenetre(x.libelle,(r?`<p class="note">Reste ${F(r)}. Montant réglé cette fois :</p><input class="champ" data-part aria-label="Montant réglé cette fois" inputmode="numeric" value="${coches.get(x.id)??r}"><button class="plein" data-avec>Payer avec le coffre</button><button class="plein" data-mode="courant">Payé avec le compte courant</button><button class="plein" data-mode="hors">Payé hors coffre</button>`:'')+(x.avance?'<button class="plein" data-reg>Régulariser</button>':'')+'<button class="plein" data-oter>Retirer de la liste</button>'
    +`<p class="note">Ligne</p><input class="champ" data-nom aria-label="Nom de la ligne" value="${esc(x.libelle)}"><input class="champ" data-montant aria-label="Montant de la ligne" inputmode="numeric" value="${x.montant}"><p class="note">Date prévue (facultative)</p><input class="champ" data-date type="date" aria-label="Date prévue" value="${x.dateISO||''}"><div class="erreur" role="alert"></div><button class="plein" data-ok>Garder</button>`);
+  const partDite=()=>{const v=Number(String(w.q('[data-part]').value).replace(/\s/g,'').replace(',','.'));if(v>0&&v<=r)return v;w.q('.erreur').textContent='Écrivez un montant jusqu’à '+F(r)+'.';return 0;};
+  const avec=w.q('[data-avec]') as HTMLElement|null;if(avec)avec.onclick=()=>{const v=partDite();if(v){coches.set(x.id,v);voirListe(true);}};
+  w.tous('[data-mode]').forEach(b=>b.onclick=()=>{const v=partDite();if(v)apresCommande({type:'coffre_ligne_payee',ligneId:x.id,montant:v,mode:b.dataset.mode},()=>{coches.delete(x.id);voirListe(true);},m=>{w.q('.erreur').textContent=m;});});
+  const reg=w.q('[data-reg]') as HTMLElement|null;if(reg)reg.onclick=()=>regulariser(x);
+  (w.q('[data-oter]') as HTMLElement).onclick=()=>retirer(x);
   w.q('[data-ok]').onclick=()=>{
    const n=(t:string)=>Number(String(t).replace(/\s/g,'').replace(',','.')),montant=n(w.q('[data-montant]').value),libelle=String(w.q('[data-nom]').value),dateISO=String(w.q('[data-date]').value);
    const part=r?n(w.q('[data-part]').value):0,nouveau=Math.max(0,montant-(x.montant-r));

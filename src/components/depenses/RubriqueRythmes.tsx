@@ -4,6 +4,7 @@ import TotalRubrique from '../TotalRubrique';
 import ZoneSaisie from '../ZoneSaisie';
 import React,{useEffect,useState} from 'react';
 import {KeyboardAvoidingView,Modal,Platform,ScrollView,Switch,Text,TextInput,TouchableOpacity,View} from 'react-native';
+import LignesCoffre from '../LignesCoffre';
 import {useAppStore,type EntreeFinanciere,type EpargneReguliere,type Investissement} from '../../store/useAppStore';
 import {Colors} from '../../constants/theme';
 import {jourISO,dateLocale} from '../../programmes/finance';
@@ -38,7 +39,7 @@ function prochaine(depart:string,test:(d:string)=>boolean){let d=depart;for(let 
 const auJour=(depart:string,jour:number)=>prochaine(depart,d=>Number(d.slice(8))===jour);
 
 const lireLigne=(type:TypeRythmes,x:Brut,aujourdhui:string):Ligne=>{
- const rythme=type==='entree'?x.periode:x.frequence;
+ const rythme=type==='entree'?x.periode:x.frequence==='Ponctuel'&&!x.dateDebut?'N/A':x.frequence;
  const date=(type==='entree'?x.dateSpecifique||x.dateDebut:x.dateDebut)?.slice(0,10)||aujourdhui;
  return{id:x.id,montant:type==='investissement'?x.montantPeriodique:x.montant,rythme,jour:x.jourDuMois||Number(date.slice(8)),date};
 };
@@ -139,6 +140,7 @@ export default function RubriqueRythmes({type,etape,onRetour,onAncienne,onRetour
     {tete}
     {postes.length?postes.map(({p})=><TouchableOpacity key={p.cle} accessibilityRole="button" accessibilityLabel={'Consulter '+p.libelle} onPress={()=>setOuverte(p.cle)} style={{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:14,borderWidth:1,borderColor:'#f1c77726',backgroundColor:Colors.card,marginBottom:8}}>
       <IconeCategorie categorie={p.categorie||p.libelle}/><View style={{flex:1,minWidth:0}}><Text style={{color:encre,fontSize:16,fontWeight:'700'}}>{p.libelle}</Text><Text style={st.note}>{p.lignes.map(l=>texteLigne(l,aujourdhui)).join(' et ')}{type==='entree'&&!p.certain?' · incertaine':''}{type==='investissement'?' · '+(p.cotisation?'cotisation':'épargne programmée'):''}</Text></View><Text style={{color:or,fontSize:15,fontWeight:'700'}}>{f(p.lignes[0].montant)} FCFA ›</Text></TouchableOpacity>):<Text style={[st.note,{textAlign:'center',padding:24}]}>Rien pour l’instant.</Text>}
+    {type==='investissement'?<LignesCoffre type="investissement"/>:null}
     {pied}
    </ScrollView>
    {zone}

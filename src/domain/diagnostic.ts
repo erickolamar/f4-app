@@ -243,6 +243,8 @@ export function montantInvestissementJour(investissement: Investissement, date: 
 
   const memeJour = date.getDate() === debut.getDate();
   switch (investissement.frequence) {
+    case 'Ponctuel':
+      return date.toDateString() === debut.toDateString() ? investissement.montantPeriodique : 0;
     case 'Hebdomadaire': {
       const ecart = Math.round((date.getTime() - debut.getTime()) / 86400000);
       return ecart % 7 === 0 ? investissement.montantPeriodique : 0;
