@@ -25,13 +25,19 @@ export function PulsePortail({children,prioritaire,identite,onBalayage}:{childre
    const v=window.visualViewport,basVisible=(v?.offsetTop||0)+(v?.height||window.innerHeight),decalage=Math.max(0,window.innerHeight-basVisible);
    const clavier=decalage>100||window.innerWidth<=480&&document.activeElement?.matches('input,textarea');
    const nav=document.getElementById('f4-bottom-nav'),pied=document.querySelector<HTMLElement>('[data-testid="f4-saisie-validation"]');
-   const limite=devant?window.innerHeight-8:Math.min(nav?.getBoundingClientRect().top||window.innerHeight,pied?.getBoundingClientRect().top||window.innerHeight);
-   setPosition({bottom:clavier?decalage+8:Math.max(8,window.innerHeight-limite+8),maxHeight:Math.max(120,(v?.height||window.innerHeight)-24)});
+   // Dans Saisir, il reste au-dessus de la ligne « Fermer » et de la zone placée en bas.
+   const reperes=Array.from(document.querySelectorAll<HTMLElement>('[data-testid="f4-saisie-fermer"],[data-testid="f4-saisie-bas"]')).map(e=>e.getBoundingClientRect().top).filter(Boolean);
+   const limite=devant?window.innerHeight-8:Math.min(nav?.getBoundingClientRect().top||window.innerHeight,pied?.getBoundingClientRect().top||window.innerHeight,...reperes);
+   // Le champ peut être actif sans que le clavier soit monté : la ligne « Fermer » reste libre.
+   const plancher=!devant&&reperes.length?window.innerHeight-Math.min(...reperes)+8:0;
+   setPosition({bottom:Math.max(plancher,clavier?decalage+8:Math.max(8,window.innerHeight-limite+8)),maxHeight:Math.max(120,(v?.height||window.innerHeight)-24)});
   };
   placer();
+  // La fenêtre arrive en glissant : on se replace une fois posée.
+  const reprises=[250,700].map(t=>setTimeout(placer,t));
   const observer=new MutationObserver(placer);observer.observe(document.body,{childList:true,subtree:true});
   const v=window.visualViewport;v?.addEventListener('resize',placer);v?.addEventListener('scroll',placer);window.addEventListener('resize',placer);document.addEventListener('focusin',placer);document.addEventListener('focusout',placer);
-  return()=>{observer.disconnect();conteneur.remove();v?.removeEventListener('resize',placer);v?.removeEventListener('scroll',placer);window.removeEventListener('resize',placer);document.removeEventListener('focusin',placer);document.removeEventListener('focusout',placer);};
+  return()=>{reprises.forEach(clearTimeout);observer.disconnect();conteneur.remove();v?.removeEventListener('resize',placer);v?.removeEventListener('scroll',placer);window.removeEventListener('resize',placer);document.removeEventListener('focusin',placer);document.removeEventListener('focusout',placer);};
  },[identite,prioritaire]);
- return <><span ref={ancre} aria-hidden="true" style={{display:'none'}}/>{hote?createPortal(<div data-bnk-pulse-layer style={{position:'fixed',bottom:position.bottom,right:0,left:0,zIndex:10000,pointerEvents:'none',display:'flex',justifyContent:'center'}}><div style={{width:'100%',maxWidth:700,pointerEvents:'auto',maxHeight:position.maxHeight,overflowY:'auto'}}>{children}</div></div>,hote):null}</>;
+ return <><span ref={ancre} aria-hidden="true" style={{display:'none'}}/>{hote?createPortal(<div data-bnk-pulse-layer style={{position:'fixed',bottom:position.bottom,right:0,left:0,zIndex:10000,pointerEvents:'none',display:'flex',justifyContent:'center'}}><div style={{width:'100%',maxWidth:700,pointerEvents:'none',maxHeight:position.maxHeight,overflowY:'auto'}}>{children}</div></div>,hote):null}</>;
 }

@@ -19,15 +19,18 @@ export const PulseEnLigne=createContext<boolean|'compact'>(false);
 export function usePulseActif(disponible=true){const s=useAppStore();return disponible&&Platform.OS==='web'&&s.preferencesSaisie?.bnkPulse!==false;}
 
 /** Présentation seule : aucune écriture financière et aucune validation au balayage. */
-export default function BnkPulse({message:proposition,session,prioritaire=false,masquer=false,onClassique}:{message?:MessagePulse;session:string;prioritaire?:boolean;masquer?:boolean;onClassique?:()=>void}){
+export default function BnkPulse({message:proposition,session,prioritaire=false,masquer=false,onClassique,replie=false}:{replie?:boolean;message?:MessagePulse;session:string;prioritaire?:boolean;masquer?:boolean;onClassique?:()=>void}){
  const enLigne=useContext(PulseEnLigne),[accueil,setAccueil]=useState(false);
  const message=proposition||(accueil?{id:'aide-pulse',titre:'Aide facultative',resume:'Je vous accompagne pendant la saisie.',details:['Les choix effectués ici restent dans votre brouillon. Rien n’est enregistré pendant la frappe.']}:undefined);
- const [reduit,setReduit]=useState(false),[details,setDetails]=useState(false),[page,setPage]=useState(0),[pageDetails,setPageDetails]=useState(0);
+ const [reduit,setReduit]=useState(replie),[details,setDetails]=useState(false),[page,setPage]=useState(0),[pageDetails,setPageDetails]=useState(0);
  const interaction=useRef(false),glisse=useRef(false);
- useEffect(()=>{setReduit(false);setDetails(false);setPage(0);setAccueil(false);},[session]);
+ useEffect(()=>{setReduit(replie);setDetails(false);setPage(0);setAccueil(false);},[session]);
  useEffect(()=>{setDetails(false);setPage(0);setPageDetails(0);},[message?.id]);
+ // Replié, il n'intervient que pour une question, une alerte ou une priorité, puis redevient une pastille.
+ const important=!!(proposition?.choix?.length||proposition?.alerte||prioritaire);
+ useEffect(()=>{if(replie)setReduit(!important);},[important,important?proposition?.id:'']);
  // Un changement de texte ne réaffiche jamais une capsule balayée.
- useEffect(()=>{if(enLigne||!message||message.choix?.length||message.action||prioritaire||details)return;const timer=setTimeout(()=>{if(!interaction.current)setReduit(true);},6500);return()=>clearTimeout(timer);},[session,!!message,!!message?.choix?.length,!!message?.action,prioritaire,details]);
+ useEffect(()=>{if(enLigne||!message||message.choix?.length||message.action||prioritaire||details)return;const timer=setTimeout(()=>{if(!interaction.current)setReduit(true);},6500);return()=>clearTimeout(timer);},[session,!!message,!!message?.choix?.length,!!message?.action,prioritaire,details,reduit]);
  if(Platform.OS!=='web'||masquer&&!enLigne)return null;
  const afficher=()=>{if(glisse.current)return;setReduit(false);setDetails(v=>!v);};
  const options=message?.choix||[],maxPage=Math.max(0,Math.ceil(options.length/3)-1),courante=enLigne?Math.min(page,Math.max(0,Math.ceil(options.length/4)-1)):Math.min(page,maxPage);

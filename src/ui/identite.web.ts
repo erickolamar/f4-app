@@ -24,6 +24,12 @@ const CSS=`
 .book-reader.f4-immersive:has(input:focus,textarea:focus)::after{background:${haut} top center/100% 72px no-repeat}
 .f4-modal-host .book-share-dialog:not(:has([data-f4fond],.f4c)){isolation:isolate}
 .f4-modal-host .book-share-dialog:not(:has([data-f4fond],.f4c))::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:${fenetreHaut} top center/100% 46px no-repeat,${fenetreBas} bottom right/100% auto no-repeat}
+#f4-saisie{isolation:isolate}
+#f4-saisie::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:${fenetreHaut} top center/100% 46px no-repeat,${fenetreBas} bottom right/100% auto no-repeat}
+${[['#1c4064','#10263b','#0a1928','#1c394b','#0b202f'],['#1d5348','#102f2c','#0a1d1d','#1c4a41','#0d2624'],['#5a2538','#32182a','#1c101c','#4b2638','#24121f']].map(([a,b,c,d,e],i)=>`#f4-saisie[data-f4teinte="${i}"]{background:radial-gradient(120% 45% at 50% 0,${a} 0,${b} 45%,${c} 100%)!important}`+(i?`#f4-saisie[data-f4teinte="${i}"] [data-testid=f4-saisie-natural],#f4-saisie[data-f4teinte="${i}"] :is([data-testid=f4-saisie-preview],[data-testid=f4-saisie-proposition],[data-testid=f4-saisie-carte],[data-testid=f4-saisie-solde]){background:linear-gradient(135deg,${d},${e} 85%)!important}#f4-saisie[data-f4teinte="${i}"] :is([data-testid=f4-saisie-date],[data-testid^=f4-pastille-]:not([aria-pressed=true]),[data-testid=f4-saisie-epingles] [role=button],[data-testid=f4-saisie-jour]){background-color:${d}88!important}`:'')).join('')}
+#f4-saisie [data-testid=f4-saisie-entete-fine]{animation:f4fine .42s ease;border-bottom-color:#f1c77755!important}@keyframes f4fine{from{margin-top:-44px;opacity:0}}
+#f4-entete-monte{overflow:hidden;animation:f4monte .42s ease forwards}@keyframes f4monte{from{max-height:70px;min-height:58px}to{max-height:0;min-height:0;opacity:0;margin-bottom:-6px}}
+#f4-saisie [data-testid=f4-saisie-bas]{background:transparent!important}
 .f4-modal-host .book-share-dialog:has(input:focus,textarea:focus):not(:has([data-f4fond],.f4c))::after{background:${fenetreHaut} top center/100% 46px no-repeat}
 [data-f4cadre]{background-image:${cadre};background-size:100% 100%;background-repeat:no-repeat;overflow:hidden}
 [data-f4repere='carte']::after{content:'';position:absolute;left:0;bottom:0;width:15px;height:min(30px,55%);pointer-events:none;background:${coin} left bottom/100% 100% no-repeat;border-bottom-left-radius:13px}
