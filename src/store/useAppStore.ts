@@ -1,4 +1,5 @@
 import type {SuiviValidation} from '../domain/validationListe';
+import {appliquerFenetre} from '../domain/fenetresArgent';
 import type {LigneListe} from '../domain/listes';
 import {apprendreSuggestion,memoireSuggestionsVide,type MemoireSuggestions} from '../domain/suggestionsSaisie';
 import {consommerChoixSuggestions} from '../domain/saisieSessions';
@@ -215,6 +216,7 @@ export interface TransfertEpargne {
 }
 
 export interface Epargne {
+  fenetre?:import('../domain/fenetresArgent').ReglageFenetre;
   solde: number;
   transferts: TransfertEpargne[];
 }
@@ -242,6 +244,7 @@ export interface Investissement {
   plusValue?: number;
   statut: 'actif' | 'termine' | 'en_attente';
   commentaire?: string;
+  /** Suivi d’une tontine et réglages de sa fenêtre. */tontine?:import('../domain/fenetresArgent').SuiviTontine;
   /** false = retour non garanti : exclu de la projection. */
   retourSur?: boolean;
 }
@@ -286,6 +289,7 @@ export interface ValidationSuivi {
   /** Nom de la personne : cette sortie est un prêt, pas une consommation. */
   pret?:string;
   rapprochementId?:string;
+  /** Payé avec l’argent d’une cotisation reçue. */cotisation?:{id:string;nom:string};
   /** Paiement de la liste d’un coffre : il se corrige depuis le coffre. */
   coffre?:{nom:string;ligneId:string;commande:string;paiements:string[];plan?:{type:'besoin'|'engagement'|'investissement';id:string;montant?:number;statut?:string}};
   affectationBudget?:{chargeId:string;debutISO:string;finISO:string;plafond:number};
@@ -334,6 +338,7 @@ export interface OnboardingData {
 export interface AppStore {
   comptabilite?:ComptabiliteF4;
   executerCompte:(c:CommandeCompte)=>void;
+  executerFenetre:(c:import('../domain/fenetresArgent').CommandeFenetre)=>void;
   preferencesIcones?:import('../domain/icones').PreferencesIcones;
   preferencesAlertes?:{emprunts:boolean};
   creerMiniDepuisOperation:(id:string,finISO:string)=>void;
@@ -578,6 +583,7 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
  })) as typeof setBrut;
  return ({
       comptabilite:undefined,executerCompte:c=>set(s=>appliquerCommandeCompte(s,c)),
+      executerFenetre:c=>set(s=>appliquerFenetre(s,c)),
       creerMiniDepuisOperation:(id,finISO)=>set(s=>miniDepuisOperation(s,id,finISO)),
       suivreValidation:(cle,suivi)=>set(s=>{const v={...s.validationsListes};if(suivi)v[cle]=suivi;else delete v[cle];return{validationsListes:v};}),
       executerValidationGroupe:cle=>set(s=>executerGroupe(s,cle)),

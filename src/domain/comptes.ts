@@ -6,7 +6,7 @@ import {enregistrerDepensesCoffre} from './coffreDepense';
 import {prendreDuPlan,ajouterAuPlan,modifierDansPlan,verserAuPlan,type PlanF4} from './coffrePlan';
 import {appliquerRapprochement,type RapprochementCompte,type LigneRapprochement} from './rapprochementComptes';
 import {protegeSur,soldeLibre,montantCoffre,payeLigne,resteLigne,avanceLigne,type NatureLigne,type PaiementLigne,verifierCoffres,exigerOuverture,type CoffreF4,type ModeleCoffre,type OuvertureCoffre,type ObjectifCoffre} from './coffre';
-export interface CompteF4 {id:string;nom:string;nature:'gestion'|'epargne';inclus:boolean;solde:number;/** Réserve confiée : l’argent n’est pas à l’utilisateur, il n’est pas compté dans son épargne. */aAutrui?:boolean}
+export interface CompteF4 {id:string;nom:string;nature:'gestion'|'epargne';inclus:boolean;solde:number;/** Réserve confiée : l’argent n’est pas à l’utilisateur, il n’est pas compté dans son épargne. */aAutrui?:boolean;fenetre?:import('./fenetresArgent').ReglageFenetre}
 export interface EcritureCompte {id:string;operationId:string;compteId:string;montant:number;dateISO:string;dateHeure:string;libelle:string;nature:'operation'|'transfert'|'rapprochement'}
 export interface ComptabiliteF4 {rapprochements?:RapprochementCompte[];version:1;comptes:CompteF4[];ecritures:EcritureCompte[];gestionDefaut:string;epargneDefaut:string;commandes:string[];coffres?:CoffreF4[]}
 export type CommandeCompte={id:string;now?:string}&(

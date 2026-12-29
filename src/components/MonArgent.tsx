@@ -4,28 +4,33 @@ import ComptesFenetre from './ComptesFenetre';
 import {compteursCoffre} from '../domain/coffre';
 import {jourISO} from '../programmes/finance';
 import React,{useState} from 'react';
-import {StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {Platform,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import FeuilleSuivi from './FeuilleSuivi';
 import {useAppStore} from '../store/useAppStore';
 import {Colors} from '../constants/theme';
 import {montantLisible} from '../domain/montants';
+import FenetresArgent from './fenetres/FenetresArgent';
+import {cibleDepuisMonArgent,type Cible} from '../domain/fenetresVue';
 import {monArgent,type LigneArgent} from '../domain/monArgent';
 import {formaterDate} from '../domain/diagnostic';
 
 type Cle='courants'|'epargnes'|'recuperer'|'coffres'|'cotisations';
 const LIBRE='#6fb6e8',PRETE='#b9a0ee',COFFRE='#e0a458';
 export default function MonArgent({onClose}:{onClose:()=>void}){
- const store=useAppStore(),a=monArgent(store),[ouvert,setOuvert]=useState<Cle>(),[coffre,setCoffre]=useState<string>(),[ajout,setAjout]=useState(false);
+ const store=useAppStore(),a=monArgent(store),[ouvert,setOuvert]=useState<Cle>(),[coffre,setCoffre]=useState<string>(),[ajout,setAjout]=useState(false),[fenetre,setFenetre]=useState<Cible>();
+ // Épargnes et cotisations ont leurs fenêtres ; sur mobile natif, le détail simple reste.
+ const ouvrir=(cle:Cle)=>{if(Platform.OS==='web'&&(cle==='epargnes'||cle==='cotisations'))setFenetre(cibleDepuisMonArgent(useAppStore.getState()));else setOuvert(cle);};
+ const bloque=a.enTontine;
  const pluriel=(n:number,mot:string)=>n+' '+mot+(n>1?'s':'');
  const rubriques:{cle:Cle;icone:keyof typeof Ionicons.glyphMap;nom:string;detail:string;valeur:string}[]=[
   ...(a.courants.length?[{cle:'courants' as Cle,icone:'wallet-outline' as const,nom:'Comptes courants',detail:pluriel(a.courants.length,'compte'),valeur:montantLisible(a.disponible)}]:[]),
   ...(a.reserves.length?[{cle:'epargnes' as Cle,icone:'shield-outline' as const,nom:'Épargnes',detail:pluriel(a.reserves.length,'compte'),valeur:montantLisible(a.epargne)}]:[]),
   ...(a.prets.length?[{cle:'recuperer' as Cle,icone:'return-down-back-outline' as const,nom:'Argent à récupérer',detail:pluriel(new Set(a.prets.map(p=>p.nom.toLowerCase())).size,'personne'),valeur:montantLisible(a.aRecuperer)}]:[]),
   ...(a.coffres.length?[{cle:'coffres' as Cle,icone:'lock-closed-outline' as const,nom:'Coffres-forts',detail:pluriel(a.coffres.length,'coffre'),valeur:''}]:[]),
-  ...(a.cotisations.length?[{cle:'cotisations' as Cle,icone:'sync-outline' as const,nom:'Cotisations',detail:a.cotisations.length+' en cours',valeur:'Non compté'}]:[]),
+  ...(a.cotisations.length?[{cle:'cotisations' as Cle,icone:'sync-outline' as const,nom:'Cotisations',detail:a.cotisations.length+' en cours',valeur:bloque?montantLisible(bloque)+' bloqué':'Rien versé'}]:[]),
  ];
- const parts=[{nom:'Disponible',montant:a.disponible,couleur:Colors.positive},...(a.epargne?[{nom:'Épargne libre',montant:a.epargne,couleur:LIBRE}]:[]),...(a.recuperable?[{nom:'À récupérer',montant:a.recuperable,couleur:PRETE}]:[]),...(a.auCoffre?[{nom:'Au coffre',montant:a.auCoffre,couleur:COFFRE}]:[])];
+ const parts=[{nom:'Disponible',montant:a.disponible,couleur:Colors.positive},...(a.epargne?[{nom:'Épargne libre',montant:a.epargne,couleur:LIBRE}]:[]),...(a.recuperable?[{nom:'À récupérer',montant:a.recuperable,couleur:PRETE}]:[]),...(a.auCoffre?[{nom:'Au coffre',montant:a.auCoffre,couleur:COFFRE}]:[]),...(a.enTontine?[{nom:'En tontine',montant:a.enTontine,couleur:'#6aa8e8'}]:[])];
  const lignes=(l:LigneArgent[],total:number)=><>{l.map((x,i)=><View key={i} style={s.lg}><Text style={s.lgNom}>{x.nom}{x.note?' · '+x.note:''}</Text><Text style={s.lgValeur}>{montantLisible(x.montant)}</Text></View>)}<View style={s.lg}><Text style={s.lgNom}>Total</Text><Text style={[s.lgValeur,{color:Colors.accent}]}>{montantLisible(total)}</Text></View></>;
  return <><FeuilleSuivi titre="Mon argent" testID="f4-mon-argent" plein onClose={onClose} onRetour={onClose}>
    <View style={s.contenu}>
@@ -36,7 +41,7 @@ export default function MonArgent({onClose}:{onClose:()=>void}){
      {a.incertain?<Text testID="f4-mon-argent-incertain" style={[s.note,{paddingTop:9}]}>Incertain, non compté : {montantLisible(a.incertain)}</Text>:null}
     </View>
     <Text style={s.section}>Où se trouve mon argent</Text>
-    <View style={s.grille}>{rubriques.map((r,i)=>{const large=rubriques.length%2===1&&i===rubriques.length-1;return <TouchableOpacity key={r.cle} testID={'f4-mon-argent-'+r.cle} accessibilityRole="button" accessibilityLabel={r.nom+', '+(r.valeur||r.detail)} onPress={()=>setOuvert(r.cle)} style={[s.case,large&&s.large]}>
+    <View style={s.grille}>{rubriques.map((r,i)=>{const large=rubriques.length%2===1&&i===rubriques.length-1;return <TouchableOpacity key={r.cle} testID={'f4-mon-argent-'+r.cle} accessibilityRole="button" accessibilityLabel={r.nom+', '+(r.valeur||r.detail)} onPress={()=>ouvrir(r.cle)} style={[s.case,large&&s.large]}>
      {r.cle==='coffres'?<VignettePorte modele={a.coffres[0].coffre.modele} taille={large?52:44}/>:<View style={s.icone}><Ionicons name={r.icone} size={21} color={Colors.accent}/></View>}<View style={{flex:1,minWidth:0}}><Text style={s.caseNom}>{r.nom}</Text><Text style={s.partNom}>{r.detail}</Text></View><Text style={r.cle==='cotisations'?s.partNom:s.caseValeur}>{r.valeur}</Text></TouchableOpacity>;})}</View>
    </View>
   </FeuilleSuivi>
@@ -45,6 +50,7 @@ export default function MonArgent({onClose}:{onClose:()=>void}){
     {a.cotisations.map(c=><View key={c.id} style={s.lg}><View style={{flex:1,minWidth:0}}><Text style={s.lgValeur}>{c.libelle}</Text><Text style={s.partNom}>{montantLisible(c.montantPeriodique)} · {c.frequence}{c.retourMontant?' · tour attendu '+montantLisible(c.retourMontant)+(c.retourDate?' le '+formaterDate(c.retourDate.slice(0,10)):''):''}</Text></View></View>)}
     <Text style={s.note}>Vos versements ne sont pas encore suivis : ils ne sont pas comptés dans le total.</Text></>}
    <View style={{height:8}}/></FeuilleSuivi>:null}
+  {fenetre?<FenetresArgent cible={fenetre} onClose={()=>setFenetre(undefined)}/>:null}
   {ajout?<ComptesFenetre ajout onClose={()=>setAjout(false)}/>:null}
   {coffre?<CoffreFenetre coffreId={coffre} onClose={()=>setCoffre(undefined)}/>:null}
  </>;

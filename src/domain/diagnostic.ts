@@ -227,7 +227,9 @@ export function montantEpargneReguliereJour(regle: EpargneReguliere, date: Date)
  * trésorerie, sans être compté dans le train de vie.
  */
 export function montantInvestissementRestantJour(inv:Investissement,date:Date,transferts:TransfertEpargne[]=[]):number {
- const brut=montantInvestissementJour(inv,date);if(inv.type!=='epargne_programmee')return brut;
+ const brut=montantInvestissementJour(inv,date);
+ // Un versement de cotisation déjà confirmé ne se compte pas une seconde fois.
+ if(inv.type!=='epargne_programmee')return inv.tontine?.versements?.some(v=>v.echeanceISO===iso(date))?0:brut;
  const verse=transferts.filter(t=>t.sens==='vers_epargne'&&t.affectation?.nature==='investissement'&&t.affectation.regleId===inv.id&&t.affectation.dateISO===iso(date)).reduce((n,t)=>n+t.affectation!.montant,0);
  return Math.max(0,Math.round((brut-verse+Number.EPSILON)*100)/100);
 }
