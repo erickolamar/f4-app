@@ -9,6 +9,7 @@ import {PulsePortail} from './PulsePortail';
 export interface MessagePulse {
  /** Lecture du plan, reformulée par la fenêtre Saisir. */ horsPlan?:boolean;echeanceISO?:string;
  id:string;titre:string;resume:string;details?:string[];alerte?:boolean;
+ /** Les chiffres sous la phrase. */ precision?:string;
  choix?:{id:string;label:string;detail?:string;selectionne?:boolean;onPress:()=>void}[];
  action?:{label:string;onPress:()=>void};onAnnuler?:()=>void;liens?:{label:string;onPress:()=>void}[];
 }
@@ -19,7 +20,7 @@ export const PulseEnLigne=createContext<boolean|'compact'>(false);
 export function usePulseActif(disponible=true){const s=useAppStore();return disponible&&Platform.OS==='web'&&s.preferencesSaisie?.bnkPulse!==false;}
 
 /** Présentation seule : aucune écriture financière et aucune validation au balayage. */
-export default function BnkPulse({message:proposition,session,prioritaire=false,masquer=false,onClassique,replie=false}:{replie?:boolean;message?:MessagePulse;session:string;prioritaire?:boolean;masquer?:boolean;onClassique?:()=>void}){
+export default function BnkPulse({message:proposition,session,prioritaire=false,masquer=false,onClassique,replie=false,relevement=0,tenir=false}:{replie?:boolean;/** Remonte la pastille au-dessus d’un bouton de l’écran. */relevement?:number;/** La capsule reste ouverte jusqu’au ✕. */tenir?:boolean;message?:MessagePulse;session:string;prioritaire?:boolean;masquer?:boolean;onClassique?:()=>void}){
  const enLigne=useContext(PulseEnLigne),[accueil,setAccueil]=useState(false);
  const message=proposition||(accueil?{id:'aide-pulse',titre:'Aide facultative',resume:'Je vous accompagne pendant la saisie.',details:['Les choix effectués ici restent dans votre brouillon. Rien n’est enregistré pendant la frappe.']}:undefined);
  const [reduit,setReduit]=useState(replie),[details,setDetails]=useState(false),[page,setPage]=useState(0),[pageDetails,setPageDetails]=useState(0);
@@ -30,7 +31,7 @@ export default function BnkPulse({message:proposition,session,prioritaire=false,
  const important=!!(proposition?.choix?.length||proposition?.alerte||prioritaire);
  useEffect(()=>{if(replie)setReduit(!important);},[important,important?proposition?.id:'']);
  // Un changement de texte ne réaffiche jamais une capsule balayée.
- useEffect(()=>{if(enLigne||!message||message.choix?.length||message.action||prioritaire||details)return;const timer=setTimeout(()=>{if(!interaction.current)setReduit(true);},6500);return()=>clearTimeout(timer);},[session,!!message,!!message?.choix?.length,!!message?.action,prioritaire,details,reduit]);
+ useEffect(()=>{if(enLigne||!message||message.choix?.length||message.action||prioritaire||tenir||details)return;const timer=setTimeout(()=>{if(!interaction.current)setReduit(true);},6500);return()=>clearTimeout(timer);},[session,!!message,!!message?.choix?.length,!!message?.action,prioritaire,tenir,details,reduit]);
  if(Platform.OS!=='web'||masquer&&!enLigne)return null;
  const afficher=()=>{if(glisse.current)return;setReduit(false);setDetails(v=>!v);};
  const options=message?.choix||[],maxPage=Math.max(0,Math.ceil(options.length/3)-1),courante=enLigne?Math.min(page,Math.max(0,Math.ceil(options.length/4)-1)):Math.min(page,maxPage);
@@ -47,11 +48,11 @@ export default function BnkPulse({message:proposition,session,prioritaire=false,
   </View></View>;
  }
  return <PulsePortail prioritaire={prioritaire} identite={session+'|'+(prioritaire?message?.id:'lecture')} onBalayage={()=>{glisse.current=true;setReduit(true);setDetails(false);setTimeout(()=>{glisse.current=false;},0);}}>
-  <View testID="bnk-pulse" pointerEvents="box-none" style={s.ancrage}>
+  <View testID="bnk-pulse" pointerEvents="box-none" style={[s.ancrage,!!relevement&&{marginBottom:relevement}]}>
    {reduit||!message?<Pressable accessibilityRole="button" accessibilityLabel="Ouvrir BNK Pulse" onPress={()=>{setReduit(false);setDetails(false);setAccueil(true);}} style={s.pastille}><Ionicons name="pulse-outline" size={20} color={Colors.accent}/><Text style={s.marque}>bnk Pulse</Text>{prioritaire?<View style={s.point}/>:null}</Pressable>:<View testID="bnk-pulse-capsule" style={[s.capsule,message.alerte&&{borderColor:Colors.negative}]} onTouchStart={()=>{interaction.current=true;}} onTouchEnd={()=>{interaction.current=false;}}>
     <View testID="bnk-pulse-entete" style={[s.entete,Platform.OS==='web'&&({touchAction:'pan-y'} as any)]}>
      <Pressable accessibilityRole="button" accessibilityLabel="Détailler BNK Pulse" accessibilityState={{expanded:details}} onPress={afficher} style={s.contenu}>
-      <Ionicons name={message.alerte?'alert-circle-outline':'pulse-outline'} size={22} color={message.alerte?Colors.negative:Colors.accent}/><View style={{flex:1,minWidth:0,gap:2}}><Text style={s.marque}>bnk Pulse · {message.titre}</Text><Text accessibilityLiveRegion={message.alerte?'polite':undefined} style={s.resume}>{message.resume}</Text></View>
+      <Ionicons name={message.alerte?'alert-circle-outline':'pulse-outline'} size={22} color={message.alerte?Colors.negative:Colors.accent}/><View style={{flex:1,minWidth:0,gap:2}}><Text style={s.marque}>bnk Pulse · {message.titre}</Text><Text accessibilityLiveRegion={message.alerte?'polite':undefined} style={s.resume}>{message.resume}</Text>{message.precision?<Text style={s.detail}>{message.precision}</Text>:null}</View>
      </Pressable><Pressable accessibilityRole="button" accessibilityLabel="Masquer BNK Pulse" onPress={()=>{setReduit(true);setDetails(false);}} style={s.fermer}><Ionicons name="close" size={20} color={Colors.inkSoft}/></Pressable>
     </View>
     <ScrollView testID="bnk-pulse-contenu" keyboardShouldPersistTaps="always" style={{maxHeight:details?210:154}} contentContainerStyle={{gap:8}}>

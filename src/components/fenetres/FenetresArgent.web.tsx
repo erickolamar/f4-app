@@ -7,6 +7,9 @@ import {jourISO} from '../../programmes/finance';
 import {vuePour,type Cible} from '../../domain/fenetresVue';
 import {monterFenetre,type CommandeSansId} from './dom';
 import ComptesFenetre from '../ComptesFenetre';
+import PulseAlerte from '../PulseAlerte';
+import {monArgent} from '../../domain/monArgent';
+import {montantLisible as lisible} from '../../domain/montants';
 import RubriqueRythmes from '../depenses/RubriqueRythmes';
 
 const uid=()=>'fen-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -29,8 +32,13 @@ export default function FenetresArgent({cible:depart,onClose}:{cible:Cible;onClo
  },[]);
  useEffect(()=>{if(vue)fen.current?.maj(vue);});
  useEffect(()=>{if(!vue)actions.current.onClose();},[!vue]);
+ // Le versement arrivé à sa date dépasse-t-il le disponible ?
+ const du=vue?.type==='tontine'?vue.etat.aConfirmer.length*vue.montant:0,disponible=du?monArgent(store).disponible:0;
  return createPortal(<NiveauModal.Provider value={niveau+2}>
   <div ref={hote} data-f4-fenetre="" style={{position:'fixed',inset:0,zIndex:2010+niveau*20,display:ajout?'none':'block'}}/>
+  {vue?.type==='tontine'&&!ajout?<div data-bnk-pulse-hote="" style={{position:'fixed',left:0,right:0,bottom:0,zIndex:2015+niveau*20}}>
+   <PulseAlerte session={'tontine|'+vue.id} titre="Avec le courant, il vous manquera" manque={Math.max(0,du-disponible)} precision={'Disponible '+lisible(disponible)+' · à verser '+lisible(du)} calme={{titre:'Tontine',precision:'Aucune difficulté avec le versement.'}}/>
+  </div>:null}
   {ajout==='epargne'?<ComptesFenetre ajout onClose={()=>setAjout(undefined)}/>:null}
   {ajout==='tontine'?<Modal visible animationType="slide" onRequestClose={()=>setAjout(undefined)}><View style={{flex:1,backgroundColor:'#06192b'}}><RubriqueRythmes type="investissement" onRetour={()=>setAjout(undefined)} onAncienne={()=>{}}/></View></Modal>:null}
  </NiveauModal.Provider>,document.body);

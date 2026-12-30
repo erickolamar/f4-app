@@ -18,6 +18,7 @@ import { ecouterOptionsPlan } from '../components/optionsPlan';
 import RapprochementSolde from '../components/RapprochementSolde';
 import useTirage from '../components/useTirage';
 import PlanHeader, { type PeriodePlan } from '../components/PlanHeader';
+import PulsePlan from '../components/PulsePlan';
 import { garderVuePlan, lireVuePlan } from '../hooks/vuePlan';
 import { estGrandEcran, useBreakpoint } from '../hooks/useBreakpoint';
 
@@ -58,6 +59,7 @@ export default function PlanScreen({ onGerer, onSaisir, saisieOuverte }: { onGer
     </ScrollView>
     </View>
     <RapprochementSolde visible={rapprocher} onClose={()=>setRapprocher(false)}/>
+    {saisieOuverte?null:<PulsePlan/>}
     <PlusPlan onSaisir={onSaisir} saisieOuverte={saisieOuverte} onAjoute={nom=>{tirage.setOuvert(false);setNeuf(nom);}} />
     </View>
   );

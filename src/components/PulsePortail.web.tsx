@@ -1,14 +1,16 @@
 import React,{useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 
-const premierPlan=()=>Array.from(document.querySelectorAll<HTMLElement>('[aria-modal="true"]')).filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').pop()||null;
+/** Les fenêtres, et les emplacements que F4 réserve à la pastille par-dessus une fenêtre qui n’est pas un dialogue. */
+const HOTES='[aria-modal="true"],[data-bnk-pulse-hote]';
+const premierPlan=()=>Array.from(document.querySelectorAll<HTMLElement>(HOTES)).filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').pop()||null;
 /** Portail dans le dialogue actif : conserve son piège de focus et n'ajoute
  * aucun fond modal. Le reste de l'écran demeure utilisable. */
 export function PulsePortail({children,prioritaire,identite,onBalayage}:{children:ReactNode;prioritaire:boolean;identite:string;onBalayage?:()=>void}){
  const balayer=useRef(onBalayage);balayer.current=onBalayage;
  const ancre=useRef<HTMLSpanElement>(null),[hote,setHote]=useState<HTMLElement|null>(null),[position,setPosition]=useState({bottom:90,maxHeight:400});
  useLayoutEffect(()=>{
-  const proprietaire=ancre.current?.closest<HTMLElement>('[aria-modal="true"]')||null;
+  const proprietaire=ancre.current?.closest<HTMLElement>(HOTES)||null;
   const dialogueInitial=premierPlan();
   // Un conteneur propre évite de partager la délégation des clics avec le
   // conteneur déjà géré par React Native Web (notamment les dialogues).
