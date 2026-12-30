@@ -65,7 +65,7 @@ import {
 } from './resultats/EcransResultat';
 import ConsultationScreen from '../components/ConsultationScreen';
 import Soldes,{comptesDeclares} from '../parcours/Soldes';
-import DiagnosticGuide,{pourcent} from '../parcours/Diagnostic';
+import {pourcent} from '../parcours/Diagnostic';
 import Ajuster,{essayer,resumeVolet,type MesureVolet} from '../parcours/Ajuster';
 import {Entete as EnteteGuide,Introduction,Resume,Bouton as BoutonGuide,Lien,GUIDES,g,type CleGuide,type LigneResume} from '../parcours/Guides';
 import usePlanAjustement from '../hooks/usePlanAjustement';
@@ -1730,11 +1730,9 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
       case 'diagnostic':
         return <EtapeDiagnostic onFini={calculer} />;
       case 'train':
-        return <DiagnosticGuide repere="train" onSuite={() => setEtape('isf')} onVoir={setEtape}/>;
       case 'isf':
-        return !mini?<DiagnosticGuide repere="isf" onSuite={() => setEtape('jours')} onVoir={setEtape}/>:<DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>;
       case 'jours':
-        return <DiagnosticGuide repere="jours" onSuite={() => setEtape('recap')} onVoir={setEtape}/>;
+        return mini?<DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>:<DiagnosticSynthese key="depart" libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onCap={c=>setEtape(c)} onTerminer={()=>setEtape('route')}/>;
       case 'tenir':
       case 'securiser':
       case 'equilibrer':
@@ -1742,8 +1740,7 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
       case 'fin':
         return <FinParcours avant={depart0} onOuvrir={()=>terminer()} onRelancer={()=>{setVus({});setDepart0(null);setEtape('soldes');}}/>;
       case 'recap':
-        if(!mini)return <DiagnosticGuide repere="bilan" onSuite={() => setEtape(resultats.analyse.dateRisqueISO?'tenir':'securiser')} onVoir={setEtape}/>;
-        return <DiagnosticSynthese libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onTerminer={()=>setEtape('route')}/>;
+        return <DiagnosticSynthese key="recap" etapeInitiale={mini?0:3} libelleRetour="Voir ma feuille de route" onCompleter={()=>setEtape('consultation')} onAjuster={()=>setEtape('ajustement')} onCap={mini?undefined:c=>setEtape(c)} onTerminer={()=>setEtape('route')}/>;
       case 'ajustement':
         // Le parcours guidé et les raccourcis partagent le même départ, les essais et le rapport.
         return <EspaceExplication mode="plan" onClose={()=>setEtape('recap')} onTermine={()=>setEtape('route')}/>;
@@ -1766,7 +1763,7 @@ export default function ParcoursScreen({ onTermine,piedBienvenue,depart,departMi
 
   const cleGuide:CleGuide=etape==='soldes'?'soldes':etape==='consultation'?sousPartie:etape==='tenir'||etape==='securiser'||etape==='equilibrer'?etape:etape==='route'||etape==='fin'?'route':'diagnostic';
   const PLACE:Partial<Record<Etape,[number,number,string]>>={soldes:[0,.25,'Consultation'],consultation:[0,sousPartie==='depenses'?.5:sousPartie==='dettes'?.75:1,'Consultation'],periode:[1,1/6,'Diagnostic'],diagnostic:[1,2/6,'Diagnostic'],train:[1,3/6,'Diagnostic'],isf:[1,4/6,'Diagnostic'],jours:[1,5/6,'Diagnostic'],recap:[1,1,'Diagnostic'],tenir:[2,1/3,'Ajustement'],securiser:[2,2/3,'Ajustement'],equilibrer:[2,1,'Ajustement'],route:[3,.5,'Feuille de route'],fin:[3,1,'Feuille de route']};
-  const AVANT:Partial<Record<Etape,Etape>>={soldes:'bienvenue',consultation:'soldes',periode:'consultation',train:'periode',isf:'train',jours:'isf',recap:'jours',tenir:'recap',securiser:resultats.analyse.dateRisqueISO?'tenir':'recap',equilibrer:'securiser'};
+  const AVANT:Partial<Record<Etape,Etape>>={soldes:'bienvenue',consultation:'soldes',periode:'consultation',train:'periode',isf:'train',jours:'isf',recap:'periode',tenir:'recap',securiser:resultats.analyse.dateRisqueISO?'tenir':'recap',equilibrer:'securiser'};
   const place=mini?undefined:PLACE[etape];
   const introduire=!!place&&['soldes','consultation','periode','tenir','securiser','equilibrer','route'].includes(etape)&&!vus[cleGuide]&&!resume;
   const ordre:Etape[]=mini?['consultation','diagnostic','recap','ajustement','route']:ORDRE;
