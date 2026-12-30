@@ -14,14 +14,14 @@ import {formatMontant} from '../utils/finance';
 import {Action,u} from '../programmes/ui';
 export type RacineExplication='isf'|'depenses'|'entrees'|'epargne'|'placements'|'tous'|'projection'|'reste';
 export type ArchiveExplication={plan:PlanAjustement;cote:'avant'|'apres'};
-export default function ExplorationFinanciere({visible=true,initial='isf',archive,simulation=false,dateInitiale,fluxInitial,onClose,onSimuler,onEcheance,onProgramme}:{dateInitiale?:string;fluxInitial?:string;visible?:boolean;initial?:RacineExplication;archive?:ArchiveExplication;simulation?:boolean;onClose:()=>void;onSimuler:(cible?:CibleAjustement)=>void;onEcheance:(cle:string)=>void;onProgramme:(id:string)=>void}){
- const [basePlanVisible,setBasePlanVisible]=useState(initial==='isf');
+export default function ExplorationFinanciere({planISF=false,cheminInitial,visible=true,initial='isf',archive,simulation=false,dateInitiale,fluxInitial,onClose,onSimuler,onEcheance,onProgramme}:{planISF?:boolean;cheminInitial?:string[];dateInitiale?:string;fluxInitial?:string;visible?:boolean;initial?:RacineExplication;archive?:ArchiveExplication;simulation?:boolean;onClose:()=>void;onSimuler:(cible?:CibleAjustement)=>void;onEcheance:(cle:string)=>void;onProgramme:(id:string)=>void}){
+ const [basePlanVisible,setBasePlanVisible]=useState(initial==='isf'||planISF);
  const [compositionVisible,setCompositionVisible]=useState(!['isf','projection'].includes(initial));
  const live=useResultatsFinanciers(),h=usePlanAjustement(),r=simulation&&h.simulation?h.simulation.resultats:live,vue=simulation&&h.simulation?h.simulation.vue:h.vueReelle;
  const [choixAjustement,setChoixAjustement]=useState(false);
  const [paiementsFuturs,setPaiementsFuturs]=useState(false);
  const [options,setOptions]=useState(false),[methode,setMethode]=useState(false);
- const [racine,setRacine]=useState<RacineExplication>(initial),[chemin,setChemin]=useState<string[]>([]),[filtre,setFiltre]=useState<'jour'|'semaine'|'mois'|'periode'>(dateInitiale?'jour':'periode'),[reference,setReference]=useState(dateInitiale||archive?.plan.debutISO||r.referenceISO);
+ const [racine,setRacine]=useState<RacineExplication>(initial),[chemin,setChemin]=useState<string[]>(cheminInitial||[]),[filtre,setFiltre]=useState<'jour'|'semaine'|'mois'|'periode'>(dateInitiale?'jour':'periode'),[reference,setReference]=useState(dateInitiale||archive?.plan.debutISO||r.referenceISO);
  const [pages,setPages]=useState<Record<string,number>>({});
  const positions=useRef<Record<string,number>>({});
  const mesures=archive?(archive.cote==='avant'?archive.plan.avant:archive.plan.rapport!.apres):undefined;
