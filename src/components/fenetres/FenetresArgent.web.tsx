@@ -1,5 +1,4 @@
 import React,{useContext,useEffect,useRef,useState} from 'react';
-import {Modal,View} from 'react-native';
 import {createPortal} from 'react-dom';
 import {NiveauModal} from '../../jyo/FinancialModal.web';
 import {useAppStore} from '../../store/useAppStore';
@@ -10,7 +9,8 @@ import ComptesFenetre from '../ComptesFenetre';
 import PulseAlerte from '../PulseAlerte';
 import {monArgent} from '../../domain/monArgent';
 import {montantLisible as lisible} from '../../domain/montants';
-import RubriqueRythmes from '../depenses/RubriqueRythmes';
+import FeuilleSuivi from '../FeuilleSuivi';
+import CreationTontine from './CreationTontine';
 
 const uid=()=>'fen-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const message=(x:unknown)=>x instanceof Error?x.message:'Action impossible.';
@@ -40,6 +40,7 @@ export default function FenetresArgent({cible:depart,onClose}:{cible:Cible;onClo
    <PulseAlerte session={'tontine|'+vue.id} titre="Avec le courant, il vous manquera" manque={Math.max(0,du-disponible)} precision={'Disponible '+lisible(disponible)+' · à verser '+lisible(du)} calme={{titre:'Tontine',precision:'Aucune difficulté avec le versement.'}}/>
   </div>:null}
   {ajout==='epargne'?<ComptesFenetre ajout onClose={()=>setAjout(undefined)}/>:null}
-  {ajout==='tontine'?<Modal visible animationType="slide" onRequestClose={()=>setAjout(undefined)}><View style={{flex:1,backgroundColor:'#06192b'}}><RubriqueRythmes type="investissement" onRetour={()=>setAjout(undefined)} onAncienne={()=>{}}/></View></Modal>:null}
+  {/* Une seule façon de créer une cotisation : la phrase, la même que dans Mon argent. */}
+  {ajout==='tontine'?<FeuilleSuivi titre="Une cotisation" testID="f4-ajout-cotisation" onClose={()=>setAjout(undefined)}><CreationTontine onAConfirmer={()=>actions.current.onClose()} onCreee={id=>{setAjout(undefined);setCible({type:'tontine',id});}}/></FeuilleSuivi>:null}
  </NiveauModal.Provider>,document.body);
 }

@@ -35,7 +35,7 @@ function lire(t:string,aujourdhui:string){
  return{charge,plus,resume:c.nom+' · '+P.lignes(charge,aujourdhui).map(l=>P.texteLigne(charge,l,aujourdhui)).join(' et ')+(membres?' · '+membres+' personnes':'')+(rang?' · rang '+rang:'')+(plus.retour?' · je reçois '+f(plus.retour)+(mois>=0&&!rang?' en '+MOIS[mois]:''):'')};
 }
 /** Créer une tontine en une phrase, depuis Mon argent. */
-export default function CreationTontine({onCreee}:{onCreee:(id:string)=>void}){
+export default function CreationTontine({onCreee,onAConfirmer}:{onCreee:(id:string)=>void;/** La révision du plan attend une confirmation : libérer l’écran pour la montrer. */onAConfirmer?:()=>void}){
  const aujourdhui=jourISO(),[texte,setTexte]=useState(''),[fiche,setFiche]=useState<ReturnType<typeof lire>>(),[plus,setPlus]=useState<Plus>(),[message,setMessage]=useState('');
  const lecture=texte.trim()?lire(texte,aujourdhui):undefined;
  const valider=(c:Charge)=>{
@@ -45,7 +45,7 @@ export default function CreationTontine({onCreee}:{onCreee:(id:string)=>void}){
   try{useAppStore.getState().addInvestissement({libelle:c.libelle,type:'cotisation',statut:'actif',montantPeriodique:montant,frequence:r==='mois'||c.periode==='Mensuel'?'Mensuel':'Hebdomadaire',planning:{...c,montant},dateDebut:debut,dateFin:c.dateFin,commentaire:c.commentaire,groupe:c.groupe,categorie:c.categorie,retourMontant:plus!.retour||undefined,retourDate:plus!.date||undefined,retourSur:plus!.retour?plus!.sur:undefined,tontine:{membres:places||undefined,noms:plus!.noms,dispo:plus!.dispo}});}
   catch(e){setFiche(undefined);return setMessage((e as Error).message);}
   setFiche(undefined);setTexte('');setMessage('');
-  const neuve=useAppStore.getState().investissements.find(i=>!avant.has(i.id));if(neuve)onCreee(neuve.id);
+  const neuve=useAppStore.getState().investissements.find(i=>!avant.has(i.id));if(neuve)onCreee(neuve.id);else onAConfirmer?.();
  };
  return <View style={{margin:8,backgroundColor:'#0b2233',borderWidth:1,borderColor:'#f1c77766',borderRadius:18,padding:10}}>
   <ZoneSaisie zoneId="consultation" accessibilityLabel="Écrire une cotisation" value={texte} onChangeText={(t:string)=>{setTexte(t);setMessage('');}} placeholder="tontine 5000 chaque vendredi" etoile={false}
