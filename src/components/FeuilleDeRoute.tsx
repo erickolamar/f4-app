@@ -3,13 +3,12 @@ import EspaceExplication from './EspaceExplication';
 import React,{useMemo,useState} from 'react';
 import {View,Text,ScrollView,TouchableOpacity} from 'react-native';
 import Svg,{Circle,G,Path,Text as TexteSvg} from 'react-native-svg';
-import {useAppStore,useRacineF4} from '../store/useAppStore';
+import {useAppStore} from '../store/useAppStore';
 import useResultatsFinanciers,{useJourCourant} from '../hooks/useResultatsFinanciers';
 import {calculerResultats} from '../domain/resultats';
 import {resoudreHorizon} from '../domain/horizon';
-import {simulerAjustement,terminerAjustement} from '../domain/ajustements';
-import {diagnosticDuPlan} from '../domain/revisionPlan';
-import {construireRoute,ecartsRecents,indiceMaitrise,proposerDecisions,brouillonDecisions,surHorizon,jourCourt,nomMois,type Proposition,type MoisRoute} from '../domain/feuilleRoute';
+import useDecisions from './route/useDecisions';
+import {construireRoute,ecartsRecents,indiceMaitrise,jourCourt,nomMois,type MoisRoute} from '../domain/feuilleRoute';
 import {dateLocale,jourISO} from '../programmes/finance';
 import {formatMontant} from '../utils/finance';
 import {Colors} from '../constants/theme';
@@ -29,16 +28,14 @@ function Rangee({nom,onPress,children}:{nom:string;onPress?:()=>void;children:Re
 
 /** Une décision confirmée reste une prévision jusqu’à son exécution réelle. */
 export default function FeuilleDeRoute({onTerminer}:{onTerminer:()=>void}){
- const store=useAppStore(),racine=useRacineF4(),aujourdhui=useJourCourant(),mini=store.contexteMini;
+ const store=useAppStore(),aujourdhui=useJourCourant(),mini=store.contexteMini;
  const [duree,setDuree]=useState<3|6>(6);
  const d0=dateLocale(aujourdhui),finVue=mini?resoudreHorizon(store.horizonResultats,aujourdhui,mini.finISO):jourISO(new Date(d0.getFullYear(),d0.getMonth()+duree+1,0));
  const r=useResultatsFinanciers(finVue),route=useMemo(()=>construireRoute(r),[r]);
  const ecarts=useMemo(()=>ecartsRecents(store,r.referenceISO),[store,r.referenceISO]);
  const imp=useMemo(()=>indiceMaitrise(store,r,mini?.id||'personnel'),[store,r,mini?.id]);
  const [ouverts,setOuverts]=useState<string[]>(()=>[]),[groupes,setGroupes]=useState<string[]>([]),[ecartOuvert,setEcartOuvert]=useState(false),[onglet,setOnglet]=useState<number>(),[impOuvert,setImpOuvert]=useState(false),[ajuster,setAjuster]=useState(false);
- const [composition,setComposition]=useState(false),[cle,setCle]=useState<string>(),[decisions,setDecisions]=useState(false),[impression,setImpression]=useState(false),[erreur,setErreur]=useState('');
- const [annulable,setAnnulable]=useState<{avant:Record<string,unknown>;apres:Record<string,unknown>;nombre:number}>();
- const propositions=useMemo(()=>onglet===undefined?[]:proposerDecisions(store,r),[onglet===undefined,store,r]);
+ const [composition,setComposition]=useState(false),[cle,setCle]=useState<string>(),[decisions,setDecisions]=useState(false),[impression,setImpression]=useState(false);
  const bascule=(l:string[],k:string)=>l.includes(k)?l.filter(x=>x!==k):[...l,k];
  const demain=jourISO(new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()+1));
  const prochains=r.plan.echeances.filter(e=>e.reste>0&&!e.dateInactive).sort((a,b)=>a.dateISO.localeCompare(b.dateISO));
@@ -46,22 +43,9 @@ export default function FeuilleDeRoute({onTerminer}:{onTerminer:()=>void}){
  const plan=(store.plansAjustement||[]).filter(p=>p.contexte===(mini?.id||'personnel')&&p.phase==='applique').slice(-1)[0];
  const liste=React.useRef<View>(null),avant=React.useRef<string[]|undefined>(undefined),cles=prochains.map(e=>e.cle);
  React.useEffect(()=>{if(avant.current?.some(k=>!cles.includes(k)))balayage(liste.current);avant.current=cles;},[cles.join('|')]);
+ const {propositions,verdict,appliquer,annuler,annulable,erreur}=useDecisions(r,onglet!==undefined,()=>{setOnglet(undefined);setEcartOuvert(false);},()=>setOnglet(undefined));
  if(impression)return <EtapeRoute onTerminer={()=>setImpression(false)}/>;
  const tient=route.pire>=0,finMois=route.mois.length?route.mois[route.mois.length-1].nom.toLowerCase():'';
- const verdict=(choix:Proposition[])=>{let res=route;if(choix.length){try{res=construireRoute(simulerAjustement(surHorizon(racine.getState(),r.finISO),brouillonDecisions(racine.getState(),r.finISO,choix),new Date().toISOString()).resultats);}catch(e){return {ok:false,texte:e instanceof Error?e.message:'Ces choix ne vont pas ensemble.'};}}return {ok:res.pire>=0,texte:res.pire>=0?'La route tient':'Il manquera jusqu’à '+formatMontant(-res.pire)};};
- const appliquer=(choix:Proposition[])=>{try{
-   const base=racine.getState(),now=new Date().toISOString(),p=brouillonDecisions(base,r.finISO,choix,now);
-   const depart=imp.reference?base.diagnosticsPlan:[...(base.diagnosticsPlan||[]),diagnosticDuPlan(base,'personnel','rapide',now,r.finISO)];
-   const patch={...terminerAjustement({...surHorizon(base,r.finISO),plansAjustement:[...(base.plansAjustement||[]),p]},p.id,true,now)};
-   if(patch.horizonResultats)patch.horizonResultats=base.horizonResultats;
-   const tout={...patch,diagnosticsPlan:depart} as Record<string,unknown>;
-   const ancien=Object.fromEntries(Object.keys(tout).map(k=>[k,(base as unknown as Record<string,unknown>)[k]]));
-   racine.setState(tout as never);setAnnulable({avant:ancien,apres:tout,nombre:choix.length});setOnglet(undefined);setEcartOuvert(false);setErreur('');
-  }catch(e){setOnglet(undefined);setErreur(e instanceof Error?e.message:'Ces décisions ne peuvent pas être appliquées.');}};
- // On n'annule que si rien d'autre n'a changé depuis.
- const annuler=()=>{if(!annulable)return;const s=racine.getState() as unknown as Record<string,unknown>;
-  if(Object.keys(annulable.apres).every(k=>s[k]===annulable.apres[k])){racine.setState(annulable.avant as never);setErreur('');}else setErreur('Vos finances ont changé depuis : annulez plutôt depuis l’ajustement de votre plan.');
-  setAnnulable(undefined);};
  const n=route.mois.length,xs=Array.from({length:n+1},(_,i)=>18+i*350/Math.max(1,n)),ys=[62,40,58,24,54,30,50,36,56].slice(0,n+1),h=175/Math.max(1,n);
  const chemin='M'+xs[0]+' '+ys[0]+xs.slice(1).map((x,i)=>' C'+(xs[i]+h)+' '+ys[i]+' '+(x-h)+' '+ys[i+1]+' '+x+' '+ys[i+1]).join('');
  const aller=(c:string)=>setOuverts([c]);
