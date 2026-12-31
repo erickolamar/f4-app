@@ -20,6 +20,7 @@ import useResultatsFinanciers from '../hooks/useResultatsFinanciers';
 import {projectionComptes} from '../domain/projectionComptes';
 import {empreinteAjustement} from '../domain/ajustements';
 import RapprochementCompteFenetre from './RapprochementCompteFenetre';
+import RapprochementUnique from './RapprochementUnique';
 import {etatRapprochement} from '../domain/rapprochementComptes';
 const uid=()=> 'comptes-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 export default function ComptesFenetre({onClose,ajout=false,compte}:{onClose:()=>void;ajout?:boolean;compte?:string}){
@@ -40,6 +41,7 @@ export default function ComptesFenetre({onClose,ajout=false,compte}:{onClose:()=
  const libreDe=(a:{id:string;nature:string;solde:number})=>!b?0:a.nature==='epargne'?disponibleEpargneCompte(s,a.id):Math.max(0,soldeLibre(b,a as any));
  const rappel=confie(de)?<Text style={u.texte}>Cet argent n’est pas à vous : F4 notera le montant à rendre.</Text>:confie(vers)&&aRendre(vers)?<Text style={u.texte}>Il reste {formatMontant(aRendre(vers))} à rendre sur ce compte.</Text>:null;
  const trajectoire=vue==='projection'?projectionComptes(s,r).find(p=>p.compteId===selection):undefined;
+ if(vue==='rapprocher'&&!rapportId)return <RapprochementUnique compteInitial={selection} onClose={()=>aller('fiche')}/>;
  if(vue==='rapprocher')return <RapprochementCompteFenetre compteId={selection} rapprochementId={rapportId} onClose={()=>{setRapportId(undefined);aller('fiche');}}/>;
  const titre=!b?'D’où vient mon solde ?':vue==='fiche'?c?c.nom+' · '+codeDe(s,c.id):'Compte':vue==='nouveau'?'Ajouter un compte':vue==='choixSource'?'Depuis quel compte ?':vue==='choixDestination'?'Vers quel compte ?':vue==='transfert'?'Transférer mon argent':vue==='regles'?'Réglages du compte':vue==='renommer'?'Nom du compte':vue==='projection'?'Prévisions du compte':vue==='options'?'Explorer ce compte':vue==='archives'?'Historique du compte':vue==='rapprochements'?'Rapprochements du compte':vue==='journal'?'Mouvements du compte':vue==='impact'?'Vérifier l’impact':'Mes comptes';
  return <FeuilleGuidee visible onClose={onClose} onRetour={ajout&&vue==='nouveau'||compte&&vue==='fiche'?onClose:vue!=='liste'?()=>aller(['regles','renommer','options','projection','archives'].includes(vue)?'fiche':['journal','rapprochements'].includes(vue)?'archives':'liste'):undefined} titre={titre} icone="finances" valeur="" explication="" cleContenu={vue+selection+page} pied={vue==='impact'?<ActionCorrection label="Confirmer" icone="valider" onPress={confirmer}/>:undefined} contenuApres={<View style={{gap:14}}>

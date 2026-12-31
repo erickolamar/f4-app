@@ -18,3 +18,6 @@ Maquettes validées le 31 décembre 2026.
 - « X sur Y » : X donné, Y coût. « / » ne sert qu’à diviser (et « 300/jr » veut dire « par jour »).
 - 2000 sur 1500 Arnaud : Arnaud doit rendre 500 (« On me doit »).
 - 1500 sur 2000 [Paul] : 1500 sortent, 500 entrent dans les engagements (supprimés si le paiement est annulé).
+
+## Rapprochement du solde (maquette validée)
+Une seule fenêtre en 3 étapes, avec ou sans comptes ; un écart peut rester à justifier. Retour arrière : `git revert` de ce commit.
