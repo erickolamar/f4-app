@@ -5,7 +5,7 @@ Maquettes validées le 31 décembre 2026.
 - Codes des comptes (C01, E01, T01, CF01) : nouveau champ facultatif `codesComptes`, aucune migration.
 - Transfert écrit dans Saisir ; mêmes règles que les fenêtres existantes (tontine, coffre).
 - Une fenêtre par compte courant depuis Mon argent.
-- Remise et monnaie (« Course 1500 sur 2000 Arnaud »), retour (« Arnaud rend 200 »), coût corrigé, argent non récupéré.
+- Remise et monnaie (« Course 2000 sur 1500 Arnaud »), retour (« Arnaud rend 200 »), coût corrigé, argent non récupéré.
 - Correctif lié : un paiement ajusté conserve désormais le prêt attaché (`ajusterPaiement`).
 
 ## Contrôles
