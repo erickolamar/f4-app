@@ -13,14 +13,14 @@ const regler=(r,cout,rendu,id='k'+cout+'-'+rendu)=>({...r,...reglerCourse(r,{id,
 const actives=r=>r.validations.filter(v=>!v.annulePar&&!v.annulationDe);
 const depense=r=>actives(r).find(v=>v.id==='a').montantReel;
 
-test('CRS-01b « sur » et « / » : somme donnée puis coût ; le sens suit les montants',()=>{
- for(const t of ['Course 2000 sur 1500 Arnaud','Course 2000/1500 Arnaud','Course 2 000 / 1 500 Arnaud'])assert.deepEqual(lireRemise(t),{texte:'Course 1500',nom:'Arnaud',remis:2000,cout:1500,rendre:500,du:0},t);
- assert.deepEqual(lireRemise('1500/2000'),{texte:'Course 1500',nom:undefined,remis:1500,cout:2000,rendre:0,du:500});
+test('CRS-01b « sur » : somme donnée puis coût ; le sens suit les montants',()=>{
+ for(const t of ['Course 2000 sur 1500 Arnaud','Course 2 000 sur 1 500 Arnaud'])assert.deepEqual(lireRemise(t),{texte:'Course 1500',nom:'Arnaud',remis:2000,cout:1500,rendre:500,du:0},t);
+ assert.deepEqual(lireRemise('1500 sur 2000'),{texte:'Course 1500',nom:undefined,remis:1500,cout:2000,rendre:0,du:500});
  assert.deepEqual(lireRemise('Riz 1500 sur 2000 à Paul'),{texte:'Riz 1500',nom:'Paul',remis:1500,cout:2000,rendre:0,du:500});
- for(const t of ['Loyer 5/12 Paul','Taxi 500 12/01 Paul','Riz 3000 01/2027 Paul','Riz 2000/2000'])assert.equal(lireRemise(t),undefined,t);
+ for(const t of ['Riz 2000 sur 2000','Riz 6000/300','Course 2000/1500 Arnaud','Repas 300/jr','1500/2000'])assert.equal(lireRemise(t),undefined,t);
 });
 test('CRS-01c Payé moins que le coût : engagement du reste, annulé avec le paiement',()=>{
- const x=lireRemise('Riz 1500/2000 Paul');let r=faire(racine(),{id:'r',type:'payer',libelle:'Riz',montant:x.remis,dateISO:jour,du:{libelle:'Dû à Paul · Riz',montant:x.du}});
+ const x=lireRemise('Riz 1500 sur 2000 Paul');let r=faire(racine(),{id:'r',type:'payer',libelle:'Riz',montant:x.remis,dateISO:jour,du:{libelle:'Dû à Paul · Riz',montant:x.du}});
  assert.equal(r.soldeActuel,98500);assert.deepEqual(r.engagements.map(e=>[e.libelle,e.montant]),[['Dû à Paul · Riz',500]]);
  r=faire(r,{id:'r2',type:'annuler_paiement',validationId:'r',motif:'erreur'});assert.equal(r.soldeActuel,100000);assert.equal(r.engagements.length,0);
 });
@@ -32,7 +32,7 @@ test('CRS-03 Trois façons de le dire',()=>{
  assert.deepEqual([lireRetour(r,'Arnaud rend 200').cout,lireRetour(r,'Arnaud rend 200').rendu],[undefined,200]);
  assert.equal(lireRetour(r,'Course 1800 Arnaud rend 200').cout,1800);
  assert.equal(lireRetour(r,'Course 1800 Arnaud').cout,1800);
- assert.equal(lireRetour(r,'Course 2000/1500 Arnaud'),undefined);assert.equal(lireRetour(r,'Taxi 1800 Arnaud'),undefined);assert.equal(lireRetour(r,'Course 1500 Arnaud'),undefined);assert.equal(lireRetour(r,'Paul rend 200'),undefined);
+ assert.equal(lireRetour(r,'Course 2000 sur 1500 Arnaud'),undefined);assert.equal(lireRetour(r,'Taxi 1800 Arnaud'),undefined);assert.equal(lireRetour(r,'Course 1500 Arnaud'),undefined);assert.equal(lireRetour(r,'Paul rend 200'),undefined);
 });
 test('CRS-04 Course à 1 800, 200 rendus : soldée, sans double compte',()=>{
  const r=regler(remise(racine()),1800,200);
@@ -82,5 +82,10 @@ test('TRF-03 Un code inconnu est signalé, pas enregistré en dépense',()=>{
  assert.match(erreurTransfert(r,'2000 de C01 dans C02'),/C02 introuvable.*C01, E01/);
  assert.match(erreurTransfert(r,'2000 de C01 dans C01'),/différents/);
  assert.equal(erreurTransfert(r,'2000 de C01 dans E01'),undefined);assert.equal(erreurTransfert(r,'500 de pain à Marie'),undefined);
+});
+test('RCC-01 « 300/jr », « /j » et « /jour » : chaque jour ; « / » entre nombres divise',()=>{
+ const {deplier}=require('../.recette/domain/tournures');
+ for(const t of ['Repas 300/jr','Repas 300/j','Repas 300 / jour'])assert.equal(deplier(t),'Repas 300 chaque jour',t);
+ assert.equal(deplier('Riz 6000/300'),'Riz 6000/300');
 });
 console.log(n+' cas vérifiés');

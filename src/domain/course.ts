@@ -19,13 +19,12 @@ export function courseOuverte(root:AppStore,nom:string){
 }
 export type Course=NonNullable<ReturnType<typeof courseOuverte>>;
 
-/** « Course 2000 sur 1500 Arnaud » (ou 2000/1500) : la somme remise, puis le coût. Le sens du reste suit les montants :
- * remis plus que le coût, la personne doit rendre ; remis moins, on lui doit la différence. */
+/** « Course 2000 sur 1500 Arnaud » : la somme remise, puis le coût. Le sens du reste suit les montants :
+ * remis plus que le coût, la personne doit rendre ; remis moins, on lui doit la différence.
+ * « / » n’a pas ce sens : il divise, et « 300/jr » veut dire « par jour ». */
 export function lireRemise(t:string){
- const q=t.match(/^\s*(?:(.*?\p{L}.*?)\s+)?(\d{1,3}(?: \d{3})+|\d+)(\s+sur\s+|\s*\/\s*)(\d{1,3}(?: \d{3})+|\d+)(?:\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+))?\s*$/u);if(!q)return;
+ const q=t.match(/^\s*(?:(.*?\p{L}.*?)\s+)?(\d{1,3}(?: \d{3})+|\d+)(\s+sur\s+)(\d{1,3}(?: \d{3})+|\d+)(?:\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+))?\s*$/u);if(!q)return;
  const remis=montantDe(q[2]),cout=montantDe(q[4]),nom=q[5]?majuscule(q[5]):undefined;
- // Avec « / », deux petits nombres restent une date ou une fraction.
- if(q[3].includes('/')&&(remis<100||cout<100))return;
  if(!(remis>0&&cout>0)||remis===cout||nom&&/^(demain|hier|aujourd['’]?hui)$/i.test(nom))return;
  const objet=q[1]||'Course';
  return {texte:objet+' '+Math.min(remis,cout),nom,remis,cout,rendre:Math.max(0,arrondi(remis-cout)),du:Math.max(0,arrondi(cout-remis))};

@@ -22,10 +22,10 @@ export function deplier(texte:string){
   .replace(/\/\s*salaire(?![\p{L}])/giu,' à chaque salaire ')
   .replace(new RegExp('\\/\\s*('+J+')\\s*-\\s*('+J+')'+FIN,'giu'),(_,x,y)=>' du '+JOURS[noJour(x)]+' au '+JOURS[noJour(y)]+' ')
   .replace(new RegExp('\\/\\s*('+J+'(?:\\s*,\\s*'+J+')*)'+FIN,'giu'),(_,l:string)=>' chaque '+l.split(',').map(x=>JOURS[noJour(x.trim())]).join(' et ')+' ')
-  .replace(/\/\s*(\d+)\s*sem(?:aines?)?(?![\p{L}])/giu,' toutes les $1 semaines ').replace(/\/\s*(\d+)\s*j(?:ours?)?(?![\p{L}])/giu,' tous les $1 jours ')
+  .replace(/\/\s*(\d+)\s*sem(?:aines?)?(?![\p{L}])/giu,' toutes les $1 semaines ').replace(/\/\s*(\d+)\s*j(?:ours?|rs?)?(?![\p{L}])/giu,' tous les $1 jours ')
   .replace(/\/\s*(\d+)\s*mois(?![\p{L}])/giu,' tous les $1 mois ').replace(/\/\s*trim(?:estre)?(?![\p{L}])/giu,' chaque trimestre ').replace(/\/\s*semestre(?![\p{L}])/giu,' chaque semestre ')
   .replace(/\/\s*sem(?:aine)?(?![\p{L}])/giu,' chaque semaine ').replace(/\/\s*mois(?![\p{L}])/giu,' chaque mois ').replace(/\/\s*an(?:n[ée]e)?(?:\s+en)?(?![\p{L}])/giu,' chaque année ')
-  .replace(/\/\s*j(?:our)?(?![\p{L}])/giu,' chaque jour ')
+  .replace(/\/\s*j(?:our|r)?(?![\p{L}])/giu,' chaque jour ')
   .replace(/(?<=\s)x\s*(\d{1,3})(?![\p{L}\d])/giu,'$1 fois')
   // « le vendredi », « les vendredi » : la même chose que « chaque vendredi ».
   .replace(new RegExp(DEBUT+'(?:les|le)\\s+(dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)s?(?!\\s+(?:prochain|\\d|sur))'+FIN,'giu'),(m,j,i,t)=>/(salaire\s+(de|du)|sauf|hors|de|à)\s*$/i.test(t.slice(0,i))?m:'chaque '+j)
