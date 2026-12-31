@@ -1,3 +1,4 @@
+import {dateEngagement} from './resteDu';
 import {rangementPonctuel} from './rangement';
 import type {AppStore} from '../store/useAppStore';
 import type {DetailsOperation} from './saisieTypes';
@@ -132,9 +133,9 @@ export function sourceActuelle(root:AppStore,contexte:string,s?:ReferenceEcheanc
  let x=s;
  for(let n=0;n<40;n++){const d=[...root.suiviFinancier.decisions].reverse().find(d=>!d.annulePar&&d.type==='reportee'&&cleEcheance(d.source)===cleEcheance(x));if(!d)break;
   const report=root.charges.find(c=>c.id==='report-'+d.id),dette=root.engagements.find(e=>e.id==='engagement-'+d.id);
-  if(report?.dateSpecifique)x={type:'charge',id:report.id,dateISO:report.dateSpecifique.slice(0,10)};else if(dette?.datePrevueRemb)x={type:'engagement',id:dette.id,dateISO:dette.datePrevueRemb.slice(0,10)};else break;}
+  if(report?.dateSpecifique)x={type:'charge',id:report.id,dateISO:report.dateSpecifique.slice(0,10)};else if(dette&&dateEngagement(root,dette))x={type:'engagement',id:dette.id,dateISO:dateEngagement(root,dette)!.slice(0,10)};else break;}
  if(x.type==='besoin'){const b=root.besoins.find(b=>b.id===x.id);return b&&(b.datePrevue?{...x,dateISO:b.datePrevue.slice(0,10)}:x);}
- if(x.type==='engagement'){const e=root.engagements.find(e=>e.id===x.id);return e&&(!e.echelonne&&e.datePrevueRemb?{...x,dateISO:e.datePrevueRemb.slice(0,10)}:x);}
+ if(x.type==='engagement'){const e=root.engagements.find(e=>e.id===x.id);return e&&(!e.echelonne&&dateEngagement(root,e)?{...x,dateISO:dateEngagement(root,e)!.slice(0,10)}:x);}
  const c=root.charges.find(c=>c.id===x.id);if(!c)return;if(c.budget||configurationChargePourDate(root,x.id,x.dateISO)?.budget)return x;
  if(c.periode==='Ponctuel'&&!c.echelonne&&c.dateSpecifique)return{...x,dateISO:c.dateSpecifique.slice(0,10)};
  const cfg=configurationChargePourDate(root,x.id,x.dateISO)!;return(cfg.echelonne?cfg.echeances?.some(e=>e.date.slice(0,10)===x.dateISO):chargeEstApplicableLeJour(cfg,dateLocale(x.dateISO)))?x:undefined;

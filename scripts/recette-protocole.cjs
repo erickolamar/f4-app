@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict'),{lireRemise}=require('../.recette/domain/course'),{analyserSaisie}=require('../.recette/domain/saisieAvancee'),{appliquerCommandeFinanciere}=require('../.recette/domain/operations'),{calculerResultats}=require('../.recette/domain/resultats'),{dateEngagement}=require('../.recette/domain/resteDu');
+let n=0;const test=(nom,f)=>{f();n++;console.log('PASS',nom);};
+const now=new Date().toISOString();
+const racine=()=>({soldeActuel:100000,charges:[],entrees:[],engagements:[],besoins:[],epargnesRegulieres:[],validations:[],reglements:[],imprevus:[],investissements:[],journal:[],epargne:{solde:0,transferts:[]},suiviFinancier:{commandes:[],decisions:[],encaissements:[],repartitions:[]},programmes:{items:[],operations:[],mouvements:[],commandes:[]}});
+const faire=(r,c)=>({...r,...appliquerCommandeFinanciere(r,{now,...c})});
+const {jourISO}=require('../.recette/programmes/finance');
+const aujourdhui=jourISO(),fin=jourISO(new Date(Date.now()+30*864e5));
+const du=(r,id,montant,date=aujourdhui)=>faire(r,{id,type:'payer',libelle:'achat mandarine',montant,dateISO:date,du:{libelle:'Dû à Arnaud · achat mandarine',montant:1000}});
+const aPayer=r=>calculerResultats(r,fin).plan.resteDu;
+const source=r=>({type:'engagement',id:r.engagements[0].id,dateISO:dateEngagement(r,r.engagements[0])});
+
+test('PRO-01 « pour » donne le motif, avant ou après le nom',()=>{
+ for(const t of ['2000 sur 3000 arnaud pour achat mandarine','achat mandarine 2000 sur 3000 arnaud']){const q=lireRemise(t);assert.deepEqual([q.texte,q.nom,q.remis,q.cout,q.du,q.rendre],['achat mandarine 2000','Arnaud',2000,3000,1000,0],t);}
+ assert.equal(lireRemise('2000 sur 3000 arnaud pour achat mandarine').motif,'achat mandarine');
+ const r=lireRemise('3000 sur 2000 arnaud');assert.deepEqual([r.rendre,r.du],[1000,0]);
+});
+test('PRO-02 Montant seul et prévision',()=>{
+ assert.equal(analyserSaisie('3000 mandarine',aujourdhui,[]).montant,3000);
+ assert.equal(analyserSaisie('3000 mandarine demain',aujourdhui,[]).prevue,true);
+});
+test('PRO-03 Le reste sans date compte dans « À payer », sans rien écrire sur l’engagement',()=>{
+ const r=du(racine(),'a1',2000);
+ assert.equal(r.engagements[0].datePrevueRemb,undefined);assert.equal(dateEngagement(r,r.engagements[0]),aujourdhui);
+ assert.deepEqual([r.soldeActuel,aPayer(r)],[98000,1000]);
+});
+test('PRO-04 Un reste ancien, déjà enregistré, reste compté',()=>{
+ const hier=jourISO(new Date(Date.now()-90*864e5));assert.equal(aPayer(du(racine(),'a1',2000,hier)),1000);
+});
+test('PRO-05 Le reste se paie en partie puis en entier, sans double compte',()=>{
+ let r=du(racine(),'a1',2000);
+ r=faire(r,{id:'p1',type:'payer',libelle:'Dû à Arnaud',montant:400,dateISO:aujourdhui,source:source(r)});assert.deepEqual([r.soldeActuel,aPayer(r)],[97600,600]);
+ r=faire(r,{id:'p2',type:'payer',libelle:'Dû à Arnaud',montant:600,dateISO:aujourdhui,source:source(r)});assert.deepEqual([r.soldeActuel,aPayer(r)],[97000,0]);
+});
+test('PRO-06 Annuler l’achat retire aussi son reste',()=>{
+ const r=faire(du(racine(),'a1',2000),{id:'x',type:'annuler_paiement',validationId:'a1',motif:'erreur'});assert.deepEqual([r.soldeActuel,r.engagements.length,aPayer(r)],[100000,0,0]);
+});
+console.log(n+' contrôles du protocole de saisie');

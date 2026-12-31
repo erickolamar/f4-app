@@ -1,3 +1,4 @@
+import {dateEngagement,engagementsDates} from './resteDu';
 import {configurationChargePourDate} from './versionsCharges';
 import {echeancesBudgets} from './budgetsFinanciers';
 export {configurationChargePourDate} from './versionsCharges';
@@ -26,7 +27,7 @@ function montantRevise(root:DonneesEcheances,s:ReferenceEcheance):number|undefin
  if(s.type==='charge')return;
  const objet=s.type==='engagement'?root.engagements.find(x=>x.id===s.id):root.besoins.find(x=>x.id===s.id);
  if(!objet||'echelonne' in objet&&objet.echelonne)return;
- const date=s.type==='engagement'?(objet as Engagement).datePrevueRemb:(objet as Besoin).datePrevue;
+ const date=s.type==='engagement'?dateEngagement(root,objet as Engagement):(objet as Besoin).datePrevue;
  if(date?.slice(0,10)!==s.dateISO)return;
  const decision=(root.journal||[]).slice().reverse().find(j=>j.typeObjet===s.type&&j.ancienneValeur?.id===s.id&&j.nouvelleValeur?.id===s.id&&typeof j.nouvelleValeur.montantInitial==='number'&&(j.ancienneValeur.montantInitial??j.ancienneValeur.montant)!==j.nouvelleValeur.montantInitial);
  return decision&&objet.montantInitial===decision.nouvelleValeur.montantInitial?objet.montantInitial:undefined;
@@ -61,7 +62,7 @@ export function etatEcheance(root:DonneesEcheances,s:ReferenceEcheance,libelle:s
 /** Une occurrence, un reste dû. Les avances et validations ne sont jamais additionnées deux fois. */
 export function enumererEcheances(root:DonneesEcheances,debutISO:string,finISO:string,reference=jourISO()):EcheanceResultat[] {
  if(!dateValide(debutISO)||!dateValide(finISO)||finISO<debutISO)return [];
- const prepare=preparerProjectionProgrammes({charges:root.charges,engagements:root.engagements,besoins:root.besoins,entrees:[],soldeInitial:0},root.programmes);
+ const prepare=preparerProjectionProgrammes({charges:root.charges,engagements:engagementsDates(root),besoins:root.besoins,entrees:[],soldeInitial:0},root.programmes);
  const result:EcheanceResultat[]=[];const fin=dateLocale(finISO);let count=0;const references=referencesPlan(root),presentes=new Set<string>();
  const push=(type:ReferenceEcheance['type'],id:string,date:string,libelle:string,prevu:number,imprevu=false)=>{const source={type,id,dateISO:date},cle=cleEcheance(source);prevu=montantRevise(root,source)??references.get(cle)?.plafond??prevu;if(prevu>0&&!presentes.has(cle)){presentes.add(cle);result.push(etatEcheance(root,source,libelle,prevu,reference,imprevu));}};
  for(let d=dateLocale(debutISO);d<=fin&&count<MAX_JOURS_PROJECTION;d.setDate(d.getDate()+1),count++){

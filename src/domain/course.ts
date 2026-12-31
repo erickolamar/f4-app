@@ -1,6 +1,6 @@
 import type {AppStore} from '../store/useAppStore';
 import {ajusterPaiement,appliquerCommandeFinanciere} from './operations';
-import {pretDe,pretsEnCours} from './motifPret';
+import {extraireMotif,pretDe,pretsEnCours} from './motifPret';
 import {arrondi,jourISO} from '../programmes/finance';
 
 const net=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -22,12 +22,14 @@ export type Course=NonNullable<ReturnType<typeof courseOuverte>>;
 /** « Course 2000 sur 1500 Arnaud » : la somme remise, puis le coût. Le sens du reste suit les montants :
  * remis plus que le coût, la personne doit rendre ; remis moins, on lui doit la différence.
  * « / » n’a pas ce sens : il divise, et « 300/jr » veut dire « par jour ». */
-export function lireRemise(t:string){
+export function lireRemise(phrase:string){
+ // « pour » donne le motif, placé avant ou après le nom : il est mis de côté puis rendu.
+ const {texte:t,motif}=extraireMotif(phrase);
  const q=t.match(/^\s*(?:(.*?\p{L}.*?)\s+)?(\d{1,3}(?: \d{3})+|\d+)(\s+sur\s+)(\d{1,3}(?: \d{3})+|\d+)(?:\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+))?\s*$/u);if(!q)return;
  const remis=montantDe(q[2]),cout=montantDe(q[4]),nom=q[5]?majuscule(q[5]):undefined;
  if(!(remis>0&&cout>0)||remis===cout||nom&&/^(demain|hier|aujourd['’]?hui)$/i.test(nom))return;
- const objet=q[1]||'Course';
- return {texte:objet+' '+Math.min(remis,cout),nom,remis,cout,rendre:Math.max(0,arrondi(remis-cout)),du:Math.max(0,arrondi(cout-remis))};
+ const objet=q[1]||motif||'Course';
+ return {texte:objet+' '+Math.min(remis,cout),nom,remis,cout,rendre:Math.max(0,arrondi(remis-cout)),du:Math.max(0,arrondi(cout-remis)),...(motif?{motif}:{})};
 }
 /** « Course 1800 Arnaud rend 200 », « Arnaud rend 200 » ou « Course 1800 Arnaud ». */
 export function lireRetour(root:AppStore,t:string){

@@ -1,3 +1,4 @@
+import {engagementsDates} from './resteDu';
 import {couvertCoffre} from './coffrePlan';
 import {diagnosticProgramme} from '../programmes/projection';
 import {rapprochementsARevoir} from './rapprochementComptes';
@@ -89,7 +90,8 @@ export function analyserImprevus(root:Source,diagnostic:Diagnostic,referenceISO:
  return {observationStatistique:observation?{debutISO:statistiques.debutISO,finISO:statistiques.finISO,nombre:items.length,montant:arrondi(items.reduce((n,i)=>n+i.montant,0))}:undefined,ecarts,observations:ecarts.observations.filter(o=>o.horsPlan+o.depassement>0).map(o=>({dateISO:o.dateISO,libelle:o.libelle,montant:arrondi(o.horsPlan+o.depassement)})),nombre:ecarts.observations.filter(o=>o.horsPlan+o.depassement>0).length,montant,joursObserves,fiable,message:(fiable?'Hypothèses datées issues de la période déclarée complète. Le scénario prudent majore les montants de 50 %.':'Historique insuffisant ou non déclaré complet : résistance aux imprévus indéterminée.')+(!root.contexteMini&&root.programmes.items.length?' Les imprévus des projets liés se consultent dans chaque Mini-F4.':''),scenarios,poids:ecarts.taux,economies,degradationNette:arrondi(montant-economies)};
 }
 /** Même résultat pour un même périmètre et une même période. L'ISF du plan est distinct du cash restant. */
-export function calculerResultats(root:Source,finISO:string,referenceISO=jourISO()):ResultatsFinanciers {
+export function calculerResultats(source:Source,finISO:string,referenceISO=jourISO()):ResultatsFinanciers {
+ const dates=engagementsDates(source),root=dates===source.engagements?source:{...source,engagements:dates};
  const qualite:string[]=[];if(rapprochementsARevoir(root).length)qualite.push('Un rapprochement doit être vérifié après la correction d’une opération liée.');if(root.comptabilite&&bornerMobilisations(root,root.entrees).some(e=>e.financement?.nature==='epargne'&&e.montant<(root.entrees.find(x=>x.id===e.id)?.montant||0)))qualite.push('Le compte d’épargne prévu ne couvre plus une mobilisation ; la projection retient seulement sa capacité réelle, sans emprunter à un autre compte.');if(epargneReservee(root)>(root.epargne?.solde||0))qualite.push('Une mobilisation prévue dépasse l’épargne encore disponible ; seul le montant disponible finance la projection.');const references=referencesPlan(root);if(root.contexteMini&&finISO>root.contexteMini.finISO)finISO=root.contexteMini.finISO;if(!dateValide(finISO)||finISO<referenceISO)finISO=referenceISO;
  if(joursEntre(referenceISO,finISO)>MAX_JOURS_PROJECTION){finISO=decaler(referenceISO,MAX_JOURS_PROJECTION-1);qualite.push('Horizon limité à '+MAX_JOURS_PROJECTION+' jours inclus.');}
  const data=donneesDiagnostic(root,referenceISO,finISO>decaler(referenceISO,92)?finISO:decaler(referenceISO,92),referenceISO),mini=root.contexteMini;
