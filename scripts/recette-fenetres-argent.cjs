@@ -22,7 +22,13 @@ test('FEN-03 Bloqué dans le total, jamais dans le disponible ; versement non re
  assert.equal(montantInvestissementRestantJour(T(r),new Date('2026-12-01T12:00:00')),0);
  assert.equal(montantInvestissementRestantJour(T(r),new Date('2027-01-01T12:00:00')),50000);
 });
-const verse=()=>faire(racine(),{type:'tontine_verser',invId:'t',echeances:['2026-10-01','2026-11-01','2026-12-01']});
+// Case « entrée d’argent » décochée : la somme reçue reste dans la tontine.
+const verse=(entree=false)=>{const r=faire(racine(),{type:'tontine_verser',invId:'t',echeances:['2026-10-01','2026-11-01','2026-12-01']});r.investissements[0].tontine.entree=entree;return r;};
+test('FEN-04b Case cochée (par défaut) : le tour reçu entre au courant, rien ne reste dans la tontine',()=>{
+ const r=faire(verse(true),{type:'tontine_recevoir',invId:'t',montant:500000},'2027-03-01');
+ assert.deepEqual([r.soldeActuel,r.comptabilite.comptes[0].solde,etat(r).garde,T(r).retourRecu,monArgent(r).total],[1350000,1350000,0,true,1650000]);
+ const u=verse(true);delete u.investissements[0].tontine.entree;assert.equal(faire(u,{type:'tontine_recevoir',invId:'t',montant:200000},'2027-03-01').soldeActuel,1050000);
+});
 test('FEN-04 Tour : pas avant la date ; reçu gardé dans la tontine, le courant ne bouge pas',()=>{
  assert.equal(etat(verse()).jourDuTour,false);assert.equal(etat(verse(),'2027-03-01').jourDuTour,true);
  const r=faire(verse(),{type:'tontine_recevoir',invId:'t',montant:500000},'2027-03-01');

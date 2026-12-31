@@ -21,3 +21,13 @@ Maquettes validées le 31 décembre 2026.
 
 ## Rapprochement du solde (maquette validée)
 Une seule fenêtre en 3 étapes, avec ou sans comptes ; un écart peut rester à justifier. Retour arrière : `git revert` de ce commit.
+
+## Comptes, cotisations et « À payer » (maquettes validées)
+
+- Cotisation créée depuis Saisir (« tontine … ») ou « + Cotisation » ; elle est rangée dans Épargnes.
+- « D’où vient ce solde ? » : seulement les comptes qui composent le solde.
+- Compte : bouton « Options » (Transférer, Rapprocher le solde, Prévisions), onglets « Historique » (transferts) et « À justifier » ; ces écarts figurent aussi dans Rappels.
+- Tontine reçue : entre dans le solde courant par défaut (case à décocher dans la fiche).
+- « À payer » compte les cotisations et épargnes programmées restant dans la période.
+
+Retour arrière : `git revert` du commit correspondant ; aucune migration de données (champ facultatif `tontine.entree`).

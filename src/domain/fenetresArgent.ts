@@ -10,6 +10,7 @@ export interface InfoFenetre {k:'lieu'|'qui'|'note';t:string}
 export interface ReglageFenetre {dispo?:1|2|3;teinte?:0|1|2;infos?:InfoFenetre[];/** Épargne : date à partir de laquelle elle est prévue d’être utilisée. */disponibleLe?:string;archive?:boolean}
 export interface SuiviTontine extends ReglageFenetre {
  membres?:number;noms?:string[];objectif?:{n:string;m:number};
+ /** Faux : la somme reçue reste dans la tontine. Sinon elle entre dans le solde courant. */entree?:boolean;
  liste?:{id:string;n:string;m:number;payeLe?:string}[];
  /** Versements confirmés, un par échéance. */versements?:{id:string;echeanceISO:string;montant:number;dateISO:string;dejaCompte?:boolean}[];
  /** Argent reçu à son tour, gardé ici tant qu’il n’est ni transféré ni dépensé. */recus?:{id:string;montant:number;dateISO:string}[];
@@ -54,7 +55,7 @@ export function tontinesVisibles(root:Pick<AppStore,'investissements'>){
 }
 
 export type CommandeFenetre={id:string;now?:string}&(
- |{type:'reglage_tontine';invId:string;patch:Partial<Pick<SuiviTontine,'dispo'|'teinte'|'infos'|'membres'|'noms'|'objectif'>>}
+ |{type:'reglage_tontine';invId:string;patch:Partial<Pick<SuiviTontine,'dispo'|'teinte'|'infos'|'membres'|'noms'|'objectif'|'entree'>>}
  |{type:'reglage_epargne';compteId:string;patch:Partial<ReglageFenetre>}
  |{type:'tontine_nom';invId:string;nom:string}|{type:'tontine_versement_montant';invId:string;montant:number}|{type:'tontine_date_tour';invId:string;dateISO:string}
  |{type:'tontine_verser';invId:string;echeances:string[];dejaCompte?:boolean}
@@ -115,8 +116,10 @@ export function appliquerFenetre(root:AppStore,c:CommandeFenetre):Partial<AppSto
   exige(e.attendu>0,'Ce tour a déjà été reçu.');const m=positif(c.montant);exige(m<=e.attendu,'Ce montant dépasse ce qui est attendu.');
   const reste=arrondi(e.attendu-m),continuer=!inv.dateFin||inv.dateFin.slice(0,10)>=jour;
   const suite=reste?{retourMontant:reste}:{retourRecu:true,retourMontant:arrondi(e.recu+m),statut:continuer?'actif' as const:'termine' as const};
-  // Même trace que tout retour reçu ; l’argent reste dans la tontine : le solde courant ne bouge pas.
-  return {investissements:ecrire(suite,{recus:[...(t.recus||[]),{id:c.id,montant:m,dateISO:jour}]}),journal:journal(root,'retour-'+inv.id+'-'+c.id,now,inv.id,'Retour reçu · '+inv.libelle,0,{montantRecu:m,dateISO:jour})};
+  // Même trace que tout retour reçu. Case cochée : la somme entre au courant ; sinon elle reste dans la tontine.
+  const recus=[...(t.recus||[]),{id:c.id,montant:m,dateISO:jour}],trace=journal(root,'retour-'+inv.id+'-'+c.id,now,inv.id,'Retour reçu · '+inv.libelle,0,{montantRecu:m,dateISO:jour});
+  if(t.entree===false)return {investissements:ecrire(suite,{recus}),journal:trace};
+  return {...courant({...root,journal:trace},m,c.id+'-entree',now,'Tontine vers le courant · '+inv.libelle,inv.id),investissements:ecrire(suite,{recus,sorties:[...(t.sorties||[]),{id:c.id+'-entree',type:'courant',montant:m,dateISO:jour}]})};
  }
  if(c.type==='tontine_transferer'){
   const m=positif(c.montant);exige(m<=e.garde,'La tontine ne détient pas ce montant.');

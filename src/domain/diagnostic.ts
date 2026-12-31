@@ -346,6 +346,7 @@ function totalJour(
     // Retour d'investissement : entrée prévue si elle est considérée comme sûre.
     if (
       investissement.retourSur !== false &&
+      investissement.tontine?.entree !== false &&
       !investissement.retourRecu &&
       investissement.retourMontant &&
       investissement.retourDate &&

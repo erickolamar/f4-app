@@ -16,7 +16,8 @@ import {Colors} from '../constants/theme';
 import {Champ,u} from '../programmes/ui';
 import {LienFiche} from './NavigationFiche';
 import FeuilleSuivi from './FeuilleSuivi';
-import RapprochementCompteFenetre from './RapprochementCompteFenetre';
+import RapprochementUnique from './RapprochementUnique';
+import {periodeEcart} from '../domain/periodeEcart';
 import StudioAjustement from './StudioAjustement';
 
 /** Tout ce qui reste à faire, à un seul endroit : la cloche de la première ligne. */
@@ -43,7 +44,7 @@ function FenetreRappels({onClose}:{onClose:()=>void}){
  const {regulariser,plan,soldes,emprunts,manque,perso,nom,total}=useAFaire(),[texte,setTexte]=useState(''),[regler,setRegler]=useState(''),[erreur,setErreur]=useState(''),[completer,setCompleter]=useState(''),[justifier,setJustifier]=useState<{compteId:string;rapprochementId:string}>(),[ajuster,setAjuster]=useState(false),[fiche,setFiche]=useState('');
  const {proposer,confirmation}=useValidationFinanciere();
  const ajouter=()=>{const t=texte.trim();if(!t)return;useAppStore.setState(e=>({rappelsPerso:[...(e.rappelsPerso||[]),{id:'rappel-'+Date.now().toString(36),texte:t}]}));setTexte('');};
- if(justifier)return <RapprochementCompteFenetre {...justifier} onClose={()=>setJustifier(undefined)}/>;
+ if(justifier)return <RapprochementUnique compteInitial={justifier.compteId} rapprochementId={justifier.rapprochementId} onClose={()=>setJustifier(undefined)}/>;
  if(ajuster)return <StudioAjustement visible onClose={()=>setAjuster(false)}/>;
  if(completer)return <APlanifier direct={{cle:completer,onClose:()=>setCompleter('')}}/>;
  const ouverte=plan.find(e=>e.echeance&&e.echeance.cle===fiche)?.echeance;
@@ -65,12 +66,12 @@ function FenetreRappels({onClose}:{onClose:()=>void}){
   {regulariser.length?titre('À RÉGULARISER'):null}
   {regulariser.map(x=><View key={x.coffreId+x.id}><LienFiche label={x.libelle+' · '+formatMontant(x.montant)} detail={'Avancé par le courant · coffre « '+x.coffre+' »'} onPress={()=>{setRegler(regler===x.id?'':x.id);setErreur('');}}/>
    {regler===x.id?<View style={s.choix}><LienFiche label="Rembourser le compte courant" detail="Faites le transfert hors de F4, puis confirmez" onPress={()=>rembourser(x,true)}/><LienFiche label="Laisser payé par le courant" detail="Rien à rembourser, l’argent reste au coffre" onPress={()=>rembourser(x,false)}/></View>:null}</View>)}
-  {soldes.length?titre('À JUSTIFIER'):null}
-  {soldes.map(e=><LienFiche key={e.id} label={'Justifier le solde de '+nom(e.compteId)} detail={'Écart à justifier : '+formatMontant(Math.abs(e.montant))} onPress={()=>setJustifier({compteId:e.compteId!,rapprochementId:e.rapprochementId!})}/>)}
   {emprunts.length+perso.length||manque?titre('PROGRAMMÉS'):null}
   {perso.map(p=><LienFiche key={p.id} label={p.texte} detail="Mon rappel · toucher quand c’est fait" onPress={()=>useAppStore.setState(e=>({rappelsPerso:(e.rappelsPerso||[]).filter(x=>x.id!==p.id)}))}/>)}
   {emprunts.map(e=><View key={e.id} style={s.ligne}><Text style={u.texte}>À rendre : {formatMontant(e.reste)}</Text><Text style={u.meta}>{e.libelle}{e.date?' · '+formaterDate(e.date):''}</Text></View>)}
   {manque?<LienFiche label={'Il manquera '+formatMontant(manque.montant)+' le '+formaterDate(manque.date)} detail="Voir comment rattraper" onPress={()=>setAjuster(true)}/>:null}
+  {soldes.length?titre('À JUSTIFIER'):null}
+  {soldes.map(e=>{const b=useAppStore.getState().comptabilite,r=b?.rapprochements?.find(r=>r.id===e.rapprochementId);return <LienFiche key={e.id} label={nom(e.compteId)+' · '+formatMontant(Math.abs(e.montant))} detail={r?periodeEcart(b,r):''} onPress={()=>setJustifier({compteId:e.compteId!,rapprochementId:e.rapprochementId!})}/>;})}
   {plan.length?titre('À PLANIFIER'):null}
   {plan.map(e=>{const manqueMontant=!e.montant,quoi=e.retard?'date passée le '+formaterDate(e.dateISO!):manqueMontant&&!e.dateISO?'sans date ni montant':manqueMontant?'sans montant':'sans date';
    return <View key={e.type+e.id} testID="f4-rappel-plan" style={s.ligne}><Text style={u.texte}>{e.libelle}{e.montant?' · '+formatMontant(e.montant):''}</Text><Text style={u.meta}>{quoi}{e.coffre?' · dans le coffre « '+e.coffre.nom+' »':''}{!manqueMontant&&propose.apresEntree?' · proposé après votre prochaine entrée':''}</Text>

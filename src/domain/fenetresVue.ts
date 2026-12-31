@@ -9,7 +9,7 @@ import {etatTontine,ID_EPARGNE_SEULE,type InfoFenetre,type MouvementFenetre} fro
 export interface VueEpargne {type:'epargne';id:string;nom:string;solde:number;libre:number;dispo:1|2|3;teinte:0|1|2;infos:InfoFenetre[];disponibleLe?:string;ouverte?:string;
  /** Solde à la fin de chaque mois connu, le dernier étant aujourd’hui. */mois:{cle:string;solde:number;delta:number}[];sommet:number;mouvements:MouvementFenetre[];supprimable:boolean}
 export interface VueTontine {type:'tontine';id:string;nom:string;dispo:1|2|3;teinte:0|1|2;infos:InfoFenetre[];montant:number;frequence:string;noms:string[];tour?:string;debut?:string;fin?:string;
- etat:ReturnType<typeof etatTontine>;objectif?:{n:string;m:number};liste:{id:string;n:string;m:number;payeLe?:string}[];mouvements:MouvementFenetre[];arretee:boolean;recuLe?:string}
+ etat:ReturnType<typeof etatTontine>;objectif?:{n:string;m:number};liste:{id:string;n:string;m:number;payeLe?:string}[];mouvements:MouvementFenetre[];arretee:boolean;entree:boolean;recuLe?:string}
 export interface VueGroupe {type:'groupe';epargnes:{id:string;nom:string;detail:string;montant:number;utilisable:boolean}[];cotisations:{id:string;nom:string;detail:string;montant:number}[]}
 export type Vue=VueEpargne|VueTontine|VueGroupe;
 export type Cible={type:'groupe'}|{type:'epargne'|'tontine';id:string};
@@ -54,7 +54,7 @@ export function vueTontine(root:AppStore,id:string,aujourdhui=jourISO()):VueTont
   ...(t.recus||[]).map(r=>({dateISO:r.dateISO,libelle:'Mon tour reçu',montant:r.montant})),
   ...(t.sorties||[]).map(s=>({dateISO:s.dateISO,libelle:s.type==='courant'?'Vers le courant':'Payé sur la liste',montant:-s.montant}))];
  return {type:'tontine',id,nom:i.libelle,dispo:t.dispo||1,teinte:t.teinte||0,infos:t.infos||[],montant:i.montantPeriodique,frequence:(i.planning?.cadence?libelleCadence(i.planning):FREQUENCES[i.frequence])||'',noms:t.noms||[],tour:i.retourDate?.slice(0,10),debut:i.dateDebut?.slice(0,10),fin:i.dateFin?.slice(0,10),
-  etat,objectif:t.objectif,liste:t.liste||[],mouvements:mouvements.map((m,n)=>({m,n})).sort((a,b)=>b.m.dateISO.localeCompare(a.m.dateISO)||b.n-a.n).slice(0,3).map(x=>x.m),arretee:!!t.arretee,recuLe:t.recus?.length?t.recus[t.recus.length-1].dateISO:undefined};
+  etat,objectif:t.objectif,liste:t.liste||[],mouvements:mouvements.map((m,n)=>({m,n})).sort((a,b)=>b.m.dateISO.localeCompare(a.m.dateISO)||b.n-a.n).slice(0,3).map(x=>x.m),arretee:!!t.arretee,entree:t.entree!==false,recuLe:t.recus?.length?t.recus[t.recus.length-1].dateISO:undefined};
 }
 
 export function vueGroupe(root:AppStore,aujourdhui=jourISO()):VueGroupe{

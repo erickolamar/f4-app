@@ -101,7 +101,8 @@ export function monterFenetre(hote:HTMLElement,api:Api){
  const total=(v:VueTontine)=>v.liste.reduce((n,l)=>n+l.m,0);
  function tontine(v:VueTontine){
   const corps=v.dispo===2?parcours(v)+cartes(v):v.dispo===3?scene(v):table(v)+cartes(v),o=v.objectif,fait=argent(v)+v.etat.paye;
-  return question(v)+corps+(v.infos.length?`<div class="puces">${v.infos.map(x=>puce(x.k,x.t)).join('')}</div>`:'')
+  const caseEntree=recu(v)?'':`<button class="reg" data-a="entree" role="checkbox" aria-checked="${v.entree}"><span>${v.entree?'☑':'☐'} Quand je bénéficie, c’est une entrée d’argent</span></button><div class="meta" style="margin:4px 2px 10px">${v.entree?'La somme reçue entre dans votre solde courant.':'La somme reçue reste dans la tontine.'}</div>`;
+  return question(v)+corps+caseEntree+(v.infos.length?`<div class="puces">${v.infos.map(x=>puce(x.k,x.t)).join('')}</div>`:'')
    +(o?`<button class="but" data-a="liste"><div class="h"><b>${e(o.n)}</b><strong>${f(o.m)}</strong></div><div class="jg"><i style="width:${Math.min(100,(recu(v)?fait:v.etat.bloque)*100/o.m)}%"></i></div><div class="h"><small>${recu(v)?(v.etat.paye?f(v.etat.paye)+' payés':'argent reçu'):f(v.etat.bloque)+' versés, bloqués'}</small><small>${v.liste.length?'Liste : '+f(total(v))+' ›':'›'}</small></div></button>`:'')
    +mouvements(v.mouvements)+(argent(v)>0?`<button class="plein" data-a="transferer">Transférer ${f(argent(v))} au courant</button>`:'')+'<button class="second" data-a="autres">Autres choix</button>';}
  const choix=(a:string,t:string,d:string)=>`<button class="but" data-a="${a}"><div class="h"><b>${t}</b><strong>›</strong></div><small>${d}</small></button>`;
@@ -189,6 +190,7 @@ export function monterFenetre(hote:HTMLElement,api:Api){
    case 'transferer':if(v.type==='epargne')demander('Montant, puis Entrée',t=>{const n=nombre(t);return !!n&&faire({type:'epargne_transferer',compteId:v.id,montant:n});},'vue');else if(faire({type:'tontine_transferer',invId:v.id,montant:v.etat.garde})){coches.clear();aller('vue');}break;
    case 'verser':case 'deja':if(v.type==='tontine'&&faire({type:'tontine_verser',invId:v.id,echeances:v.etat.aConfirmer,dejaCompte:d.a==='deja'}))aller('vue');break;
    case 'plusTard':ignores.add((v as VueTontine).id);dessiner();break;
+   case 'entree':if(v.type==='tontine')reglage({entree:!v.entree});break;
    case 'toutRecu':if(v.type==='tontine'&&faire({type:'tontine_recevoir',invId:v.id,montant:v.etat.attendu}))aller('vue');break;
    case 'partie':suite='partie';erreur='';dessiner();q<HTMLInputElement>('[data-champ="mp"]')?.focus();break;
    case 'pasRecu':suite='date';erreur='';dessiner();q<HTMLInputElement>('[data-champ="nd"]')?.focus();break;

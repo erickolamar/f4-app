@@ -12,11 +12,13 @@ import {Icone} from './Icone';
 import {Colors} from '../constants/theme';
 import {formatMontant} from '../utils/finance';
 import {formaterDate} from '../domain/diagnostic';
+import {ecouterCotisation} from './demandeCotisation';
 /** Le premier clic donne le solde. La liste et l'actualisation suivent l'intention. */
 export default function SoldeDisponibleFenetre({onClose,onActualiser}:{onClose:()=>void;onActualiser:()=>void}){
  const [transfert,setTransfert]=useState(false),[comptes,setComptes]=useState(false),[argent,setArgent]=useState(false);
  const store=useAppStore(),[mouvementsVisibles,setMouvementsVisibles]=useState(false),[preuve,setPreuve]=useState(false),[paiement,setPaiement]=useState<string>();
  const mouvements=[...store.validations.filter(v=>!v.annulePar&&!v.annulationDe&&(!!store.contexteMini||!v.programmeId)).map(v=>({id:v.id,date:v.date,libelle:v.libelle,montant:-v.montantReel,paiement:true})),...store.suiviFinancier.encaissements.filter(e=>!e.annulePar&&!e.annulationDe).map(e=>({id:e.id,date:e.dateISO,libelle:e.libelle,montant:e.montant,paiement:false}))].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ React.useEffect(()=>ecouterCotisation(onClose),[onClose]);
  if(argent)return <MonArgent onClose={()=>setArgent(false)}/>;
  if(comptes)return <ComptesFenetre onClose={()=>setComptes(false)}/>;
  if(transfert)return <TransfertEpargneFenetre onClose={()=>setTransfert(false)}/>;

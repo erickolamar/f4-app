@@ -28,6 +28,7 @@ import {programmePourSource} from './src/programmes/finance';
 import JyoFrame from './src/jyo/JyoFrame';
 import JyoHeader from './src/jyo/JyoHeader';
 import React, { useState, useEffect, useRef } from 'react';
+import {ecouterCotisation} from './src/components/demandeCotisation';
 import {
   View, Text, TouchableOpacity, StyleSheet, SafeAreaView,
   StatusBar, Animated, Easing, Dimensions,
@@ -327,6 +328,7 @@ function AppContent() {
     </View>
     {guide&&!showSuiviFullScreen?<GuidePrise onAller={setPhase} bas={grand?24:Math.max(8,insets.bottom)+84} onFin={()=>setGuide(false)}/>:null}
     <OuvertureConseil/>
+    <EcouteCotisation ouvrir={()=>setShowSuiviFullScreen(true)}/>
     {bulle?<BulleSaisie onClose={()=>setBulle(false)} onSaisir={()=>setShowSuiviFullScreen(true)}/>:null}
     {entreeRecue?<EntreesReelles initialOuvert onClose={()=>setEntreeRecue(false)}/>:null}
     <BottomSheet visible={diagnosticOuvert} fullScreen contenuFixe title="Mon diagnostic" onClose={()=>setDiagnosticOuvert(false)}><DiagnosticSynthese onCompleter={()=>{setDiagnosticOuvert(false);ouvrirDossier();}} onTerminer={()=>setDiagnosticOuvert(false)} onAjuster={()=>{setDiagnosticOuvert(false);setStudioOuvert(true);}}/></BottomSheet>
@@ -512,3 +514,6 @@ const styles = StyleSheet.create({
     zIndex: 999,
   },
 });
+
+/** Laisse les fenêtres se fermer avant d’ouvrir Saisir. */
+function EcouteCotisation({ouvrir}:{ouvrir:()=>void}){const f=useRef(ouvrir);f.current=ouvrir;useEffect(()=>ecouterCotisation(()=>setTimeout(()=>f.current(),250)),[]);return null;}

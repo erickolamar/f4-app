@@ -10,7 +10,7 @@ import PulseAlerte from '../PulseAlerte';
 import {monArgent} from '../../domain/monArgent';
 import {montantLisible as lisible} from '../../domain/montants';
 import FeuilleSuivi from '../FeuilleSuivi';
-import CreationTontine from './CreationTontine';
+import {demanderCotisation} from '../demandeCotisation';
 
 const uid=()=>'fen-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const message=(x:unknown)=>x instanceof Error?x.message:'Action impossible.';
@@ -26,7 +26,7 @@ export default function FenetresArgent({cible:depart,onClose}:{cible:Cible;onClo
    executer:(c:CommandeSansId)=>{try{useAppStore.getState().executerFenetre({...c,id:uid()} as never);}catch(x){return message(x);}},
    renommerEpargne:(id,nom)=>{try{const s=useAppStore.getState();if(!s.comptabilite)return 'Ajoutez d’abord un compte pour pouvoir le renommer.';s.executerCompte({type:'renommer',id:uid(),compteId:id,nom});}catch(x){return message(x);}},
    ouvrir:c=>setCible(c),get retourGroupe(){return actions.current.groupe?()=>setCible({type:'groupe'}):undefined;},
-   fermer:()=>actions.current.onClose(),ajouter:setAjout,
+   fermer:()=>actions.current.onClose(),ajouter:q=>{if(q==='tontine'){actions.current.onClose();demanderCotisation();}else setAjout(q);},
   });
   fen.current=f;return()=>{f.demonter();fen.current=null;};
  },[]);
@@ -40,7 +40,5 @@ export default function FenetresArgent({cible:depart,onClose}:{cible:Cible;onClo
    <PulseAlerte session={'tontine|'+vue.id} titre="Avec le courant, il vous manquera" manque={Math.max(0,du-disponible)} precision={'Disponible '+lisible(disponible)+' · à verser '+lisible(du)} calme={{titre:'Tontine',precision:'Aucune difficulté avec le versement.'}}/>
   </div>:null}
   {ajout==='epargne'?<ComptesFenetre ajout onClose={()=>setAjout(undefined)}/>:null}
-  {/* Une seule façon de créer une cotisation : la phrase, la même que dans Mon argent. */}
-  {ajout==='tontine'?<FeuilleSuivi titre="Une cotisation" testID="f4-ajout-cotisation" onClose={()=>setAjout(undefined)}><CreationTontine onAConfirmer={()=>actions.current.onClose()} onCreee={id=>{setAjout(undefined);setCible({type:'tontine',id});}}/></FeuilleSuivi>:null}
  </NiveauModal.Provider>,document.body);
 }
