@@ -9,3 +9,9 @@ export function engagementsDates(root:Pick<AppStore,'engagements'>&Partial<Pick<
  let change=false;const l=root.engagements.map(e=>{const d=dateEngagement(root,e);if(d===e.datePrevueRemb)return e;change=true;return{...e,datePrevueRemb:d};});
  return change?l:root.engagements;
 }
+
+/** Reste dû né d’un paiement : le total est ce paiement plus tout ce qui était dû en plus. */
+export function resteDuOperation(root:AppStore,operationId:string){
+ const du=root.engagements.find(e=>e.id==='du-'+operationId),v=root.validations.find(v=>v.id===operationId),initial=du?du.montantInitial??du.montant:0;
+ return{du,total:(v?.montantReel||0)+initial,dejaPaye:du?Math.round((initial-du.montant)*100)/100:0};
+}

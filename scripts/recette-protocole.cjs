@@ -34,4 +34,13 @@ test('PRO-05 Le reste se paie en partie puis en entier, sans double compte',()=>
 test('PRO-06 Annuler l’achat retire aussi son reste',()=>{
  const r=faire(du(racine(),'a1',2000),{id:'x',type:'annuler_paiement',validationId:'a1',motif:'erreur'});assert.deepEqual([r.soldeActuel,r.engagements.length,aPayer(r)],[100000,0,0]);
 });
+const {ecrireListe}=require('../.recette/domain/listes');
+const ligne=(id,libelle,montant,versements=[])=>({id,libelle,quantite:1,prix:montant,montant,versements});
+test('PRO-07 Cocher les 2 000 déjà payés ne bouge aucun argent et laisse 1 000 à payer',()=>{
+ let r=du(racine(),'a1',2000);
+ const paye=[{operationId:'a1',dateISO:aujourdhui,dateHeure:now,montant:1500}],autre=[{operationId:'a1',dateISO:aujourdhui,dateHeure:now,montant:500}];
+ const liste={id:'controle-a1',contexte:'personnel',titre:'achat mandarine',dateISO:aujourdhui,pointage:true,source:source(r),figees:['a1'],lignes:[ligne('m','Mandarine',1500,paye),ligne('c','Citron',500,autre),ligne('s','Sachet',1000)]};
+ r={...r,...ecrireListe(r,liste,'g1',now)};
+ assert.deepEqual([r.soldeActuel,r.validations.length,r.engagements[0].montant,aPayer(r)],[98000,1,1000,1000]);
+});
 console.log(n+' contrôles du protocole de saisie');

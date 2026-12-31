@@ -14,7 +14,7 @@ export type CommandeFinanciere={id:string;now?:string;compteId?:string;compteEpa
  |{type:'traiter_echeance';source:ReferenceEcheance;action:'engagement'|'economie'|'attente';motif:string}
  |{type:'cloturer_budget';chargeId:string;debutISO:string;finISO:string;mode:'automatique'|'validation'}
  |{type:'planifier';nature:'sortie'|'entree';libelle:string;montant:number;dateISO:string;certain?:boolean;rangement?:'engagement'|'besoin';categorie?:string;imprevuOrigine?:boolean;echeances?:{date:string;montant:number}[]}
- |{type:'payer';liaisons?:LiaisonPaiement[];libelle:string;montant:number;dateISO:string;source?:ReferenceEcheance;soldeOccurrence?:boolean;imprevuOrigine?:boolean;avancerSurplus?:boolean;/** Argent prêté : crée le retour attendu, avec ou sans date. */pret?:{nom:string;certain:boolean;retourISO?:string};/** Payé moins que le coût : le reste dû entre dans les engagements. */du?:{libelle:string;montant:number}}
+ |{type:'payer';liaisons?:LiaisonPaiement[];libelle:string;montant:number;dateISO:string;source?:ReferenceEcheance;soldeOccurrence?:boolean;imprevuOrigine?:boolean;avancerSurplus?:boolean;/** Argent prêté : crée le retour attendu, avec ou sans date. */pret?:{nom:string;certain:boolean;retourISO?:string};/** Payé moins que le coût : le reste dû entre dans les engagements. */du?:{libelle:string;montant:number;datePrevueRemb?:string}}
  |{type:'encaisser';libelle:string;montant:number;dateISO:string;entreeId?:string;occurrenceISO?:string;soldeOccurrence?:boolean}
  |{type:'annuler_paiement';validationId:string;motif:string}
  |{type:'corriger_paiement';validationId:string;montant:number;dateISO:string;libelle:string;motif:string;source?:ReferenceEcheance;horsPlan?:boolean;avancerSurplus?:boolean;soldeOccurrence?:boolean}

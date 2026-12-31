@@ -1,3 +1,4 @@
+import {dateEngagement} from '../domain/resteDu';
 import {reglerCourse,abandonnerPret} from '../domain/course';
 import {codesACompleter} from '../domain/codesComptes';
 import type {SuiviValidation} from '../domain/validationListe';
@@ -511,6 +512,8 @@ export interface AppStore {
 
   addEngagement: (eng: Omit<Engagement, 'id'>) => void;
   updateEngagement: (id: string, eng: Partial<Engagement>) => void;
+  /** Fixe ce qui reste dû après un paiement ; zéro retire la somme si rien n’en a été payé. */
+  definirResteDu: (operationId: string, reste: number, libelle: string) => void;
   deleteEngagement: (id: string) => void;
 
   addBesoin: (besoin: Omit<Besoin, 'id'>) => void;
@@ -945,8 +948,20 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
         const nouveau={...ancien,...e,montantInitial};
         // Une date choisie à la main remplace le repère : F4 ne la déplace plus.
         if(e.datePrevueRemb!==undefined&&e.datePrevueRemb!==ancien.datePrevueRemb)nouveau.repere=undefined;
-        return{engagements:s.engagements.map(x=>x.id===id?nouveau:x),journal:[...s.journal,tracer('engagement',nouveau.libelle,ancien,nouveau)]};
+        const engagements=s.engagements.map(x=>x.id===id?nouveau:x),journal=[...s.journal,tracer('engagement',nouveau.libelle,ancien,nouveau)];
+        // La liste qui pointe cette somme suit sa nouvelle date.
+        const date=e.datePrevueRemb!==ancien.datePrevueRemb&&'datePrevueRemb' in e?dateEngagement(s,nouveau)?.slice(0,10):undefined;
+        return date&&s.listesDepenses?{engagements,journal,listesDepenses:Object.fromEntries(Object.entries(s.listesDepenses).map(([k,l])=>[k,l.source?.type==='engagement'&&l.source.id===id?{...l,source:{...l.source,dateISO:date}}:l]))}:{engagements,journal};
       }),
+      definirResteDu: (operationId, reste, libelle) => {
+        const id='du-'+operationId,du=get().engagements.find(e=>e.id===id),montant=Math.round(reste*100)/100;
+        if(!(montant>=0))throw Error('Donnez un montant valide.');
+        const retirer=!montant&&du&&(du.montantInitial??du.montant)<=du.montant;
+        if(du&&!retirer){if(montant!==du.montant)get().updateEngagement(id,{montant});return;}
+        if(!du&&!montant)return;
+        const nouveau={id,libelle,montant};
+        set(s=>({engagements:retirer?s.engagements.filter(e=>e.id!==id):[...s.engagements,nouveau],journal:[...s.journal,tracer('engagement',libelle,du,retirer?undefined:nouveau)]}));
+      },
       deleteEngagement: (id) => {
         if(get().programmes.items.some(p=>p.source?.type==='engagement'&&p.source.id===id))throw Error('Cette source est liée à un programme et doit être conservée.');
         const ancien = get().engagements.find((x) => x.id === id);

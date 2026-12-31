@@ -21,6 +21,10 @@ export interface ListeDepense {id:string;contexte:string;titre:string;dateISO:st
  creee?:boolean;
  /** Reste non dû, confirmé à l’enregistrement : il s’applique quand tout est payé. */
  solder?:boolean;compteId?:string;origine?:DetailsOperation['origine'];
+ /** Achat payé en partie : la personne écrit ses lignes puis coche ce que la somme déjà payée couvre. */
+ controle?:{operationId:string;montant:number;total:number};
+ /** Paiements antérieurs à la prévision de la liste : ils cochent des lignes sans la solder. */
+ figees?:string[];
  /** Liste de départ d’un pointage : la base des ajouts, retraits et écarts de prix. */
  depart?:LigneInstantane[];
  /** Une trace par validation : la liste telle qu’elle était à ce moment. */
@@ -259,7 +263,7 @@ export function ecrireListe(root:AppStore,liste:ListeDepense,id:string,now=new D
   // Toutes les lignes sont déjà prévues ailleurs : aucune prévision en double.
   if(montantPrevision(propre)>0){l=propre;creation=propre.source.id;}
  }
- const complet=avancementListe(l).reste<=0,ids=[...new Set([...(avant?cles(avant):[]),...cles(l)])],titreSuivi=!mini;
+ const complet=avancementListe(l).reste<=0,ids=[...new Set([...(avant?cles(avant):[]),...cles(l)])].filter(op=>!l.figees?.includes(op)),titreSuivi=!mini;
  const cibles=ids.map((op,i)=>{
   const o=lireOperation(root,ctx,op),montant=arrondi(l.lignes.reduce((n,x)=>n+x.versements.filter(v=>v.operationId===op).reduce((n,v)=>n+v.montant,0),0)),liaisons=liaisonsPour(l,op),dateISO=l.lignes.flatMap(x=>x.versements).find(v=>v.operationId===op)?.dateISO||today;
   if(!o)return{op,i,o,montant,liaisons,dateISO,change:montant>0,source:enveloppe(l.source)?{...l.source!,dateISO}:l.source};
@@ -354,11 +358,15 @@ export function suivreListes(avant:AppStore,root:AppStore):Partial<AppStore>{
   for(const id of cles(l)){const o=lireOperation(root,ctx,id);if(!o)continue;
    if(o.active){if(o.montant!==verse(id))poser(id,o.dateISO,o.montant);continue;}
    const suite=(ops as {id:string;correctionDe?:string}[]).find(v=>v.correctionDe===id),n=suite&&lireOperation(root,ctx,suite.id);
-   if(n?.active){x={...x,...(x.enCours?{enCours:x.enCours.map(e=>e===id?n.id:e)}:{}),...(x.corrections?{corrections:x.corrections.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{}),lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)})),...(x.executions?{executions:x.executions.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{})};poser(n.id,n.dateISO,n.montant);}else poser(id,o.dateISO,0);
+   if(n?.active){x={...x,...(x.figees?{figees:x.figees.map(e=>e===id?n.id:e)}:{}),...(x.source?.id==='du-'+id?{source:{...x.source,id:'du-'+n.id,dateISO:root.engagements.find(e=>e.id==='du-'+n.id)?.datePrevueRemb?.slice(0,10)||n.dateISO}}:{}),...(x.enCours?{enCours:x.enCours.map(e=>e===id?n.id:e)}:{}),...(x.corrections?{corrections:x.corrections.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{}),lignes:x.lignes.map(y=>({...y,versements:y.versements.map(v=>v.operationId===id?{...v,operationId:n.id,dateISO:n.dateISO}:v)})),...(x.executions?{executions:x.executions.map(e=>e.operationId===id?{...e,operationId:n.id}:e)}:{})};poser(n.id,n.dateISO,n.montant);}else poser(id,o.dateISO,0);
   }
+  // La liste en cours de contrôle suit la correction de son achat.
+  if(x.controle){const id=x.controle.operationId,n=(ops as {id:string;correctionDe?:string}[]).find(v=>v.correctionDe===id),o=n&&lireOperation(root,ctx,n.id);if(o?.active)x={...x,controle:{...x.controle,operationId:o.id,montant:o.montant},...(x.source?.id==='du-'+id?{source:{...x.source,id:'du-'+o.id,dateISO:root.engagements.find(e=>e.id==='du-'+o.id)?.datePrevueRemb?.slice(0,10)||o.dateISO}}:{})};}
   const s=x.pointage||x.creee?sourceActuelle(root,ctx,x.source):undefined;
   if(s&&(mini||resteSource(root,s)!==Infinity)){const connues=new Set([...cles(x),...cles(l)]),deja=new Set((anciennes as {id:string}[]).map(o=>o.id));
    for(const o of ops as {id:string;correctionDe?:string}[]){if(deja.has(o.id)||connues.has(o.id)||o.correctionDe&&connues.has(o.correctionDe))continue;const y=lireOperation(root,ctx,o.id);if(y?.active&&y.montant>0&&!y.avance&&memeSource(y.source,s))poser(y.id,y.dateISO,y.montant);}}
+  // Achat annulé et plus de reste prévu : la liste de contrôle n’a plus d’objet.
+  if((x.controle||x.figees)&&!payeListe(x)&&!root.engagements.some(e=>e.id===x.source?.id)){const {[cle]:_retiree,...listes}=vue.listesDepenses!;vue={...vue,listesDepenses:listes};continue;}
   if(x===l)continue;
   // Plus aucun paiement ni prévision : cette liste ne décrit plus rien.
   if(!payeListe(x)&&!s){const {[cle]:_retiree,...listes}=vue.listesDepenses!;vue={...vue,listesDepenses:listes};continue;}

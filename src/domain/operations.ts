@@ -69,7 +69,7 @@ function sourceEpargneCommande(root:AppStore,c:CommandeFinanciere){
  return undefined;
 }
 const retourDe=(root:AppStore,id:string)=>{const e=root.entrees.find(e=>e.pret?.operationId===id);return e?{nom:e.pret!.nom,certain:e.certain!==false,retourISO:e.periode==='Ponctuel'?e.dateSpecifique:undefined}:undefined;};
-const duDe=(root:AppStore,id:string)=>{const e=root.engagements.find(e=>e.id==='du-'+id);return e?{libelle:e.libelle,montant:e.montant}:undefined;};
+const duDe=(root:AppStore,id:string)=>{const e=root.engagements.find(e=>e.id==='du-'+id);return e?{libelle:e.libelle,montant:e.montant,datePrevueRemb:e.datePrevueRemb}:undefined;};
 /** L'autorisation d'un compte exclu vient uniquement d'une correction prouvée, jamais de la saisie. */
 function appliquerOperationComptes(root:AppStore,c:CommandeFinanciere,compteHistorique?:string):Partial<AppStore> {
  const patch=executerCommande(root,c);if(!root.comptabilite||!Object.keys(patch).length||patch.comptabilite||root.contexteMini)return patch;
@@ -228,7 +228,7 @@ function executerCommande(root:AppStore,c:CommandeFinanciere):Partial<AppStore> 
   const etat=c.source?verifierSource(c.source):undefined;
   if(c.pret){exige(c.pret.nom.trim()&&typeof c.pret.certain==='boolean'&&!c.source&&!root.contexteMini,'Un prêt demande un nom et la certitude du retour.');exige(!c.pret.retourISO||dateValide(c.pret.retourISO)&&c.pret.retourISO>=c.dateISO,'La date de retour doit suivre le prêt.');
    entrees=[...entrees,{id:'pret-'+c.id,libelle:'Retour de '+c.pret.nom.trim(),montant:arrondi(c.montant),periode:c.pret.retourISO?'Ponctuel':'N/A',dateSpecifique:c.pret.retourISO,certain:c.pret.certain,planification:{etat:'a_integrer'},pret:{nom:c.pret.nom.trim(),operationId:c.id}}];}
-  if(c.du){exige(c.du.libelle.trim()&&c.du.montant>0&&!root.contexteMini,'Précisez la somme qui reste due.');engagements=[...engagements,{id:'du-'+c.id,libelle:c.du.libelle.trim(),montant:arrondi(c.du.montant)}];}
+  if(c.du){exige(c.du.libelle.trim()&&c.du.montant>0&&!root.contexteMini,'Précisez la somme qui reste due.');engagements=[...engagements,{id:'du-'+c.id,libelle:c.du.libelle.trim(),montant:arrondi(c.du.montant),...(c.du.datePrevueRemb?{datePrevueRemb:c.du.datePrevueRemb}:{})}];}
   const imprevu=!c.pret&&!couvert&&(!c.source||c.source.type==='charge'&&charges.find(x=>x.id===c.source!.id)?.planification?.etat==='a_integrer');
   // La part « à part » règle d’autres prévisions : elle ne consomme pas celle-ci.
   const propre=arrondi(c.montant-apart),credite=etat?c.soldeOccurrence?etat.reste:Math.min(propre,etat.reste):0;
