@@ -1,3 +1,4 @@
+import {codeDe} from '../domain/codesComptes';
 import React from 'react';
 import PleinEcran from './coffre/PleinEcran';
 import {useAppStore,type AppStore} from '../store/useAppStore';
@@ -41,7 +42,7 @@ export default function CoffreFenetre({coffreId,onClose}:{coffreId:string;onClos
   return null;
  };
  return <PleinEcran onClose={onClose} porte={
-   <PorteCoffre nom={c.nom} modele={c.modele} montant={montantLisible(total)} montantBrut={total} vide={!total}
+   <PorteCoffre nom={c.nom+' · '+codeDe(useAppStore.getState(),c.id)} modele={c.modele} montant={montantLisible(total)} montantBrut={total} vide={!total}
     creeLe={jour(c.creeLe)+' '+c.creeLe.slice(0,4)} depuis={total?jour(jourISO(debut)):undefined} palier={k.niveau} suivant={k.suivant?k.suivant.nom+' dans '+k.suivant.dans+(k.suivant.dans>1?' jours':' jour'):undefined} executions={executionsListe(c)}
     preservation={k.preservation} record={k.record} niveau={niveau}
     alerte={manque.length?'À régulariser : '+manque.map(a=>a.nom+' ne couvre plus '+formatMontant(protegeSur(b,a.id)-a.solde)).join(' · '):undefined}

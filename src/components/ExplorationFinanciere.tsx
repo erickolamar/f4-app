@@ -1,3 +1,6 @@
+import OnMeDoit from './OnMeDoit';
+import {pretsEnCours} from '../domain/motifPret';
+import {useAppStore} from '../store/useAppStore';
 import ProjectionChronologique from './ProjectionChronologique';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
@@ -15,6 +18,7 @@ import {Action,u} from '../programmes/ui';
 export type RacineExplication='isf'|'depenses'|'entrees'|'epargne'|'placements'|'tous'|'projection'|'reste';
 export type ArchiveExplication={plan:PlanAjustement;cote:'avant'|'apres'};
 export default function ExplorationFinanciere({planISF=false,cheminInitial,visible=true,initial='isf',archive,simulation=false,dateInitiale,fluxInitial,onClose,onSimuler,onEcheance,onProgramme}:{planISF?:boolean;cheminInitial?:string[];dateInitiale?:string;fluxInitial?:string;visible?:boolean;initial?:RacineExplication;archive?:ArchiveExplication;simulation?:boolean;onClose:()=>void;onSimuler:(cible?:CibleAjustement)=>void;onEcheance:(cle:string)=>void;onProgramme:(id:string)=>void}){
+ const [doit,setDoit]=useState(false);
  const [basePlanVisible,setBasePlanVisible]=useState(initial==='isf'||planISF);
  const [compositionVisible,setCompositionVisible]=useState(!['isf','projection'].includes(initial));
  const live=useResultatsFinanciers(),h=usePlanAjustement(),r=simulation&&h.simulation?h.simulation.resultats:live,vue=simulation&&h.simulation?h.simulation.vue:h.vueReelle;
@@ -65,6 +69,7 @@ export default function ExplorationFinanciere({planISF=false,cheminInitial,visib
   titre={choixAjustement?'Choisir une dépense':titre} valeur={choixAjustement?'':sommet?racine==='isf'?isf===null?'Non calculable':isf.toFixed(1)+' %':formatMontant(mesures?.soldeFinal??r.diagnostic.soldeFinal):formatMontant(noeud.montant)} unite=""
   explication={choixAjustement?'Choisissez le poste à modifier. Les groupes servent seulement à le retrouver.':syntheseISF?isf===null?'Les ressources renseignées ne permettent pas encore de calculer cet indice.':mesures?.etat||r.sante.conclusion:syntheseProjection?'Ce qui resterait à la fin de la période, avec les mouvements certains déjà déclarés.':sommet?racine==='isf'?projet?'L’ISF du projet compare les dépenses prévues au solde mobilisable et aux entrées certaines. Un bon score ne supprime pas une difficulté à une date précise.':'L’ISF mesure la part des entrées certaines restant après les dépenses, l’épargne et les placements sur toute la période. Le solde disponible et le calendrier se vérifient séparément.':'Le solde projeté résulte du solde de départ, des entrées et des sorties datées.':feuille?noeud.flux[0]?.explication||'Détail du mouvement daté.':'Touchez un groupe pour comprendre sa composition, puis un poste pour retrouver ses échéances.'}
   details={details.slice(page*3,page*3+3)} contenuAvant={<View style={{gap:12}}>
+   {racine==='entrees'&&!chemin.length&&pretsEnCours(useAppStore.getState()).length?<><LienFiche label={'On me doit · '+formatMontant(pretsEnCours(useAppStore.getState()).reduce((n,x)=>n+x.reste,0))} detail={'Restes et prêts à récupérer · '+pretsEnCours(useAppStore.getState()).length} onPress={()=>setDoit(true)}/>{doit?<OnMeDoit onClose={()=>setDoit(false)}/>:null}</>:null}
    {chemin.length||racine!==initial?<Text style={u.meta}>{cheminTexte.replace(/\d{4}-\d{2}-\d{2}/g,d=>formaterDate(d))}</Text>:null}<Text style={u.meta}>{archive?'Rapport figé · '+archive.cote:basePlan?'Plan · réalisé et restant':'Période globale'} : {formaterDate(periode.referenceISO)} → {formaterDate(periode.finISO)}</Text>
    {!choixAjustement&&!archive&&simulation&&h.plan&&h.plan.modifications.length>0?<View style={s.bandeau}><Text style={u.texte}>{h.erreur?'Essais à actualiser':'Simulation en cours'} · {h.plan.modifications.length} ajustement(s)</Text><Action secondaire label="Voir mon plan d’ajustement" onPress={()=>onSimuler()}/></View>:null}
    {!syntheseISF&&!syntheseProjection?<><FiltreFiche valeur={filtre} onChange={setFiltre}/>

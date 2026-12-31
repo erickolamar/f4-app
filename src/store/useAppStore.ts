@@ -1,3 +1,5 @@
+import {reglerCourse,abandonnerPret} from '../domain/course';
+import {codesACompleter} from '../domain/codesComptes';
 import type {SuiviValidation} from '../domain/validationListe';
 import { suivreSalaire } from '../domain/reperesCalcul';
 import {appliquerFenetre} from '../domain/fenetresArgent';
@@ -18,7 +20,7 @@ import {miniDepuisOperation,suivreReprises} from '../domain/miniDepuisOperation'
 import {preparerLotSaisie,validerVentilation,type LigneSaisie} from '../domain/lotSaisie';
 import {completerJournal} from '../domain/journalComplet';
 import {preferencesSaisieDefaut,type PreferencesSaisie,type DetailsOperation,type BrouillonSaisie} from '../domain/saisieTypes';
-import {stockageSur,debutOuverture} from './stockageSur';
+import {stockageSur,debutOuverture,etatOuverture,suivreOuverture} from './stockageSur';
 import {tracerVariationsSolde} from '../domain/historiqueSolde';
 import type {MouvementSolde,Planification,RevisionPlan,DiagnosticPlan} from '../domain/revisionTypes';
 import {demanderRevisionPlan} from '../domain/revisionNavigation';
@@ -394,6 +396,10 @@ export interface AppStore {
   suiviFinancier:RegistreResultats;
   executerFinancier:(commande:CommandeFinanciere)=>void;
   executerFinanciers:(commandes:CommandeFinanciere[])=>void;
+  /** Codes courts des comptes (C01, E01, T01, CF01), attribués une fois pour toutes. */
+  codesComptes?:Record<string,string>;
+  reglerCourse:(c:Parameters<typeof reglerCourse>[1])=>void;
+  abandonnerPret:(c:Parameters<typeof abandonnerPret>[1])=>void;
   /** Ajoute, modifie et retire les lignes d’un poste en une seule révision du plan. */
   ecrireSerie:(cle:'entrees'|'epargnesRegulieres'|'investissements',ecritures:{ajouts?:any[];modifications?:any[];retraits?:string[]})=>void;
   contexteMini?: {id:string;titre:string;debutISO:string;finISO:string};
@@ -621,6 +627,8 @@ export const initialiserF4:StateCreator<AppStore>=(setBrut,get)=>{
       suiviFinancier:registreVide(),
       executerFinancier:(commande)=>set(etat=>appliquerCommandeFinanciere(etat,commande)),
       executerFinanciers:commandes=>set(etat=>commandes.reduce((vue,commande)=>({...vue,...appliquerCommandeFinanciere(vue,commande)}),etat)),
+      reglerCourse:c=>set(s=>reglerCourse(s,c)),
+      abandonnerPret:c=>set(s=>abandonnerPret(s,c)),
       programmes: programmesVides(),
       executerProgramme: (commande) => { set((etat) => appliquerCommandeProgramme(etat, commande)); },
       profile: { nom: '', telephone: '' },
@@ -1139,3 +1147,7 @@ export {
   getMontantChargePourDate,
   calculerTotalMensuelCharge,
 } from '../domain/charges';
+
+// Les codes ne s’écrivent qu’après la relecture complète des données locales.
+const completerCodes=()=>{if(etatOuverture().statut!=='prete')return;const codes=codesACompleter(useAppStore.getState());if(codes)useAppStore.setState({codesComptes:codes});};
+useAppStore.subscribe(completerCodes);suivreOuverture(completerCodes);

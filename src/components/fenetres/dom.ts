@@ -1,3 +1,5 @@
+import {codeDe} from '../../domain/codesComptes';
+import {useAppStore} from '../../store/useAppStore';
 /* Les trois fenêtres validées (29 décembre 2026), reproduites avec les données réelles. */
 import {CSS,ICONES} from './style';
 import {jourCourt,jourLong,MOIS,lireDateDite,type Vue,type VueEpargne,type VueTontine,type VueGroupe,type Cible} from '../../domain/fenetresVue';
@@ -133,7 +135,7 @@ export function monterFenetre(hote:HTMLElement,api:Api){
    const ch=(q2:'epargne'|'tontine',t:string,d:string)=>`<button class="but item" data-nouveau="${q2}">${ICONES[q2==='epargne'?'petiteEpargne':'petiteTontine']}<span><b>${t}</b><small>${d}</small></span><strong>›</strong></button>`;
    html=page==='ajouter'?ch('epargne','Une épargne','avec ou sans date')+ch('tontine','Une cotisation','tontine, association')+'<button class="second" data-a="retour">Retour</button>':groupe(v);
   }else{
-   ic.innerHTML=ICONES[v.type==='epargne'?'epargne':recu(v)?'tontineRecue':'tontine'];titre=v.nom;
+   ic.innerHTML=ICONES[v.type==='epargne'?'epargne':recu(v)?'tontineRecue':'tontine'];titre=v.nom+' · '+codeDe(useAppStore.getState(),v.id);
    st=v.type==='epargne'?(v.ouverte?'Ouverte le '+jourLong(v.ouverte):'Ce que j’ai mis de côté'):[places(v)?places(v)+' membres':'',f(v.montant)+' '+v.frequence,v.arretee?'arrêtée':''].filter(Boolean).join(' · ');
    if(page==='reglages'){titre='Paramètres';st=v.nom;html=reglages(v);}
    else if(page==='dispos'){titre='Disposition';st=v.nom;html='<div class="dispos">'+NOMS_DISPOS().map((n,i)=>`<button class="dispo${v.dispo===i+1?' on':''}" data-dispo="${i+1}">${vignette(i+1)}<b>${n}</b></button>`).join('')+'</div><button class="second" data-a="reglages">Retour</button>';}

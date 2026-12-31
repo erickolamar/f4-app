@@ -32,10 +32,10 @@ export function ajusterPaiement(root:AppStore,c:{id:string;now?:string;paiementI
  const sans:AppStore={...a,validations:a.validations.filter(x=>x.id!==v.id&&x.id!==retrait),journal:root.journal,suiviFinancier:{...a.suiviFinancier,commandes:root.suiviFinancier.commandes.filter(x=>x!==v.id),decisions:a.suiviFinancier.decisions.filter(d=>d.id!==v.id)}};
  // Une échéance déjà réglée par d’autres paiements ne reçoit rien de plus : cette part reste une dépense sans prévision.
  const due=source&&resteSource(sans,source)>0?source:undefined;
- const libelle=c.libelle?.trim()||v.libelle,b={...sans,...appliquerOperationComptes(sans,{id:v.id,now,type:'payer',compteId:v.compteGestionId,libelle,montant:c.montant,dateISO:v.date,source:due,soldeOccurrence:soldee&&!!due,avancerSurplus:avance&&!!due,liaisons:c.liaisons},v.compteGestionId)};
+ const libelle=c.libelle?.trim()||v.libelle,b={...sans,...appliquerOperationComptes(sans,{id:v.id,now,type:'payer',compteId:v.compteGestionId,libelle,montant:c.montant,dateISO:v.date,source:due,soldeOccurrence:soldee&&!!due,avancerSurplus:avance&&!!due,liaisons:c.liaisons,pret:retourDe(root,v.id)},v.compteGestionId)};
  const plafonds=new Map((v.qualificationInitiale?.affectations||[]).map(x=>[cleEcheance(x.source),x.plafond]));
  const {contexteMini:_m,...final}=b;void _m;
- return {soldeActuel:final.soldeActuel,charges:final.charges,engagements:final.engagements,besoins:final.besoins,reglements:final.reglements,imprevus:final.imprevus,
+ return {soldeActuel:final.soldeActuel,entrees:final.entrees,charges:final.charges,engagements:final.engagements,besoins:final.besoins,reglements:final.reglements,imprevus:final.imprevus,
   suiviFinancier:{...final.suiviFinancier,commandes:[...final.suiviFinancier.commandes,c.id]},
   // L’opération garde sa place dans l’ordre des paiements : les dépassements restent attribués au même.
   validations:root.validations.map(x=>x.id!==v.id?x:{...final.validations.find(y=>y.id===v.id)!,...(v.correctionDe?{correctionDe:v.correctionDe}:{}),qualificationInitiale:(q=>q&&{...q,dateDecision:v.qualificationInitiale?.dateDecision||q.dateDecision,affectations:q.affectations.map(x=>({...x,plafond:plafonds.get(cleEcheance(x.source))??x.plafond}))})(final.validations.find(y=>y.id===v.id)!.qualificationInitiale)}),
