@@ -19,11 +19,13 @@ export function courseOuverte(root:AppStore,nom:string){
 }
 export type Course=NonNullable<ReturnType<typeof courseOuverte>>;
 
-/** « Course 1500 sur 2000 Arnaud » : la dépense, et ce que la personne doit rendre. */
+/** « Course 1500 sur 2000 Arnaud » ou « Course 1500/2000 Arnaud » : la dépense, et ce que la personne doit rendre. */
 export function lireRemise(t:string){
- const q=t.match(/^(.*\S)\s+(\d[\d ]*)\s+sur\s+(\d[\d ]*?)\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+)\s*$/u);if(!q)return;
- const cout=montantDe(q[2]),remis=montantDe(q[3]);
- return cout>0&&remis>cout?{texte:q[1]+' '+cout,nom:majuscule(q[4]),montant:arrondi(remis-cout),remis}:undefined;
+ const q=t.match(/^(.*?\S)\s+(\d[\d ]*?)(\s+sur\s+|\s*\/\s*)(\d[\d ]*?)\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+)\s*$/u);if(!q)return;
+ const cout=montantDe(q[2]),remis=montantDe(q[4]);
+ // Avec « / », deux petits nombres restent une date ou une fraction.
+ if(q[3].includes('/')&&(cout<100||remis<100))return;
+ return cout>0&&remis>cout?{texte:q[1]+' '+cout,nom:majuscule(q[5]),montant:arrondi(remis-cout),remis}:undefined;
 }
 /** « Course 1800 Arnaud rend 200 », « Arnaud rend 200 » ou « Course 1800 Arnaud ». */
 export function lireRetour(root:AppStore,t:string){

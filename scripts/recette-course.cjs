@@ -17,6 +17,10 @@ test('CRS-01 Remise : « X sur Y Nom », avec ou sans « de » et « à »',()=>
  for(const t of ['Course 1500 sur 2000 Arnaud','Course 1500 sur 2000 de Arnaud','Course 1500 sur 2000 à arnaud'])assert.deepEqual(lireRemise(t),{texte:'Course 1500',nom:'Arnaud',montant:500,remis:2000},t);
  for(const t of ['Course 1500','Course 2000 sur 1500 Arnaud','Loyer 500 sur le compte'])assert.equal(lireRemise(t)?.nom==='Arnaud'?lireRemise(t):undefined,undefined,t);
 });
+test('CRS-01b « / » vaut « sur », milliers avec espace, dates laissées tranquilles',()=>{
+ for(const t of ['Course 1500/2000 Arnaud','Course 1500 / 2000 Arnaud','Course 1 500/2 000 Arnaud','Course 1 500 sur 2 000 Arnaud'])assert.deepEqual(lireRemise(t),{texte:'Course 1500',nom:'Arnaud',montant:500,remis:2000},t);
+ for(const t of ['Loyer 5/12 Paul','Taxi 500 12/01 Paul','Riz 3000 01/2027 Paul'])assert.equal(lireRemise(t),undefined,t);
+});
 test('CRS-02 La remise sort 2 000, dont 500 attendus',()=>{
  const r=remise(racine());assert.equal(r.soldeActuel,98000);assert.equal(courseOuverte(r,'Arnaud').du,500);assert.equal(courseOuverte(r,'Arnaud').remis,2000);
 });
