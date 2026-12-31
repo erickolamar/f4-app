@@ -1,7 +1,7 @@
 import CarteRetour,{decider,type ChoixRetour} from './CarteRetour';
 import CarteTransfert,{executerTransfert} from './CarteTransfert';
 import {lireRemise,lireRetour,SUITE_MONNAIE} from '../domain/course';
-import {lireTransfert} from '../domain/codesComptes';
+import {lireTransfert,erreurTransfert} from '../domain/codesComptes';
 import {candidatsPaiement} from '../domain/pulsePaiement'; import {Icone} from './Icone';
 import {soldeLibre} from '../domain/coffre';
 import {rangementPonctuel} from '../domain/rangement';
@@ -121,7 +121,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
  useEffect(()=>{const t=setTimeout(monter,2500);const zone=Platform.OS==='web'?document.getElementById('f4-saisie'):null;zone?.addEventListener('touchmove',monter,{passive:true});zone?.addEventListener('wheel',monter,{passive:true});return()=>{clearTimeout(t);zone?.removeEventListener('touchmove',monter);zone?.removeEventListener('wheel',monter);};},[]);
  useEffect(()=>{if(montee!==1)return;const t=setTimeout(()=>setMontee(2),420);return()=>clearTimeout(t);},[montee]);
  const [decisionMini,setDecisionMini]=useState<{op:OperationMini;reste:number}>(),[choixAmbigus,setChoixAmbigus]=useState<OccurrenceProgramme[]>([]),[voirParts,setVoirParts]=useState(false),[pageParts,setPageParts]=useState(0),[versement,setVersement]=useState<{libelle:string;montant:number;dateISO:string;choix:{entreeId:string;occurrenceISO:string;reste:number}[]}>(),[doublon,setDoublon]=useState<(()=>void)>();
- const aujourdHui=jourISO(),recentes=useMemo(()=>saisiesRecentes(root,ctx,aujourdHui),[root.validations,root.suiviFinancier,root.programmes,root.charges,root.entrees,root.mouvementsSolde,root.detailsOperations,root.imprevus,ctx,aujourdHui]);
+ const aujourdHui=jourISO(),recentes=useMemo(()=>saisiesRecentes(root,ctx,aujourdHui),[root.validations,root.suiviFinancier,root.programmes,root.charges,root.entrees,root.mouvementsSolde,root.detailsOperations,root.imprevus,root.journal,root.engagements,ctx,aujourdHui]);
  // « pour » introduit le motif ; « Prêté à … » et « Reçu de … » sont reconnus sans formulaire.
  const [choixRetour,setChoixRetour]=useState<ChoixRetour>();
  const dernierPret=useRef<{libelle:string;nom:string;retourISO?:string}|undefined>(undefined),lire=(t:string)=>{
@@ -129,6 +129,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
   if(transfert)t='Transfert '+transfert.montant;else if(retour)t=retour.type==='pret'?'Reçu de '+retour.nom+' '+retour.rendu:'Course '+(retour.rendu??retour.cout);else if(rendre)t=rendre.texte;
   const m=pref.mode==='guide'||texteLitteral?{texte:t,motif:undefined}:extraireMotif(t),a=analyserOperation(m.texte,aujourdHui,pref.associations),base={...a,transfert,rendre,retour:retour?.type==='course'&&choixRetour!=='nouvelle'?retour:undefined,motif:m.motif,pretNom:undefined as string|undefined,retourNom:undefined as string|undefined,retourISO:undefined as string|undefined};
   if(p)return base;
+  const inconnu=libre&&!transfert?erreurTransfert(root,t):undefined;if(inconnu)return{...base,erreur:inconnu};
   const nom=nomPrete(a.libelle);
   if(nom){const libelle='Prêt à '+nom,plusTard=!!a.dateISO&&a.dateISO>aujourdHui,garde=texteLitteral&&dernierPret.current?.libelle===libelle?dernierPret.current.retourISO:undefined;return{...base,libelle,nature:'sortie' as const,prevue:false,pretNom:nom,retourISO:plusTard?a.dateISO:garde,dateISO:plusTard?undefined:a.dateISO,regularisation:plusTard?false:a.regularisation};}
   const qui=nomRembourseur(a.libelle),pret=qui?pretDe(root,qui):undefined;

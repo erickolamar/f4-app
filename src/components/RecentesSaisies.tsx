@@ -14,7 +14,7 @@ import FeuilleSuivi from './FeuilleSuivi';
 
 const PAS=30;
 const nombre=(n:number)=>formatMontant(n).replace(/\s*FCFA$/,'');
-const signe=(a:SaisieRecente)=>(a.sens==='entree'?'+ ':'− ')+nombre(a.montant);
+const signe=(a:SaisieRecente)=>(a.neutre?'⇄ ':a.sens==='entree'?'+ ':'− ')+nombre(a.montant);
 const heure=(iso:string)=>new Date(iso).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const eco=(n:number|null)=>n===null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n)+' %';
 const couleurEco=(n:number|null)=>n===null||n===0?Colors.ink:n>0?Colors.positive:Colors.negative;

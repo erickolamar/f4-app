@@ -14,18 +14,24 @@ import {arrondi,dateLocale,jourISO,occurrencesProgramme} from '../programmes/fin
 import {normaliserSaisie} from './saisieAvancee';
 
 /** Lectures de la fenêtre Saisir. Rien n’est écrit, aucun montant n’est supposé. */
-export interface SaisieRecente {heure?:string;id:string;dateISO:string;enregistreLe:string;libelle:string;montant:number;sens:'entree'|'sortie';prevision:boolean;categorie?:string;soldeApres?:number;operationId?:string;activite?:ActiviteF4}
+export interface SaisieRecente {heure?:string;id:string;dateISO:string;enregistreLe:string;libelle:string;montant:number;sens:'entree'|'sortie';prevision:boolean;neutre?:boolean;categorie?:string;soldeApres?:number;operationId?:string;activite?:ActiviteF4}
 /** Les prévisions préparées depuis Saisir portent leur instant de création dans leur identifiant. */
 const instantSaisie=(id:string)=>{const m=/^saisie-([0-9a-z]+)-/.exec(id),t=m?parseInt(m[1],36):NaN;return Number.isFinite(t)&&t>0&&t<8.64e15?new Date(t).toISOString():undefined;};
 export function saisiesRecentes(root:AppStore,contexte:string,reference=jourISO()):SaisieRecente[]{
  // Sans catégorie saisie, celle du poste réglé s’applique ; rien n’est déduit du libellé.
  const categoriePoste=(a:ActiviteF4)=>{const v=root.validations.find(v=>v.id===a.operationId),s=(v?.qualificationCourante||v?.qualificationInitiale)?.affectations[0]?.source,e=root.suiviFinancier.encaissements.find(e=>e.id===a.operationId)?.entreeId,o=root.programmes.operations.find(o=>o.id===a.operationId),id=s?.id||v?.chargeId||e||o?.ligneId;return id?root.detailsOperations?.[contexte+'|'+id]?.categorie||[...root.charges,...root.entrees].find(c=>c.id===id)?.categorie||root.programmes.lignes.find(l=>l.id===id)?.categorie:undefined;};
- const faites=operationsEffectuees(root,contexte,reference).filter(a=>a.operationId&&(a.sens==='entree'||a.sens==='sortie')&&!/^Annulation · /.test(a.libelle)).map((a,i)=>({id:a.id,dateISO:a.dateISO,enregistreLe:a.enregistreLe||a.dateISO+'T00:00:00.000Z',libelle:a.libelle,montant:a.montant,sens:a.sens,prevision:false,categorie:a.categorie||categoriePoste(a),soldeApres:a.soldeApres,operationId:a.operationId,activite:a,ordre:i}));
+ // Un transfert entre comptes fait aussi sa ligne ; il ne compte ni en dépense ni en revenu.
+ const faites=operationsEffectuees(root,contexte,reference).map(a=>a.type==='transfert'&&a.journalId?{...a,operationId:a.journalId}:a).filter(a=>a.operationId&&(a.sens==='entree'||a.sens==='sortie')&&!/^Annulation · /.test(a.libelle)).map((a,i)=>({id:a.id,dateISO:a.dateISO,enregistreLe:a.enregistreLe||a.dateISO+'T00:00:00.000Z',libelle:a.libelle,montant:a.montant,sens:a.sens,prevision:false,neutre:a.type==='transfert',categorie:a.categorie||categoriePoste(a),soldeApres:a.soldeApres,operationId:a.operationId,activite:a,ordre:i}));
  const annulees=new Set([...root.validations.filter(v=>v.annulePar||v.annulationDe).map(v=>v.id),...root.suiviFinancier.encaissements.filter(e=>e.annulePar||e.annulationDe).map(e=>e.id),...root.programmes.operations.filter(o=>o.annulationDe).flatMap(o=>[o.id,o.annulationDe!])]);
  const vue=vueAjustement(root,contexte);
  const prevues=[...vue.charges.map(c=>({c,sens:'sortie' as const,date:c.dateSpecifique||c.dateDebut||c.dateEffet})),...vue.entrees.map(c=>({c,sens:'entree' as const,date:c.dateSpecifique||c.dateDebut}))].flatMap(({c,sens,date},i)=>{const instant=instantSaisie(c.id);return instant&&date?[{id:'prevision|'+c.id,dateISO:date.slice(0,10),enregistreLe:instant,libelle:c.libelle,montant:c.montant,sens,prevision:true,categorie:root.detailsOperations?.[contexte+'|'+c.id]?.categorie||c.categorie,ordre:i}]:[];});
+ // Le reste dû d’un paiement est sa propre ligne, à côté de ce qui a été payé.
+ const restes=contexte!=='personnel'?[]:faites.flatMap((a,i)=>{const e=!annulees.has(a.operationId!)&&root.engagements.find(e=>e.id==='du-'+a.operationId);return e?[{id:'prevision|'+e.id,dateISO:a.dateISO,enregistreLe:a.enregistreLe,libelle:e.libelle,montant:e.montant,sens:'sortie' as const,prevision:true,categorie:a.categorie,ordre:i-.5}]:[];});
+ // Coffre et cotisation : l’argent change de place, chaque geste a sa ligne.
+ const places=contexte!=='personnel'?[]:root.journal.flatMap((j,i)=>{const c=j.nouvelleValeur,coffre=c?.type==='coffre_alimenter',tontine=j.typeObjet==='investissement'&&/^(Versement|Tontine vers le courant) · /.test(j.libelle),montant=Math.abs(coffre?c.montant:tontine?j.differenceEstimee||0:0);
+  return montant>0?[{id:'place|'+j.id,dateISO:jourISO(new Date(j.dateHeure)),enregistreLe:j.dateHeure,libelle:j.libelle,montant,sens:'sortie' as const,prevision:false,neutre:true,operationId:j.id,ordre:-i}]:[];});
  const vus=new Set<string>();
- return [...faites.filter(a=>!annulees.has(a.operationId!)),...prevues].filter(a=>{const cle=(a as SaisieRecente).operationId||a.id;if(vus.has(cle))return false;vus.add(cle);return true;}).sort((a,b)=>b.enregistreLe.localeCompare(a.enregistreLe)||b.dateISO.localeCompare(a.dateISO)||a.ordre-b.ordre).map(({ordre:_,...a})=>{const h=root.detailsOperations?.[contexte+'|'+((a as SaisieRecente).operationId||a.id.replace(/^prevision\|/,''))]?.heure;return h?{...a,heure:h}:a;});
+ return [...faites.filter(a=>!annulees.has(a.operationId!)),...places,...prevues,...restes].filter(a=>{const cle=(a as SaisieRecente).operationId||a.id;if(vus.has(cle))return false;vus.add(cle);return true;}).sort((a,b)=>b.enregistreLe.localeCompare(a.enregistreLe)||b.dateISO.localeCompare(a.dateISO)||a.ordre-b.ordre).map(({ordre:_,...a})=>{const h=root.detailsOperations?.[contexte+'|'+((a as SaisieRecente).operationId||a.id.replace(/^prevision\|/,''))]?.heure;return h?{...a,heure:h}:a;});
 }
 export type PeriodeRecentes='jour'|'semaine'|'tout';
 export type TypeRecentes=''|'sortie'|'entree'|'prevue';
@@ -37,11 +43,11 @@ const recul=(iso:string,n:number)=>{const d=dateLocale(iso);d.setDate(d.getDate(
 export const jourSaisie=(a:SaisieRecente)=>a.prevision?jourISO(new Date(a.enregistreLe)):a.dateISO;
 export function filtrerRecentes(l:SaisieRecente[],f:FiltreRecentes,reference=jourISO()):SaisieRecente[]{
  const debut=f.periode==='tout'?'':f.periode==='semaine'?recul(reference,6):reference;
- return l.filter(a=>jourSaisie(a)>=debut&&(!f.type||(f.type==='prevue'?a.prevision:!a.prevision&&a.sens===f.type)));
+ return l.filter(a=>jourSaisie(a)>=debut&&(!f.type||(f.type==='prevue'?a.prevision:!a.prevision&&!a.neutre&&a.sens===f.type)));
 }
 export interface StatistiquesRecentes {lignes:number;depense:number;recu:number;eco:number|null;categorie?:{nom:string;part:number}}
 export function statistiquesRecentes(root:AppStore,contexte:string,l:SaisieRecente[]):StatistiquesRecentes{
- const faites=l.filter(a=>!a.prevision),sorties=faites.filter(a=>a.sens==='sortie'),somme=(x:SaisieRecente[])=>arrondi(x.reduce((n,a)=>n+a.montant,0)),depense=somme(sorties);
+ const faites=l.filter(a=>!a.prevision&&!a.neutre),sorties=faites.filter(a=>a.sens==='sortie'),somme=(x:SaisieRecente[])=>arrondi(x.reduce((n,a)=>n+a.montant,0)),depense=somme(sorties);
  const cats=new Map<string,number>();for(const a of sorties)cats.set(a.categorie||'Non classé',(cats.get(a.categorie||'Non classé')||0)+a.montant);
  const tete=[...cats].sort((a,b)=>b[1]-a[1])[0];
  return{lignes:l.length,depense,recu:somme(faites.filter(a=>a.sens==='entree')),eco:ecoRecentes(root,contexte,sorties),categorie:tete&&depense>0?{nom:tete[0],part:Math.round(tete[1]/depense*100)}:undefined};

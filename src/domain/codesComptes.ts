@@ -26,3 +26,10 @@ export function lireTransfert(s:Racine,texte:string){
  const l=poches(s),de=trouver(l,q[2]),vers=trouver(l,q[3]),montant=Number(q[1].replace(/ /g,''));
  return de&&vers&&de.id!==vers.id&&montant>0?{de,vers,montant}:undefined;
 }
+/** Un code de compte écrit mais inconnu se signale : il ne doit pas devenir une dépense. */
+export function erreurTransfert(s:Racine,texte:string){
+ const q=texte.match(/^\s*(?:transfert\s+)?\d[\d ]*?\s+(?:de\s+|du\s+)(.+?)\s+(?:dans|vers|à|au|sur)\s+(.+?)\s*$/i);if(!q||!s.comptabilite||lireTransfert(s,texte))return;
+ const code=(t:string)=>/^(cf|c|e|t)\s?\d{1,3}$/i.test(t.trim());if(!code(q[1])&&!code(q[2]))return;
+ const l=poches(s),absent=[q[1],q[2]].find(t=>!trouver(l,t));
+ return absent?'Compte '+absent.trim().toUpperCase()+' introuvable. Vos codes : '+l.map(p=>p.code).join(', ')+'.':'Choisissez deux comptes différents.';
+}

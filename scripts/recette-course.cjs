@@ -3,7 +3,7 @@ const {lireRemise,lireRetour,reglerCourse,abandonnerPret,courseOuverte,SUITE_MON
 const {appliquerCommandeFinanciere}=require('../.recette/domain/operations');
 const {appliquerCommandeCompte}=require('../.recette/domain/comptes');
 const {pretsEnCours}=require('../.recette/domain/motifPret');
-const {lireTransfert,codesACompleter,poches,codeDe}=require('../.recette/domain/codesComptes');
+const {erreurTransfert,lireTransfert,codesACompleter,poches,codeDe}=require('../.recette/domain/codesComptes');
 let n=0;const test=(nom,f)=>{f();n++;console.log('PASS',nom);};
 const jour=new Date().toISOString().slice(0,10),now=jour+'T10:00:00.000Z';
 const racine=()=>({soldeActuel:100000,charges:[],entrees:[],engagements:[],besoins:[],validations:[],reglements:[],imprevus:[],investissements:[],journal:[],epargne:{solde:0,transferts:[]},suiviFinancier:{commandes:[],decisions:[],encaissements:[],repartitions:[]},programmes:{items:[],operations:[],mouvements:[]},detailsOperations:{}});
@@ -76,5 +76,11 @@ test('TRF-02 Par code ou par nom, et rien si un compte n’existe pas',()=>{
  for(const t of ['2000 de C01 dans C02','2000 de c01 vers Mobile Money','transfert 2 000 de mon Mobile Money dans E01'])assert.equal(lireTransfert(r,t)?.montant,2000,t);
  for(const t of ['2000 de C01 dans C09','2000 recu de Arnaud','Taxi 2000 de la gare à la maison','2000 de C01 dans C01'])assert.equal(lireTransfert(r,t),undefined,t);
  assert.equal(lireTransfert(racine(),'2000 de C01 dans C02'),undefined);
+});
+test('TRF-03 Un code inconnu est signalé, pas enregistré en dépense',()=>{
+ const r={...racine(),comptabilite:{comptes:[{id:'c',nom:'Espèces',nature:'gestion'},{id:'d',nom:'Banque',nature:'epargne'}],commandes:[]}};
+ assert.match(erreurTransfert(r,'2000 de C01 dans C02'),/C02 introuvable.*C01, E01/);
+ assert.match(erreurTransfert(r,'2000 de C01 dans C01'),/différents/);
+ assert.equal(erreurTransfert(r,'2000 de C01 dans E01'),undefined);assert.equal(erreurTransfert(r,'500 de pain à Marie'),undefined);
 });
 console.log(n+' cas vérifiés');
