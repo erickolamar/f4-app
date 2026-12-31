@@ -13,3 +13,8 @@ Maquettes validées le 31 décembre 2026.
 
 ## Retour arrière
 `git revert` du commit, puis publication. Les données déjà saisies restent lisibles : le champ `codesComptes` est ignoré par l’ancienne version.
+
+## Règle « somme donnée / coût »
+- « X sur Y » et « X/Y » se lisent pareil : X donné, Y coût.
+- 2000/1500 Arnaud : Arnaud doit rendre 500 (« On me doit »).
+- 1500/2000 [Paul] : 1500 sortent, 500 entrent dans les engagements (supprimés si le paiement est annulé).
