@@ -31,3 +31,9 @@ Une seule fenêtre en 3 étapes, avec ou sans comptes ; un écart peut rester à
 - « À payer » compte les cotisations et épargnes programmées restant dans la période.
 
 Retour arrière : `git revert` du commit correspondant ; aucune migration de données (champ facultatif `tontine.entree`).
+
+## Clic sur le solde d’un compte (maquette validée)
+
+La fenêtre du compte affiche les derniers transferts puis, en bas, « Rapprocher · corriger et justifier ». C’est le seul chemin : « Rapprocher » a quitté « Options » et « Changer le montant » a quitté Saisir. Dans Saisir, le solde d’un compte ouvre cette fenêtre ; « Afficher un autre solde » change le solde visible. Le solde de Focus garde son parcours.
+
+Retour arrière : `git revert` du commit.

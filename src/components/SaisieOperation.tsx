@@ -5,6 +5,7 @@ import {lireRemise,lireRetour,SUITE_MONNAIE} from '../domain/course';
 import {lireTransfert,erreurTransfert} from '../domain/codesComptes';
 import {candidatsPaiement} from '../domain/pulsePaiement'; import {Icone} from './Icone';
 import {soldeLibre} from '../domain/coffre';
+import ComptesFenetre from './ComptesFenetre';
 import {rangementPonctuel} from '../domain/rangement';
 import {LIBELLE_MAX,resumerLibelle} from '../domain/resumeLibelle';
 import TextInputIntelligent from './TextInputIntelligent';
@@ -73,7 +74,6 @@ import {formaterDate} from '../domain/diagnostic';
 import {LienFiche} from './NavigationFiche';
 import BoutonValidation,{FenetreValidation} from './BoutonValidation';
 import OrigineArgent from './OrigineArgent';
-import RapprochementCompteFenetre from './RapprochementCompteFenetre';
 import FicheInfo from './FicheInfo';
 import FichePaiement from './FichePaiement';
 import FicheEncaissement from './FicheEncaissement';
@@ -97,6 +97,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
  const clavierOuvert=useClavierLeve(),champNaturel=useRef<TextInput>(null);
  const contexte=useAppStore(),root=useAppStore.getState(),p=miniId?root.programmes.items.find(p=>p.id===miniId):undefined;
  const pref={...preferencesSaisieDefaut,...root.preferencesSaisie},ctx=p?.id||'personnel',brouillon=root.brouillonsSaisie?.[ctx];
+ const [ficheCompte,setFicheCompte]=useState<string>();
  const [soldeOuvert,setSoldeOuvert]=useState(false),[rapprocher,setRapprocher]=useState(false);
  const [transfert,setTransfert]=useState(false),[compteGestion,setCompteGestion]=useState<string>(),[choixCompte,setChoixCompte]=useState(false);
  const [posteCarte,setPosteCarte]=useState<CibleAjustement|{type:'entree';id:string}>(),[editionCarte,setEditionCarte]=useState(false),[reglages,setReglages]=useState(false),[menu,setMenu]=useState<'date'|'categorie'|'plus'|'cartes'|'epingles'|'zone'|'couleur'|'montant'|'certitude'|'observation'|'motif'>(),[liste,setListe]=useState<'liste'|'compose'|'photo'|'collage'>(),[toutHistorique,setToutHistorique]=useState(false),[occurrence,setOccurrence]=useState<{carte?:ChoixPoste;epingle?:PosteEpinglable}>(),[actionsCible,setActionsCible]=useState<CibleAjustement>(),[remplacement,setRemplacement]=useState<{libelle:string;action:()=>void}>(),[categorie,setCategorie]=useState(brouillon?.categorie||''),[natureForcee,setNatureForcee]=useState(()=>!!brouillon&&brouillon.nature!==(analyserOperation(brouillon.texte,jourISO(),pref.associations).nature||'sortie')),[touchDepart,setTouchDepart]=useState(0);
@@ -253,7 +254,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
   return (source?.entreeId===e.id?[source.dateISO]:datesEntreeProches(store,e,d)).map(occurrenceISO=>{const cfg=configurationEntreePourDate(store,e,occurrenceISO),reçus=(e.receptions||[]).filter(r=>r.occurrenceISO===occurrenceISO);return {entreeId:e.id,occurrenceISO,reste:reçus.some(r=>r.soldee)?0:Math.max(0,cfg.montant-reçus.reduce((n,r)=>n+r.montant,0))};}).filter(r=>r.reste>0).slice(0,1);
  });
  const recevoir=(libelle:string,n:number,d:string,r?:{entreeId:string;occurrenceISO:string})=>{setVersement(undefined);validation.proposer([{id:numero.current,type:'encaisser',libelle,montant:n,dateISO:d,entreeId:r?.entreeId,occurrenceISO:r?.occurrenceISO,soldeOccurrence:soldee}],()=>terminer('Entrée reçue enregistrée'));};
- const [manqueCompte,setManqueCompte]=useState<{compteId:string;montant:number;dateISO:string}>(),origineReglee=useRef(''),[reglageValidation,setReglageValidation]=useState(false),[choixSolde,setChoixSolde]=useState(false),[montantCompte,setMontantCompte]=useState<string>();
+ const [manqueCompte,setManqueCompte]=useState<{compteId:string;montant:number;dateISO:string}>(),origineReglee=useRef(''),[reglageValidation,setReglageValidation]=useState(false),[choixSolde,setChoixSolde]=useState(false);
  const payerLigne=()=>{const x=duCoffre;if(!x)return;try{const st=useAppStore.getState();st.executerCompte({id:numero.current,type:'coffre_ligne_payee',coffreId:x.coffreId,ligneId:x.ligneId,montant:x.montant,mode:'courant',compteId:compteGestion||st.comptabilite?.gestionDefaut,...(x.dateISO<aujourdHui?{now:x.dateISO+'T12:00:00.000Z'}:{})});setDuCoffre(undefined);terminer('Dépense enregistrée · à régulariser');}catch(e){setDuCoffre(undefined);setErreur((e as Error).message);}};
  const autreQueCoffre=()=>{autreDepense.current=numero.current;setDuCoffre(undefined);validerApres.current=true;setTour(n=>n+1);};
  const valider=()=>{try{
@@ -365,7 +366,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
   const nomDepense=comptesAffichables.find(c=>c.id===compteDepense)?.nom,titre=nomDepense||'Saisir',compteAuChoix=!!nomDepense&&(comptesAffichables.length>1||plusieursF4);
   const toucherTitre=()=>{if(compteAuChoix){Keyboard.dismiss();setChoixCompte(true);}else if(!nomDepense&&plusieursF4)changerDeCompte();};
   const chevron=(taille:number)=>compteAuChoix||!nomDepense&&plusieursF4?<Ionicons name="chevron-down" size={taille} color={Colors.inkMuted}/>:null;
-  const voirSolde=()=>{Keyboard.dismiss();if(comptesAffichables.length>1)setChoixSolde(true);else setSoldeOuvert(true);};
+  const voirSolde=()=>{Keyboard.dismiss();const vuSeul=compteVu||(comptesAffichables.length===1?comptesAffichables[0]:undefined);if(vuSeul)setFicheCompte(vuSeul.id);else if(comptesAffichables.length>1)setChoixSolde(true);else setSoldeOuvert(true);};
  /** Clavier levé : une ligne fine reste en haut, avec le logo au milieu. */
  const personnaliser=()=>{Keyboard.dismiss();setMenu('zone');},changerDeCompte=()=>{root.sauverBrouillonSaisie(ctx,{texte,montant:saisie,nature,prevue,dateISO:date,categorie,observation,texteLitteral});Keyboard.dismiss();onChangerCompte();};
  const enteteFine=<View testID="f4-saisie-entete-fine" nativeID={court?'f4-fine-courte':undefined} style={[v.fine,{height:court?36:42}]}><View style={v.fineCote}><TouchableOpacity accessibilityRole="button" accessibilityLabel={nomDepense?'Compte : '+nomDepense:'Choisir le compte de saisie'} onPress={toucherTitre} style={v.fineRetour}>{nomDepense?<Icone nom="finances" taille={14}/>:null}<Text numberOfLines={2} style={[v.fineTitre,{flexShrink:1},titre.length>11&&{fontSize:13,lineHeight:16}]}>{titre}</Text>{chevron(13)}</TouchableOpacity></View><TouchableOpacity testID="f4-saisie-logo" accessibilityRole="button" accessibilityLabel="Personnaliser Saisir" accessibilityHint="Appui long" onLongPress={personnaliser} delayLongPress={450}><LogoF4 hauteur={court?22:26}/></TouchableOpacity><TouchableOpacity testID="f4-saisie-solde-fin" accessibilityRole="button" accessibilityLabel="Consulter le solde de ce compte" onPress={voirSolde} style={[v.fineCote,{justifyContent:'flex-end',paddingRight:16}]}><MontantAnime rouleau numberOfLines={1} valeur={soldeVu} identite={ctx+(compteVu?.id||'')} style={[v.fineTitre,{fontVariant:['tabular-nums']}]}/></TouchableOpacity></View>;
@@ -433,8 +434,8 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
     onSens={()=>changerNature(nature==='entree'?'sortie':'entree')} onEtat={changerEtat}
     onListe={liste?()=>{revenirFiche.current=true;ouvrirListe();}:undefined} onClose={()=>setMenu(undefined)}/>;
   })():null}
-  {choixSolde?<FeuilleSuivi titre="Solde affiché dans Saisir" testID="f4-saisie-choix-solde" onClose={()=>setChoixSolde(false)}><View style={{gap:8}}><Choix label={'Solde global · '+formatMontant(store.soldeActuel)} actif={!compteVu} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:undefined});setChoixSolde(false);}}/>{comptesAffichables.map(c=><Choix key={c.id} label={c.nom+' · '+formatMontant(soldeLibre(root.comptabilite,c))} actif={compteVu?.id===c.id} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:c.id});setChoixSolde(false);}}/>)}{compteVu?<LienFiche label="✎ Changer le montant" detail={compteVu.nom+' · à justifier ensuite dans les rappels'} onPress={()=>{setChoixSolde(false);setMontantCompte(compteVu.id);}}/>:null}<LienFiche label="Détail du solde et des comptes" onPress={()=>{setChoixSolde(false);setSoldeOuvert(true);}}/></View></FeuilleSuivi>:null}
-  {montantCompte?<RapprochementCompteFenetre compteId={montantCompte} onClose={()=>setMontantCompte(undefined)}/>:null}
+  {choixSolde?<FeuilleSuivi titre="Solde affiché dans Saisir" testID="f4-saisie-choix-solde" onClose={()=>setChoixSolde(false)}><View style={{gap:8}}><Choix label={'Solde global · '+formatMontant(store.soldeActuel)} actif={!compteVu} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:undefined});setChoixSolde(false);}}/>{comptesAffichables.map(c=><Choix key={c.id} label={c.nom+' · '+formatMontant(soldeLibre(root.comptabilite,c))} actif={compteVu?.id===c.id} onPress={()=>{root.setPreferencesSaisie({soldeSaisie:c.id});setChoixSolde(false);}}/>)}<LienFiche label="Détail du solde et des comptes" onPress={()=>{setChoixSolde(false);setSoldeOuvert(true);}}/></View></FeuilleSuivi>:null}
+  {ficheCompte?<ComptesFenetre compte={ficheCompte} onClose={()=>setFicheCompte(undefined)} autreSolde={comptesAffichables.length>1?()=>{setFicheCompte(undefined);setChoixSolde(true);}:undefined}/>:null}
   {reglageValidation?<FenetreValidation onClose={()=>setReglageValidation(false)}/>:null}
   {manqueCompte?<OrigineArgent {...manqueCompte} onClose={()=>setManqueCompte(undefined)} onRegle={()=>{origineReglee.current=numero.current;setManqueCompte(undefined);validerApres.current=true;setTour(k=>k+1);}}/>:null}
   {activite?<HistoriqueOperations activiteInitiale={activite} onClose={()=>setActivite(undefined)}/>:null}
