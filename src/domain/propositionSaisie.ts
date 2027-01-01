@@ -32,7 +32,7 @@ export function placeDuMot(phrase:string,mot:string):number{
 export function proposerSaisie(phrase:string,lire:(t:string)=>Lecture,candidats:CandidatSaisie[],refuse=''):PropositionSaisie|undefined{
  const a=lire(phrase),ecrit=a.libelle.trim(),q=normaliserSaisie(ecrit);if(!q||a.erreur||!/\p{L}/u.test(q)||placeDuMot(phrase,ecrit)<0)return;
  // « 2000 sur 3000 … » et le motif après « pour » s’écrivent librement : l’espace n’y remplace aucun mot.
- const pour=phrase.search(/(^|\s)pour(\s|$)/i);if(/\d\s*sur(\s|$)/i.test(phrase)||pour>=0&&placeDuMot(phrase,ecrit)>pour)return;
+ const pour=phrase.search(/(^|\s)pour(\s|$)/i);if(/\d\s*sur(\s|$)|(^|\s)sur\s+\d/i.test(phrase)||pour>=0&&placeDuMot(phrase,ecrit)>pour)return;
  const mots=(n:string)=>n.split(/[ ’'-]/),exact=candidats.find(c=>normaliserSaisie(c.libelle)===q);
  const c=exact||(refuse===q?undefined:candidats.find(c=>normaliserSaisie(c.libelle).startsWith(q))||(q.length>1?candidats.find(c=>mots(normaliserSaisie(c.libelle)).some(m=>m.startsWith(q))):undefined));if(!c)return;
  const nom=normaliserSaisie(c.libelle),relu=lire(c.libelle+' 2500');
@@ -58,6 +58,8 @@ export function lireEspace(avant:string,apres:string,proposer:(phrase:string)=>P
  if(!point&&!(apres.length===avant.length+1&&/\s/.test(apres[c])&&apres.slice(c+1)===avant.slice(c)))return;
  const p=proposer(avant);if(!p||!p.sur)return;const fin=c===avant.length||point;
  if(!p.exact){
+  // Un mot déjà entier n’est pas complété : la personne continue sa phrase.
+  if((normaliserSaisie(p.libelle).slice(p.debut)+' ').startsWith(normaliserSaisie(p.ecrit)+' '))return;
   while(!fin&&/\s/.test(avant[c-1]||''))c--;if(!fin&&c!==placeDuMot(avant,p.ecrit)+p.ecrit.length)return;
   const z=completerPhrase(avant,p),texte=fin?z.texte.trimEnd()+' ':z.texte;return{texte,curseur:fin?texte.length:Math.min(texte.length,z.fin+1),pris:'nom',geste:fin?{avant,apres:texte,refuse:normaliserSaisie(p.ecrit)}:undefined};
  }

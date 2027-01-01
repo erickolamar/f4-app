@@ -25,10 +25,33 @@ export type Course=NonNullable<ReturnType<typeof courseOuverte>>;
 export function lireRemise(phrase:string){
  // « pour » donne le motif, placé avant ou après le nom : il est mis de côté puis rendu.
  const {texte:t,motif}=extraireMotif(phrase);
- const q=t.match(/^\s*(?:(.*?\p{L}.*?)\s+)?(\d{1,3}(?: \d{3})+|\d+)(\s+sur\s+)(\d{1,3}(?: \d{3})+|\d+)(?:\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+))?\s*$/u);if(!q)return;
+ const q=t.match(/^\s*(?:(.*?\p{L}.*?)\s+)?(\d{1,3}(?: \d{3})+|\d+)(\s+sur\s+)(\d{1,3}(?: \d{3})+|\d+)(?:\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+))?\s*$/u);if(!q)return lireRemiseLibre(t,motif);
  const remis=montantDe(q[2]),cout=montantDe(q[4]),nom=q[5]?majuscule(q[5]):undefined;
  if(!(remis>0&&cout>0)||remis===cout||nom&&/^(demain|hier|aujourd['’]?hui)$/i.test(nom))return;
  const objet=q[1]||motif||'Course';
+ return {texte:objet+' '+Math.min(remis,cout),nom,remis,cout,rendre:Math.max(0,arrondi(remis-cout)),du:Math.max(0,arrondi(cout-remis)),...(motif?{motif}:{})};
+}
+/** Ordre libre : « 2000 achat mandarine chez Arnaud sur 3000 ». Un seul « sur total » et une seule somme remise ;
+ * au moindre doute (date, durée, troisième nombre), la phrase n’est pas lue ainsi. La personne est annoncée par « chez »,
+ * par « à » ou « de » (après le total, ou avec une majuscule : « sac de riz » n’est pas une personne), ou collée après le total. */
+function lireRemiseLibre(t:string,motif?:string){
+ if(/(?<!\p{L})(demain|hier|aujourd|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?!\p{L})/iu.test(t))return;
+ const somme='(\\d{1,3}(?: \\d{3})+|\\d+)(?![\\p{L}\\d.,/%])';
+ const total=t.match(new RegExp('(?<![\\p{L}\\d])sur\\s+'+somme,'iu'));if(!total||total.index===undefined)return;
+ let avant=t.slice(0,total.index),apres=t.slice(total.index+total[0].length);
+ if(/^\s*(mois|jours?|semaines?|ans?|fois|personnes?)(?!\p{L})/iu.test(apres))return;
+ const nombres=[...(avant+' | '+apres).matchAll(new RegExp('(?<![\\p{L}\\d.,/])'+somme,'gu'))];if(nombres.length!==1)return;
+ const remis=montantDe(nombres[0][1]),cout=montantDe(total[1]);if(remis<100||cout<100||remis===cout)return;
+ const sans=(x:string)=>x.replace(new RegExp('(?<![\\p{L}\\d.,/])'+nombres[0][1]+'(?![\\p{L}\\d])','u'),' ');avant=sans(avant);apres=sans(apres);
+ let nom:string|undefined;const mot="(\\p{L}[\\p{L}'’-]+)";
+ const prendre=(x:string,motif_:string,garde:(n:string)=>boolean=()=>true)=>{if(nom)return x;const m=x.match(new RegExp(motif_,'u'));if(!m||/^(moi|toi|nous|vous)$/i.test(m[1])||!garde(m[1]))return x;nom=majuscule(m[1]);return x.slice(0,m.index)+' '+x.slice(m.index!+m[0].length);};
+ const majusculeEcrite=(n:string)=>/^\p{Lu}/u.test(n),chez='(?<!\\p{L})[Cc]hez\\s+'+mot,lie='(?<!\\p{L})(?:à|de|par)\\s+'+mot;
+ avant=prendre(avant,chez);apres=prendre(apres,chez);
+ apres=prendre(apres,'^\\s*(?:à|a|de|par)\\s+'+mot);apres=prendre(apres,'^\\s*'+mot+'\\s*$');
+ avant=prendre(avant,lie,majusculeEcrite);apres=prendre(apres,lie,majusculeEcrite);
+ let objet=(avant+' '+apres).replace(/\s+/g,' ').trim();
+ const pour=objet.match(/^pour\s+(.+)$/i);if(pour&&!motif){motif=pour[1];objet=motif;}
+ objet=objet||motif||'Course';
  return {texte:objet+' '+Math.min(remis,cout),nom,remis,cout,rendre:Math.max(0,arrondi(remis-cout)),du:Math.max(0,arrondi(cout-remis)),...(motif?{motif}:{})};
 }
 /** « Course 1800 Arnaud rend 200 », « Arnaud rend 200 » ou « Course 1800 Arnaud ». */

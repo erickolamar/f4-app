@@ -52,4 +52,22 @@ test('PRO-08 L’espace ne remplace aucun mot dans « … sur … » ni après �
  for(const t of ['2000 sur 3000 Arnaud pour achat mandarine','2000 sur 3000 arnaud achat mandarine','1500 course pour achat mandarine'])assert.equal(ecrire(t),t);
  assert.equal(proposer('tran').libelle,'Transport');
 });
+test('PRO-09 Ordre libre : payé, objet, personne, « sur » total',()=>{
+ const lu=t=>{const q=lireRemise(t);return q&&[q.texte,q.nom,q.du,q.rendre];};
+ for(const t of ['2000 achat mandarine chez arnaud sur 3000','achat mandarine 2000 sur 3000 chez arnaud','chez arnaud 2000 achat mandarine sur 3000','2000 sur 3000 achat mandarine chez arnaud','achat mandarine 2000 chez arnaud sur 3000','2000 achat mandarine sur 3000 à arnaud','2000 achat mandarine à Arnaud sur 3000'])assert.deepEqual(lu(t),['achat mandarine 2000','Arnaud',1000,0],t);
+ assert.deepEqual(lu('3000 mandarine chez arnaud sur 2000'),['mandarine 2000','Arnaud',0,1000]);
+ assert.deepEqual(lu('2000 sac de riz sur 3000'),['sac de riz 2000',undefined,1000,0]);
+ for(const t of ['3000 mandarine chez arnaud','2000 crédit sur 3 mois','2000 mandarine sur 3000 demain','2000 2 sacs sur 3000','taxi sur 3000'])assert.equal(lireRemise(t),undefined,t);
+});
+test('PRO-10 Tapée lettre par lettre, la phrase en ordre libre reste intacte',()=>{
+ const {proposerSaisie,lireEspace}=require('../.recette/domain/propositionSaisie');
+ const noms=[{libelle:'achat mandarine',montant:2000,nature:'sortie',origine:'dernier'},{libelle:'Transport',montant:500,nature:'sortie',origine:'dernier'}];
+ const proposer=t=>proposerSaisie(t,x=>{const r=lireRemise(x);return analyserSaisie(r?r.texte:x,aujourdhui,[]);},noms);
+ const ecrire=phrase=>{let champ='';for(const c of phrase){const e=lireEspace(champ,champ+c,proposer);champ=e?e.texte:champ+c;}return champ;};
+ assert.equal(ecrire('2000 achat mandarine chez arnaud sur 3000'),'2000 achat mandarine chez arnaud sur 3000');
+ assert.equal(ecrire('tran '),'Transport ');
+ noms.push({libelle:'Dû à Arnaud · achat mandarine',montant:1000,nature:'sortie',origine:'prévu'});noms.shift();
+ assert.equal(ecrire('3000 mandarine chez arnaud sur 2000'),'3000 mandarine chez arnaud sur 2000');
+ assert.equal(proposer('3000 mandarine chez arnaud sur 2000'),undefined);
+});
 console.log(n+' contrôles du protocole de saisie');
