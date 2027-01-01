@@ -14,7 +14,7 @@ import {arrondi,dateLocale,jourISO,occurrencesProgramme} from '../programmes/fin
 import {normaliserSaisie} from './saisieAvancee';
 
 /** Lectures de la fenêtre Saisir. Rien n’est écrit, aucun montant n’est supposé. */
-export interface SaisieRecente {heure?:string;id:string;dateISO:string;enregistreLe:string;libelle:string;montant:number;sens:'entree'|'sortie';prevision:boolean;neutre?:boolean;categorie?:string;soldeApres?:number;operationId?:string;activite?:ActiviteF4}
+export interface SaisieRecente {/** Reste à payer : jour prévu du paiement, distinct du jour de l’achat. */prevueLe?:string;heure?:string;id:string;dateISO:string;enregistreLe:string;libelle:string;montant:number;sens:'entree'|'sortie';prevision:boolean;neutre?:boolean;categorie?:string;soldeApres?:number;operationId?:string;activite?:ActiviteF4}
 /** Les prévisions préparées depuis Saisir portent leur instant de création dans leur identifiant. */
 const instantSaisie=(id:string)=>{const m=/^saisie-([0-9a-z]+)-/.exec(id),t=m?parseInt(m[1],36):NaN;return Number.isFinite(t)&&t>0&&t<8.64e15?new Date(t).toISOString():undefined;};
 export function saisiesRecentes(root:AppStore,contexte:string,reference=jourISO()):SaisieRecente[]{
@@ -26,7 +26,7 @@ export function saisiesRecentes(root:AppStore,contexte:string,reference=jourISO(
  const vue=vueAjustement(root,contexte);
  const prevues=[...vue.charges.map(c=>({c,sens:'sortie' as const,date:c.dateSpecifique||c.dateDebut||c.dateEffet})),...vue.entrees.map(c=>({c,sens:'entree' as const,date:c.dateSpecifique||c.dateDebut}))].flatMap(({c,sens,date},i)=>{const instant=instantSaisie(c.id);return instant&&date?[{id:'prevision|'+c.id,dateISO:date.slice(0,10),enregistreLe:instant,libelle:c.libelle,montant:c.montant,sens,prevision:true,categorie:root.detailsOperations?.[contexte+'|'+c.id]?.categorie||c.categorie,ordre:i}]:[];});
  // Le reste dû d’un paiement est sa propre ligne, à côté de ce qui a été payé.
- const restes=contexte!=='personnel'?[]:faites.flatMap((a,i)=>{const e=!annulees.has(a.operationId!)&&root.engagements.find(e=>e.id==='du-'+a.operationId);return e?[{id:'prevision|'+e.id,dateISO:a.dateISO,enregistreLe:a.enregistreLe,libelle:e.libelle,montant:e.montant,sens:'sortie' as const,prevision:true,categorie:a.categorie,ordre:i-.5}]:[];});
+ const restes=contexte!=='personnel'?[]:faites.flatMap((a,i)=>{const e=!annulees.has(a.operationId!)&&root.engagements.find(e=>e.id==='du-'+a.operationId);return e?[{id:'prevision|'+e.id,dateISO:a.dateISO,prevueLe:e.datePrevueRemb,enregistreLe:a.enregistreLe,libelle:e.libelle,montant:e.montant,sens:'sortie' as const,prevision:true,categorie:a.categorie,ordre:i-.5}]:[];});
  // Coffre et cotisation : l’argent change de place, chaque geste a sa ligne.
  const places=contexte!=='personnel'?[]:root.journal.flatMap((j,i)=>{const c=j.nouvelleValeur,coffre=c?.type==='coffre_alimenter',tontine=j.typeObjet==='investissement'&&/^(Versement|Tontine vers le courant) · /.test(j.libelle),montant=Math.abs(coffre?c.montant:tontine?j.differenceEstimee||0:0);
   return montant>0?[{id:'place|'+j.id,dateISO:jourISO(new Date(j.dateHeure)),enregistreLe:j.dateHeure,libelle:j.libelle,montant,sens:'sortie' as const,prevision:false,neutre:true,operationId:j.id,ordre:-i}]:[];});

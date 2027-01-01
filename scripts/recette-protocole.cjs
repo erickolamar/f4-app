@@ -57,7 +57,7 @@ test('PRO-09 Ordre libre : payé, objet, personne, « sur » total',()=>{
  for(const t of ['2000 achat mandarine chez arnaud sur 3000','achat mandarine 2000 sur 3000 chez arnaud','chez arnaud 2000 achat mandarine sur 3000','2000 sur 3000 achat mandarine chez arnaud','achat mandarine 2000 chez arnaud sur 3000','2000 achat mandarine sur 3000 à arnaud','2000 achat mandarine à Arnaud sur 3000'])assert.deepEqual(lu(t),['achat mandarine 2000','Arnaud',1000,0],t);
  assert.deepEqual(lu('3000 mandarine chez arnaud sur 2000'),['mandarine 2000','Arnaud',0,1000]);
  assert.deepEqual(lu('2000 sac de riz sur 3000'),['sac de riz 2000',undefined,1000,0]);
- for(const t of ['3000 mandarine chez arnaud','2000 crédit sur 3 mois','2000 mandarine sur 3000 demain','2000 2 sacs sur 3000','taxi sur 3000'])assert.equal(lireRemise(t),undefined,t);
+ for(const t of ['3000 mandarine chez arnaud','2000 crédit sur 3 mois','2000 2 sacs sur 3000','taxi sur 3000'])assert.equal(lireRemise(t),undefined,t);
 });
 test('PRO-10 Tapée lettre par lettre, la phrase en ordre libre reste intacte',()=>{
  const {proposerSaisie,lireEspace}=require('../.recette/domain/propositionSaisie');
@@ -74,8 +74,22 @@ test('PRO-11 Avec une date passée, le reste à payer n’est plus perdu',()=>{
  const ref='2027-01-01',lu=t=>{const q=lireRemise(t,ref);return q&&[q.texte,q.nom,q.du];};
  for(const t of ['2000 sur 3000 arnaud hier','hier 2000 mandarine chez arnaud sur 3000','2000 mandarine chez arnaud sur 3000 hier','2000 mandarine hier chez arnaud sur 3000']){const q=lu(t);assert.ok(q&&q[0].endsWith('31/12/2026')&&q[1]==='Arnaud'&&q[2]===1000,t+' '+JSON.stringify(q));}
  for(const [t,d] of [['avant-hier','30/12/2026'],['lundi dernier','28/12/2026'],['le 28 décembre','28/12/2026'],['28/12/2026','28/12/2026']])assert.deepEqual(lu('2000 mandarine chez arnaud sur 3000 '+t),['mandarine 2000 '+d,'Arnaud',1000],t);
- const {achatAVenir}=require('../.recette/domain/course'),a=analyserSaisie(lireRemise('2000 mandarine sur 3000 hier',ref).texte,ref,[]);assert.deepEqual([a.libelle,a.montant,a.dateISO],['mandarine',2000,'2026-12-31']);
- for(const t of ['demain','lundi']){assert.equal(lireRemise('2000 sur 3000 arnaud '+t,ref),undefined);assert.equal(achatAVenir('2000 sur 3000 arnaud '+t,ref),true,t);}
- assert.equal(achatAVenir('3000 mandarine demain',ref),false);
+ const a=analyserSaisie(lireRemise('2000 mandarine sur 3000 hier',ref).texte,ref,[]);assert.deepEqual([a.libelle,a.montant,a.dateISO],['mandarine',2000,'2026-12-31']);
+});
+test('PRO-12 Une date à venir date le reste, pas l’argent qui sort',()=>{
+ const ref='2027-01-01';
+ for(const [t,d] of [['demain','2027-01-02'],['lundi','2027-01-04']]){const q=lireRemise('2000 sur 3000 arnaud '+t,ref);assert.deepEqual([q.texte,q.du,q.echeance],['Course 2000',1000,d],t);}
+ assert.equal(lireRemise('3000 mandarine demain',ref),undefined);
+ const r=faire(racine(),{id:'a1',type:'payer',libelle:'mandarine',montant:2000,dateISO:aujourdhui,du:{libelle:'Dû à Arnaud · mandarine',montant:1000,datePrevueRemb:fin}});
+ assert.deepEqual([r.soldeActuel,r.engagements[0].datePrevueRemb],[98000,fin]);
+});
+test('PRO-13 Petits montants et noms composés en fin de phrase',()=>{
+ const lu=t=>{const q=lireRemise(t);return q&&[q.texte,q.nom,q.du];};
+ assert.deepEqual(lu('50 bonbon chez arnaud sur 75'),['bonbon 50','Arnaud',25]);
+ assert.equal(lu('2 sacs chez arnaud sur 3000'),undefined);
+ assert.deepEqual(lu('2000 mandarine sur 3000 chez maman Rose'),['mandarine 2000','Maman Rose',1000]);
+ assert.deepEqual(lu('2000 sur 3000 chez maman rose'),['Course 2000','Maman rose',1000]);
+ assert.deepEqual(lu('2000 sur 3000 chez arnaud pour achat mandarine'),['achat mandarine 2000','Arnaud',1000]);
+ assert.deepEqual(lu('2000 sur 3000 achat mandarine chez arnaud'),['achat mandarine 2000','Arnaud',1000]);
 });
 console.log(n+' contrôles du protocole de saisie');

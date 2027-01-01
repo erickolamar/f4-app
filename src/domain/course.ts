@@ -23,14 +23,13 @@ export type Course=NonNullable<ReturnType<typeof courseOuverte>>;
 /** « Course 2000 sur 1500 Arnaud » : la somme remise, puis le coût. Le sens du reste suit les montants :
  * remis plus que le coût, la personne doit rendre ; remis moins, on lui doit la différence.
  * « / » n’a pas ce sens : il divise, et « 300/jr » veut dire « par jour ». */
-export function lireRemise(phrase:string,reference=jourISO()){
- const {reste,dateISO}=detacherDate(phrase,reference),q=lireRemiseSansDate(reste);
- // Une date à venir n’est pas encore prise en charge : la phrase n’est pas lue comme un achat en partie.
- if(!q||dateISO&&dateISO>reference)return;
+export type Remise=NonNullable<ReturnType<typeof lireRemiseSansDate>>&{echeance?:string};
+export function lireRemise(phrase:string,reference=jourISO()):Remise|undefined{
+ const {reste,dateISO}=detacherDate(phrase,reference),q=lireRemiseSansDate(reste);if(!q)return;
+ // Une date passée date l’achat ; une date à venir dit quand le reste sera payé ou rendu : l’argent, lui, sort aujourd’hui.
+ if(dateISO&&dateISO>reference)return {...q,echeance:dateISO};
  return dateISO&&dateISO<reference?{...q,texte:q.texte+' '+dateISO.split('-').reverse().join('/')}:q;
 }
-/** L’achat en partie est bien écrit, mais avec une date à venir : F4 doit le dire au lieu de perdre le reste. */
-export function achatAVenir(phrase:string,reference=jourISO()){const {reste,dateISO}=detacherDate(phrase,reference);return !!dateISO&&dateISO>reference&&!!lireRemiseSansDate(reste);}
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 /** La date, où qu’elle soit écrite : hier, avant-hier, « lundi dernier », 28/12/2026, le 28 décembre. */
 function detacherDate(phrase:string,reference:string):{reste:string;dateISO?:string}{
@@ -61,11 +60,15 @@ function lireRemiseLibre(t:string,motif?:string){
  let avant=t.slice(0,total.index),apres=t.slice(total.index+total[0].length);
  if(/^\s*(mois|jours?|semaines?|ans?|fois|personnes?)(?!\p{L})/iu.test(apres))return;
  const nombres=[...(avant+' | '+apres).matchAll(new RegExp('(?<![\\p{L}\\d.,/])'+somme,'gu'))];if(nombres.length!==1)return;
- const remis=montantDe(nombres[0][1]),cout=montantDe(total[1]);if(remis<100||cout<100||remis===cout)return;
+ const remis=montantDe(nombres[0][1]),cout=montantDe(total[1]);if(!(remis>0&&cout>0)||remis===cout)return;
+ // « 2 sacs » est une quantité, pas 2 F payés.
+ if(remis<100&&new RegExp('(?<![\\p{L}\\d])'+nombres[0][1]+'\\s+\\p{L}+[sx](?!\\p{L})','u').test(t))return;
  const sans=(x:string)=>x.replace(new RegExp('(?<![\\p{L}\\d.,/])'+nombres[0][1]+'(?![\\p{L}\\d])','u'),' ');avant=sans(avant);apres=sans(apres);
  let nom:string|undefined;const mot="(\\p{L}[\\p{L}'’-]+)";
- const prendre=(x:string,motif_:string,garde:(n:string)=>boolean=()=>true)=>{if(nom)return x;const m=x.match(new RegExp(motif_,'u'));if(!m||/^(moi|toi|nous|vous)$/i.test(m[1])||!garde(m[1]))return x;nom=majuscule(m[1]);return x.slice(0,m.index)+' '+x.slice(m.index!+m[0].length);};
- const majusculeEcrite=(n:string)=>/^\p{Lu}/u.test(n),chez='(?<!\\p{L})[Cc]hez\\s+'+mot,lie='(?<!\\p{L})(?:à|de|par)\\s+'+mot;
+ const prendre=(x:string,motif_:string,garde:(n:string)=>boolean=()=>true)=>{if(nom)return x;const m=x.match(new RegExp(motif_,'u'));if(!m||/^(moi|toi|nous|vous)$/i.test(m[1])||!garde(m[1]))return x;nom=majuscule(m[1].trim());return x.slice(0,m.index)+' '+x.slice(m.index!+m[0].length);};
+ const majusculeEcrite=(n:string)=>/^\p{Lu}/u.test(n),chez='(?<!\\p{L})[Cc]hez\\s+'+mot,lie='(?<!\\p{L})(?:à|de|par)\\s+'+mot,compose="(\\p{L}[\\p{L}'’-]+(?:\\s+(?!(?:pour|sur)(?!\\p{L}))\\p{L}[\\p{L}'’-]+){0,2})\\s*$";
+ // En fin de phrase, tout ce qui suit « chez » est le nom : « chez maman Rose ».
+ apres=prendre(apres,'(?<!\\p{L})[Cc]hez\\s+'+compose);
  avant=prendre(avant,chez);apres=prendre(apres,chez);
  apres=prendre(apres,'^\\s*(?:à|a|de|par)\\s+'+mot);apres=prendre(apres,'^\\s*'+mot+'\\s*$');
  avant=prendre(avant,lie,majusculeEcrite);apres=prendre(apres,lie,majusculeEcrite);
@@ -76,6 +79,9 @@ function lireRemiseLibre(t:string,motif?:string){
 }
 /** « Course 1800 Arnaud rend 200 », « Arnaud rend 200 » ou « Course 1800 Arnaud ». */
 export function lireRetour(root:AppStore,t:string){
+ // Un nom composé (« maman Rose rend 200 ») se reconnaît quand F4 le connaît déjà.
+ const connu=t.match(/^\s*(\p{L}[\p{L}'’ -]*?\s[\p{L}'’-]+)\s+(?:rend|remet)\s+(\d[\d ]*)\s*$/u);
+ if(connu){const rendu=montantDe(connu[2]),c=courseOuverte(root,connu[1]),pret=c?undefined:pretDe(root,connu[1]);if(rendu>0&&c)return {type:'course' as const,c,cout:undefined,rendu};if(rendu>0&&pret)return {type:'pret' as const,nom:pret.nom,rendu};}
  let q=t.match(/^\s*(?:(\p{L}[\p{L} ]*?)\s+(\d[\d ]*)\s+)?(\p{L}[\p{L}'’-]+)\s+(?:rend|remet)\s+(\d[\d ]*)\s*$/u);
  if(q){const c=courseOuverte(root,q[3]),rendu=montantDe(q[4]);
   if(c&&rendu>0)return {type:'course' as const,c,cout:q[2]?montantDe(q[2]):undefined,rendu};
