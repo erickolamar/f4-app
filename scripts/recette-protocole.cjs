@@ -76,10 +76,15 @@ test('PRO-11 Avec une date passée, le reste à payer n’est plus perdu',()=>{
  for(const [t,d] of [['avant-hier','30/12/2026'],['lundi dernier','28/12/2026'],['le 28 décembre','28/12/2026'],['28/12/2026','28/12/2026']])assert.deepEqual(lu('2000 mandarine chez arnaud sur 3000 '+t),['mandarine 2000 '+d,'Arnaud',1000],t);
  const a=analyserSaisie(lireRemise('2000 mandarine sur 3000 hier',ref).texte,ref,[]);assert.deepEqual([a.libelle,a.montant,a.dateISO],['mandarine',2000,'2026-12-31']);
 });
-test('PRO-12 Une date à venir date le reste, pas l’argent qui sort',()=>{
- const ref='2027-01-01';
- for(const [t,d] of [['demain','2027-01-02'],['lundi','2027-01-04']]){const q=lireRemise('2000 sur 3000 arnaud '+t,ref);assert.deepEqual([q.texte,q.du,q.echeance],['Course 2000',1000,d],t);}
- assert.equal(lireRemise('3000 mandarine demain',ref),undefined);
+test('PRO-12 « reste lundi » date le solde ; une date seule date l’achat',()=>{
+ const ref='2027-01-01',{achatAVenir}=require('../.recette/domain/course'),lu=t=>{const q=lireRemise(t,ref);return q&&[q.texte,q.nom,q.du,q.rendre,q.echeance];};
+ for(const t of ['2000 sur 3000 arnaud reste lundi','reste lundi 2000 sur 3000 arnaud','2000 sur 3000 arnaud le reste à payer lundi'])assert.deepEqual(lu(t),['Course 2000','Arnaud',1000,0,'2027-01-04'],t);
+ assert.deepEqual(lu('2000 sur 3000 arnaud hier reste lundi'),['Course 2000 31/12/2026','Arnaud',1000,0,'2027-01-04']);
+ assert.deepEqual(lu('3000 sur 2000 arnaud reste demain'),['Course 2000','Arnaud',0,1000,'2027-01-02']);
+ assert.deepEqual(lu('2000 mandarine chez arnaud sur 3000 reste le 15 janvier'),['mandarine 2000','Arnaud',1000,0,'2027-01-15']);
+ assert.deepEqual(lu('2000 sur 3000 arnaud hier'),['Course 2000 31/12/2026','Arnaud',1000,0,undefined]);
+ assert.equal(lireRemise('2000 sur 3000 arnaud lundi',ref),undefined);assert.equal(achatAVenir('2000 sur 3000 arnaud lundi',ref),'lundi');
+ assert.equal(achatAVenir('2000 sur 3000 arnaud reste lundi',ref),undefined);
  const r=faire(racine(),{id:'a1',type:'payer',libelle:'mandarine',montant:2000,dateISO:aujourdhui,du:{libelle:'Dû à Arnaud · mandarine',montant:1000,datePrevueRemb:fin}});
  assert.deepEqual([r.soldeActuel,r.engagements[0].datePrevueRemb],[98000,fin]);
 });

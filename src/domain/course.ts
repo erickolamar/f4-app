@@ -25,21 +25,29 @@ export type Course=NonNullable<ReturnType<typeof courseOuverte>>;
  * « / » n’a pas ce sens : il divise, et « 300/jr » veut dire « par jour ». */
 export type Remise=NonNullable<ReturnType<typeof lireRemiseSansDate>>&{echeance?:string};
 export function lireRemise(phrase:string,reference=jourISO()):Remise|undefined{
- const {reste,dateISO}=detacherDate(phrase,reference),q=lireRemiseSansDate(reste);if(!q)return;
- // Une date passée date l’achat ; une date à venir dit quand le reste sera payé ou rendu : l’argent, lui, sort aujourd’hui.
- if(dateISO&&dateISO>reference)return {...q,echeance:dateISO};
- return dateISO&&dateISO<reference?{...q,texte:q.texte+' '+dateISO.split('-').reverse().join('/')}:q;
+ const {reste,dateISO,echeance}=lireDates(phrase,reference),q=lireRemiseSansDate(reste);
+ // Une date seule date l’achat, jamais à venir ; « reste lundi » dit quand le solde sera payé ou rendu.
+ if(!q||dateISO&&dateISO>reference)return;
+ return {...q,...(echeance?{echeance}:{}),...(dateISO&&dateISO<reference?{texte:q.texte+' '+dateISO.split('-').reverse().join('/')}:{})};
+}
+/** L’achat en partie porte une date à venir sans « reste » : le mot écrit, pour proposer la bonne phrase. */
+export function achatAVenir(phrase:string,reference=jourISO()):string|undefined{const {reste,dateISO,mot}=lireDates(phrase,reference);return dateISO&&dateISO>reference&&lireRemiseSansDate(reste)?mot:undefined;}
+function lireDates(phrase:string,reference:string){
+ const m=phrase.match(/(?<!\p{L})(?:le\s+)?reste\s+(?:[àa]\s+(?:payer|rendre|recevoir)\s+)?/iu);
+ if(m){const avant=phrase.slice(0,m.index),apres=phrase.slice(m.index!+m[0].length),d=detacherDate(apres,reference,true);
+  if(d.dateISO){const x=detacherDate((avant+' '+d.reste).replace(/\s+/g,' ').trim(),reference);return {...x,echeance:d.dateISO};}}
+ return {...detacherDate(phrase,reference),echeance:undefined as string|undefined};
 }
 const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-/** La date, où qu’elle soit écrite : hier, avant-hier, « lundi dernier », 28/12/2026, le 28 décembre. */
-function detacherDate(phrase:string,reference:string):{reste:string;dateISO?:string}{
+/** La date, où qu’elle soit écrite (ou en tête, après « reste ») : hier, « lundi dernier », 28/12/2026, le 28 décembre. */
+function detacherDate(phrase:string,reference:string,enTete=false):{reste:string;dateISO?:string;mot?:string}{
  const re=/(?<![\p{L}\d])(?:avant[- ]?hier|apr[eè]s[- ]demain|demain|hier|aujourd['’]hui|(?:le\s+)?\d{1,2}\/\d{1,2}(?:\/\d{4})?|(?:le\s+)?\d{1,2}\s+(?:janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre)(?:\s+\d{4})?|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:\s+(?:dernier|pass[eé]|prochain))?)(?![\p{L}\d])/giu;
- const trouves=[...phrase.matchAll(re)];if(trouves.length!==1)return{reste:phrase};
+ const trouves=[...phrase.matchAll(re)];if(enTete?trouves[0]?.index!==0:trouves.length!==1)return{reste:phrase};
  const m=trouves[0],mot=m[0].toLowerCase(),reste=(phrase.slice(0,m.index)+' '+phrase.slice(m.index!+m[0].length)).replace(/\s+/g,' ').trim();
  const decaler=(n:number)=>{const d=dateLocale(reference);d.setDate(d.getDate()+n);return jourISO(d);};
- if(/^avant/.test(mot))return{reste,dateISO:decaler(-2)};
- const passe=mot.match(/^(\p{L}+)\s+(?:dernier|pass[eé])$/u);if(passe)return{reste,dateISO:decaler(-((dateLocale(reference).getDay()-JOURS.indexOf(passe[1])+7)%7||7))};
- const lu=analyserOperation(mot.replace(/^le\s+/,'')+' x 1',reference);return lu.dateISO&&!lu.erreur?{reste,dateISO:lu.dateISO}:{reste:phrase};
+ if(/^avant/.test(mot))return{reste,mot,dateISO:decaler(-2)};
+ const passe=mot.match(/^(\p{L}+)\s+(?:dernier|pass[eé])$/u);if(passe)return{reste,mot,dateISO:decaler(-((dateLocale(reference).getDay()-JOURS.indexOf(passe[1])+7)%7||7))};
+ const lu=analyserOperation(mot.replace(/^le\s+/,'')+' x 1',reference);return lu.dateISO&&!lu.erreur?{reste,mot,dateISO:lu.dateISO}:{reste:phrase};
 }
 function lireRemiseSansDate(phrase:string){
  // « pour » donne le motif, placé avant ou après le nom : il est mis de côté puis rendu.

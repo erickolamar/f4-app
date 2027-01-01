@@ -1,7 +1,7 @@
 import CarteRetour,{decider,type ChoixRetour} from './CarteRetour';
 import CarteTransfert,{executerTransfert} from './CarteTransfert';
 import {lireTontine,creerTontine} from './fenetres/creationTontine';
-import {lireRemise,lireRetour,SUITE_MONNAIE} from '../domain/course';
+import {achatAVenir,lireRemise,lireRetour,SUITE_MONNAIE} from '../domain/course';
 import {lireTransfert,erreurTransfert} from '../domain/codesComptes';
 import {candidatsPaiement} from '../domain/pulsePaiement'; import {Icone} from './Icone';
 import {soldeLibre} from '../domain/coffre';
@@ -132,6 +132,7 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
   if(transfert)t='Transfert '+transfert.montant;else if(retour)t=retour.type==='pret'?'Reçu de '+retour.nom+' '+retour.rendu:'Course '+(retour.rendu??retour.cout);else if(rendre)t=rendre.texte;
   const m=pref.mode==='guide'||texteLitteral?{texte:t,motif:undefined}:extraireMotif(t),a=analyserOperation(m.texte,aujourdHui,pref.associations),base={...a,tontine:undefined as ReturnType<typeof lireTontine>|undefined,transfert,rendre,retour:retour?.type==='course'&&choixRetour!=='nouvelle'?retour:undefined,motif:(rendre&&'motif' in rendre?rendre.motif:undefined)||m.motif,pretNom:undefined as string|undefined,retourNom:undefined as string|undefined,retourISO:undefined as string|undefined};
   if(p)return base;
+  const aVenir=libre&&!transfert&&!retour&&!rendre?achatAVenir(t):undefined;if(aVenir)return{...base,aDater:true,erreur:'Pour dater le solde, écrivez « reste '+aVenir+' ».'};
   const inconnu=libre&&!transfert?erreurTransfert(root,t):undefined;if(inconnu)return{...base,erreur:inconnu};
   const nom=nomPrete(a.libelle);
   if(nom){const libelle='Prêt à '+nom,plusTard=!!a.dateISO&&a.dateISO>aujourdHui,garde=texteLitteral&&dernierPret.current?.libelle===libelle?dernierPret.current.retourISO:undefined;return{...base,libelle,nature:'sortie' as const,prevue:false,pretNom:nom,retourISO:plusTard?a.dateISO:garde,dateISO:plusTard?undefined:a.dateISO,regularisation:plusTard?false:a.regularisation};}
@@ -146,8 +147,8 @@ function SaisieOperationCorps({onClose,miniId,initialOccurrence,onChangerCompte,
  // Venant du Plan, la saisie vide revient sur « À prévoir » ; un toucher change.
  useEffect(()=>{if(prevoir&&!texte)setPrevue(true);},[texte]);
  // « lundi et mardi » : une fois chacun, partout.
- const joursNommes=!phrase.rendre&&!!texte.trim()&&nature==='sortie'&&!source&&!!classerJoursNommes(texte,aujourdHui,{});
- const [rangement,setRangement]=useState<ChoixRangement>(),aPrevoir=nature==='sortie'&&!source&&(joursNommes||!p&&!root.contexteMini&&(prevue||!!analyseBrute.prevue||!!analyseBrute.frequence))&&!!texte.trim();
+ const aDater='aDater' in phrase,joursNommes=!aDater&&!phrase.rendre&&!!texte.trim()&&nature==='sortie'&&!source&&!!classerJoursNommes(texte,aujourdHui,{});
+ const [rangement,setRangement]=useState<ChoixRangement>(),aPrevoir=!aDater&&nature==='sortie'&&!source&&(joursNommes||!p&&!root.contexteMini&&(prevue||!!analyseBrute.prevue||!!analyseBrute.frequence))&&!!texte.trim();
  const classe=aPrevoir?((t:string,d:string,o:Parameters<typeof classerPhrase>[2])=>(joursNommes?classerJoursNommes(t,d,o):undefined)||classerPhrase(t,d,o))(pref.mode==='guide'?texte:extraireMotif(texte).texte,aujourdHui,{choix:rangement,dateDefaut:analyseBrute.dateISO||date,montant:montant>0?montant:undefined}):undefined;
  const analyseEntiere=classe&&!classe.erreur&&joursNommes?{...analyseBrute,libelle:classe.nom,erreur:undefined,frequence:undefined}:classe?.limite&&!classe.erreur?{...analyseBrute,libelle:classe.nom}:analyseBrute;
  // Phrase très longue : le libellé est résumé, la phrase entière ira dans « Observation ».
