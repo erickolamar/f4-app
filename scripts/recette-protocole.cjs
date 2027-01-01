@@ -70,4 +70,12 @@ test('PRO-10 Tapée lettre par lettre, la phrase en ordre libre reste intacte',(
  assert.equal(ecrire('3000 mandarine chez arnaud sur 2000'),'3000 mandarine chez arnaud sur 2000');
  assert.equal(proposer('3000 mandarine chez arnaud sur 2000'),undefined);
 });
+test('PRO-11 Avec une date passée, le reste à payer n’est plus perdu',()=>{
+ const ref='2027-01-01',lu=t=>{const q=lireRemise(t,ref);return q&&[q.texte,q.nom,q.du];};
+ for(const t of ['2000 sur 3000 arnaud hier','hier 2000 mandarine chez arnaud sur 3000','2000 mandarine chez arnaud sur 3000 hier','2000 mandarine hier chez arnaud sur 3000']){const q=lu(t);assert.ok(q&&q[0].endsWith('31/12/2026')&&q[1]==='Arnaud'&&q[2]===1000,t+' '+JSON.stringify(q));}
+ for(const [t,d] of [['avant-hier','30/12/2026'],['lundi dernier','28/12/2026'],['le 28 décembre','28/12/2026'],['28/12/2026','28/12/2026']])assert.deepEqual(lu('2000 mandarine chez arnaud sur 3000 '+t),['mandarine 2000 '+d,'Arnaud',1000],t);
+ const {achatAVenir}=require('../.recette/domain/course'),a=analyserSaisie(lireRemise('2000 mandarine sur 3000 hier',ref).texte,ref,[]);assert.deepEqual([a.libelle,a.montant,a.dateISO],['mandarine',2000,'2026-12-31']);
+ for(const t of ['demain','lundi']){assert.equal(lireRemise('2000 sur 3000 arnaud '+t,ref),undefined);assert.equal(achatAVenir('2000 sur 3000 arnaud '+t,ref),true,t);}
+ assert.equal(achatAVenir('3000 mandarine demain',ref),false);
+});
 console.log(n+' contrôles du protocole de saisie');

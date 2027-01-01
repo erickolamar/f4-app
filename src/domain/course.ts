@@ -1,7 +1,8 @@
 import type {AppStore} from '../store/useAppStore';
 import {ajusterPaiement,appliquerCommandeFinanciere} from './operations';
 import {extraireMotif,pretDe,pretsEnCours} from './motifPret';
-import {arrondi,jourISO} from '../programmes/finance';
+import {analyserOperation} from './saisieRapide';
+import {arrondi,dateLocale,jourISO} from '../programmes/finance';
 
 const net=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const montantDe=(t:string)=>Number(t.replace(/\s/g,''));
@@ -22,7 +23,26 @@ export type Course=NonNullable<ReturnType<typeof courseOuverte>>;
 /** « Course 2000 sur 1500 Arnaud » : la somme remise, puis le coût. Le sens du reste suit les montants :
  * remis plus que le coût, la personne doit rendre ; remis moins, on lui doit la différence.
  * « / » n’a pas ce sens : il divise, et « 300/jr » veut dire « par jour ». */
-export function lireRemise(phrase:string){
+export function lireRemise(phrase:string,reference=jourISO()){
+ const {reste,dateISO}=detacherDate(phrase,reference),q=lireRemiseSansDate(reste);
+ // Une date à venir n’est pas encore prise en charge : la phrase n’est pas lue comme un achat en partie.
+ if(!q||dateISO&&dateISO>reference)return;
+ return dateISO&&dateISO<reference?{...q,texte:q.texte+' '+dateISO.split('-').reverse().join('/')}:q;
+}
+/** L’achat en partie est bien écrit, mais avec une date à venir : F4 doit le dire au lieu de perdre le reste. */
+export function achatAVenir(phrase:string,reference=jourISO()){const {reste,dateISO}=detacherDate(phrase,reference);return !!dateISO&&dateISO>reference&&!!lireRemiseSansDate(reste);}
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+/** La date, où qu’elle soit écrite : hier, avant-hier, « lundi dernier », 28/12/2026, le 28 décembre. */
+function detacherDate(phrase:string,reference:string):{reste:string;dateISO?:string}{
+ const re=/(?<![\p{L}\d])(?:avant[- ]?hier|apr[eè]s[- ]demain|demain|hier|aujourd['’]hui|(?:le\s+)?\d{1,2}\/\d{1,2}(?:\/\d{4})?|(?:le\s+)?\d{1,2}\s+(?:janvier|f[eé]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[eé]cembre)(?:\s+\d{4})?|(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:\s+(?:dernier|pass[eé]|prochain))?)(?![\p{L}\d])/giu;
+ const trouves=[...phrase.matchAll(re)];if(trouves.length!==1)return{reste:phrase};
+ const m=trouves[0],mot=m[0].toLowerCase(),reste=(phrase.slice(0,m.index)+' '+phrase.slice(m.index!+m[0].length)).replace(/\s+/g,' ').trim();
+ const decaler=(n:number)=>{const d=dateLocale(reference);d.setDate(d.getDate()+n);return jourISO(d);};
+ if(/^avant/.test(mot))return{reste,dateISO:decaler(-2)};
+ const passe=mot.match(/^(\p{L}+)\s+(?:dernier|pass[eé])$/u);if(passe)return{reste,dateISO:decaler(-((dateLocale(reference).getDay()-JOURS.indexOf(passe[1])+7)%7||7))};
+ const lu=analyserOperation(mot.replace(/^le\s+/,'')+' x 1',reference);return lu.dateISO&&!lu.erreur?{reste,dateISO:lu.dateISO}:{reste:phrase};
+}
+function lireRemiseSansDate(phrase:string){
  // « pour » donne le motif, placé avant ou après le nom : il est mis de côté puis rendu.
  const {texte:t,motif}=extraireMotif(phrase);
  const q=t.match(/^\s*(?:(.*?\p{L}.*?)\s+)?(\d{1,3}(?: \d{3})+|\d+)(\s+sur\s+)(\d{1,3}(?: \d{3})+|\d+)(?:\s+(?:(?:de|à|chez|par)\s+)?(\p{L}[\p{L}'’-]+))?\s*$/u);if(!q)return lireRemiseLibre(t,motif);
