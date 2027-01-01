@@ -43,4 +43,13 @@ test('PRO-07 Cocher les 2 000 déjà payés ne bouge aucun argent et laisse 1 00
  r={...r,...ecrireListe(r,liste,'g1',now)};
  assert.deepEqual([r.soldeActuel,r.validations.length,r.engagements[0].montant,aPayer(r)],[98000,1,1000,1000]);
 });
+test('PRO-08 L’espace ne remplace aucun mot dans « … sur … » ni après « pour »',()=>{
+ const {proposerSaisie,lireEspace}=require('../.recette/domain/propositionSaisie');
+ const noms=[{libelle:'achat mandarine',montant:2000,nature:'sortie',origine:'dernier'},{libelle:'Transport',montant:500,nature:'sortie',origine:'dernier'}];
+ const lire=t=>{const r=lireRemise(t);return analyserSaisie(r?r.texte:t,aujourdhui,[]);};
+ const proposer=t=>proposerSaisie(t,lire,noms);
+ const ecrire=phrase=>{let champ='';for(const c of phrase){const e=lireEspace(champ,champ+c,proposer);champ=e?e.texte:champ+c;}return champ;};
+ for(const t of ['2000 sur 3000 Arnaud pour achat mandarine','2000 sur 3000 arnaud achat mandarine','1500 course pour achat mandarine'])assert.equal(ecrire(t),t);
+ assert.equal(proposer('tran').libelle,'Transport');
+});
 console.log(n+' contrôles du protocole de saisie');
