@@ -8,7 +8,7 @@ import {Colors} from '../constants/theme';
 
 /** Le même vrai TextInput et les mêmes styles. Une seule aide, partout la même : un nom déjà
  * utilisé, à toucher, sous la zone. L’espace reste un espace, Entrée garde le texte écrit. */
-export default forwardRef<TextInput,PropsInputIntelligent>(function TextInputIntelligent({zoneId,modeMontant=false,zeroAutorise=true,memoriserAuSubmit=false,sansFiligrane=false,...props},ref){
+export default forwardRef<TextInput,PropsInputIntelligent>(function TextInputIntelligent({zoneId,modeMontant=false,zeroAutorise=true,memoriserAuSubmit=false,sansFiligrane=false,phrase=false,...props},ref){
  const store=useAppStore(),ctx=store.contexteMini?.id||'personnel',zone=ctx+'|'+zoneId;
  const options={...optionsSaisieIntelligenteDefaut,...store.preferencesSaisie?.intelligente};options.zero=options.zero&&zeroAutorise;options.filigrane=options.filigrane&&!sansFiligrane;
  const interne=useRef<TextInput>(null),etat=useRef<EtatChamp>(initialiserChamp(zone,props.value||''));
@@ -18,7 +18,7 @@ export default forwardRef<TextInput,PropsInputIntelligent>(function TextInputInt
  const raf=useRef(0),actualiser=useRef<()=>void>(()=>{});
  useImperativeHandle(ref,()=>interne.current!,[]);
  useLayoutEffect(()=>{
-  const input=interne.current as unknown as HTMLInputElement;if(zoneId==='inactif'||!input?.addEventListener||props.secureTextEntry||props.multiline)return;
+  const input=interne.current as unknown as HTMLInputElement;if(zoneId==='inactif'||!input?.addEventListener||props.secureTextEntry||props.multiline&&!phrase)return;
   let composition=false,revisionEvenement=0,dernierInput:InputEvent|undefined,before:{text:string;start:number;end:number;data:string|null;type:string;time:number}|undefined,annonceTimer:ReturnType<typeof setTimeout>|undefined,gesteTimer:ReturnType<typeof setTimeout>|undefined;
   const parent=input.parentElement;if(!parent)return;
   const boite=document.createElement('div'),bouton=document.createElement('button'),deja=document.createElement('b'),reste=document.createElement('span'),annonce=document.createElement('span');

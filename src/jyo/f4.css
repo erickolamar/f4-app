@@ -140,7 +140,7 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 /* Saisie : relief discret inspiré de la référence validée ; palette F4 existante. */
 #f4-saisie [data-testid=f4-saisie-natural]{background:linear-gradient(125deg,#1b3545,#0c202e);box-shadow:0 0 0 3px #f4cc7c0a,0 8px 24px #0002;transition:box-shadow .2s,border-color .2s}
 #f4-saisie [data-testid=f4-saisie-natural]:focus-within{box-shadow:0 0 0 3px #f4cc7c18,0 0 22px #f4cc7c15}
-#f4-saisie [data-testid=f4-saisie-natural] input{outline:none!important;background:transparent!important;box-shadow:none!important}
+#f4-saisie [data-testid=f4-saisie-natural] :is(input,textarea){outline:none!important;background:transparent!important;box-shadow:none!important}
 #f4-saisie [data-testid=f4-saisie-preview],#f4-saisie [data-testid=f4-saisie-proposition],#f4-saisie [data-testid=f4-saisie-carte],#f4-saisie [data-testid=f4-saisie-solde]{background:linear-gradient(135deg,#1c394b,#0b202f 85%);box-shadow:inset 0 1px 0 #ffffff0b,0 5px 14px #0002}
 #f4-saisie [data-testid=f4-saisie-carte]{transition:transform .16s,box-shadow .16s}
 #f4-saisie [data-testid=f4-saisie-carte][aria-pressed=true]{box-shadow:inset 0 0 14px #f4cc7c0b,0 0 14px #f4cc7c15}
@@ -148,7 +148,7 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 #f4-saisie [data-testid=f4-saisie-validation]>[role=button]{border-radius:20px;background:linear-gradient(110deg,#f6d995,#f4cc7c 55%,#efb561);box-shadow:inset 0 1px 0 #fff5,0 5px 18px #0003;min-height:52px}
 #f4-saisie [data-testid=f4-saisie-pastilles]>[role=button]{border-radius:24px}
 #f4-saisie:has(#f4-fine-courte) [data-testid=f4-saisie-date],#f4-saisie:has(#f4-fine-courte) [data-testid=f4-saisie-pastilles]>[role=button]{min-height:40px}#f4-saisie:has(#f4-fine-courte) [data-testid=f4-saisie-validation]>[role=button]{min-height:46px}
-#f4-saisie [data-testid=f4-saisie-natural] input{font-size:19px;min-height:58px}@media(max-height:759px){#f4-saisie [data-testid=f4-saisie-natural] input{min-height:48px}}@media(max-width:359px){#f4-saisie [data-testid=f4-saisie-natural] input{font-size:17px}}
+#f4-saisie [data-testid=f4-saisie-natural] :is(input,textarea){font-size:19px;min-height:58px}@media(max-height:759px){#f4-saisie [data-testid=f4-saisie-natural] :is(input,textarea){min-height:48px}}@media(max-width:359px){#f4-saisie [data-testid=f4-saisie-natural] :is(input,textarea){font-size:17px}}
 /* Carnet : lignes compactes et cibles élargies, sans espace perdu sous le pouce. */
 #f4-saisie [data-testid=f4-saisie-recentes] [role=button],#f4-saisie [data-testid=f4-saisie-jour],#f4-saisie [data-testid=f4-liste-flottante] [role=button],#f4-saisie [data-testid=f4-recherche-categorie] [role=button],#f4-saisie [data-testid=f4-recherche-epingle] [role=button],#f4-saisie [data-testid=f4-saisie-entete-fine] [role=button],#f4-saisie [data-testid=f4-saisie-complements] [role=button],#f4-saisie [data-testid=f4-saisie-epingles] [role=button]{min-height:0;position:relative}
 #f4-saisie [data-testid=f4-saisie-epingles] [role=button]:after{content:"";position:absolute;inset:-5px 0}#f4-saisie [data-testid=f4-saisie-jour]:after{content:"";position:absolute;inset:-4px 0 -10px}
@@ -262,3 +262,8 @@ html,body,#root{margin:0;padding:0;width:100%;height:100%;max-width:100%;overflo
 .f4-bulle-sous{font-size:12px;color:#8fa0ae;padding:8px 0 6px}.f4-bulle-pins{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}
 .f4-bpin{flex:none;display:flex;align-items:center;gap:5px;padding:7px 11px;background:transparent;border:1px solid #ffffff2b;border-radius:18px;color:#f6f5f1;font-size:13px;line-height:18px;font-family:inherit;cursor:pointer;touch-action:pan-x}.f4-bpin em{font-style:normal;color:#f1c777;font-weight:700}
 .f4-bulle h2,.f4-bulle p,.f4-bulle b,.f4-bulle em,.f4-bpin span{font-family:Inter,Arial,sans-serif}
+/* La phrase est une zone de texte : une ligne au repos, identique au champ ; agrandie, elle passe à la ligne. */
+#f4-saisie [data-testid=f4-saisie-natural] textarea{line-height:28px;resize:none;overflow:hidden;height:58px;padding-block:15px;white-space:pre}
+@media(max-height:759px){#f4-saisie [data-testid=f4-saisie-natural] textarea{height:48px;padding-block:10px}}
+#f4-saisie [data-testid=f4-saisie-natural][data-f4grande] textarea{height:auto;padding-block:12px;white-space:pre-wrap}
+#f4-saisie [data-testid=f4-saisie-pastilles][data-f4grande] [role=button]{min-height:32px;height:32px}
